@@ -224,7 +224,8 @@ public sealed class MotorServico
         lock (_trava)
         {
             Carregar();
-            precisaRede = _agenda.Ler().Agenda.Horarios.Length > 0 || _sessao is { Provisoria: true } or { IniciadaSemRede: true };
+            precisaRede = (_agenda.Ler().Agenda.Horarios.Length > 0 && _rel.Rede.ObterHoraUtc() is null)
+                || _sessao is { Provisoria: true } or { IniciadaSemRede: true };
         }
         if (precisaRede) _atualizarRede?.Invoke();
         lock (_trava)

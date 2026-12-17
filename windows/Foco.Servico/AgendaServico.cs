@@ -34,6 +34,14 @@ internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> l
         {
             ancora = mono;
             try { registro = repo.Carregar(); }
+            catch (PendenciaInvalidaException e)
+            {
+                // Copiar antes da troca atômica mantém o original se a recuperação falhar.
+                var caminho = Path.Combine(pasta, "agenda.json");
+                File.Copy(caminho, caminho + ".corrompida", true);
+                Gravar(e.Vigente);
+                log("Pendência inválida preservada em agenda.json.corrompida. Mantidos os horários em vigor.");
+            }
             catch (System.Text.Json.JsonException)
             {
                 var caminho = Path.Combine(pasta, "agenda.json");

@@ -33,7 +33,10 @@ public sealed record SituacaoAgenda(bool Ativa, DateTimeOffset? Fim, DateTimeOff
 public sealed record Agenda([property: JsonRequired] Horario[] Horarios, Horario[]? Pendente = null,
     DateTimeOffset? ValeEm = null)
 {
-    public static bool Valida(Horario[]? itens) => itens is { Length: <= 256 } && itens.All(h => h?.Valido() == true);
+    static bool FormatoValido(Horario[]? itens) => itens is { Length: <= 256 } && itens.All(h => h?.Valido() == true);
+    static bool SemIntervalo(bool[] mapa) => Array.IndexOf(mapa, false) < 0;
+    public static bool Valida(Horario[]? itens) => FormatoValido(itens) && !SemIntervalo(Semana(itens!));
+
     public Agenda Avancar(DateTimeOffset agora) => agora >= ValeEm ? new(Pendente!) : this;
     public Agenda Cancelar() => new(Horarios);
 
@@ -55,16 +58,21 @@ public sealed record Agenda([property: JsonRequired] Horario[] Horarios, Horario
     // O cliente só propõe horários. A união e o prazo pertencem ao serviço.
     public (Agenda Estado, string? Erro) Salvar(Horario[] proposta, DateTimeOffset agora, TimeZoneInfo fuso)
     {
-        if (!Valida(proposta)) return (this, "Escolha dias e horários válidos de 5 minutos a 12 horas.");
+        if (!FormatoValido(proposta)) return (this, "Escolha dias e horários válidos de 5 minutos a 12 horas.");
         if (agora >= ValeEm) return Avancar(agora).Salvar(proposta, agora, fuso);
         var atual = Semana(Horarios);
         var destino = Semana(proposta);
+        if (SemIntervalo(destino))
+            return (this, "Deixe pelo menos um intervalo livre na semana para poder reduzir a agenda.");
         bool Perde(Horario h) => h.MinutosDaSemana().Any(i => !destino[i]);
         if (!Horarios.Any(Perde)) return (new(proposta), null);
         // Aumentar a proposta pendente não adianta nem reinicia o prazo original.
         var novaReducao = Pendente is null || Pendente.Any(Perde);
         if (novaReducao && atual[Indice(agora, fuso)])
             return (this, "Não é possível reduzir a agenda durante um horário ativo.");
+        // Ao cancelar a redução, toda a união continua em vigor.
+        if (Enumerable.Range(0, atual.Length).All(i => atual[i] || destino[i]))
+            return (this, "A espera de 24 horas bloquearia a semana inteira. Deixe um intervalo livre em comum com a agenda atual.");
         var retidos = Horarios.Where(h => !h.Ligado || Perde(h)).ToArray();
         var mapa = Semana(retidos);
         var uniao = retidos.Concat(proposta.Where(h => h.Ligado && h.MinutosDaSemana().Any(i => !mapa[i]))).ToList();

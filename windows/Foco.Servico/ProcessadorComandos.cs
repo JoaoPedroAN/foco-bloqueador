@@ -71,7 +71,7 @@ public sealed class ProcessadorComandos
                             if (pedido["horarios"] is not JsonArray dados) return Erro("Horários inválidos.");
                             try { horarios = dados.Deserialize<Horario[]>(); }
                             catch (JsonException) { return Erro("Horários inválidos."); }
-                            if (!Agenda.Valida(horarios)) return Erro("Horários inválidos.");
+                            if (horarios is null) return Erro("Horários inválidos.");
                         }
                         var erro = _motor.AlterarAgenda(horarios);
                         return erro == null ? Ok() : Erro(erro);

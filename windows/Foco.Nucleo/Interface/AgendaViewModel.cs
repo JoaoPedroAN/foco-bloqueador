@@ -75,6 +75,7 @@ public sealed class AgendaViewModel(IClienteAgenda? cliente) : Observavel
                 if (!r.Ok) { Erro = Textos.MensagemDoServico(r.Erro); return; }
             }
             var novo = await cliente!.LerAgendaAsync();
+            if (!carregado) Erro = "";
             if (carregado && comando == null && novo.ValeEm == estado.ValeEm) return;
             estado = novo;
             carregado = true;
