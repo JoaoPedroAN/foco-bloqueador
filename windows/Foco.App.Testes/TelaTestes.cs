@@ -157,6 +157,43 @@ public class TelaTestes
     }
 
     [Fact]
+    public void Tela_ListaGeraPngs_DuranteEForaDaSessao()
+    {
+        if (PastaPng is null) return; // só quando se pede evidência
+        var durante = Path.Combine(PastaPng, "03d-lista-durante-sessao.png");
+        var fora = Path.Combine(PastaPng, "03e-lista-fora-da-sessao.png");
+        var r1 = Inspecionar(c => c.Status = new(true, 3000, DateTimeOffset.UtcNow.AddSeconds(3000), false, false),
+            async vm => { await vm.Lista.CarregarAsync(); vm.Lista.RemoverDominioAsync("instagram.com").Wait(); }, png: durante, aba: 1);
+        var r2 = Inspecionar(_ => { }, async vm => { await vm.Lista.CarregarAsync(); }, png: fora, aba: 1);
+        Assert.True(File.Exists(durante) && new FileInfo(durante).Length > 5000);
+        Assert.True(File.Exists(fora) && new FileInfo(fora).Length > 5000);
+        Assert.Contains(r1.Textos, t => t.StartsWith("Remoção travada até"));   // a mensagem aparece na tela
+        Assert.DoesNotContain(r2.Textos, t => t.StartsWith("Remoção travada"));
+    }
+
+    [Fact]
+    public void Bandeja_IconeDesenhado_GeraPngAmpliado()
+    {
+        if (PastaPng is null) return;
+        var arquivo = Path.Combine(PastaPng, "03c-icone-bandeja.png");
+        Directory.CreateDirectory(PastaPng);
+        using var folha = new System.Drawing.Bitmap(4 * 160, 160);
+        using (var g = System.Drawing.Graphics.FromImage(folha))
+        {
+            g.Clear(System.Drawing.Color.FromArgb(32, 32, 32)); // fundo escuro da bandeja do Windows
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+            var amostras = new[] { ("45", true), ("1h", true), ("!", false), ("F", false) };
+            for (var i = 0; i < amostras.Length; i++)
+            {
+                using var icone = Bandeja.DesenharBitmap(amostras[i].Item1, amostras[i].Item2);
+                g.DrawImage(icone, new System.Drawing.Rectangle(i * 160 + 16, 16, 128, 128));
+            }
+        }
+        folha.Save(arquivo, System.Drawing.Imaging.ImageFormat.Png);
+        Assert.True(new FileInfo(arquivo).Length > 1000);
+    }
+
+    [Fact]
     public void Tela_ListaForaDaSessao_RemoverFicaHabilitado()
     {
         var r = Inspecionar(_ => { }, async vm => { await vm.Lista.CarregarAsync(); }, aba: 1);

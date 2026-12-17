@@ -92,6 +92,7 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Cliente do cano: `ClienteServico.Para(cfg)` confere que o dono do cano é o processo do serviço (`GetNamedPipeServerProcessId` x `sc queryex`, `ServicoWindows.PidDoServico`) ANTES de enviar qualquer byte; impostor gera `ServidorDoPipeInvalidoException` e a tela diz "não é o serviço do Foco". `ServidorPipe.CriarSeguranca()` é pública e a ACL é testada (nega rede primeiro; usuários só leem/escrevem).
 - Testes: 264 em `Foco.Nucleo.Testes`, 7 em `Foco.App.Testes` (peças de UI Automation sem mostrar janela; regex proíbe botões de parar; PNG local "serviço indisponível"), 18 em `Foco.Sistema.Testes` (11 só no Actions; novo: janela real, sessão, serviço parado, impostor, serviço voltou). Workflow publica o app DEV (`app-dev`, `FOCO_APP_EXE`) e exige 11 testes de sistema.
 - Pegadinhas do W06: o SDK WPF remove os usings implícitos `System.IO`/`System.Net.Http` (declarados no csproj); `UseWindowsForms` (bandeja) cria conflito `Application` (usings de Forms/Drawing removidos); `UIElementAutomationPeer` só enxerga painéis `Visible` pelo caminho visual (teste usa `EstaVisivel`).
+- Rodada 2 do W06 (provas): `TextoBandeja` puro + PNG do ícone (`03c`), PNGs da aba Lista durante/fora da sessão (`03d`/`03e`), regressão `Ferramentas_CapturarTela_RespeitaCaminhoAbsolutoEmSaida`, menu da bandeja varrido no teste de botão de parar. Testes: 276 + 9 + 18 (11 só no Actions).
 
 ## Próximos passos
 1. Revisar W06 (rodada 1); depois W12 só quando o orquestrador mandar (modo autônomo, PLANO 9.1).
