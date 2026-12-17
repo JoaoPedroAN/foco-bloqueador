@@ -43,9 +43,11 @@ class DecisorDeAppsTeste {
     }
 
     @Test
-    fun nomeDePacoteComMaiusculasEEspacosEReconhecido() {
+    fun nomeDePacoteComEspacosEReconhecidoMasMaiusculasNao() {
+        // Nomes de pacote do Android diferem por maiúsculas (a especificação só tira os espaços das pontas).
         controle.iniciar(Duration.ofMinutes(30))
-        assertTrue(decisor.aoAbrirJanela("  Br.Foco.Alvo ") is AcaoApp.Bloquear)
+        assertTrue(decisor.aoAbrirJanela("  br.foco.alvo ") is AcaoApp.Bloquear)
+        assertEquals(AcaoApp.Nada, decisor.aoAbrirJanela("Br.Foco.Alvo"))
     }
 
     @Test
@@ -90,7 +92,7 @@ class DecisorDeAppsTeste {
     @Test
     fun sessaoIlegivelContinuaBloqueandoApps() {
         controle.iniciar(Duration.ofMinutes(30))
-        java.io.File(pasta, "sessao.json").writeText("{ isso não é json")
+        java.io.File(pasta, "sessao.json").apply { writeText("{ isso não é json"); setLastModified(t0.toEpochMilli()) }
         val reiniciado = ControleSessao(pasta, Relogios(MonotonicoFalso(Duration.ofSeconds(2)), sistema, rede), Limites.Producao, { lista }, {})
         reiniciado.carregar()
         val d = DecisorDeApps(reiniciado, setOf("br.foco.bloqueador"))
