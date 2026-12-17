@@ -1,0 +1,33 @@
+﻿> Get-Content $env:SystemRoot\System32\drivers\etc\hosts | Select-String -Pattern 'FOCO|instagram.com|youtube.com|t.me' | Select-Object -First 24; (Get-Content $env:SystemRoot\System32\drivers\etc\hosts).Count
+  (17/12/2026 22:48:30)
+
+
+# FOCO-INICIO
+# Bloco gerado pelo Foco Bloqueador. Nao edite: e removido ao fim da sessao.
+0.0.0.0 api.cdninstagram.com
+:: api.cdninstagram.com
+0.0.0.0 api.instagram.com
+:: api.instagram.com
+0.0.0.0 api.t.me
+:: api.t.me
+0.0.0.0 api.youtube.com
+:: api.youtube.com
+0.0.0.0 cdninstagram.com
+:: cdninstagram.com
+0.0.0.0 i.cdninstagram.com
+:: i.cdninstagram.com
+0.0.0.0 i.instagram.com
+:: i.instagram.com
+0.0.0.0 i.t.me
+:: i.t.me
+0.0.0.0 i.youtube.com
+:: i.youtube.com
+0.0.0.0 instagram.com
+:: instagram.com
+0.0.0.0 m.cdninstagram.com
+:: m.cdninstagram.com
+474
+
+
+
+[código de saída: 0]

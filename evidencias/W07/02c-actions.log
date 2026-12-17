@@ -1,0 +1,57 @@
+﻿> & 'C:\Program Files\GitHub CLI\gh.exe' run view 50174706920 --repo JoaoPedroAN/foco-bloqueador
+  (17/12/2026 19:49:34)
+
+
+✓ master windows · 50174706920
+Triggered via push about 12 minutes ago
+
+JOBS
+✓ unitarios in 1m44s (ID 154731665117)
+✓ sistema in 9m34s (ID 154732752684)
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+unitarios: .github#6
+
+! This call site is reachable on all platforms. 'PipeAccessRule.PipeAccessRights' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416)
+unitarios: windows/Foco.Nucleo.Testes/PipeClienteSegurancaTestes.cs#120
+
+! This call site is reachable on all platforms. 'AuthorizationRule.IdentityReference' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416)
+unitarios: windows/Foco.Nucleo.Testes/PipeClienteSegurancaTestes.cs#109
+
+! This call site is reachable on all platforms. 'AccessControlType' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416)
+unitarios: windows/Foco.Nucleo.Testes/PipeClienteSegurancaTestes.cs#119
+
+! This call site is reachable on all platforms. 'PipeAccessRule' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416)
+unitarios: windows/Foco.Nucleo.Testes/PipeClienteSegurancaTestes.cs#118
+
+! This call site is reachable on all platforms. 'AccessRule.AccessControlType' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416)
+unitarios: windows/Foco.Nucleo.Testes/PipeClienteSegurancaTestes.cs#110
+
+! This call site is reachable on all platforms. 'SecurityIdentifier' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416)
+unitarios: windows/Foco.Nucleo.Testes/PipeClienteSegurancaTestes.cs#101
+
+! This call site is reachable on all platforms. 'AccessRule.AccessControlType' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416)
+unitarios: windows/Foco.Nucleo.Testes/PipeClienteSegurancaTestes.cs#106
+
+! This call site is reachable on all platforms. 'AuthorizationRule.IdentityReference' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416)
+unitarios: windows/Foco.Nucleo.Testes/PipeClienteSegurancaTestes.cs#104
+
+! This call site is reachable on all platforms. 'PipeAccessRule' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416)
+unitarios: windows/Foco.Nucleo.Testes/PipeClienteSegurancaTestes.cs#98
+
+! This call site is reachable on all platforms. 'WellKnownSidType.LocalSystemSid' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416)
+unitarios: windows/Foco.Nucleo.Testes/PipeClienteSegurancaTestes.cs#101
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+sistema: .github#5
+
+
+ARTIFACTS
+evidencias
+evidencias-unitarios
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50174706920
+
+[código de saída: 0]

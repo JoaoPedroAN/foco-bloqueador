@@ -1,7 +1,7 @@
 # Contexto do projeto — Foco Bloqueador
 
 > Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
-> Última atualização: 17/12/2026 (W12, rodada 2 de implementação T3, aguardando revisão independente).
+> Última atualização: 17/12/2026 (W12 aprovado na rodada 2; W07 rodada 1 implementada e validada no Actions `50174706920`, aguardando revisão independente).
 
 ## O que é
 Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app Android. Durante uma sessão de estudo de duração escolhida por ele, bloqueia Instagram, YouTube, pornografia e redes sociais. Sem botão de parar; fora da sessão, nada bloqueado.
@@ -73,13 +73,21 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 
 - [Actions 50156858448](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50156858448) passou no código `8acae61` com 345 unitários, o teste adicional de limites DEV e 13 testes de sistema, incluindo os dois da W12. `02c-actions` registra os jobs. Em `runner/03b-agenda-bloqueada` o serviço reiniciado bloqueou instagram.com às 22h simuladas. Em `runner/03c-agenda-liberada` o domínio voltou às 06h e o hash do hosts era o original. O teste reinicia o serviço, sem reiniciar o Windows. Foram conferidos os 39 arquivos do artefato contra novo download. `02d-isolamento-dev.log` registra a verificação do nome do arquivo de relógio nas DLLs locais padrão e DEV.
 
-### W12 — Rodada 2 em revisão
+### W12 — Horários no Windows, aprovado na rodada 2 (tag `W12-aprovado` em `d3ccb00`, parecer `revisoes/W12-rodada2.md`)
 
 - Testes primeiro em `f331868` sobre `d63acc0` (16 falhas reproduzidas). Correção em `c15a5a9`. Detalhes em `revisoes/W12-resposta-rodada1.md`. Provas em `evidencias/W12/rodada2-*`.
-- A agenda precisa deixar algum intervalo livre na semana, inclusive na união em vigor durante as 24 h. Um minuto é suficiente. A especificação compartilhada agora tem 31 casos. H3 permanece igual.
+- A agenda precisa deixar algum intervalo livre na semana, inclusive na união em vigor durante as 24 h. Um minuto é suficiente. A especificação compartilhada (`especificacao/casos-agenda.json`) tem **31 casos** preservados para A08. H3 permanece igual.
 - Arquivo antigo integral em vigor fica em quarentena. Se só a pendência for inválida, o serviço preserva a agenda válida. Uma falha de conexão deixa de aparecer após reconectar. O ciclo da agenda usa a hora em cache enquanto válida.
-- Release local passou com 334 testes do núcleo, 19 do app e 7 sem categoria de sistema (360 no total, 64 de agenda). Limites DEV passaram à parte. Só o serviço DEV contém a referência ao arquivo de hora de teste.
-- [Actions 50161866942](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50161866942) passou em `c15a5a9` com 361 unitários, 1 teste DEV adicional e 13 de sistema. A captura de tela só roda no runner. O par 02c mostra a consulta ao GitHub pela CLI.
+- [Actions 50161866942](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50161866942) passou em `c15a5a9` com 361 unitários, 1 teste DEV adicional e 13 de sistema. Aprovado na rodada 2 (`f5a1007`).
+
+### W07 — Bloqueio de apps no Windows (rodada 1 em revisão)
+- Testes vermelhos antes em `0b26d83` (`evidencias/W07/01-teste-falhando.{log,png}`), implementação em `cabdf21`, regressão antes da correção em `e2266bb` (`01b-regressao-falhando.{log,png}`) e correção final em `1001faf`.
+- `Foco.Nucleo`: `ItemLista` passou a aceitar também `store:<PackageFamilyName>` em `ProcessoWindows` (preservando os casos compartilhados de `casos-lista.json`), `ListaBloqueio` ganhou `BloqueiaPacoteStore` e `SemProcesso`, `ProcessosProtegidos` + `AnalisadorEditor` isolam todas as 8 categorias protegidas (Foco, sistema, segurança, administração, acessibilidade, outros usuários, hosts compartilhados e navegadores) e proteção contra perda de dados em editores com documentos abertos; `MonitorProcessos` toma decisões puras testáveis com identificação exata, R3/R4 e revalidação de sessão e identidade antes de agir.
+- `Foco.Servico`: `SistemaProcessosWindows` consulta handles (`QueryFullProcessImageNameW`, `GetPackageFamilyName`, `GetProcessTimes`, SID e linha de comando via `NtQueryInformationProcess`), revalida identidade no handle antes de encerrar e usa auxiliar `--fechar-editor-seguro` na sessão do usuário para verificar janelas e enviar `WM_CLOSE` sem nunca forçar editores. `Trabalhador` monitora processos a cada 1 s em laço separado do `Tick` (5 s / HTTP). `ProcessadorComandos` expõe `ultimoBloqueioApp` no `status` (nenhum comando arbitrário de processo aceito).
+- `Foco.App`: `AvisoBloqueioViewModel` + `JanelaAviso` exibem notificação visível `"Bloqueado até HH:MM"` (sem transparência em camadas nem sair da área de trabalho), `App.xaml.cs` consulta a cada 1 s e a aba Lista passou a exibir, adicionar e remover apps (respeitando R3/R4 e bloqueando adição de protegidos).
+- **Store (Instagram/TikTok):** verificação somente leitura no runner (`Get-AppxPackage`, sem aceitar termos/licenças) não encontrou pacotes; identificadores registrados como **não confirmados** (não inventados em `listas/padrao.json`; pendente em `PENDENCIAS.md` para W11).
+- **Testes locais (Release, sem Sistema nem CapturarTela):** **416 aprovados, 0 falhas** (`385` Núcleo + `23` App + `8` Sistema não-sistema) + `Limites_BuildDev` + PNGs em memória (`evidencias/W07/interface/03-aviso-bloqueio.png`).
+- **Actions [50174706920](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50174706920) (SHA `1001faf`):** `unitarios` verde (`417` = `386` Núcleo com `Ferramentas_CapturarTela` + `23` App + `8` Sistema não-sistema + 1 DEV) e `sistema` verde (`16` testes de sistema passando, 0 falhas): `notepad.exe` vazio encerrado em **0,99 s** (≤ 3 s) na sessão manual e na janela agendada, aviso `"Bloqueado até 22:47"` visível em `evidencias/W07/runner/03-notificacao-runner.png`, app livre (`ping.exe`) intacto e nada encerrado fora do bloqueio.
 
 ## Pendências para recursos futuros
 - (interface) persistir `Provisoria` no `EstadoSessao` só se a interface precisar; o W06 não precisou (o status do pipe informa `provisoria`).
@@ -120,6 +128,5 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Git:** tags de aprovação são leves e nunca substituídas; push só do `master` e das tags do recurso aprovado.
 
 ## Próximos passos
-1. Revisão independente da rodada 2 da W12 pelo orquestrador T3, comparando com W06-aprovado e o parecer da rodada 1. Nenhuma aprovação ou tag nesta rodada.
-2. Aguardar o parecer antes de prosseguir. W07 permanece fora desta rodada.
-3. Instalação real no notebook continua só em W10/W11.
+1. Revisão independente da rodada 1 da W07 pelo orquestrador T3, comparando com `W12-aprovado`. Nenhuma aprovação, tag ou avanço para W04 nesta rodada.
+2. Instalação real no notebook continua só em W10/W11.
