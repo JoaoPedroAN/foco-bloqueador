@@ -10,3 +10,7 @@
 - (A02 → A03/A04) Navegadores com "DNS seguro/privado" ou DoH ignoram o DNS da VPN: o A03/A04 (bloqueio por app e por Acessibilidade) cobre esse buraco.
 - (A02) Respostas AAAA/HTTPS de domínio livre passam inalteradas; consultas por TCP (raras) e pacotes IPv6 não são tratados (o túnel só tem IPv4).
 - (A02) Um run do emulador (50067021510) teve 1 instrumentado vermelho não reproduzido; se voltar, ler a mensagem agora impressa no resumo.
+- (A02 → A03, revisor) P1: nos testes instrumentados, esperar o comando de shell terminar (`ParcelFileDescriptor.AutoCloseInputStream(ua.executeShellCommand(cmd)).use { it.readBytes() }`) em vez de `executeShellCommand(...).close()`. Provável causa da falha intermitente do run 50067021510 (o teste caiu em < 14 s, antes de qualquer espera). Vale também para ativar a Acessibilidade no A03.
+- (A02 → A05, revisor) P2: testar no emulador com `private_dns_mode=hostname` (`dns.google`) ligado ANTES da sessão; se `instagram.com` resolver, levar "desligar DNS particular" ao passo a passo do A06.
+- (A02 → A06, revisor) P3: pedido de iniciar com o serviço já rodando deve ser respondido na hora ("ja_ativa"), fora do executor preso no laço da sessão; nunca gravar sessão nova depois do fim sem religar a VPN.
+- (A02 → A03, revisor) P4: o próximo print de notificação precisa mostrar a notificação na imagem (o `03b-notificacao.png` do A02 mostra a cortina vazia; a prova veio do `dumpsys`).
