@@ -1,0 +1,2 @@
+JVM: 0 testes, 0 passaram, 0 falharam, 0 ignorados
+ERRO: nenhum teste rodou (zero testes não é sucesso)

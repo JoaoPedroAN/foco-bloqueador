@@ -1,0 +1,112 @@
+package br.foco.bloqueador.nucleo
+
+import java.io.File
+import java.time.Duration
+import java.time.Instant
+
+data class RespostaIniciar(val aceita: Boolean, val motivo: String?)
+
+/**
+ * O "cérebro" do serviço do Android, sem Android: guarda a sessão e a lista em arquivos, grava o estado a cada minuto,
+ * trata `sessao.json` ilegível (no máximo 12 h depois da última gravação) e ressincroniza com a hora da rede.
+ * Nenhuma operação encerra a sessão: ela só acaba com o tempo. Equivalente ao `MotorServico` do Windows.
+ */
+class ControleSessao(
+    private val pasta: File,
+    private val relogios: Relogios,
+    private val limites: Limites,
+    private val listaPadrao: () -> ListaBloqueio,
+    private val log: (String) -> Unit,
+    /** Pede ao relógio de rede para buscar a hora da internet (pode demorar; quem chama decide a thread). */
+    private val atualizarRede: (() -> Unit)? = null,
+    private val intervaloGravacao: Duration = Duration.ofMinutes(1),
+    private val intervaloRede: Duration = Duration.ofSeconds(30),
+) {
+    companion object {
+        /** Com o sessao.json ilegível, o bloqueio dura no máximo isto depois da última gravação do arquivo. */
+        val LIMITE_SESSAO_CORROMPIDA: Duration = Duration.ofHours(12)
+    }
+
+    private val arquivoSessao = File(pasta, "sessao.json")
+    private val arquivoLista = File(pasta, "lista.json")
+    private val repoSessao = RepositorioSessao(arquivoSessao)
+    private val repoLista = RepositorioLista(arquivoLista)
+    private val trava = Any()
+
+    var sessao: Sessao? = null
+        private set
+    private var corrompidaAte: Instant? = null
+    private var ultimaGravacao: Duration? = null
+    private var ultimaTentativaRede: Duration? = null
+    private var listaCache: ListaBloqueio? = null
+    private var listaModificada = -1L
+
+    private fun agora(): Instant = relogios.rede.obterHoraUtc() ?: relogios.sistema.agoraUtc
+
+    /** Lê sessao.json. Ilegível ⇒ bloqueio por no máximo 12 h depois da última gravação (nunca vira "sem sessão"). */
+    fun carregar() = synchronized(trava) {
+        try {
+            val estado = repoSessao.carregar()
+            sessao = estado?.let { Sessao.restaurar(it, relogios) }
+            corrompidaAte = null
+            ultimaGravacao = relogios.monotonico.agora
+        } catch (e: SessaoCorrompidaException) {
+            val ultima = Instant.ofEpochMilli(arquivoSessao.lastModified())
+            corrompidaAte = ultima + LIMITE_SESSAO_CORROMPIDA
+            sessao = null
+            log("sessao.json ilegível (${e.message}); mantendo o bloqueio até $corrompidaAte (12 h depois da última gravação).")
+        }
+    }
+
+    val corrompida: Boolean get() = synchronized(trava) { corrompidaAte != null && agora() < corrompidaAte!! }
+
+    val bloqueioAtivo: Boolean get() = synchronized(trava) { sessao?.ativa == true || corrompida }
+
+    /** Quando o bloqueio acaba (sessão normal ou o teto de 12 h da sessão corrompida). */
+    val fimUtc: Instant? get() = synchronized(trava) { if (sessao?.ativa == true) sessao!!.fimUtc else corrompidaAte ?: sessao?.fimUtc }
+
+    fun iniciar(duracao: Duration): RespostaIniciar = synchronized(trava) {
+        if (bloqueioAtivo) return RespostaIniciar(false, "ja_ativa")
+        val r = Sessao.iniciar(duracao, relogios, limites)
+        val nova = r.sessao ?: return RespostaIniciar(false, r.motivo!!.paraTexto())
+        sessao = nova
+        corrompidaAte = null
+        gravarAgora()
+        RespostaIniciar(true, null)
+    }
+
+    /** Grava o estado já (usado ao iniciar e em onDestroy/onTaskRemoved). */
+    fun gravarAgora() = synchronized(trava) {
+        val s = sessao ?: return
+        repoSessao.salvar(s.gerarEstado())
+        ultimaGravacao = relogios.monotonico.agora
+    }
+
+    /** Chamado a cada segundo pelo serviço: grava a cada minuto e ressincroniza com a rede. */
+    fun tick() = synchronized(trava) {
+        val s = sessao ?: return
+        val mono = relogios.monotonico.agora
+        if (s.ativa && (ultimaGravacao == null || mono - ultimaGravacao!! >= intervaloGravacao)) gravarAgora()
+        if (s.ativa && (s.provisoria || s.iniciadaSemRede)) {
+            if (relogios.rede.obterHoraUtc() != null) {
+                val eraSemRede = s.iniciadaSemRede
+                s.ressincronizar(relogios)
+                log(if (eraSemRede) "sessão iniciada sem rede: fim refeito com a hora da internet." else "sessão provisória ressincronizada com a hora da internet.")
+                gravarAgora()
+            } else if (ultimaTentativaRede == null || mono - ultimaTentativaRede!! >= intervaloRede) {
+                ultimaTentativaRede = mono
+                atualizarRede?.invoke()
+            }
+        }
+    }
+
+    /** A lista em vigor: lista.json (relida quando o arquivo muda, para "adicionar vale na hora") ou a padrão. */
+    fun lista(): ListaBloqueio = synchronized(trava) {
+        val m = if (arquivoLista.exists()) arquivoLista.lastModified() else -2L
+        if (listaCache == null || m != listaModificada) {
+            listaCache = try { repoLista.carregar() } catch (e: Exception) { log("lista.json ilegível (${e.message}); usando a lista padrão."); null } ?: listaPadrao()
+            listaModificada = m
+        }
+        listaCache!!
+    }
+}

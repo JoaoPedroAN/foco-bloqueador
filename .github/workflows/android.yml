@@ -32,7 +32,14 @@ jobs:
         run: |
           mkdir -p ../evidencias-runner
           set -o pipefail
-          gradle --no-daemon --console=plain testDevDebugUnitTest testProdDebugUnitTest assembleDevDebug 2>&1 | tee ../evidencias-runner/unitarios.log
+          gradle --no-daemon --console=plain testDevDebugUnitTest testProdDebugUnitTest assembleDevDebug assembleProdDebug 2>&1 | tee ../evidencias-runner/unitarios.log
+      - name: O APK de produção não leva a lista de teste (padrao-dev.json)
+        shell: bash
+        run: |
+          unzip -l app/build/outputs/apk/dev/debug/*.apk | grep -q padrao-dev.json || { echo 'dev deveria ter padrao-dev.json'; exit 1; }
+          unzip -l app/build/outputs/apk/prod/debug/*.apk | grep -q 'padrao.json' || { echo 'prod deveria ter padrao.json'; exit 1; }
+          if unzip -l app/build/outputs/apk/prod/debug/*.apk | grep -q padrao-dev.json; then echo 'prod NAO deveria ter padrao-dev.json'; exit 1; fi
+          echo 'ok: padrao-dev.json só no APK dev'
       - name: Resumo dos testes JVM (falha se houver teste vermelho ou zero testes)
         if: always()
         shell: bash
@@ -85,10 +92,8 @@ jobs:
             adb shell getprop ro.build.version.release | tee ../evidencias-runner/versao-android.txt
             gradle --no-daemon --console=plain connectedDevDebugAndroidTest 2>&1 | tee ../evidencias-runner/instrumentados.log
             gradle --no-daemon --console=plain installDevDebug
-            adb shell am start -n br.foco.bloqueador.dev/br.foco.bloqueador.MainActivity
-            sleep 6
-            adb exec-out screencap -p > ../evidencias-runner/03-recurso-funcionando.png
             adb shell pm list packages > ../evidencias-runner/pacotes-instalados.txt
+            bash ferramentas/prova-chrome.sh ../evidencias-runner
       - name: Resumo dos testes instrumentados (falha se houver teste vermelho ou zero testes)
         if: always()
         shell: bash

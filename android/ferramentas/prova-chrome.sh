@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Prova do A02 no emulador: com a sessão ativa o Chrome NÃO abre instagram.com e abre um site livre;
+# depois do fim, instagram.com volta a abrir. Roda dentro do emulador-runner (adb já conectado).
+# Uso: prova-chrome.sh <pasta-de-saida>
+set -u
+SAIDA="${1:-.}"; mkdir -p "$SAIDA"
+PKG=br.foco.bloqueador.dev
+CHROME=com.android.chrome
+foto() { adb exec-out screencap -p > "$SAIDA/$1.png"; }
+chrome() { adb shell am start -a android.intent.action.VIEW -d "$1" -p "$CHROME" >/dev/null; }
+texto() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml 2>/dev/null | tr '>' '>\n' | grep -oE 'text="[^"]{3,}"' | head -25 > "$SAIDA/$1.txt"; }
+
+# Chrome sem telas de boas-vindas (o emulador google_apis permite adb root).
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+adb shell "echo '_ --no-first-run --disable-fre --no-default-browser-check --disable-signin-promo' > /data/local/tmp/chrome-command-line; chmod 755 /data/local/tmp/chrome-command-line"
+adb shell am set-debug-app --persistent "$CHROME" >/dev/null 2>&1
+adb shell pm clear "$CHROME" >/dev/null 2>&1
+adb shell appops set "$PKG" ACTIVATE_VPN allow
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard 2>/dev/null
+
+# 1) Antes da sessão: instagram.com abre normalmente.
+chrome "https://www.instagram.com/"; sleep 14; foto 03a-antes-da-sessao; texto 03a-antes-da-sessao
+
+# 2) Sessão de 1 min com instagram.com na lista.
+adb shell am start -n "$PKG/br.foco.bloqueador.MainActivity" --ei sessao_min 1 --es bloquear_extra instagram.com >/dev/null
+sleep 12
+adb logcat -d -s FocoVpn:I > "$SAIDA/logcat-foco.txt" 2>&1
+chrome "https://instagram.com/"; sleep 14; foto 03-recurso-funcionando; texto 03-recurso-funcionando
+chrome "https://example.com/"; sleep 10; foto 03c-site-livre-abre; texto 03c-site-livre-abre
+adb shell cmd statusbar expand-notifications; sleep 2; foto 03b-notificacao; adb shell cmd statusbar collapse
+
+# 3) Depois do fim (1 min): instagram.com volta (host diferente para não pegar cache do Chrome).
+sleep 45
+chrome "https://www.instagram.com/?depois=1"; sleep 14; foto 03d-depois-do-fim; texto 03d-depois-do-fim
+adb logcat -d -s FocoVpn:I > "$SAIDA/logcat-foco.txt" 2>&1
+adb shell pm list packages | grep -i chrome > "$SAIDA/chrome-instalado.txt"

@@ -62,6 +62,13 @@ android {
     sourceSets.getByName("main").resources.srcDir("../../listas")
 }
 
+// O APK de produção não leva a lista de teste (listas/padrao-dev.json).
+androidComponents {
+    onVariants(selector().withFlavor("ambiente" to "prod")) { variante ->
+        variante.packaging.resources.excludes.add("padrao-dev.json")
+    }
+}
+
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(bom)

@@ -1,0 +1,708 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/build.gradle.kts:62:44: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDevDebugBuild UP-TO-DATE
+> Task :app:generateDevDebugBuildConfig
+> Task :app:generateDevDebugResValues
+> Task :app:generateDevDebugResources
+> Task :app:packageDevDebugResources
+> Task :app:processDevDebugNavigationResources
+> Task :app:javaPreCompileDevDebug
+> Task :app:parseDevDebugLocalResources
+> Task :app:checkDevDebugAarMetadata
+> Task :app:mapDevDebugSourceSetPaths
+> Task :app:generateDevDebugRFile
+> Task :app:compileDevDebugNavigationResources
+> Task :app:mergeDevDebugResources
+> Task :app:createDevDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDevDebug
+> Task :app:processDevDebugMainManifest
+> Task :app:processDevDebugManifest
+> Task :app:processDevDebugManifestForPackage
+> Task :app:processDevDebugResources
+> Task :app:preDevDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDevDebugUnitTest
+> Task :app:preProdDebugBuild UP-TO-DATE
+> Task :app:generateProdDebugBuildConfig
+> Task :app:generateProdDebugResValues
+> Task :app:generateProdDebugResources
+> Task :app:packageProdDebugResources
+> Task :app:processProdDebugNavigationResources
+> Task :app:parseProdDebugLocalResources
+> Task :app:generateProdDebugRFile
+> Task :app:compileDevDebugKotlin
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/Sessao.kt:74:48 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Instant'.
+
+> Task :app:compileProdDebugKotlin
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/Sessao.kt:74:48 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Instant'.
+
+> Task :app:compileDevDebugJavaWithJavac
+> Task :app:bundleDevDebugClassesToRuntimeJar
+> Task :app:bundleDevDebugClassesToCompileJar
+> Task :app:compressDevDebugJavaRes
+> Task :app:javaPreCompileProdDebug
+> Task :app:compileProdDebugJavaWithJavac
+> Task :app:checkProdDebugAarMetadata
+> Task :app:mapProdDebugSourceSetPaths
+> Task :app:compileProdDebugNavigationResources
+> Task :app:mergeProdDebugResources
+> Task :app:createProdDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksProdDebug
+> Task :app:processProdDebugMainManifest
+> Task :app:processProdDebugManifest
+> Task :app:processProdDebugManifestForPackage
+> Task :app:processProdDebugResources
+> Task :app:bundleProdDebugClassesToRuntimeJar
+> Task :app:bundleProdDebugClassesToCompileJar
+> Task :app:preProdDebugUnitTestBuild UP-TO-DATE
+
+> Task :app:compileDevDebugUnitTestKotlin
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:30:65 Unresolved reference 'ControleSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:31:81 Unresolved reference 'it'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:36:62 Unresolved reference 'ControleSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:40:27 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:40:32 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:40:37 Unresolved reference 'carregar'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:81:23 Unresolved reference 'sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:81:32 Unresolved reference 'provisoria'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:82:27 Unresolved reference 'sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:82:36 Unresolved reference 'tempoRestante'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:101:23 Unresolved reference 'sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:101:32 Unresolved reference 'provisoria'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:102:45 Unresolved reference 'tick'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:104:23 Unresolved reference 'sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:104:32 Unresolved reference 'provisoria'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:106:12 Unresolved reference 'tick'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:107:24 Unresolved reference 'sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:107:33 Unresolved reference 'provisoria'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:108:23 Unresolved reference 'sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:108:32 Unresolved reference 'tempoRestante'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:117:31 Unresolved reference 'iniciadaSemRede'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:120:32 Unresolved reference 'iniciadaSemRede'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:121:41 Unresolved reference 'tempoRestante'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:35:17 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:36:45 Unresolved reference 'nome'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:37:28 Unresolved reference 'tipo'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:38:32 Unresolved reference 'id'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:43:20 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:44:20 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:45:20 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:47:20 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:49:20 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:55:17 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:56:28 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:56:71 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:57:23 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:57:57 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:62:25 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:63:25 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:63:41 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:63:57 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:64:17 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:65:41 Unresolved reference 'nome'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:77:17 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:78:17 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:79:32 Unresolved reference 'origem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:79:64 Unresolved reference 'destino'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:80:31 Unresolved reference 'portaOrigem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:80:64 Unresolved reference 'portaDestino'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:81:36 Unresolved reference 'dados'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:87:17 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:89:25 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:89:63 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:90:32 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:90:66 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:102:17 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:103:20 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:104:30 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:104:30 Candidate 'fun <T> T.also(block: (T) -> Unit): T' is inapplicable because of a receiver type mismatch.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:104:35 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:105:20 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:106:29 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:106:29 Candidate 'fun <T> T.also(block: (T) -> Unit): T' is inapplicable because of a receiver type mismatch.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:106:34 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:107:20 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:108:20 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:116:30 Unresolved reference 'ResolvedorDns'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:9 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:75 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:75 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:79 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:84 Cannot infer type for type parameter 'A'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:84 Cannot infer type for type parameter 'B'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:90 Unresolved reference 'size'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:123:22 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:123:22 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:125:25 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:126:24 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:126:46 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:126:65 Unresolved reference 'pacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:127:41 Unresolved reference 'destino'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:127:90 Unresolved reference 'origem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:128:38 Unresolved reference 'portaDestino'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:128:79 Unresolved reference 'portaOrigem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:129:27 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:129:36 Unresolved reference 'dados'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:129:73 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:129:82 Unresolved reference 'dados'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:134:22 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:134:22 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:136:25 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:137:23 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:137:43 Unresolved reference 'consulta'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:139:21 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:140:38 Unresolved reference 'destino'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:140:74 Unresolved reference 'portaDestino'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:141:55 Unresolved reference 'dados'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:146:22 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:146:22 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:147:55 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:152:24 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:152:24 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:153:22 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:154:24 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:154:24 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:155:22 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:156:22 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:157:23 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:158:22 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:163:22 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:163:22 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:164:55 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:166:55 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:16:20 Unresolved reference 'RelogioRedeHttp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:21:17 Unresolved reference 'RelogioRedeHttp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:28:17 Unresolved reference 'RelogioRedeHttp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:35:17 Unresolved reference 'RelogioRedeHttp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:42:17 Unresolved reference 'RelogioRedeHttp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:50:17 Unresolved reference 'RelogioRedeHttp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:60:17 Unresolved reference 'RelogioRedeHttp'.
+
+> Task :app:compileDevDebugUnitTestKotlin FAILED
+
+> Task :app:compileProdDebugUnitTestKotlin
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:30:65 Unresolved reference 'ControleSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:31:81 Unresolved reference 'it'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:36:62 Unresolved reference 'ControleSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:40:27 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:40:32 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:40:37 Unresolved reference 'carregar'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:81:23 Unresolved reference 'sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:81:32 Unresolved reference 'provisoria'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:82:27 Unresolved reference 'sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:82:36 Unresolved reference 'tempoRestante'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:101:23 Unresolved reference 'sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:101:32 Unresolved reference 'provisoria'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:102:45 Unresolved reference 'tick'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:104:23 Unresolved reference 'sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:104:32 Unresolved reference 'provisoria'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:106:12 Unresolved reference 'tick'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:107:24 Unresolved reference 'sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:107:33 Unresolved reference 'provisoria'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:108:23 Unresolved reference 'sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:108:32 Unresolved reference 'tempoRestante'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:117:31 Unresolved reference 'iniciadaSemRede'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:120:32 Unresolved reference 'iniciadaSemRede'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:121:41 Unresolved reference 'tempoRestante'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:35:17 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:36:45 Unresolved reference 'nome'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:37:28 Unresolved reference 'tipo'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:38:32 Unresolved reference 'id'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:43:20 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:44:20 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:45:20 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:47:20 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:49:20 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:55:17 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:56:28 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:56:71 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:57:23 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:57:57 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:62:25 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:63:25 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:63:41 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:63:57 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:64:17 Unresolved reference 'DnsPacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:65:41 Unresolved reference 'nome'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:77:17 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:78:17 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:79:32 Unresolved reference 'origem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:79:64 Unresolved reference 'destino'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:80:31 Unresolved reference 'portaOrigem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:80:64 Unresolved reference 'portaDestino'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:81:36 Unresolved reference 'dados'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:87:17 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:89:25 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:89:63 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:90:32 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:90:66 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:102:17 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:103:20 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:104:30 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:104:30 Candidate 'fun <T> T.also(block: (T) -> Unit): T' is inapplicable because of a receiver type mismatch.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:104:35 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:105:20 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:106:29 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:106:29 Candidate 'fun <T> T.also(block: (T) -> Unit): T' is inapplicable because of a receiver type mismatch.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:106:34 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:107:20 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:108:20 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:116:30 Unresolved reference 'ResolvedorDns'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:9 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:75 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:75 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:79 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:84 Cannot infer type for type parameter 'A'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:84 Cannot infer type for type parameter 'B'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:119:90 Unresolved reference 'size'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:123:22 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:123:22 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:125:25 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:126:24 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:126:46 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:126:65 Unresolved reference 'pacote'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:127:41 Unresolved reference 'destino'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:127:90 Unresolved reference 'origem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:128:38 Unresolved reference 'portaDestino'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:128:79 Unresolved reference 'portaOrigem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:129:27 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:129:36 Unresolved reference 'dados'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:129:73 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:129:82 Unresolved reference 'dados'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:134:22 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:134:22 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:136:25 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:137:23 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:137:43 Unresolved reference 'consulta'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:139:21 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:140:38 Unresolved reference 'destino'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:140:74 Unresolved reference 'portaDestino'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:141:55 Unresolved reference 'dados'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:146:22 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:146:22 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:147:55 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:152:24 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:152:24 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:153:22 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:154:24 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:154:24 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:155:22 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:156:22 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:157:23 Unresolved reference 'PacoteIp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:158:22 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:163:22 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:163:22 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter R)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:164:55 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DnsETuneisTeste.kt:166:55 Unresolved reference 'Decisao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:16:20 Unresolved reference 'RelogioRedeHttp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:21:17 Unresolved reference 'RelogioRedeHttp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:28:17 Unresolved reference 'RelogioRedeHttp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:35:17 Unresolved reference 'RelogioRedeHttp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:42:17 Unresolved reference 'RelogioRedeHttp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:50:17 Unresolved reference 'RelogioRedeHttp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/RelogioRedeHttpTeste.kt:60:17 Unresolved reference 'RelogioRedeHttp'.
+
+> Task :app:compileProdDebugUnitTestKotlin FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797512133394.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/build/reports/problems/problems-report.html
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:compileDevDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'ControleSessao'.
+         Location: /home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:30
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:compileProdDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'ControleSessao'.
+         Location: /home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ControleSessaoTeste.kt:30
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+BUILD FAILED in 2m 27s
+48 actionable tasks: 48 executed

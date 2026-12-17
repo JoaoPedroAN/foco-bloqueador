@@ -1,0 +1,23 @@
+> gradle testDevDebugUnitTest testProdDebugUnitTest   (GitHub Actions, run 50057724520)
+  testes do A02 escritos ANTES do codigo: DNS, pacote IP, resolvedor, hora da rede e controle da sessao nao existem
+
+e: nucleo/ControleSessaoTeste.kt:30:65 Unresolved reference 'ControleSessao'.
+e: nucleo/ControleSessaoTeste.kt:31:81 Unresolved reference 'it'.
+e: nucleo/ControleSessaoTeste.kt:36:62 Unresolved reference 'ControleSessao'.
+e: nucleo/ControleSessaoTeste.kt:40:27 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: nucleo/ControleSessaoTeste.kt:40:32 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: nucleo/ControleSessaoTeste.kt:40:37 Unresolved reference 'carregar'.
+e: nucleo/ControleSessaoTeste.kt:81:23 Unresolved reference 'sessao'.
+e: nucleo/ControleSessaoTeste.kt:81:32 Unresolved reference 'provisoria'.
+e: nucleo/ControleSessaoTeste.kt:82:27 Unresolved reference 'sessao'.
+e: nucleo/ControleSessaoTeste.kt:82:36 Unresolved reference 'tempoRestante'.
+e: nucleo/ControleSessaoTeste.kt:101:23 Unresolved reference 'sessao'.
+e: nucleo/ControleSessaoTeste.kt:101:32 Unresolved reference 'provisoria'.
+e: nucleo/ControleSessaoTeste.kt:102:45 Unresolved reference 'tick'.
+e: nucleo/ControleSessaoTeste.kt:104:23 Unresolved reference 'sessao'.
+... (240 erros no total)
+> Task :app:compileDevDebugUnitTestKotlin FAILED
+> Task :app:compileProdDebugUnitTestKotlin FAILED
+BUILD FAILED in 2m 27s
+
+[codigo de saida: 1]

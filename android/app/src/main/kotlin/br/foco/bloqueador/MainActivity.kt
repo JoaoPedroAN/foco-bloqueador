@@ -21,10 +21,47 @@ import br.foco.bloqueador.nucleo.RelogioMonotonicoAndroid
 import br.foco.bloqueador.nucleo.RelogioRedeIndisponivel
 import br.foco.bloqueador.nucleo.RelogioSistemaReal
 import java.time.ZoneId
+import android.content.Intent
+import android.net.VpnService
+import androidx.activity.result.contract.ActivityResultContracts
+import br.foco.bloqueador.nucleo.ItemLista
+import br.foco.bloqueador.nucleo.RepositorioLista
+import br.foco.bloqueador.nucleo.TipoItem
+import java.io.File
 
 class MainActivity : ComponentActivity() {
+    private var minutosPendentes = 0
+
+    private val consentimentoVpn = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK && minutosPendentes > 0) FocoVpnService.iniciar(this, minutosPendentes)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        tratarPedidoDeDesenvolvimento(intent)
+    }
+
+    /**
+     * SÓ NO BUILD DEV (a interface real é o A06): `am start ... --ei sessao_min 1 --es bloquear_extra instagram.com`
+     * grava os domínios extras na lista e inicia a sessão. Serve para a prova do emulador; o prod ignora estes extras.
+     */
+    private fun tratarPedidoDeDesenvolvimento(i: Intent?) {
+        if (!BuildConfig.EH_DEV) return
+        val minutos = i?.getIntExtra("sessao_min", 0) ?: 0
+        if (minutos <= 0) return
+        val extras = i?.getStringExtra("bloquear_extra")?.split(',')?.mapNotNull { ItemLista.criar(TipoItem.DOMINIO, it) }.orEmpty()
+        if (extras.isNotEmpty()) {
+            val repo = RepositorioLista(File(filesDir, "lista.json"))
+            repo.salvar(extras.fold(repo.carregar() ?: ListaPadrao.atual) { l, item -> l.comItem(item) })
+        }
+        minutosPendentes = minutos
+        val precisa = VpnService.prepare(this)
+        if (precisa == null) FocoVpnService.iniciar(this, minutos) else consentimentoVpn.launch(precisa)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        tratarPedidoDeDesenvolvimento(intent)
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
