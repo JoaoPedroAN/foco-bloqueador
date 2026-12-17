@@ -35,6 +35,8 @@ public sealed class RegistroFalsoPoliticas : IRegistroPoliticas
     public IReadOnlyList<string> GarantirChave(string caminho)
     {
         var c = caminho.Trim('\\');
+        if (!RegistroWindowsPoliticas.CaminhoPermitidoParaChave(c))
+            throw new InvalidOperationException($"Caminho fora do escopo: {caminho}");
         VerificarFalha(c);
         var partes = c.Split('\\');
         var criadas = new List<string>();
@@ -54,6 +56,8 @@ public sealed class RegistroFalsoPoliticas : IRegistroPoliticas
     public bool TentarRemoverChaveSeVazia(string caminho)
     {
         var c = caminho.Trim('\\');
+        if (!RegistroWindowsPoliticas.CaminhoPermitidoParaChave(c))
+            throw new InvalidOperationException($"Caminho fora do escopo: {caminho}");
         VerificarFalha(c);
         if (!_chaves.TryGetValue(c, out var vals)) return false;
         if (vals.Count > 0) return false;
@@ -66,6 +70,8 @@ public sealed class RegistroFalsoPoliticas : IRegistroPoliticas
     public IReadOnlyDictionary<string, ValorRegistroPolitica> LerValores(string caminho)
     {
         var c = caminho.Trim('\\');
+        if (!RegistroWindowsPoliticas.CaminhoPermitidoParaValor(c))
+            throw new InvalidOperationException($"Caminho fora do escopo: {caminho}");
         VerificarFalha(c);
         return _chaves.TryGetValue(c, out var vals)
             ? new Dictionary<string, ValorRegistroPolitica>(vals, StringComparer.OrdinalIgnoreCase)
@@ -75,6 +81,8 @@ public sealed class RegistroFalsoPoliticas : IRegistroPoliticas
     public void DefinirValor(string caminho, string nomeValor, ValorRegistroPolitica valor)
     {
         var c = caminho.Trim('\\');
+        if (!RegistroWindowsPoliticas.CaminhoPermitidoParaValor(c))
+            throw new InvalidOperationException($"Caminho fora do escopo: {caminho}");
         VerificarFalha(c);
         if (!_chaves.ContainsKey(c)) SemearChave(c);
         _chaves[c][nomeValor] = valor;
@@ -83,6 +91,8 @@ public sealed class RegistroFalsoPoliticas : IRegistroPoliticas
     public void RemoverValor(string caminho, string nomeValor)
     {
         var c = caminho.Trim('\\');
+        if (!RegistroWindowsPoliticas.CaminhoPermitidoParaValor(c))
+            throw new InvalidOperationException($"Caminho fora do escopo: {caminho}");
         VerificarFalha(c);
         if (_chaves.TryGetValue(c, out var vals))
             vals.Remove(nomeValor);

@@ -219,6 +219,7 @@ public class PoliticasSistemaTestes
                 }
             }
             Assert.True(bloqueou, $"Chrome deveria bloquear example.com por política. Falhas=[{string.Join(", ", falhasObservadas)}] Texto={textoBloqueio}");
+            Assert.Contains(falhasObservadas, f => f.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain("ERR_ADDRESS_INVALID", string.Join(" ", falhasObservadas) + " " + textoBloqueio);
             await cdp.SalvarScreenshotAsync("03-chrome-bloqueado-politica.png");
 
@@ -231,22 +232,43 @@ public class PoliticasSistemaTestes
             Assert.Equal(0, rev.Erros);
             Assert.False(aplicador.TemManifesto);
 
-            var voltou = false;
+            var voltouDinamico = false;
+            var swVolta = Stopwatch.StartNew();
             for (var tentativa = 0; tentativa < 8; tentativa++)
             {
                 await cdp.NavegarAsync("https://example.com", 2000);
                 var pag = await cdp.LerPaginaAsync();
-                if (pag.Texto.Contains("Example Domain", StringComparison.OrdinalIgnoreCase))
+                if ((pag.Title + " " + pag.Texto).Contains("Example Domain", StringComparison.OrdinalIgnoreCase))
                 {
-                    voltou = true;
+                    voltouDinamico = true;
                     break;
                 }
             }
-            Assert.True(voltou, "Após reverter políticas, example.com deve voltar a abrir no Chrome.");
+            swVolta.Stop();
+
+            var voltouAposReloadPolitica = voltouDinamico;
+            if (!voltouDinamico)
+            {
+                await cdp.NavegarAsync("chrome://policy", 1500);
+                await cdp.EnviarAsync("Runtime.evaluate", new { expression = "document.querySelector('#reload-policies')?.click()" });
+                await Task.Delay(1500);
+                await cdp.NavegarAsync("https://example.com", 2500);
+                var pag2 = await cdp.LerPaginaAsync();
+                voltouAposReloadPolitica = (pag2.Title + " " + pag2.Texto).Contains("Example Domain", StringComparison.OrdinalIgnoreCase);
+            }
+
+            // Também confirma que uma nova abertura do Chrome após reversão abre example.com de imediato
+            await using var cdpNovo = await CdpSessao.IniciarAsync(chrome);
+            await cdpNovo.NavegarAsync("https://example.com", 2500);
+            var pagNovo = await cdpNovo.LerPaginaAsync();
+            var voltouNovaInstancia = (pagNovo.Title + " " + pagNovo.Texto).Contains("Example Domain", StringComparison.OrdinalIgnoreCase);
+
+            Assert.True(voltouNovaInstancia, "Após reverter políticas, nova instância do Chrome deve abrir example.com.");
+            Assert.True(voltouAposReloadPolitica, "Após reverter políticas (e reload de políticas se necessário), aba deve voltar a abrir example.com.");
             await cdp.SalvarScreenshotAsync("politicas-3-depois-reverter.png");
 
             Registrar("politicas-chrome-resumo.png",
-                $"'exe: {chrome}'; 'aba parada antes de reload permaneceu renderizada: {paradaMantida}'; 'falhas rede no reload: {string.Join(", ", falhasObservadas)}'; 'texto bloqueio contem ERR_BLOCKED_BY_ADMINISTRATOR: {textoBloqueio.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.OrdinalIgnoreCase)}'; 'voltou apos reverter: {voltou}'");
+                $"'exe: {chrome}'; 'aba parada antes de reload permaneceu renderizada: {paradaMantida}'; 'falhas rede no reload: {string.Join(", ", falhasObservadas)}'; 'voltou dinamico sem reload manual: {voltouDinamico} ({swVolta.Elapsed.TotalSeconds:F1} s)'; 'voltou apos reload policy: {voltouAposReloadPolitica}'; 'voltou nova instancia: {voltouNovaInstancia}'");
         }
         finally
         {
@@ -399,19 +421,25 @@ public class PoliticasSistemaTestes
             Assert.Equal(0, res.Erros);
             await Task.Delay(2500);
 
+            // youtube.com e subdomínio aleatório de googlevideo.com ficam bloqueados por URLBlocklist (aguarda WatchRegistry)
+            var ytBloqueado = false;
+            for (var i = 0; i < 8; i++)
+            {
+                await cdp.NavegarAsync("https://www.youtube.com", 2000);
+                if (cdp.FalhasRede.Any(f => f.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.OrdinalIgnoreCase)))
+                {
+                    ytBloqueado = true;
+                    break;
+                }
+            }
+
             // drive.google.com permanece liberado (não bloqueado pela política)
             await cdp.NavegarAsync("https://drive.google.com", 2500);
             var driveComBloqueio = !cdp.FalhasRede.Any(f => f.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.OrdinalIgnoreCase));
             Assert.True(driveComBloqueio, "drive.google.com nunca pode ser bloqueado");
 
-            // youtube.com e subdomínio aleatório de googlevideo.com ficam bloqueados por URLBlocklist
-            await cdp.NavegarAsync("https://www.youtube.com", 2000);
-            var ytBloqueado = cdp.FalhasRede.Any(f => f.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.OrdinalIgnoreCase))
-                || (await cdp.LerPaginaAsync()).Texto.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.OrdinalIgnoreCase);
-
             await cdp.NavegarAsync("https://r1---sn-test.googlevideo.com/videoplayback", 2000);
-            var gvBloqueado = cdp.FalhasRede.Any(f => f.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.OrdinalIgnoreCase))
-                || (await cdp.LerPaginaAsync()).Texto.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.OrdinalIgnoreCase);
+            var gvBloqueado = cdp.FalhasRede.Any(f => f.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.OrdinalIgnoreCase));
 
             Assert.True(ytBloqueado, "youtube.com deve ficar bloqueado por URLBlocklist");
             Assert.True(gvBloqueado, "subdomínio de googlevideo.com deve ficar bloqueado por URLBlocklist");

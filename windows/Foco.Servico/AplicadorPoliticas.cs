@@ -31,6 +31,14 @@ public sealed class RegistroWindowsPoliticas : IRegistroPoliticas
         @"SOFTWARE\Policies\Mozilla\Firefox",
     ];
 
+    private static readonly string[] ChavesPaiFornecedor =
+    [
+        @"SOFTWARE\Policies\Google",
+        @"SOFTWARE\Policies\Microsoft",
+        @"SOFTWARE\Policies\BraveSoftware",
+        @"SOFTWARE\Policies\Mozilla",
+    ];
+
     public RegistroWindowsPoliticas(bool permitirSistemaReal = false)
         : this(permitirSistemaReal, Environment.GetEnvironmentVariable("GITHUB_ACTIONS")) { }
 
@@ -40,12 +48,25 @@ public sealed class RegistroWindowsPoliticas : IRegistroPoliticas
             throw new InvalidOperationException("Recusado: alterar políticas no Registro real só é permitido no serviço ou no GitHub Actions.");
     }
 
-    private static string NormalizarEValidar(string caminho)
+    public static bool CaminhoPermitidoParaValor(string caminho)
     {
         var c = caminho.Trim().Trim('\\');
-        var permitido = PrefixosPermitidos.Any(p =>
+        return PrefixosPermitidos.Any(p =>
             string.Equals(c, p, StringComparison.OrdinalIgnoreCase)
             || c.StartsWith(p + @"\", StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static bool CaminhoPermitidoParaChave(string caminho)
+    {
+        var c = caminho.Trim().Trim('\\');
+        return CaminhoPermitidoParaValor(c)
+            || ChavesPaiFornecedor.Any(p => string.Equals(c, p, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string NormalizarEValidar(string caminho, bool permitirFornecedor)
+    {
+        var c = caminho.Trim().Trim('\\');
+        var permitido = permitirFornecedor ? CaminhoPermitidoParaChave(c) : CaminhoPermitidoParaValor(c);
         if (!permitido)
             throw new InvalidOperationException($"Caminho de registro fora do escopo permitido pelo Foco: {caminho}");
         return c;
@@ -55,7 +76,7 @@ public sealed class RegistroWindowsPoliticas : IRegistroPoliticas
 
     public bool ChaveExiste(string caminho)
     {
-        var c = NormalizarEValidar(caminho);
+        var c = NormalizarEValidar(caminho, permitirFornecedor: true);
         using var hklm = AbrirHklm();
         using var k = hklm.OpenSubKey(c, writable: false);
         return k is not null;
@@ -63,7 +84,7 @@ public sealed class RegistroWindowsPoliticas : IRegistroPoliticas
 
     public IReadOnlyList<string> GarantirChave(string caminho)
     {
-        var c = NormalizarEValidar(caminho);
+        var c = NormalizarEValidar(caminho, permitirFornecedor: true);
         var partes = c.Split('\\');
         var criadas = new List<string>();
         using var hklm = AbrirHklm();
@@ -87,7 +108,7 @@ public sealed class RegistroWindowsPoliticas : IRegistroPoliticas
 
     public bool TentarRemoverChaveSeVazia(string caminho)
     {
-        var c = NormalizarEValidar(caminho);
+        var c = NormalizarEValidar(caminho, permitirFornecedor: true);
         var partes = c.Split('\\');
         if (partes.Length <= 2) return false;
 
@@ -107,7 +128,7 @@ public sealed class RegistroWindowsPoliticas : IRegistroPoliticas
 
     public IReadOnlyDictionary<string, ValorRegistroPolitica> LerValores(string caminho)
     {
-        var c = NormalizarEValidar(caminho);
+        var c = NormalizarEValidar(caminho, permitirFornecedor: false);
         var res = new Dictionary<string, ValorRegistroPolitica>(StringComparer.OrdinalIgnoreCase);
         using var hklm = AbrirHklm();
         using var k = hklm.OpenSubKey(c, writable: false);
@@ -124,7 +145,7 @@ public sealed class RegistroWindowsPoliticas : IRegistroPoliticas
 
     public void DefinirValor(string caminho, string nomeValor, ValorRegistroPolitica valor)
     {
-        var c = NormalizarEValidar(caminho);
+        var c = NormalizarEValidar(caminho, permitirFornecedor: false);
         using var hklm = AbrirHklm();
         using var k = hklm.OpenSubKey(c, writable: true) ?? hklm.CreateSubKey(c, writable: true);
         k.SetValue(nomeValor, valor.Valor ?? "", ParaRegistryValueKind(valor.Tipo));
@@ -132,7 +153,7 @@ public sealed class RegistroWindowsPoliticas : IRegistroPoliticas
 
     public void RemoverValor(string caminho, string nomeValor)
     {
-        var c = NormalizarEValidar(caminho);
+        var c = NormalizarEValidar(caminho, permitirFornecedor: false);
         using var hklm = AbrirHklm();
         using var k = hklm.OpenSubKey(c, writable: true);
         k?.DeleteValue(nomeValor, throwOnMissingValue: false);
