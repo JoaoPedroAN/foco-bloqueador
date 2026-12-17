@@ -33,6 +33,7 @@ class BloqueioActivity : Activity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (BuildConfig.EH_DEV) android.util.Log.i("A03Prova", "bloqueioCreateNs=${android.os.SystemClock.elapsedRealtimeNanos()}")
         super.onCreate(savedInstanceState)
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(
@@ -53,6 +54,7 @@ class BloqueioActivity : Activity() {
     }
 
     override fun onResume() {
+        if (BuildConfig.EH_DEV) android.util.Log.i("A03Prova", "bloqueioResumeNs=${android.os.SystemClock.elapsedRealtimeNanos()}")
         super.onResume()
         titulo.text = textoAte()
         ui.post(verificar)

@@ -108,4 +108,30 @@ class DecisorDeAppsTeste {
         val d = DecisorDeApps(reiniciado, setOf("br.foco.bloqueador"))
         assertTrue(d.aoAbrirJanela("br.foco.alvo") is AcaoApp.Bloquear)
     }
+
+    @Test
+    fun eventosRepetidosDoMesmoPacoteEmJanelaCurtaNaoRelancamBloqueio() {
+        controle.iniciar(Duration.ofMinutes(30))
+        var agoraMs = 1000L
+        val d = DecisorDeApps(
+            controle,
+            ignorados = setOf("br.foco.bloqueador"),
+            pacoteProprio = "br.foco.bloqueador",
+            janelaDeduplicacaoMs = 300L,
+            agoraMs = { agoraMs },
+        )
+        assertTrue(d.aoAbrirJanela("br.foco.alvo") is AcaoApp.Bloquear)
+        agoraMs = 1110L
+        assertEquals(AcaoApp.Nada, d.aoAbrirJanela("br.foco.alvo"))
+        agoraMs = 1120L
+        assertEquals(AcaoApp.Nada, d.aoAbrirJanela("br.foco.bloqueador"))
+        agoraMs = 1150L
+        assertEquals(AcaoApp.Nada, d.aoAbrirJanela("br.foco.alvo"))
+        agoraMs = 1301L
+        assertTrue(d.aoAbrirJanela("br.foco.alvo") is AcaoApp.Bloquear)
+        agoraMs = 1350L
+        assertEquals(AcaoApp.Nada, d.aoAbrirJanela("com.android.chrome"))
+        agoraMs = 1360L
+        assertTrue(d.aoAbrirJanela("br.foco.alvo") is AcaoApp.Bloquear)
+    }
 }

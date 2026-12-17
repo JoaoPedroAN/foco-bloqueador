@@ -30,7 +30,8 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
-            android:taskAffinity="br.foco.bloqueio" />
+            android:taskAffinity="br.foco.bloqueio"
+            android:theme="@style/TemaBloqueio" />
 
         <service
             android:name=".FocoAcessibilidade"
