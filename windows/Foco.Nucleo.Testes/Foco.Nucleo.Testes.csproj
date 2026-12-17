@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\..\especificacao\casos-agenda.json" Link="especificacao\casos-agenda.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\especificacao\casos-lista.json" Link="especificacao\casos-lista.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\listas\padrao.json" Link="listas\padrao.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\especificacao\casos-sessao.json" Link="especificacao\casos-sessao.json" CopyToOutputDirectory="PreserveNewest" />

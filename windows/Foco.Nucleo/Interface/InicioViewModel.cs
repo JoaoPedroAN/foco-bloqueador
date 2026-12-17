@@ -1,4 +1,4 @@
-﻿namespace Foco.Nucleo;
+namespace Foco.Nucleo;
 
 public enum FaseInicio { Escolhendo, Confirmando, Enviando }
 
@@ -33,7 +33,7 @@ public sealed class InicioViewModel : Observavel
     }
 
     public IReadOnlyList<AtalhoDuracao> Atalhos { get; }
-    public bool PodeIniciar => _status.Estado == EstadoServico.SemSessao;
+    public bool PodeIniciar => _status.PodeIniciar;
     public FaseInicio Fase { get => _fase; private set => Definir(ref _fase, value); }
     public TimeSpan? Duracao { get => _duracao; private set { if (Definir(ref _duracao, value)) Notificar(nameof(EscolhaTexto)); } }
     public string EscolhaTexto => Duracao is { } d ? $"Escolhido: {Textos.Duracao(d)}" : "";
@@ -82,6 +82,7 @@ public sealed class InicioViewModel : Observavel
         var d = Duracao!.Value;
         if (!DentroDosLimites(d)) { Erro = MensagemLimites; return false; }
         var fim = _agora() + d;
+        if (_status.SoAgenda && _status.Fim is { } ate && ate > fim) fim = ate;
         TextoConfirmacao = $"Não será possível parar até {Textos.Hora(fim, _fuso)}. Durante esse tempo os sites e apps da sua lista ficam bloqueados e nada, nem este programa, consegue desfazer isso antes da hora.";
         Erro = null;
         Fase = FaseInicio.Confirmando;

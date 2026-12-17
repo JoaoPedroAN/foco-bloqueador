@@ -1,0 +1,72 @@
+using Foco.Nucleo;
+
+namespace Foco.Servico;
+
+// Chamado sob a mesma trava de sessão e lista. Nunca aceita hora ou prazo do pipe.
+internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> log)
+{
+    readonly RepositorioAgenda repo = new(Path.Combine(pasta, "agenda.json"));
+    RegistroAgenda? registro;
+    TimeSpan ancora;
+    DateTimeOffset ultimaGravacao;
+
+    DateTimeOffset? Rede()
+    {
+#if DEV
+        var arquivo=Path.Combine(pasta,"hora-agenda-dev.txt");
+        if(File.Exists(arquivo)) return DateTimeOffset.Parse(File.ReadAllText(arquivo),System.Globalization.CultureInfo.InvariantCulture);
+#endif
+        return rel.Rede.ObterHoraUtc();
+    }
+
+    void Gravar(RegistroAgenda novo)
+    {
+        repo.Salvar(novo);
+        registro = novo;
+        ultimaGravacao = novo.UltimaHora;
+    }
+
+    public RegistroAgenda Ler(bool ciclo = false)
+    {
+        var mono = rel.Monotonico.Agora;
+        var rede = Rede();
+        if (registro is null)
+        {
+            ancora = mono;
+            try { registro = repo.Carregar(); }
+            catch (System.Text.Json.JsonException)
+            {
+                var caminho = Path.Combine(pasta, "agenda.json");
+                File.Move(caminho, caminho + ".corrompida", true);
+                log("agenda.json inválida, preservada em agenda.json.corrompida. Sem horários recuperáveis.");
+            }
+            registro ??= new(new([]), rede ?? rel.Sistema.AgoraUtc, false);
+            ultimaGravacao = registro.UltimaHora;
+        }
+        var estimada = registro.UltimaHora + (mono - ancora);
+        var agora = rede ?? estimada;
+        var a = registro.Agenda;
+        // Uma solicitação feita sem hora confiável nunca ganha horas na reconexão.
+        var reancorar = registro.PrazoSemRede && rede != null && a.ValeEm != null;
+        if (reancorar) a = a with { ValeEm = agora + (a.ValeEm - estimada) };
+        var vigente = a.Avancar(agora);
+        var novo = new RegistroAgenda(vigente, agora, registro.PrazoSemRede && rede == null && vigente.Pendente != null);
+        if (reancorar || vigente != a || ciclo && vigente.Horarios.Length > 0 && (agora - ultimaGravacao).Duration() >= TimeSpan.FromMinutes(1))
+            Gravar(novo);
+        else registro = novo;
+        ancora = mono;
+        return novo;
+    }
+
+    public string? Alterar(Horario[]? horarios)
+    {
+        var r = Ler();
+        var (agenda, erro) = horarios is null ? (r.Agenda.Cancelar(), null)
+            : r.Agenda.Salvar(horarios, r.UltimaHora, TimeZoneInfo.Local);
+        if (erro != null) return erro;
+        var semRede = agenda.ValeEm != null && (agenda.ValeEm == r.Agenda.ValeEm ? r.PrazoSemRede : Rede() == null);
+        Gravar(new(agenda, r.UltimaHora, semRede));
+        log($"Agenda salva: {agenda.Horarios.Length} horários. Prazo: {agenda.ValeEm:u}.");
+        return null;
+    }
+}

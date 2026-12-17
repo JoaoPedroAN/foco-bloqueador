@@ -22,13 +22,17 @@ public sealed class StatusViewModel : Observavel
     }
 
     public EstadoServico Estado { get => _estado; private set { if (Definir(ref _estado, value)) { Notificar(nameof(SessaoAtiva)); Notificar(nameof(ServicoDisponivel)); } } }
+    public bool SoAgenda { get; private set; }
+    public bool PodeIniciar => Estado == EstadoServico.SemSessao || SessaoAtiva && SoAgenda;
+    public string Proxima { get; private set; } = "";
+    public DateTimeOffset? Fim => _fimUtc;
     public bool SessaoAtiva => Estado == EstadoServico.SessaoAtiva;
     public bool ServicoDisponivel => Estado is EstadoServico.SemSessao or EstadoServico.SessaoAtiva;
     public string MensagemIndisponivel { get => _mensagem; private set => Definir(ref _mensagem, value); }
     public TimeSpan Restante { get => _restante; private set { if (Definir(ref _restante, value)) Notificar(nameof(RestanteTexto)); } }
-    public string RestanteTexto => Textos.Contagem(Restante);
+    public string RestanteTexto => SessaoAtiva && _fimUtc == null ? "Contínuo" : Textos.Contagem(Restante);
     public bool Provisoria { get => _provisoria; private set => Definir(ref _provisoria, value); }
-    public string BloqueioAteTexto => _fimUtc is { } f ? Textos.Hora(f, _fuso) : "";
+    public string BloqueioAteTexto => _fimUtc is { } f ? Textos.Hora(f, _fuso) : "sem intervalo";
 
     public async Task AtualizarAsync()
     {
@@ -36,6 +40,9 @@ public sealed class StatusViewModel : Observavel
         {
             var s = await _cliente.StatusAsync();
             _fimUtc = s.FimUtc;
+            SoAgenda = s.SoAgenda;
+            Proxima = s.Proxima is { } p ? $"Próxima janela · {TimeZoneInfo.ConvertTime(p, _fuso):dd'/'MM HH:mm}" : "";
+            Notificar(nameof(Proxima)); Notificar(nameof(SoAgenda));
             Notificar(nameof(BloqueioAteTexto));
             Provisoria = s.Provisoria;
             if (s.Ativa)

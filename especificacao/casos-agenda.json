@@ -1,0 +1,33 @@
+{
+  "formato": "Dias ISO 1=segunda a 7=domingo, inicio inclusivo e fim exclusivo. Instantes UTC. Fuso em horas (padrao 0). Rede prevalece. Salvar proposta em agora, cancelar se solicitado, avancar ate verificar, consultar somando manual em minutos. espera indica pendencia no instante verificado.",
+  "casos": [
+    {"id":"domingo antes","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T21:59Z","ativa":false,"mudanca":"2026-12-20T22:00Z"},
+    {"id":"domingo inicio","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T22:00Z","ativa":true,"mudanca":"2026-12-21T06:00Z"},
+    {"id":"segunda madrugada","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-21T05:59Z","ativa":true},
+    {"id":"segunda fim exclusivo","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-21T06:00Z","ativa":false,"mudanca":"2026-12-27T22:00Z"},
+    {"id":"segunda noite","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-21T23:00Z","ativa":false},
+    {"id":"semana util","base":[{"Dias":[1,2,3,4,5],"Inicio":"13:00","Fim":"15:00","Ligado":true}],"agora":"2026-12-21T14:00Z","ativa":true},
+    {"id":"domingo livre","base":[{"Dias":[1,2,3,4,5],"Inicio":"13:00","Fim":"15:00","Ligado":true}],"agora":"2026-12-20T14:00Z","ativa":false},
+    {"id":"desligado","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":false}],"agora":"2026-12-20T23:00Z","ativa":false},
+    {"id":"sobreposicao","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true},{"Dias":[1],"Inicio":"05:00","Fim":"08:00","Ligado":true}],"agora":"2026-12-20T23:00Z","ativa":true,"mudanca":"2026-12-21T08:00Z"},
+    {"id":"manual maior","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T23:00Z","ativa":true,"manual":480,"mudanca":"2026-12-21T07:00Z"},
+    {"id":"manual menor","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T23:00Z","ativa":true,"manual":30,"mudanca":"2026-12-21T06:00Z"},
+    {"id":"manual antes","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T21:30Z","ativa":true,"manual":60,"mudanca":"2026-12-21T06:00Z"},
+    {"id":"criar","base":[],"agora":"2026-12-20T21:30Z","ativa":true,"proposta":[{"Dias":[7],"Inicio":"21:00","Fim":"06:00","Ligado":true}],"espera":false},
+    {"id":"ampliar","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T21:30Z","ativa":true,"proposta":[{"Dias":[7],"Inicio":"21:00","Fim":"06:00","Ligado":true}],"espera":false},
+    {"id":"ligar","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":false}],"agora":"2026-12-20T21:30Z","ativa":false,"proposta":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"espera":false},
+    {"id":"incluir dia","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T21:30Z","ativa":false,"proposta":[{"Dias":[6,7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"espera":false},
+    {"id":"tirar dia","base":[{"Dias":[6,7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T21:30Z","ativa":false,"proposta":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"espera":true},
+    {"id":"apagar","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T21:30Z","ativa":false,"proposta":[],"espera":true},
+    {"id":"desligar","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T21:30Z","ativa":false,"proposta":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":false}],"espera":true},
+    {"id":"encurtar","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T21:30Z","ativa":false,"proposta":[{"Dias":[7],"Inicio":"23:00","Fim":"06:00","Ligado":true}],"espera":true},
+    {"id":"mista","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T21:30Z","ativa":true,"proposta":[{"Dias":[7],"Inicio":"23:00","Fim":"07:00","Ligado":true}],"espera":true,"verificar":"2026-12-21T06:30Z"},
+    {"id":"cancelar","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T21:30Z","ativa":true,"proposta":[],"espera":false,"cancelar":true,"verificar":"2026-12-27T23:00Z"},
+    {"id":"24h","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T21:30Z","ativa":false,"proposta":[],"espera":false,"verificar":"2026-12-21T21:30Z"},
+    {"id":"23h59","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T21:30Z","ativa":false,"proposta":[],"espera":true,"verificar":"2026-12-21T21:29Z"},
+    {"id":"recusar durante","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T22:01Z","ativa":true,"proposta":[],"recusada":true},
+    {"id":"rede atrasada em relacao ao sistema","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-21T08:00Z","ativa":true,"rede":"2026-12-21T04:00Z"},
+    {"id":"rede adiantada","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-20T19:00Z","ativa":true,"rede":"2026-12-20T22:00Z"},
+    {"id":"fuso UTC-3","base":[{"Dias":[7],"Inicio":"22:00","Fim":"06:00","Ligado":true}],"agora":"2026-12-21T01:30Z","ativa":true,"fuso":-3}
+  ]
+}

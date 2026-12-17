@@ -41,7 +41,14 @@
     <TabControl Margin="16" Background="White" FontSize="18">
         <TabItem Header="Sessão">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <Grid Margin="20">
+                <StackPanel Margin="20">
+                    <TextBlock Text="{Binding Status.Proxima}" Foreground="#1F4E79" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <Border Background="#E3ECF5" Padding="10" Margin="0,0,0,12" Visibility="{Binding Status.SoAgenda, Converter={StaticResource Bool}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Status.BloqueioAteTexto, StringFormat=Horário ativo até {0}}" FontWeight="SemiBold"/>
+                            <TextBlock Text="Uma sessão manual pode prolongar o bloqueio." TextWrapping="Wrap" FontSize="15"/>
+                        </StackPanel>
+                    </Border>
                     <!-- serviço fora do ar -->
                     <Border VerticalAlignment="Top" Visibility="{Binding MostrarIndisponivel, Converter={StaticResource Bool}}" Background="#FDECEA" BorderBrush="#B00020" BorderThickness="2" Padding="18">
                         <StackPanel>
@@ -96,7 +103,7 @@
                         <TextBlock Text="Os sites e apps da sua lista ficam bloqueados até lá. Não existe botão para parar: é assim que a sessão funciona. Você pode adicionar itens na aba Lista."
                                    TextWrapping="Wrap" Foreground="#444" FontSize="16" Margin="0,24,0,0" MaxWidth="440" TextAlignment="Center"/>
                     </StackPanel>
-                </Grid>
+                </StackPanel>
             </ScrollViewer>
         </TabItem>
 
@@ -139,6 +146,49 @@
                     <TextBlock Text="{Binding Lista.Erro}" Style="{StaticResource Erro}"/>
                 </StackPanel>
             </Grid>
+        </TabItem>
+        <TabItem Header="Horários" AutomationProperties.AutomationId="AbaHorarios" IsEnabled="{Binding Status.ServicoDisponivel}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="20,16" DataContext="{Binding Agenda}">
+                    <TextBlock Text="{Binding Titulo}" Style="{StaticResource Titulo}"/>
+                    <TextBlock Text="O bloqueio começa sozinho. Para reduzir ou apagar um horário, peça fora da janela ativa e aguarde 24 horas." FontSize="16" TextWrapping="Wrap" Foreground="#435262" Margin="0,0,0,12"/>
+                    <Border Background="#FFF4D6" Padding="10" Margin="0,0,0,10" Visibility="{Binding Pendente,Converter={StaticResource Bool}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Vigente}" FontSize="15" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Aviso}" FontWeight="SemiBold" Margin="0,6"/>
+                            <Button Content="Desfazer redução pendente" HorizontalAlignment="Left" Padding="8,4" Click="Desfazer" IsEnabled="{Binding PodeEditar}"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel IsEnabled="{Binding PodeEditar}">
+                        <ListBox ItemsSource="{Binding Linhas}" SelectedIndex="{Binding Indice, Mode=TwoWay}" MinHeight="60" MaxHeight="140" Padding="4" FontSize="16"/>
+                        <WrapPanel Margin="0,6,0,16">
+                            <Button Content="Novo horário" Click="Novo" Padding="10,4" Margin="0,0,8,0"/>
+                            <Button Content="Apagar selecionado" Click="Apagar" Padding="10,4" IsEnabled="{Binding Selecionado}"/>
+                        </WrapPanel>
+                        <TextBlock Text="Dias de início" FontWeight="SemiBold"/>
+                        <ItemsControl ItemsSource="{Binding Dias}" Margin="0,10,0,12">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate><DataTemplate>
+                                <CheckBox Content="{Binding Nome}" IsChecked="{Binding Marcado}" Margin="0,0,12,6" FontSize="16"/>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,18,0">
+                                <TextBlock Text="Início"/>
+                                <TextBox Text="{Binding Inicio,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Início" Padding="10,6" Width="105" MaxLength="5"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,18,0">
+                                <TextBlock Text="Fim"/>
+                                <TextBox Text="{Binding Fim,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Fim" Padding="10,6" Width="105" MaxLength="5"/>
+                            </StackPanel>
+                            <CheckBox Content="Ligado" IsChecked="{Binding Ligado}" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
+                        </WrapPanel>
+                        <TextBlock Text="De 5 minutos a 12 horas. O fim pode ser no dia seguinte." Foreground="#435262" FontSize="15" TextWrapping="Wrap" Margin="0,8"/>
+                        <Button Content="{Binding Acao}" Click="Salvar" Style="{StaticResource BotaoGrande}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Erro}" Style="{StaticResource Erro}"/>
+                </StackPanel>
+            </ScrollViewer>
         </TabItem>
     </TabControl>
 </Window>

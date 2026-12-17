@@ -1,11 +1,11 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foco.Nucleo;
 
 namespace Foco.Servico;
 
 /// <summary>
-/// Protocolo do named pipe (uma linha JSON por pedido, uma por resposta). Só existem estes comandos:
+/// Protocolo do named pipe (uma linha JSON por pedido, uma por resposta). Comandos: ler-agenda, salvar-agenda, cancelar-pendencia,
 /// status, iniciar-sessao, ler-lista, adicionar-a-lista, salvar-lista. Qualquer outro (incluindo "parar") é recusado.
 /// </summary>
 public sealed class ProcessadorComandos
@@ -30,6 +30,8 @@ public sealed class ProcessadorComandos
     private static JsonObject ParaJson(StatusServico s) => new()
     {
         ["ativa"] = s.Ativa,
+        ["soAgenda"] = s.SoAgenda,
+        ["proxima"] = s.Proxima?.ToString("o"),
         ["restanteSegundos"] = Math.Round(s.RestanteSegundos, 1),
         ["fimUtc"] = s.FimUtc?.ToString("o"),
         ["provisoria"] = s.Provisoria,
@@ -51,34 +53,50 @@ public sealed class ProcessadorComandos
                 case "status":
                     return Ok(new JsonObject { ["status"] = ParaJson(_motor.Status()) });
                 case "iniciar-sessao":
-                {
-                    if (pedido["segundos"] is not JsonValue s || !s.TryGetValue<double>(out var segundos) || double.IsNaN(segundos) || segundos is < 0 or > 10 * 86400)
-                        return Erro("duracao_invalida");
-                    var r = _motor.IniciarSessao(TimeSpan.FromSeconds(segundos));
-                    var st = new JsonObject { ["status"] = ParaJson(r.Status) };
-                    return r.Aceita ? Ok(st) : Erro(r.Motivo!, st);
-                }
+                    {
+                        if (pedido["segundos"] is not JsonValue s || !s.TryGetValue<double>(out var segundos) || double.IsNaN(segundos) || segundos is < 0 or > 10 * 86400)
+                            return Erro("duracao_invalida");
+                        var r = _motor.IniciarSessao(TimeSpan.FromSeconds(segundos));
+                        var st = new JsonObject { ["status"] = ParaJson(r.Status) };
+                        return r.Aceita ? Ok(st) : Erro(r.Motivo!, st);
+                    }
+                case "ler-agenda":
+                    return Ok(new JsonObject { ["agenda"] = JsonSerializer.SerializeToNode(_motor.LerAgenda()) });
+                case "salvar-agenda":
+                case "cancelar-pendencia":
+                    {
+                        Horario[]? horarios = null;
+                        if (cmd == "salvar-agenda")
+                        {
+                            if (pedido["horarios"] is not JsonArray dados) return Erro("Horários inválidos.");
+                            try { horarios = dados.Deserialize<Horario[]>(); }
+                            catch (JsonException) { return Erro("Horários inválidos."); }
+                            if (!Agenda.Valida(horarios)) return Erro("Horários inválidos.");
+                        }
+                        var erro = _motor.AlterarAgenda(horarios);
+                        return erro == null ? Ok() : Erro(erro);
+                    }
                 case "ler-lista":
                     return Ok(new JsonObject { ["lista"] = JsonNode.Parse(_motor.LerLista().ParaJson()) });
                 case "adicionar-a-lista":
-                {
-                    var tipoTxt = pedido["tipo"]?.GetValue<string>();
-                    var valor = pedido["valor"]?.GetValue<string>();
-                    if (!Enum.TryParse<TipoItem>(tipoTxt, ignoreCase: false, out var tipo) || valor is null) return Erro("item_invalido");
-                    var item = ItemLista.Criar(tipo, valor);
-                    if (item is null) return Erro("item_invalido");
-                    var r = _motor.AdicionarALista(item);
-                    return r.Aceita ? Ok() : Erro(r.Mensagem ?? "recusado");
-                }
+                    {
+                        var tipoTxt = pedido["tipo"]?.GetValue<string>();
+                        var valor = pedido["valor"]?.GetValue<string>();
+                        if (!Enum.TryParse<TipoItem>(tipoTxt, ignoreCase: false, out var tipo) || valor is null) return Erro("item_invalido");
+                        var item = ItemLista.Criar(tipo, valor);
+                        if (item is null) return Erro("item_invalido");
+                        var r = _motor.AdicionarALista(item);
+                        return r.Aceita ? Ok() : Erro(r.Mensagem ?? "recusado");
+                    }
                 case "salvar-lista":
-                {
-                    if (pedido["lista"] is not JsonObject lista) return Erro("lista_invalida");
-                    ListaBloqueio nova;
-                    try { nova = ListaBloqueio.DeJson(lista.ToJsonString()); }
-                    catch (JsonException) { return Erro("lista_invalida"); }
-                    var r = _motor.SalvarLista(nova);
-                    return r.Aceita ? Ok() : Erro(r.Mensagem ?? "recusado");
-                }
+                    {
+                        if (pedido["lista"] is not JsonObject lista) return Erro("lista_invalida");
+                        ListaBloqueio nova;
+                        try { nova = ListaBloqueio.DeJson(lista.ToJsonString()); }
+                        catch (JsonException) { return Erro("lista_invalida"); }
+                        var r = _motor.SalvarLista(nova);
+                        return r.Aceita ? Ok() : Erro(r.Mensagem ?? "recusado");
+                    }
                 default:
                     return Erro("comando_desconhecido");
             }

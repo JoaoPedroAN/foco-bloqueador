@@ -17,6 +17,8 @@ public readonly record struct TextoBandeja(string Texto, string Dica, bool Sessa
         }
         else if (s.Estado == EstadoServico.Indisponivel) { texto = "!"; dica = "Foco: serviço indisponível"; }
         else { texto = "F"; dica = "Foco: sem sessão"; }
+        if (s.ServicoDisponivel && s.Proxima.Length > 0)
+            dica = (s.SessaoAtiva ? $"Foco: {s.RestanteTexto}" : "Foco") + " · " + s.Proxima;
         if (dica.Length > 63) dica = dica[..63]; // limite do NotifyIcon.Text
         return new(texto, dica, s.SessaoAtiva);
     }

@@ -15,6 +15,9 @@ public sealed class Trabalhador : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
         _log.Escrever("serviço iniciado.");
+        // Recuperar a hora da rede e aplicar o estado antes de aceitar edições.
+        try { _motor.Tick(); }
+        catch (Exception e) { _log.Escrever("erro no primeiro ciclo: " + e); }
         var servidor = Task.Run(async () =>
         {
             while (!ct.IsCancellationRequested)

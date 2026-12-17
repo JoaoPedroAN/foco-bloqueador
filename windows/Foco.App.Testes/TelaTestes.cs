@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -11,8 +11,21 @@ using Foco.Nucleo;
 namespace Foco.App.Testes;
 
 /// <summary>Cliente do serviço falso para a janela (nada de pipe, nada de serviço).</summary>
-public sealed class ClienteDeTela : IClienteServico
+public sealed class ClienteDeTela : IClienteServico, IClienteAgenda
 {
+    public Agenda Agenda { get; set; } = new([]);
+    public Task<Agenda> LerAgendaAsync() => Task.FromResult(Agenda);
+    public Task<RespostaRemota> SalvarAgendaAsync(Horario[] horarios)
+    {
+        var (a, erro) = Agenda.Salvar(horarios, DateTimeOffset.Parse("2026-12-20T12:00Z"), TimeZoneInfo.Utc);
+        Agenda = a;
+        return Task.FromResult(new RespostaRemota(erro == null, erro));
+    }
+    public Task<RespostaRemota> CancelarPendenciaAsync()
+    {
+        Agenda = Agenda.Cancelar();
+        return Task.FromResult(new RespostaRemota(true, null));
+    }
     public StatusRemoto Status { get; set; } = new(false, 0, null, false, false);
     public bool Indisponivel { get; set; }
     public ListaBloqueio Lista { get; set; } = ListaPadrao.Carregar(false);
@@ -97,6 +110,57 @@ public class TelaTestes
     {
         if (exigirBotoes) Assert.NotEmpty(r.Botoes);
         foreach (var b in r.Botoes) Assert.False(Proibido.IsMatch(b), $"[{situacao}] botão proibido na tela: \"{b}\"");
+    }
+
+    [Fact]
+    public void Agenda_TelaNoturna()
+    {
+        var r = Inspecionar(_ => { }, async vm => await vm.Agenda.SalvarAsync(),
+            png: PastaPng == null ? null : Path.Combine(PastaPng, "03-recurso-funcionando.png"), aba: 2);
+        NenhumBotaoProibido(r, "horários");
+        Assert.Contains("Adicionar horário", r.Habilitados);
+        Assert.Contains(r.Textos, t => t.Contains("22:00–06:00"));
+    }
+
+    [Fact]
+    public async Task Agenda_EditarApagarCancelar()
+    {
+        var cliente = new ClienteDeTela();
+        var vm = new AgendaViewModel(cliente);
+        await vm.CarregarAsync();
+        vm.Fim = "22:04";
+        await vm.SalvarAsync();
+        Assert.Empty(cliente.Agenda.Horarios);
+        vm.Fim = "06:00";
+        await vm.SalvarAsync();
+        vm.Indice = 0;
+        vm.Dias[0].Marcado = false;
+        await vm.SalvarAsync();
+        Assert.StartsWith("Vale a partir de", vm.Aviso);
+        Assert.Equal(6, cliente.Agenda.Pendente![0].Dias.Length);
+        await vm.CancelarAsync();
+        Assert.False(vm.Pendente);
+        vm.Indice = 0;
+        await vm.ApagarAsync();
+        Assert.Empty(vm.Linhas);
+        Assert.Contains("22:00", vm.Vigente);
+        await vm.CancelarAsync();
+        Assert.Single(vm.Linhas);
+    }
+
+    [Fact]
+    public void Agenda_AtivaMostraProximaJanelaEPermiteManual()
+    {
+        var r = Inspecionar(c => c.Status = new(true, 3600, DateTimeOffset.Now.AddHours(1), false, false, true, DateTimeOffset.Now.AddDays(1)),
+            vm =>
+            {
+                Assert.Contains(vm.Status.Proxima, TextoBandeja.De(vm.Status).Dica);
+                Assert.False(vm.Lista.PodeRemover);
+                Assert.True(vm.Inicio.PodeIniciar);
+                return Task.CompletedTask;
+            });
+        Assert.Contains("Iniciar sessão", r.Habilitados);
+        Assert.Contains(r.Textos, t => t.Contains("Próxima janela"));
     }
 
     // ---- "teste que prova" do plano ----

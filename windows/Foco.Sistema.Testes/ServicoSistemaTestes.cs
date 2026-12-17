@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Foco.Nucleo;
@@ -88,6 +88,63 @@ public class ServicoSistemaTestes : IClassFixture<ServicoFixture>
 {
     private readonly ServicoFixture _s;
     public ServicoSistemaTestes(ServicoFixture s) => _s = s;
+
+    [FatoSistema, Trait("Categoria", "Sistema")]
+    public Task Servico_JanelaAgendadaComeca_BloqueiaInstagram() => VerificarJanela(true);
+
+    [FatoSistema, Trait("Categoria", "Sistema")]
+    public Task Servico_JanelaAgendadaTermina_Libera() => VerificarJanela(false);
+
+    private async Task VerificarJanela(bool reiniciar)
+    {
+        await _s.UsarListaDeProducao();
+        var arquivo = Path.Combine(ConfigServico.Dev.PastaDados, "hora-agenda-dev.txt");
+        var noite = new DateTimeOffset(new DateTime(2026, 12, 20, 22, 0, 0, DateTimeKind.Local));
+        void Hora(int minutos)
+        {
+            File.WriteAllText(arquivo + ".tmp", noite.AddMinutes(minutos).ToString("o"));
+            File.Move(arquivo + ".tmp", arquivo, true);
+        }
+        try
+        {
+            Hora(-1);
+            Assert.True(EsperarAte(() => HashHosts() == _s.HashOriginal && !EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(15)));
+            var r = await _s.Enviar(new { cmd = "salvar-agenda", horarios = new[] { new Horario([7], "22:00", "06:00", true) } });
+            Assert.True(r.GetProperty("ok").GetBoolean(), r.ToString());
+            Assert.False((await _s.Status()).GetProperty("ativa").GetBoolean());
+            Hora(0);
+            Assert.True(EsperarAte(() => EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(20)));
+            Assert.True((await _s.Status()).GetProperty("soAgenda").GetBoolean());
+            Assert.False((await _s.Enviar(new { cmd = "salvar-agenda", horarios = Array.Empty<Horario>() })).GetProperty("ok").GetBoolean());
+            if (reiniciar)
+            {
+                Assert.Equal(0, Executar("sc.exe", "stop FocoServico").Codigo);
+                Assert.True(EsperarAte(() => _s.Estado() == "STOPPED", TimeSpan.FromSeconds(20)));
+                Assert.Equal(0, Executar("sc.exe", "start FocoServico").Codigo);
+                Assert.True((await _s.Status()).GetProperty("soAgenda").GetBoolean());
+                var log = Registrar("03b-agenda-bloqueada.png",
+                    $"Get-Service FocoServico; Get-Content '{arquivo}'; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
+                Assert.Contains("0.0.0.0", log);
+            }
+            Hora(480);
+            Assert.True(EsperarAte(() => HashHosts() == _s.HashOriginal && !EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(20)));
+            Assert.False((await _s.Status()).GetProperty("ativa").GetBoolean());
+            if (!reiniciar) Registrar("03c-agenda-liberada.png",
+                $@"Get-Content '{arquivo}'; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; Get-FileHash $env:SystemRoot\System32\drivers\etc\hosts | Format-List Hash");
+        }
+        finally
+        {
+            Hora(480);
+            try
+            {
+                var r = await _s.Enviar(new { cmd = "salvar-agenda", horarios = Array.Empty<Horario>() });
+                Assert.True(r.GetProperty("ok").GetBoolean());
+                Hora(480 + 1440);
+                Assert.Empty((await _s.Enviar(new { cmd = "ler-agenda" })).GetProperty("agenda").GetProperty("Horarios").EnumerateArray());
+            }
+            finally { File.Delete(arquivo); }
+        }
+    }
 
     [FatoSistema, Trait("Categoria", "Sistema")]
     public void Servico_Instalado_RodaComoLocalSystem_EReiniciaSozinho()

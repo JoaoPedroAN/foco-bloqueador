@@ -1,8 +1,8 @@
-﻿using Foco.Nucleo;
+using Foco.Nucleo;
 
 namespace Foco.Servico;
 
-public sealed record StatusServico(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida);
+public sealed record StatusServico(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida, bool SoAgenda = false, DateTimeOffset? Proxima = null);
 public sealed record RespostaIniciar(bool Aceita, string? Motivo, StatusServico Status);
 
 /// <summary>
@@ -26,6 +26,7 @@ public sealed class MotorServico
     private readonly RepositorioLista _repoLista;
     private readonly ServicoLista _servicoLista = new();
 
+    private readonly AgendaServico _agenda;
     private bool _carregada;
     private Sessao? _sessao;
     private DateTimeOffset? _corrompidaAte;
@@ -36,6 +37,7 @@ public sealed class MotorServico
         Func<ListaBloqueio> listaPadrao, Action<string> log, Action? atualizarRede = null)
     {
         (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede) = (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede);
+        _agenda = new(pastaDados, relogios, log);
         _repoSessao = new RepositorioSessao(CaminhoSessao);
         _repoLista = new RepositorioLista(Path.Combine(pastaDados, "lista.json"));
     }
@@ -83,15 +85,41 @@ public sealed class MotorServico
     }
 
     private bool SessaoAtiva() => _sessao is { Ativa: true };
-    private bool BloqueioAtivo() => SessaoAtiva() || CorrompidaAtiva();
+    private bool BloqueioAtivo() => SessaoAtiva() || CorrompidaAtiva() || JanelaAtiva();
+
+    private bool JanelaAtiva()
+    {
+        var r = _agenda.Ler();
+        return r.Agenda.Consultar(r.UltimaHora, TimeZoneInfo.Local).Ativa;
+    }
+
+    public Agenda LerAgenda() { lock (_trava) return _agenda.Ler().Agenda; }
+
+    public string? AlterarAgenda(Horario[]? horarios)
+    {
+        if (_rel.Rede.ObterHoraUtc() is null) _atualizarRede?.Invoke();
+        lock (_trava)
+        {
+            Carregar();
+            var erro = _agenda.Alterar(horarios);
+            if (erro == null && BloqueioAtivo()) AplicarHosts();
+            return erro;
+        }
+    }
 
     private StatusServico MontarStatus()
     {
+        var r = _agenda.Ler();
+        var manual = SessaoAtiva() ? _sessao!.TempoRestante : CorrompidaAtiva() ? _corrompidaAte!.Value - Agora() : TimeSpan.Zero;
+        var situacao = r.Agenda.Consultar(r.UltimaHora, TimeZoneInfo.Local, manual);
+        if (situacao.Ativa && r.Agenda.Horarios.Length > 0)
+            return new(true, (situacao.Fim - r.UltimaHora)?.TotalSeconds ?? 0, situacao.Fim?.ToUniversalTime(),
+                _sessao?.Provisoria == true, CorrompidaAtiva(), manual == TimeSpan.Zero, situacao.Proxima);
         if (SessaoAtiva())
             return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false);
         if (CorrompidaAtiva())
             return new(true, (_corrompidaAte!.Value - Agora()).TotalSeconds, _corrompidaAte, false, true);
-        return new(false, 0, _sessao?.FimUtc, false, false);
+        return new(false, 0, _sessao?.FimUtc, false, false, false, situacao.Proxima);
     }
 
     public StatusServico Status() { lock (_trava) { Carregar(); return MontarStatus(); } }
@@ -102,7 +130,7 @@ public sealed class MotorServico
         lock (_trava)
         {
             Carregar();
-            if (BloqueioAtivo()) return new(false, "ja_ativa", MontarStatus());
+            if (SessaoAtiva() || CorrompidaAtiva()) return new(false, "ja_ativa", MontarStatus());
             RegistrarFimSePreciso();
             var r = Sessao.Iniciar(duracao, _rel, _limites);
             if (!r.Aceita) return new(false, r.Motivo!.Value.ParaTexto(), MontarStatus());
@@ -122,7 +150,7 @@ public sealed class MotorServico
 
     private void RegistrarFimSePreciso()
     {
-        if (_sessao is { Ativa: false } && !_fimRegistrado) { _fimRegistrado = true; _log("sessão terminou: bloqueio removido."); }
+        if (_sessao is { Ativa: false } && !_fimRegistrado) { _fimRegistrado = true; _log("sessão manual terminou."); }
     }
 
     private bool SessaoCorrompidaNoDisco()
@@ -168,12 +196,12 @@ public sealed class MotorServico
             Carregar();
             var atual = ListaAtual();
             ResultadoLista r;
-            if (CorrompidaAtiva() && !SessaoAtiva())
+            if ((CorrompidaAtiva() || JanelaAtiva()) && !SessaoAtiva())
             {
                 var erros = nova.Validar();
                 var perdidos = atual.ItensAtivos().Except(nova.ItensAtivos()).ToList();
                 r = erros.Count > 0 ? new(false, atual, "Lista inválida: " + string.Join(" ", erros), [])
-                  : perdidos.Count > 0 ? new(false, atual, "Remoção travada: a sessão está sendo recuperada", perdidos)
+                  : perdidos.Count > 0 ? new(false, atual, "Remoção travada durante o bloqueio.", perdidos)
                   : new(true, nova, null, []);
             }
             else r = _servicoLista.Salvar(atual, nova, _sessao);
@@ -196,11 +224,12 @@ public sealed class MotorServico
         lock (_trava)
         {
             Carregar();
-            precisaRede = _sessao is { Provisoria: true } or { IniciadaSemRede: true };
+            precisaRede = _agenda.Ler().Agenda.Horarios.Length > 0 || _sessao is { Provisoria: true } or { IniciadaSemRede: true };
         }
         if (precisaRede) _atualizarRede?.Invoke();
         lock (_trava)
         {
+            _agenda.Ler(ciclo: true);
             if (_sessao is not null)
             {
                 var estavaProvisoria = _sessao.Provisoria;
@@ -220,15 +249,14 @@ public sealed class MotorServico
                 AplicarHosts();
                 if (SessaoAtiva()) _repoSessao.Salvar(_sessao!.GerarEstado());
             }
-            else
+            else _hosts.Remover();
+
+            // Uma janela pode continuar depois do fim manual. Persistir o zero
+            // também nesse caso para que um boot offline não restaure a sessão.
+            if (_sessao is { Ativa: false } && !_fimRegistrado)
             {
-                _hosts.Remover();
-                if (_sessao is not null && !_fimRegistrado)
-                {
-                    _fimRegistrado = true;
-                    _repoSessao.Salvar(_sessao.GerarEstado());
-                    _log("sessão terminou: bloqueio removido.");
-                }
+                _repoSessao.Salvar(_sessao.GerarEstado());
+                RegistrarFimSePreciso();
             }
         }
     }

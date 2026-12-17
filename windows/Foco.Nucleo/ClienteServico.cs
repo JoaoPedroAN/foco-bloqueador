@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Foco.Nucleo;
 
 /// <summary>Cliente de verdade: fala com o serviço pelo named pipe e confere que o servidor do cano é o processo do serviço.</summary>
-public sealed class ClienteServico : IClienteServico
+public sealed class ClienteServico : IClienteServico, IClienteAgenda
 {
     private readonly string _pipe;
     private readonly Func<int, bool>? _validar;
@@ -20,10 +20,10 @@ public sealed class ClienteServico : IClienteServico
     public static ClienteServico Para(ConfigServico cfg) =>
         new(cfg.NomePipe, pid => ServicoWindows.PidDoServico(cfg.NomeServico) is int servico && servico == pid);
 
-    private async Task<JsonObject> EnviarAsync(object pedido)
+    private async Task<JsonObject> EnviarAsync(object pedido, TimeSpan? limite = null)
     {
         string resposta;
-        try { resposta = await ClientePipe.EnviarAsync(_pipe, JsonSerializer.Serialize(pedido), _limite, _validar); }
+        try { resposta = await ClientePipe.EnviarAsync(_pipe, JsonSerializer.Serialize(pedido), limite ?? _limite, _validar); }
         catch (ServicoIndisponivelException) { throw; }
         catch (Exception e) when (e is IOException or TimeoutException or OperationCanceledException or UnauthorizedAccessException)
         {
@@ -40,7 +40,9 @@ public sealed class ClienteServico : IClienteServico
             o["restanteSegundos"]?.GetValue<double>() ?? 0,
             o["fimUtc"]?.GetValue<string>() is { } s ? DateTimeOffset.Parse(s) : null,
             o["provisoria"]?.GetValue<bool>() ?? false,
-            o["corrompida"]?.GetValue<bool>() ?? false);
+            o["corrompida"]?.GetValue<bool>() ?? false,
+            o["soAgenda"]?.GetValue<bool>() ?? false,
+            o["proxima"]?.GetValue<string>() is { } p ? DateTimeOffset.Parse(p) : null);
     }
 
     public async Task<StatusRemoto> StatusAsync() => LerStatus((await EnviarAsync(new { cmd = "status" }))["status"]);
@@ -50,6 +52,16 @@ public sealed class ClienteServico : IClienteServico
         var r = await EnviarAsync(new { cmd = "iniciar-sessao", segundos });
         return new(r["ok"]?.GetValue<bool>() ?? false, r["erro"]?.GetValue<string>(), r["status"] is null ? null : LerStatus(r["status"]));
     }
+
+    public async Task<Agenda> LerAgendaAsync() =>
+        (await EnviarAsync(new { cmd = "ler-agenda" }))["agenda"]?.Deserialize<Agenda>()
+            ?? throw new ServicoIndisponivelException("Não foi possível ler a agenda.");
+
+    public async Task<RespostaRemota> SalvarAgendaAsync(Horario[] horarios) =>
+        Simples(await EnviarAsync(new { cmd = "salvar-agenda", horarios }, TimeSpan.FromSeconds(12)));
+
+    public async Task<RespostaRemota> CancelarPendenciaAsync() =>
+        Simples(await EnviarAsync(new { cmd = "cancelar-pendencia" }));
 
     public async Task<ListaBloqueio> LerListaAsync()
     {

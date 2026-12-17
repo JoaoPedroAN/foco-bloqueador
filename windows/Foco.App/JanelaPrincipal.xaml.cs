@@ -17,6 +17,11 @@ public partial class JanelaPrincipal : Window
         Title = Limites.EhBuildDev ? "Foco (DEV)" : "Foco";
     }
 
+    private void Novo(object sender, RoutedEventArgs e) => _vm.Agenda.Indice = -1;
+    private async void Salvar(object sender, RoutedEventArgs e) { await _vm.Agenda.SalvarAsync(); await _vm.Status.AtualizarAsync(); }
+    private async void Apagar(object sender, RoutedEventArgs e) { await _vm.Agenda.ApagarAsync(); await _vm.Status.AtualizarAsync(); }
+    private async void Desfazer(object sender, RoutedEventArgs e) { await _vm.Agenda.CancelarAsync(); await _vm.Status.AtualizarAsync(); }
+
     private void AoEscolherAtalho(object remetente, RoutedEventArgs e)
     {
         if (((FrameworkElement)remetente).Tag is AtalhoDuracao a) _vm.Inicio.EscolherAtalho(a.Duracao);

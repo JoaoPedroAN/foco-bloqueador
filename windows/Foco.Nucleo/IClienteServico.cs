@@ -6,11 +6,18 @@ public class ServicoIndisponivelException : Exception
     public ServicoIndisponivelException(string mensagem, Exception? interna = null) : base(mensagem, interna) { }
 }
 
-public sealed record StatusRemoto(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida);
+public sealed record StatusRemoto(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida, bool SoAgenda = false, DateTimeOffset? Proxima = null);
 public sealed record RespostaRemota(bool Ok, string? Erro);
 public sealed record RespostaIniciarRemota(bool Ok, string? Erro, StatusRemoto? Status);
 
-/// <summary>O que a interface pode pedir ao serviço (os mesmos 5 comandos do pipe; não existe "parar").</summary>
+/// <summary>O que a interface pode pedir ao serviço (os comandos do pipe; não existe "parar").</summary>
+public interface IClienteAgenda
+{
+    Task<Agenda> LerAgendaAsync();
+    Task<RespostaRemota> SalvarAgendaAsync(Horario[] horarios);
+    Task<RespostaRemota> CancelarPendenciaAsync();
+}
+
 public interface IClienteServico
 {
     Task<StatusRemoto> StatusAsync();

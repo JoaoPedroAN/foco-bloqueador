@@ -10,6 +10,7 @@ public sealed class PrincipalViewModel : Observavel
         _cliente = cliente;
         Status = new StatusViewModel(cliente, monotonico, fuso);
         Inicio = new InicioViewModel(cliente, Status, limites, agora, fuso);
+        Agenda = new(cliente as IClienteAgenda);
         Lista = new ListaViewModel(cliente, Status, fuso);
         Status.PropertyChanged += (_, _) => NotificarPaineis();
         Inicio.PropertyChanged += (_, _) => NotificarPaineis();
@@ -17,12 +18,13 @@ public sealed class PrincipalViewModel : Observavel
 
     public StatusViewModel Status { get; }
     public InicioViewModel Inicio { get; }
+    public AgendaViewModel Agenda { get; }
     public ListaViewModel Lista { get; }
 
     public bool MostrarIndisponivel => !Status.ServicoDisponivel;
-    public bool MostrarAtiva => Status.SessaoAtiva;
-    public bool MostrarEscolha => Status.Estado == EstadoServico.SemSessao && Inicio.Fase != FaseInicio.Confirmando;
-    public bool MostrarConfirmacao => Status.Estado == EstadoServico.SemSessao && Inicio.Fase == FaseInicio.Confirmando;
+    public bool MostrarAtiva => Status.SessaoAtiva && !Status.SoAgenda;
+    public bool MostrarEscolha => Status.PodeIniciar && Inicio.Fase != FaseInicio.Confirmando;
+    public bool MostrarConfirmacao => Status.PodeIniciar && Inicio.Fase == FaseInicio.Confirmando;
 
     private void NotificarPaineis()
     {
@@ -36,6 +38,7 @@ public sealed class PrincipalViewModel : Observavel
         var antes = Status.Estado;
         await Status.AtualizarAsync();
         if (Status.ServicoDisponivel && (antes != Status.Estado || Lista.Grupos.Count == 0)) await Lista.CarregarAsync();
+        if (Status.ServicoDisponivel) await Agenda.CarregarAsync(antes == EstadoServico.Indisponivel);
         NotificarPaineis();
     }
 }
