@@ -1,0 +1,24 @@
+﻿> dotnet test windows/Foco.App.Testes --configuration Release --filter 'FullyQualifiedName~W07_Regressao_JanelaAviso'
+  (17/12/2026 19:35:06)
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  Foco.Nucleo -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.App -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App\bin\Release\net10.0-windows\Foco.App.dll
+  Foco.App.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\bin\Release\net10.0-windows\Foco.App.Testes.dll
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\bin\Release\net10.0-windows\Foco.App.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:03.91]     Foco.App.Testes.TelaTestes.W07_Regressao_JanelaAviso_OpacaEPadraoDeTamanho [FAIL]
+  Com falha Foco.App.Testes.TelaTestes.W07_Regressao_JanelaAviso_OpacaEPadraoDeTamanho [2 s]
+  Mensagem de erro:
+   Assert.False() Failure
+Expected: False
+Actual:   True
+  Rastreamento de pilha:
+     at Foco.App.Testes.TelaTestes.W07_Regressao_JanelaAviso_OpacaEPadraoDeTamanho() in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\TelaTestes.cs:line 358
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Com falha! – Com falha:     1, Aprovado:     0, Ignorado:     0, Total:     1, Duração: 2 s - Foco.App.Testes.dll (net10.0)
+
+[código de saída: 1]

@@ -337,4 +337,24 @@ public class TelaTestes
         Assert.Contains(r.Textos, x => x == "Bloqueado até 07:30");
         Assert.Contains(r.Textos, x => x.Contains("notepad.exe"));
     }
+
+    [Fact]
+    public void W07_Regressao_JanelaAviso_OpacaEPadraoDeTamanho()
+    {
+        bool? allowsTransparency = null;
+        Exception? erro = null;
+        var t = new Thread(() =>
+        {
+            try
+            {
+                var vm = new AvisoBloqueioViewModel(() => DateTimeOffset.UtcNow);
+                var janela = new JanelaAviso(vm);
+                allowsTransparency = janela.AllowsTransparency;
+            }
+            catch (Exception e) { erro = e; }
+        });
+        t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
+        if (erro is not null) throw erro;
+        Assert.False(allowsTransparency);
+    }
 }
