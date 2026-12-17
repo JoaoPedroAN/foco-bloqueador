@@ -1,0 +1,11 @@
+name: diagnostico-hosts
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - shell: powershell
+        run: ./ferramentas/diagnostico-hosts.ps1
