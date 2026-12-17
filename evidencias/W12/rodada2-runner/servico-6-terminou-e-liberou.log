@@ -1,0 +1,28 @@
+﻿> Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; 'hash agora : ' + (Get-FileHash $env:SystemRoot\System32\drivers\etc\hosts -Algorithm SHA256).Hash; 'hash antes  : 488077DA6E45649A3295A17DA0120285747B046C921D5C3B05753598405D7C71'; Get-Content C:\ProgramData\FocoDev\servico.log -Encoding UTF8 -Tail 15
+  (17/12/2026 21:34:41)
+
+
+Name          Type IPAddress      
+----          ---- ---------      
+instagram.com    A 157.240.254.174
+
+
+hash agora : 488077DA6E45649A3295A17DA0120285747B046C921D5C3B05753598405D7C71
+hash antes  : 488077DA6E45649A3295A17DA0120285747B046C921D5C3B05753598405D7C71
+2026-12-17 21:32:23 sessão manual terminou.
+2026-12-17 21:32:23 Agenda salva: 1 horários. Prazo: .
+2026-12-17 21:32:28 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-17 21:32:28 serviço iniciado.
+2026-12-17 21:32:28 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-17 21:32:32 sessão ressincronizada com a hora da rede.
+2026-12-17 21:32:32 sessão manual terminou.
+2026-12-17 21:32:38 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-17 21:32:38 sessão iniciada: 00:01:00.
+2026-12-17 21:32:39 serviço iniciado.
+2026-12-17 21:32:39 sessao.json restaurado: faltam 00:00:59 (provisória, sem hora da rede).
+2026-12-17 21:32:40 sessão ressincronizada com a hora da rede.
+2026-12-17 21:33:37 sessão manual terminou.
+2026-12-17 21:33:37 sessão iniciada: 00:01:00.
+2026-12-17 21:34:40 sessão manual terminou.
+
+[código de saída: 0]

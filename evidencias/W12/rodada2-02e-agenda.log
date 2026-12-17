@@ -1,0 +1,100 @@
+﻿> dotnet test windows/Foco.sln --filter 'Categoria!=Sistema&FullyQualifiedName!~Ferramentas_CapturarTela&FullyQualifiedName~Agenda' -c Release --no-build --logger 'console;verbosity=normal'
+  (17/12/2026 18:29:12)
+
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\bin\Release\net10.0-windows\Foco.App.Testes.dll (.NETCoreApp,Version=v10.0)
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+1 arquivos de teste no total corresponderam ao padrão especificado.
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.01] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.30]   Discovering: Foco.App.Testes
+[xUnit.net 00:00:00.44]   Discovered:  Foco.App.Testes
+[xUnit.net 00:00:00.34]   Discovering: Foco.Nucleo.Testes
+[xUnit.net 00:00:00.34]   Discovering: Foco.Sistema.Testes
+[xUnit.net 00:00:00.53]   Starting:    Foco.App.Testes
+[xUnit.net 00:00:00.57]   Discovered:  Foco.Sistema.Testes
+Nenhum teste corresponde ao filtro de testcase `Categoria!=Sistema&FullyQualifiedName!~Ferramentas_CapturarTela&FullyQualifiedName~Agenda` determinado no C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll
+[xUnit.net 00:00:00.73]   Discovered:  Foco.Nucleo.Testes
+
+[xUnit.net 00:00:00.89]   Starting:    Foco.Nucleo.Testes
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "ampliar", json: "{\"id\":\"ampliar\",\"base\":[{\"Dias\":[7],\"Inic"···) [95 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "rede atrasada em relacao ao sistema", json: "{\"id\":\"rede atrasada em relacao ao sistema\",\""···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "recusar durante", json: "{\"id\":\"recusar durante\",\"base\":[{\"Dias\":[7"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "encurtar", json: "{\"id\":\"encurtar\",\"base\":[{\"Dias\":[7],\"Ini"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "desligar", json: "{\"id\":\"desligar\",\"base\":[{\"Dias\":[7],\"Ini"···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "segunda fim exclusivo", json: "{\"id\":\"segunda fim exclusivo\",\"base\":[{\"Dia"···) [12 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "mista", json: "{\"id\":\"mista\",\"base\":[{\"Dias\":[7],\"Inicio"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "manual maior", json: "{\"id\":\"manual maior\",\"base\":[{\"Dias\":[7],\"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "domingo inicio", json: "{\"id\":\"domingo inicio\",\"base\":[{\"Dias\":[7]"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "domingo antes", json: "{\"id\":\"domingo antes\",\"base\":[{\"Dias\":[7],"···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sem intervalo uniao mista", json: "{\"id\":\"sem intervalo uniao mista\",\"base\":[{\"···) [7 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "rede adiantada", json: "{\"id\":\"rede adiantada\",\"base\":[{\"Dias\":[7]"···) [2 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "24h", json: "{\"id\":\"24h\",\"base\":[{\"Dias\":[7],\"Inicio\""···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "manual menor", json: "{\"id\":\"manual menor\",\"base\":[{\"Dias\":[7],\"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "segunda madrugada", json: "{\"id\":\"segunda madrugada\",\"base\":[{\"Dias\":"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "ligar", json: "{\"id\":\"ligar\",\"base\":[{\"Dias\":[7],\"Inicio"···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "manual antes", json: "{\"id\":\"manual antes\",\"base\":[{\"Dias\":[7],\"···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "segunda noite", json: "{\"id\":\"segunda noite\",\"base\":[{\"Dias\":[7],"···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "semana util", json: "{\"id\":\"semana util\",\"base\":[{\"Dias\":[1,2,3"···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sem intervalo sobrepostas com virada", json: "{\"id\":\"sem intervalo sobrepostas com virada\",\"···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "23h59", json: "{\"id\":\"23h59\",\"base\":[{\"Dias\":[7],\"Inicio"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sem intervalo contiguas", json: "{\"id\":\"sem intervalo contiguas\",\"base\":[],\""···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sobreposicao", json: "{\"id\":\"sobreposicao\",\"base\":[{\"Dias\":[7],\"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "criar", json: "{\"id\":\"criar\",\"base\":[],\"agora\":\"2026-12-"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "tirar dia", json: "{\"id\":\"tirar dia\",\"base\":[{\"Dias\":[6,7],\""···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "cancelar", json: "{\"id\":\"cancelar\",\"base\":[{\"Dias\":[7],\"Ini"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "apagar", json: "{\"id\":\"apagar\",\"base\":[{\"Dias\":[7],\"Inici"···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "incluir dia", json: "{\"id\":\"incluir dia\",\"base\":[{\"Dias\":[7],\""···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "domingo livre", json: "{\"id\":\"domingo livre\",\"base\":[{\"Dias\":[1,2"···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "fuso UTC-3", json: "{\"id\":\"fuso UTC-3\",\"base\":[{\"Dias\":[7],\"I"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "desligado", json: "{\"id\":\"desligado\",\"base\":[{\"Dias\":[7],\"In"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.MistaCancelada_NaoPerdeMinutosNovos_EAmpliarPendenciaNaoAntecipaOutraReducao [12 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Limites(fim: "8:00", valido: False) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Limites(fim: "22:00", valido: False) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Limites(fim: "22:04", valido: False) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Limites(fim: "24:00", valido: False) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Limites(fim: "10:01", valido: False) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Limites(fim: "22:05", valido: True) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Limites(fim: "10:00", valido: True) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.GravacaoInterrompida_MantemAnterior [47 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_OfflineNaoAdiantaPrazo_AoReconectarNemReiniciar [264 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.UmMinutoLivreNoDomingo_PermiteReducaoSomenteNaLacuna_ComEsperaECancelamento [43 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaLerSemanaInteira(pendente: False) [8 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaLerSemanaInteira(pendente: True) [8 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(caso: "sobrepostas") [88 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(caso: "mista") [54 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(caso: "contíguas") [65 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_ArquivoDanificado_NaoImpedeSessaoManualNemLiberacao [37 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_ManualExpiradaDuranteJanela_NaoRessuscitaSemRede [57 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_LegadoInvalido_PreservaManualELiberaForaDaJanela(pendente: True) [59 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_LegadoInvalido_PreservaManualELiberaForaDaJanela(pendente: False) [51 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaGravarSemanaInteira(pendente: False) [9 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaGravarSemanaInteira(pendente: True) [11 ms]
+[xUnit.net 00:00:02.00]   Finished:    Foco.Nucleo.Testes
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_PipeRecusaDadosInvalidos_EIgnoraPrazoForjado [19 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_CacheValidoEvitaConsulta_MasRecuperaHoraQuandoVolta [45 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_DesfazerDesligamento_NaoCriaDuplicata [9 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_AfrouxarForaDaJanela_SoValeEm24h [92 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_ApagarDuranteJanela_Recusado [87 ms]
+  Aprovado Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_ConsultaRedeAntesDeCriarMesmoComCacheFrio [30 ms]
+
+Execução de Teste Bem-sucedida.
+Total de testes: 59
+     Aprovados: 59
+Tempo total: 3,4815 Segundos
+[xUnit.net 00:00:02.83]   Finished:    Foco.App.Testes
+  Aprovado Foco.App.Testes.TelaTestes.Agenda_TelaExplicaIntervaloLivreMesmoAposAtualizacao [1 s]
+  Aprovado Foco.App.Testes.TelaTestes.Agenda_AtivaMostraProximaJanelaEPermiteManual [157 ms]
+  Aprovado Foco.App.Testes.TelaTestes.Agenda_EditarApagarCancelar [18 ms]
+  Aprovado Foco.App.Testes.TelaTestes.Agenda_TelaNoturna [74 ms]
+  Aprovado Foco.App.Testes.TelaTestes.Agenda_ReconexaoLimpaErroDeConsulta [2 ms]
+
+Execução de Teste Bem-sucedida.
+Total de testes: 5
+     Aprovados: 5
+Tempo total: 4,3827 Segundos
+
+[código de saída: 0]

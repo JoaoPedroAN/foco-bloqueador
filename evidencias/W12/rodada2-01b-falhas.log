@@ -1,0 +1,43 @@
+﻿> Get-Content evidencias/W12/rodada2-01-teste-falhando.log -Encoding UTF8 | Select-String -SimpleMatch -Pattern '[FAIL]','Com falha!'
+  (17/12/2026 18:30:33)
+
+
+[xUnit.net 00:00:04.10]     Foco.App.Testes.TelaTestes.Agenda_TelaExplicaIntervaloLivreMesmoAposAtualizacao [FAIL]
+[xUnit.net 00:00:04.47]     Foco.App.Testes.TelaTestes.Agenda_ReconexaoLimpaErroDeConsulta [FAIL]
+Com falha! – Com falha:     2, Aprovado:     3, Ignorado:     0, Total:     5, Duração: 2 s - Foco.App.Testes.dll 
+(net10.0)
+[xUnit.net 00:00:01.86]     Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sem intervalo uniao 
+mista", json: "{\"id\":\"sem intervalo uniao mista\",\"base\":[{\"···) [FAIL]
+[xUnit.net 00:00:01.87]     Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sem intervalo sobrepostas 
+com virada", json: "{\"id\":\"sem intervalo sobrepostas com virada\",\"···) [FAIL]
+[xUnit.net 00:00:01.87]     Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sem intervalo contiguas", 
+json: "{\"id\":\"sem intervalo contiguas\",\"base\":[],\""···) [FAIL]
+[xUnit.net 00:00:01.96]     Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.UmMinutoLivreNoDomingo_PermiteReducaoSom
+enteNaLacuna_ComEsperaECancelamento [FAIL]
+[xUnit.net 00:00:01.98]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaLerSemanaInteira(pendente: 
+False) [FAIL]
+[xUnit.net 00:00:02.00]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaLerSemanaInteira(pendente: 
+True) [FAIL]
+[xUnit.net 00:00:02.06]     
+Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(caso: "sobrepostas") 
+[FAIL]
+[xUnit.net 00:00:02.11]     
+Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(caso: "mista") [FAIL]
+[xUnit.net 00:00:02.15]     
+Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(caso: "contíguas") [FAIL]
+[xUnit.net 00:00:02.30]     
+Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_LegadoInvalido_PreservaManualELiberaForaDaJanela(pendente: True) [FAIL]
+[xUnit.net 00:00:02.36]     
+Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_LegadoInvalido_PreservaManualELiberaForaDaJanela(pendente: False) [FAIL]
+[xUnit.net 00:00:02.37]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaGravarSemanaInteira(pendente: 
+False) [FAIL]
+[xUnit.net 00:00:02.38]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaGravarSemanaInteira(pendente: 
+True) [FAIL]
+[xUnit.net 00:00:02.42]     
+Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_CacheValidoEvitaConsulta_MasRecuperaHoraQuandoVolta [FAIL]
+Com falha! – Com falha:    14, Aprovado:    45, Ignorado:     0, Total:    59, Duração: 1 s - Foco.Nucleo.Testes.dll 
+(net10.0)
+
+
+
+[código de saída: 0]
