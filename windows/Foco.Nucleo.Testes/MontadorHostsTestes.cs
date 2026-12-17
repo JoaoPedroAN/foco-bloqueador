@@ -99,7 +99,7 @@ public class MontadorHostsTestes
             Assert.Contains(linha + "\r\n", s);
         Assert.DoesNotContain("www.bloqueio-teste.foco.local", s); // 3+ rótulos: sem expansão
         Assert.DoesNotContain("lixo", s);
-        Assert.Equal(1, Regex.Matches(s, @"^0\.0\.0\.0 instagram\.com\r?$", RegexOptions.Multiline).Count); // sem repetição
+        Assert.Single(Regex.Matches(s, @"^0\.0\.0\.0 instagram\.com\r?$", RegexOptions.Multiline)); // sem repetição
     }
 
     [Fact]

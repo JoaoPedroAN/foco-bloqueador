@@ -184,6 +184,6 @@ public class ServicoSistemaTestes : IClassFixture<ServicoFixture>
         Assert.True(EsperarAte(() => !EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(10)), "o bloqueio deveria sair");
         Assert.True(EsperarAte(() => HashHosts() == _s.HashOriginal, TimeSpan.FromSeconds(10)), "o hosts deveria voltar idêntico ao original");
         Registrar("servico-6-terminou-e-liberou.png",
-            $"Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; 'hash agora : ' + (Get-FileHash $env:SystemRoot\\System32\\drivers\\etc\\hosts -Algorithm SHA256).Hash; 'hash antes  : {_s.HashOriginal}'; Get-Content C:\\ProgramData\\FocoDev\\servico.log -Tail 15");
+            $"Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; 'hash agora : ' + (Get-FileHash $env:SystemRoot\\System32\\drivers\\etc\\hosts -Algorithm SHA256).Hash; 'hash antes  : {_s.HashOriginal}'; Get-Content C:\\ProgramData\\FocoDev\\servico.log -Encoding UTF8 -Tail 15");
     }
 }

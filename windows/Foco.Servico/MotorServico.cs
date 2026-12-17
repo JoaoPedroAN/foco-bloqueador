@@ -1,4 +1,4 @@
-using Foco.Nucleo;
+﻿using Foco.Nucleo;
 
 namespace Foco.Servico;
 
@@ -43,10 +43,14 @@ public sealed class MotorServico
     private string CaminhoSessao => Path.Combine(_pasta, "sessao.json");
     private DateTimeOffset Agora() => _rel.Rede.ObterHoraUtc() ?? _rel.Sistema.AgoraUtc;
 
+    /// <summary>
+    /// Lê o sessao.json uma vez. Só marca como carregado depois de ler com sucesso, de não haver arquivo ou de ele estar corrompido.
+    /// Qualquer outro erro (arquivo travado por antivírus/backup, sem permissão) sobe e o próximo ciclo tenta de novo:
+    /// nunca se dá a sessão por inexistente sem ter lido (isso soltaria o bloqueio).
+    /// </summary>
     private void Carregar()
     {
         if (_carregada) return;
-        _carregada = true;
         try
         {
             var estado = _repoSessao.Carregar();
@@ -55,12 +59,19 @@ public sealed class MotorServico
                 _sessao = Sessao.Restaurar(estado, _rel);
                 _log($"sessao.json restaurado: faltam {_sessao.TempoRestante:hh\\:mm\\:ss}{(_sessao.Provisoria ? " (provisória, sem hora da rede)" : "")}.");
             }
+            _carregada = true;
         }
         catch (SessaoCorrompidaException e)
         {
             var ultima = new DateTimeOffset(File.GetLastWriteTimeUtc(CaminhoSessao), TimeSpan.Zero);
             _corrompidaAte = ultima + LimiteSessaoCorrompida;
+            _carregada = true;
             _log($"sessao.json ilegível ({e.Message}); mantendo o bloqueio até {_corrompidaAte:u} (12 h depois da última gravação).");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _log($"sessao.json não pôde ser lido agora ({e.GetType().Name}); o bloqueio atual fica como está e o próximo ciclo tenta de novo.");
+            throw;
         }
     }
 
@@ -92,6 +103,7 @@ public sealed class MotorServico
         {
             Carregar();
             if (BloqueioAtivo()) return new(false, "ja_ativa", MontarStatus());
+            RegistrarFimSePreciso();
             var r = Sessao.Iniciar(duracao, _rel, _limites);
             if (!r.Aceita) return new(false, r.Motivo!.Value.ParaTexto(), MontarStatus());
             if (_corrompidaAte is not null || File.Exists(CaminhoSessao) && SessaoCorrompidaNoDisco())
@@ -106,6 +118,11 @@ public sealed class MotorServico
             AplicarHosts();
             return new(true, null, MontarStatus());
         }
+    }
+
+    private void RegistrarFimSePreciso()
+    {
+        if (_sessao is { Ativa: false } && !_fimRegistrado) { _fimRegistrado = true; _log("sessão terminou: bloqueio removido."); }
     }
 
     private bool SessaoCorrompidaNoDisco()

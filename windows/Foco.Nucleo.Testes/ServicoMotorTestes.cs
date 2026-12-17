@@ -1,4 +1,4 @@
-using Foco.Nucleo;
+﻿using Foco.Nucleo;
 using Foco.Nucleo.Testes.Falsos;
 using Foco.Servico;
 
@@ -176,6 +176,33 @@ public class ServicoMotorTestes : IDisposable
         _rede.Hora = null;
         var m = NovoMotor();
         Assert.Equal("ja_ativa", m.IniciarSessao(TimeSpan.FromMinutes(30)).Motivo);
+    }
+
+    // Regressão (revisão W05 r1): erro de leitura que NÃO é "arquivo corrompido" (antivírus/backup segurando o arquivo) não pode soltar o bloqueio.
+    [Fact]
+    public void Servico_SessaoJsonTravadoAoReiniciar_NaoSoltaOBloqueio()
+    {
+        NovoMotor().IniciarSessao(TimeSpan.FromMinutes(30));
+        var caminho = Path.Combine(_pasta, "sessao.json");
+        var fimOriginal = NovoMotor().Status().FimUtc;
+        var conteudoAntes = File.ReadAllText(caminho);
+
+        var novo = NovoMotor(mono: new MonotonicoFalso(TimeSpan.Zero)); // "serviço reiniciou"
+        using (new FileStream(caminho, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.ThrowsAny<IOException>(() => novo.Tick());
+            Assert.Contains("0.0.0.0 instagram.com", Hosts()); // o bloco que já estava no hosts não sai
+            Assert.ThrowsAny<IOException>(() => novo.Tick());   // e o ciclo seguinte também tenta ler de novo, sem dar a sessão por inexistente
+            Assert.Contains("0.0.0.0 instagram.com", Hosts());
+            // nada de começar sessão nova por cima do arquivo verdadeiro
+            Assert.ThrowsAny<IOException>(() => novo.IniciarSessao(TimeSpan.FromMinutes(10)));
+        }
+        Assert.Equal(conteudoAntes, File.ReadAllText(caminho)); // o arquivo travado continua igual
+
+        novo.Tick(); // destravou: lê, restaura e segue com a sessão ORIGINAL
+        Assert.True(novo.Status().Ativa);
+        Assert.Equal(fimOriginal, novo.Status().FimUtc);
+        Assert.Contains("0.0.0.0 instagram.com", Hosts());
     }
 
     // ---- Pendência: Ressincronizar com a hora real da rede ----
