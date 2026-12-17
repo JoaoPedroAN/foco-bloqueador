@@ -52,7 +52,11 @@ class BloqueioActivity : Activity() {
         })
     }
 
-    override fun onResume() { super.onResume(); ui.post(verificar) }
+    override fun onResume() {
+        super.onResume()
+        titulo.text = textoAte()
+        ui.post(verificar)
+    }
     override fun onPause() { ui.removeCallbacks(verificar); super.onPause() }
 
     @Deprecated("Voltar leva ao início, não ao app bloqueado")

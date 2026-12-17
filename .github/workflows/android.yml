@@ -81,6 +81,36 @@ jobs:
       - name: Imagens de sistema disponíveis (diagnóstico)
         working-directory: .
         run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E "system-images;android-37.0;google_apis;x86_64" || true
+      - name: Garantir espaço em disco para AVD e Gradle (somente runner Linux)
+        working-directory: .
+        shell: bash
+        run: |
+          if [ "${GITHUB_ACTIONS:-}" != "true" ] || [ "$(uname -s)" != "Linux" ]; then
+            echo "Limpeza restrita ao runner Linux descartável do GitHub Actions."
+            exit 1
+          fi
+          mkdir -p evidencias-runner
+          {
+            echo "=== Espaço antes da limpeza ==="
+            df -BM / /home/runner
+          } | tee evidencias-runner/espaco-disco.txt
+          for dir in /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost; do
+            if [ -d "$dir" ]; then
+              echo "Removendo ferramenta pré-instalada desnecessária: $dir"
+              sudo rm -rf "$dir"
+            fi
+          done
+          {
+            echo ""
+            echo "=== Espaço depois da limpeza (antes do emulador) ==="
+            df -BM / /home/runner
+          } | tee -a evidencias-runner/espaco-disco.txt
+          livre_mb=$(df -BM --output=avail /home/runner | tail -n 1 | tr -dc '0-9')
+          echo "Espaço livre em /home/runner: ${livre_mb} MB" | tee -a evidencias-runner/espaco-disco.txt
+          if [ "$livre_mb" -lt 14000 ]; then
+            echo "ERRO: espaço insuficiente (${livre_mb} MB livres; mínimo exigido 14000 MB para AVD + imagem + Gradle)." | tee -a evidencias-runner/espaco-disco.txt
+            exit 1
+          fi
       - name: Emulador Android 17, testes instrumentados e print
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -96,11 +126,21 @@ jobs:
           working-directory: android
           script: |
             mkdir -p ../evidencias-runner
+            {
+              echo ""
+              echo "=== Espaço após boot do AVD ==="
+              df -BM / /home/runner
+            } | tee -a ../evidencias-runner/espaco-disco.txt
             adb shell getprop ro.build.version.release | tee ../evidencias-runner/versao-android.txt
             adb shell wm density 300
             gradle --console=plain :app-alvo-teste:installDebug
             bash ferramentas/prova-app.sh ../evidencias-runner
             if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then gradle --console=plain installDevDebug && bash ferramentas/prova-chrome.sh ../evidencias-runner/chrome; fi
+            {
+              echo ""
+              echo "=== Espaço após testes e Gradle ==="
+              df -BM / /home/runner
+            } | tee -a ../evidencias-runner/espaco-disco.txt
       - name: Resumo dos testes instrumentados (falha se houver teste vermelho ou zero testes)
         if: always()
         shell: bash

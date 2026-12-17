@@ -23,12 +23,16 @@ class FocoAcessibilidade : AccessibilityService() {
         )
     }
 
+    override fun onServiceConnected() {
+        decisor
+    }
+
     override fun onAccessibilityEvent(evento: AccessibilityEvent?) {
         if (evento?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val acao = decisor.aoAbrirJanela(evento.packageName?.toString())
         if (acao is AcaoApp.Bloquear) {
             if (BuildConfig.EH_DEV) android.util.Log.i("A03Prova",
-                "eventoMs=${evento.eventTime} decisaoMs=${android.os.SystemClock.uptimeMillis()}")
+                "eventoMs=${evento.eventTime} decisaoMs=${android.os.SystemClock.uptimeMillis()} decisaoNs=${android.os.SystemClock.elapsedRealtimeNanos()}")
             startActivity(
                 Intent(this, BloqueioActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),

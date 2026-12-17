@@ -70,25 +70,33 @@ class AcessibilidadeBloqueiaAppTeste {
         val controle = ControleGlobal.obter(ctx)
         assertTrue(controle.iniciar(Duration.ofMinutes(1)).aceita)
         val fim = DateTimeFormatter.ofPattern("HH:mm").format(controle.fimUtc!!.atZone(ZoneId.systemDefault()))
-        val titulo = By.pkg(ctx.packageName).text("Bloqueado até $fim")
+        val textoEsperado = "Bloqueado até $fim"
+        val titulo = By.pkg(ctx.packageName).text(textoEsperado)
         assertFalse(device.hasObject(titulo))
 
         // Mesmo relógio nos dois processos. O primeiro onResume do alvo inclui a entrega do
-        // evento, a decisão e a abertura da tela. O fim é o primeiro quadro submetido. O UI Automator confirma a mensagem.
+        // evento, a decisão e a abertura da tela. O fim é o primeiro quadro submetido com o texto correto.
+        // O UI Automator confirma a mensagem separadamente.
         val quadro = java.util.concurrent.atomic.AtomicLong()
+        val pedidoRef = java.util.concurrent.atomic.AtomicLong()
+        fun registrarQuandoPronto(decor: android.view.View) {
+            decor.viewTreeObserver.registerFrameCommitCallback {
+                if (decor.isShown && decor.windowVisibility == android.view.View.VISIBLE && temTextoVisivel(decor, textoEsperado)) {
+                    quadro.compareAndSet(0L, SystemClock.elapsedRealtimeNanos())
+                } else if (quadro.get() == 0L && SystemClock.elapsedRealtimeNanos() < pedidoRef.get() + 10_000_000_000L) {
+                    decor.post { registrarQuandoPronto(decor) }
+                }
+            }
+        }
         val callback = androidx.test.runner.lifecycle.ActivityLifecycleCallback { activity, stage ->
             if (activity is BloqueioActivity && stage == androidx.test.runner.lifecycle.Stage.RESUMED) {
-                val decor = activity.window.decorView
-                decor.viewTreeObserver.registerFrameCommitCallback {
-                    if (decor.isShown && decor.windowVisibility == android.view.View.VISIBLE) {
-                        quadro.compareAndSet(0L, SystemClock.elapsedRealtimeNanos())
-                    }
-                }
+                registrarQuandoPronto(activity.window.decorView)
             }
         }
         val monitor = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
         monitor.addLifecycleCallback(callback)
         val pedido = SystemClock.elapsedRealtimeNanos()
+        pedidoRef.set(pedido)
         try {
             abrir()
             val prazo = pedido + 10_000_000_000L
@@ -103,9 +111,11 @@ class AcessibilidadeBloqueiaAppTeste {
         assertEquals(ctx.packageName, device.currentPackageName)
         assertTrue(device.hasObject(titulo))
         val abertura = Regex("""aberturaNs=(\d+)""").findAll(Shell.executar("logcat -d -s A03Alvo:I"))
-            .map { it.groupValues[1].toLong() }.first { it >= pedido }
+            .map { it.groupValues[1].toLong() }.firstOrNull { it >= pedido }
+            ?: error("aberturaNs do alvo não encontrada após pedidoNs=$pedido")
         val atraso = exibicao - abertura
-        Log.i("A03Prova", "pedidoNs=$pedido aberturaNs=$abertura quadroNs=$exibicao uiNs=$confirmado atrasoMs=${atraso / 1e6} limiteMs=1000 fim=$fim")
+        val atrasoUi = confirmado - abertura
+        Log.i("A03Prova", "pedidoNs=$pedido aberturaNs=$abertura quadroNs=$exibicao uiNs=$confirmado atrasoMs=${atraso / 1e6} atrasoUiMs=${atrasoUi / 1e6} limiteMs=1000 fim=$fim")
 
         device.pressHome()
         Shell.executar("am start -a android.intent.action.VIEW -d https://example.com -p com.android.chrome")
@@ -125,5 +135,15 @@ class AcessibilidadeBloqueiaAppTeste {
         assertEquals(alvo, device.currentPackageName)
         assertTrue("nenhum quadro confirmado", exibicao > 0L)
         assertTrue("atraso ${atraso / 1e6} ms (limite 1000 ms)", atraso in 0L..1_000_000_000L)
+    }
+
+    private fun temTextoVisivel(view: android.view.View, texto: String): Boolean {
+        if (view is android.widget.TextView && view.isShown && view.text?.toString() == texto) return true
+        if (view is android.view.ViewGroup) {
+            for (i in 0 until view.childCount) {
+                if (temTextoVisivel(view.getChildAt(i), texto)) return true
+            }
+        }
+        return false
     }
 }
