@@ -69,11 +69,11 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Imagens de sistema disponíveis (diagnóstico)
         working-directory: .
-        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E "system-images;android-3[6-9]" | head -20 || true
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E "system-images;android-37.0;google_apis;x86_64" || true
       - name: Emulador Android 17, testes instrumentados e print
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 37
+          api-level: "37.0"
           target: google_apis
           arch: x86_64
           profile: pixel_6
