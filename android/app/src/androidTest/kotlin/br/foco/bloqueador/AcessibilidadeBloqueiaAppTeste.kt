@@ -83,12 +83,14 @@ class AcessibilidadeBloqueiaAppTeste {
         // evento, a decisão e a abertura da tela. O fim é o primeiro quadro submetido com o texto correto.
         // O UI Automator confirma a mensagem separadamente.
         val quadro = java.util.concurrent.atomic.AtomicLong()
+        val quadrosDescartados = java.util.concurrent.atomic.AtomicInteger()
         val pedidoRef = java.util.concurrent.atomic.AtomicLong()
         fun registrarQuandoPronto(decor: android.view.View) {
             decor.viewTreeObserver.registerFrameCommitCallback {
                 if (decor.isShown && decor.windowVisibility == android.view.View.VISIBLE && temTextoVisivel(decor, textoEsperado)) {
                     quadro.compareAndSet(0L, SystemClock.elapsedRealtimeNanos())
                 } else if (quadro.get() == 0L && SystemClock.elapsedRealtimeNanos() < pedidoRef.get() + 10_000_000_000L) {
+                    quadrosDescartados.incrementAndGet()
                     decor.post { registrarQuandoPronto(decor) }
                 }
             }
@@ -120,7 +122,7 @@ class AcessibilidadeBloqueiaAppTeste {
             ?: error("aberturaNs do alvo não encontrada após pedidoNs=$pedido")
         val atraso = exibicao - abertura
         val atrasoUi = confirmado - abertura
-        Log.i("A03Prova", "pedidoNs=$pedido aberturaNs=$abertura quadroNs=$exibicao uiNs=$confirmado atrasoMs=${atraso / 1e6} atrasoUiMs=${atrasoUi / 1e6} limiteMs=1000 fim=$fim")
+        Log.i("A03Prova", "pedidoNs=$pedido aberturaNs=$abertura quadroNs=$exibicao uiNs=$confirmado quadrosDescartados=${quadrosDescartados.get()} atrasoMs=${atraso / 1e6} atrasoUiMs=${atrasoUi / 1e6} limiteMs=1000 fim=$fim")
 
         device.pressHome()
         Shell.executar("am start -a android.intent.action.VIEW -d https://example.com -p com.android.chrome")

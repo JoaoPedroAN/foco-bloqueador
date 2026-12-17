@@ -15,6 +15,10 @@ import java.time.format.DateTimeFormatter
 
 /** Tela "Bloqueado até HH:MM" que cobre o app bloqueado (A03). Fecha sozinha quando a sessão acaba. */
 class BloqueioActivity : Activity() {
+    companion object {
+        private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
+    }
+
     private val ui = Handler(Looper.getMainLooper())
     private lateinit var titulo: TextView
 
@@ -22,14 +26,15 @@ class BloqueioActivity : Activity() {
         override fun run() {
             val c = ControleGlobal.obter(this@BloqueioActivity)
             if (!c.bloqueioAtivo) { finish(); return }
-            titulo.text = textoAte()
+            val novo = textoAte()
+            if (titulo.text.toString() != novo) titulo.text = novo
             ui.postDelayed(this, 1000)
         }
     }
 
     private fun textoAte(): String {
         val fim = ControleGlobal.obter(this).fimUtc ?: return "Bloqueado"
-        return "Bloqueado até " + DateTimeFormatter.ofPattern("HH:mm").format(fim.atZone(ZoneId.systemDefault()))
+        return "Bloqueado até " + FORMATO_HORA.format(fim.atZone(ZoneId.systemDefault()))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,9 +51,15 @@ class BloqueioActivity : Activity() {
             text = "Este app está na sua lista de foco. Volte aos estudos."
             setPadding(48, 24, 48, 48)
         }
-        val voltar = Button(this, null, android.R.attr.borderlessButtonStyle).apply { setTextColor(Color.WHITE); text = "Voltar ao início"; setOnClickListener { irParaInicio() } }
+        val voltar = Button(this).apply {
+            background = null
+            setTextColor(Color.WHITE)
+            text = "Voltar ao início"
+            setPadding(48, 24, 48, 24)
+            setOnClickListener { irParaInicio() }
+        }
         setContentView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#1B2A41"))
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             addView(titulo); addView(subtitulo); addView(voltar)
         })
     }
@@ -56,8 +67,9 @@ class BloqueioActivity : Activity() {
     override fun onResume() {
         if (BuildConfig.EH_DEV) android.util.Log.i("A03Prova", "bloqueioResumeNs=${android.os.SystemClock.elapsedRealtimeNanos()}")
         super.onResume()
-        titulo.text = textoAte()
-        ui.post(verificar)
+        val novo = textoAte()
+        if (titulo.text.toString() != novo) titulo.text = novo
+        ui.postDelayed(verificar, 1000)
     }
     override fun onPause() { ui.removeCallbacks(verificar); super.onPause() }
 
