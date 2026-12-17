@@ -43,7 +43,10 @@ jobs:
       - name: Resumo dos testes JVM (falha se houver teste vermelho ou zero testes)
         if: always()
         shell: bash
-        run: python3 ferramentas/resumo-testes.py JVM ../evidencias-runner/unitarios-resumo.txt 'app/build/test-results/*/*.xml'
+        run: |
+          python3 ferramentas/resumo-testes.py Vazio "$RUNNER_TEMP/a03/sem-xml.txt" 'sem-xml/*.xml' && exit 1
+          grep -q 'nenhum teste rodou' "$RUNNER_TEMP/a03/sem-xml.txt"
+          python3 ferramentas/resumo-testes.py JVM ../evidencias-runner/unitarios-resumo.txt 'app/build/test-results/*/*.xml'
       - uses: actions/upload-artifact@v5
         if: always()
         with:

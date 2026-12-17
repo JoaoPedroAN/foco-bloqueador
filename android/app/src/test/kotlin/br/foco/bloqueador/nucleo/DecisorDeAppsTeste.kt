@@ -72,6 +72,16 @@ class DecisorDeAppsTeste {
     }
 
     @Test
+    fun configuracoesTelefoneEEmergenciaContinuamAcessiveisMesmoNaLista() {
+        controle.iniciar(Duration.ofMinutes(30))
+        val essenciais = listOf("com.android.settings", "com.android.phone", "com.android.emergency",
+            "com.google.android.dialer", "com.samsung.android.dialer", "com.android.permissioncontroller")
+        val alterada = essenciais.fold(lista) { l, p -> l.comItem(ItemLista.criar(TipoItem.PACOTE_ANDROID, p)!!) }
+        RepositorioLista(java.io.File(pasta, "lista.json")).salvar(alterada)
+        essenciais.forEach { assertEquals(it, AcaoApp.Nada, decisor.aoAbrirJanela(it)) }
+    }
+
+    @Test
     fun depoisDoFimDaSessaoOAppAbre() {
         controle.iniciar(Duration.ofMinutes(30))
         avancar(Duration.ofMinutes(29))
