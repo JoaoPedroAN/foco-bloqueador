@@ -76,7 +76,7 @@ Nenhum dos limites é uma burla fácil que o PLANO mande fechar **no A02**. Os f
 ## 7. As 3 pendências do A01
 
 1. **Gravar o estado com frequência**: cumprida. `ControleSessao.tick()` grava a cada 1 min, e `gravarAgora()` roda em `onDestroy`, `onTaskRemoved`, `onRevoke` e no fim. Testes: `gravaOEstadoACadaUmMinutoNaoAntes`, `onDestroyGravaAgoraSemEsperarUmMinuto` e, o mais importante, `reiniciarSemInternetDepoisDeGravacoesNaoTrazASessaoInteiraDeVolta` (sessão de 30 min, 20 min corridos, reinício sem internet: sobram ~10 min, nunca ~30).
-2. **`sessao.json` ilegível**: cumprida na parte do arquivo. Fica bloqueado até `lastModified + 12 h`, com log, sem virar "sem sessão" e recusando iniciar outra sessão. Teste `sessaoJsonIlegivelBloqueiaNoMaximo12HorasDepoisDaUltimaGravacao` confere que o bloqueio vale às 12 h − ε e cai depois. O resto, que depende do aparelho (boot), fica com o A05, como o construtor registrou.
+2. **`sessao.json` ilegível**: cumprida na parte do arquivo. Fica bloqueado até `lastModified + 12 h`, com log, sem virar "sem sessão" e recusando iniciar outra sessão. Teste `sessaoJsonIlegivelBloqueiaNoMaximo12HorasDepoisDaUltimaGravacao` confere que o bloqueio vale 1 h depois da gravação, com fim em +12 h, e cai em 12 h + 1 s. O resto, que depende do aparelho (boot), fica com o A05, como o construtor registrou.
 3. **Hora da internet real + `ressincronizar`**: cumprida. `RelogioRedeHttp` existe e o `tick` pede a hora a cada 30 s enquanto a sessão está provisória ou foi iniciada sem rede, chamando `ressincronizar` quando ela chega. Testes `sessaoProvisoriaSeRessincronizaQuandoARedeAparece` (e a rede nunca alonga) e `sessaoIniciadaSemRedeRefazOFimQuandoARedeAparece`. O logcat do emulador mostra isso funcionando de verdade: "sessão iniciada sem rede: fim refeito com a hora da internet" 1,2 s depois do início.
 
 ## 8. `RelogioRedeHttp`
@@ -88,7 +88,7 @@ Comparei com `windows/Foco.Servico/RelogioRedeHttp.cs`. O porte é fiel:
 - mediana `horas[size/2]` e cache de 1 h que anda com o relógio monotônico;
 - `obterHoraUtc()` só lê o cache e nunca bloqueia.
 
-Os 7 testes JVM cobrem mediana, 2 fontes bastando, 1 fonte não valendo, discordância > 5 min, exceção de rede e validade do cache. As fontes falsas são injetadas, então os testes não dependem da internet. Sem redirecionamento (`instanceFollowRedirects=false`), basta o `Date` da primeira resposta. Correto.
+Os 7 testes JVM cobrem: sem hora antes de consultar, mediana, 2 fontes bastando, 1 fonte não valendo, discordância > 5 min, cache que anda com o monotônico e expira em 1 h, e fonte travada que não impede as outras. As fontes falsas são injetadas, então os testes não dependem da internet. Sem redirecionamento (`instanceFollowRedirects=false`), basta o `Date` da primeira resposta. Correto.
 
 Observação sem efeito prático: depois de 1 h sem nova consulta, `obterHoraUtc` volta a `null` e só é consultado de novo quando a sessão está provisória. Hoje o `ControleSessao` só usa essa hora no caso do arquivo ilegível, que cai para a hora do sistema. Idêntico ao Windows.
 
