@@ -83,8 +83,9 @@ jobs:
             mkdir -p ../evidencias-runner
             adb shell getprop ro.build.version.release | tee ../evidencias-runner/versao-android.txt
             gradle --no-daemon --console=plain connectedDevDebugAndroidTest 2>&1 | tee ../evidencias-runner/instrumentados.log
+            gradle --no-daemon --console=plain installDevDebug
             adb shell am start -n br.foco.bloqueador.dev/br.foco.bloqueador.MainActivity
-            sleep 5
+            sleep 6
             adb exec-out screencap -p > ../evidencias-runner/03-recurso-funcionando.png
       - name: Resumo dos testes instrumentados
         if: always()
