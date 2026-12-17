@@ -6,7 +6,7 @@
 #>
 param([Parameter(Mandatory)][string]$Saida)
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$destino = [IO.Path]::GetFullPath((Join-Path (Get-Location) $Saida))
+$destino = if ([IO.Path]::IsPathRooted($Saida)) { [IO.Path]::GetFullPath($Saida) } else { [IO.Path]::GetFullPath((Join-Path (Get-Location) $Saida)) }
 New-Item -ItemType Directory -Force -Path (Split-Path $destino) | Out-Null
 $tela = [System.Windows.Forms.SystemInformation]::VirtualScreen
 $bmp = New-Object System.Drawing.Bitmap $tela.Width, $tela.Height

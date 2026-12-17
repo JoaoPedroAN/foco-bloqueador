@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DemoSessao", "..\ferramenta
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DemoLista", "..\ferramentas\DemoLista\DemoLista.csproj", "{ABBA33E4-EEB9-470F-8270-4EB9665FE2CD}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foco.App.Testes", "Foco.App.Testes\Foco.App.Testes.csproj", "{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -111,6 +113,18 @@ Global
 		{ABBA33E4-EEB9-470F-8270-4EB9665FE2CD}.Release|x64.Build.0 = Release|Any CPU
 		{ABBA33E4-EEB9-470F-8270-4EB9665FE2CD}.Release|x86.ActiveCfg = Release|Any CPU
 		{ABBA33E4-EEB9-470F-8270-4EB9665FE2CD}.Release|x86.Build.0 = Release|Any CPU
+		{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}.Debug|x64.Build.0 = Debug|Any CPU
+		{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}.Debug|x86.Build.0 = Debug|Any CPU
+		{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}.Release|x64.ActiveCfg = Release|Any CPU
+		{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}.Release|x64.Build.0 = Release|Any CPU
+		{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}.Release|x86.ActiveCfg = Release|Any CPU
+		{F1D06394-4CFC-4F49-ABE7-D9D3E9BAEE80}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
