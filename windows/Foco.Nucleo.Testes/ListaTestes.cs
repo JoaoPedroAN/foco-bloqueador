@@ -74,7 +74,7 @@ public class ListaPadraoTestes
     [Fact]
     public void Lista_NaoBloqueiaDominiosEssenciais()
     {
-        foreach (var h in new[] { "drive.google.com", "docs.google.com", "lh3.googleusercontent.com", "googleusercontent.com", "accounts.google.com", "mail.google.com", "gmail.com", "google.com", "www.google.com", "github.com", "claude.ai", "anthropic.com" })
+        foreach (var h in new[] { "drive.google.com", "docs.google.com", "lh3.googleusercontent.com", "googleusercontent.com", "accounts.google.com", "mail.google.com", "gmail.com", "google.com", "www.google.com", "github.com", "claude.ai", "anthropic.com", "pubmed.ncbi.nlm.nih.gov", "ncbi.nlm.nih.gov", "whatsapp.com" })
             Assert.False(Padrao.Bloqueia(h), h);
     }
 
@@ -214,5 +214,43 @@ public class ServicoListaTestes
         var antes = padrao.ParaJson();
         new ServicoLista().Adicionar(padrao, ItemLista.Criar(TipoItem.Dominio, "novo-site.com")!, null);
         Assert.Equal(antes, padrao.ParaJson());
+    }
+
+    // Revisão W02 r1, correção 1: as proteções do grupo Pornografia (categoria, lista externa, busca segura)
+    // também são "itens ativos" e não podem ser removidas com a sessão ativa.
+    [Fact]
+    public void Lista_RecusaDesligarOuApagarPornografiaComSessaoAtiva()
+    {
+        var (sessao, servico) = SessaoDeTrintaMinutos();
+        var padrao = ListaPadrao.Carregar(dev: false);
+        var desligada = servico.Salvar(padrao, padrao.ComGrupoAtivo("pornografia", false), sessao);
+        Assert.False(desligada.Aceita);
+        Assert.Equal("Remoção travada até 07:30", desligada.Mensagem);
+        Assert.Contains(new ItemLista(TipoItem.Categoria, "pornografia"), desligada.Recusados);
+        Assert.Contains(new ItemLista(TipoItem.ListaExterna, "stevenblack-porn"), desligada.Recusados);
+        Assert.Contains(new ItemLista(TipoItem.Redirecionamento, "www.google.com=>forcesafesearch.google.com"), desligada.Recusados);
+
+        var apagada = ListaBloqueio.DeJson(padrao.ParaJson());
+        var semPorno = new ListaBloqueio { Versao = apagada.Versao, Grupos = [.. apagada.Grupos.Where(g => g.Id != "pornografia")] };
+        Assert.False(servico.Salvar(padrao, semPorno, sessao).Aceita);
+    }
+
+    [Fact]
+    public void Lista_SemSessao_PermiteDesligarPornografia()
+    {
+        var padrao = ListaPadrao.Carregar(dev: false);
+        var r = new ServicoLista().Salvar(padrao, padrao.ComGrupoAtivo("pornografia", false), null);
+        Assert.True(r.Aceita);
+        Assert.DoesNotContain(new ItemLista(TipoItem.Categoria, "pornografia"), r.Lista.ItensAtivos());
+    }
+
+    // Sugestão do revisor: Adicionar também valida (um ItemLista montado na marra não passa).
+    [Fact]
+    public void Lista_Adicionar_RecusaItemNaoNormalizado()
+    {
+        var padrao = ListaPadrao.Carregar(dev: false);
+        var r = new ServicoLista().Adicionar(padrao, new ItemLista(TipoItem.Dominio, "HTTP://X.com"), null);
+        Assert.False(r.Aceita);
+        Assert.Equal(padrao.ParaJson(), r.Lista.ParaJson());
     }
 }

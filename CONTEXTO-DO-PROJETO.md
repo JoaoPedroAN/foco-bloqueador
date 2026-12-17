@@ -38,8 +38,9 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Especificação compartilhada: `especificacao/casos-sessao.json` (22 casos, roteiros de passos; o Android usará o mesmo arquivo).
 - Testes: 51 no total (43 em `Foco.Nucleo.Testes`, 8 em `Foco.Sistema.Testes`, 1 deles só no Actions). `Limites_BuildDev_ProvaMaximoDe5Min` lê `FOCO_ESPERA_DEV`: o passo DEV do workflow define `true` e compila com `-p:Dev=true`.
 - Demo para print: `dotnet run --project ferramentas/DemoSessao -- 7`.
-- **W02 construído (rodada 1), aguardando revisão.** Em `Foco.Nucleo`: `Dominios.Normalizar`, `ItemLista` (domínio / processo Windows / pacote Android), `ListaBloqueio` (grupos com liga/desliga, `Bloqueia`, `ItensAtivos`, `Validar`, JSON), `ListaPadrao` (lê `listas/padrao.json` e `padrao-dev.json`, embutidos no assembly), `ServicoLista` (`Adicionar` sempre aceito; `Salvar` com sessão ativa só se nada foi removido ou desligado; mensagem "Remoção travada até HH:MM" no fuso do aparelho).
+- **W02 corrigido (rodada 2), aguardando revisão.** Em `Foco.Nucleo`: `Dominios.Normalizar`, `ItemLista` (domínio / processo Windows / pacote Android), `ListaBloqueio` (grupos com liga/desliga, `Bloqueia`, `ItensAtivos`, `Validar`, JSON), `ListaPadrao` (lê `listas/padrao.json` e `padrao-dev.json`, embutidos no assembly), `ServicoLista` (`Adicionar` aceito, mas recusa item não normalizado; `Salvar` com sessão ativa só se nada foi removido ou desligado; mensagem "Remoção travada até HH:MM" no fuso do aparelho).
 - Especificação compartilhada: `especificacao/casos-lista.json` (29 domínios, 7 processos, 7 pacotes e 19 roteiros de edição; o Android usará o mesmo arquivo).
+- A trava de remoção olha também categorias, listas externas e busca segura (`TipoItem.Categoria/ListaExterna/Redirecionamento` entram em `ItensAtivos()`): com sessão ativa não dá para desligar, esvaziar nem apagar o grupo Pornografia.
 - Lista padrão (`listas/padrao.json`): Instagram, YouTube (inteiro), redes sociais (inclui Telegram: site, app Android e Telegram Desktop), pornografia (categoria Cloudflare + lista StevenBlack + busca segura; sem domínios no hosts). LinkedIn, WhatsApp, e-mail e Google Drive ficam de fora (Q3). O download da lista StevenBlack e a VPN/proxy anti-burla ficam para W09 e W08.
 - Demo: `dotnet run --project ferramentas/DemoLista`.
 - Regras de tempo: com o programa ligado, só o contador monotônico conta. Após reinício: com hora da rede, restante = `FimUtc − rede`; **sem rede, o relógio do sistema é ignorado** e a sessão fica `Provisoria` (dura o que faltava ao desligar) até `Ressincronizar(Relogios)` achar a rede (troca da fórmula da seção 3.4, decisão do revisor Opus na rodada 1; a rede só encurta, nunca alonga).
@@ -64,7 +65,7 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Android (só Actions, `.github/workflows/android.yml`): `./gradlew testDevDebugUnitTest` e `connectedDevDebugAndroidTest` — *a confirmar em A00*
 
 ## Pegadinhas conhecidas
-- **`googlevideo.com` e o Google Drive:** o plano bloqueia `googlevideo.com` (YouTube inteiro, Q2), mas o vídeo do Drive pode usar esse domínio. Não foi possível conferir (precisa abrir um vídeo do Drive com a lista ativa); está em `PENDENCIAS.md` e vira checklist do W11.
+- **`googlevideo.com` e o Google Drive:** o plano bloqueia `googlevideo.com` (YouTube inteiro, Q2), mas o vídeo do Drive pode usar esse domínio. Não foi possível conferir (precisa abrir um vídeo do Drive com a lista ativa); está em `PENDENCIAS.md`: verificar no W04 ou W09 (runner, Chrome headless, vídeo público do Drive); W11 só como última checagem.
 - Testes de sistema **nunca** rodam no notebook (guarda pela variável `GITHUB_ACTIONS`).
 - hosts não aceita curinga; navegador guarda DNS em cache (dar `ipconfig /flushdns` e contar com as políticas para abas abertas).
 - Android: modo de segurança desativa o app (maior furo sem Device Owner).
@@ -74,4 +75,4 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Windows Actions conta em dobro nos minutos grátis: rodar job de sistema só quando necessário.
 
 ## Próximos passos
-1. Revisar W02; depois W03 em diante no modo autônomo (PLANO 9.1).
+1. Revisar W02 (rodada 2); depois W03 em diante no modo autônomo (PLANO 9.1).

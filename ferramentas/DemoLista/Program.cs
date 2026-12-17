@@ -42,5 +42,11 @@ Mostrar("adicionar 'https://www.Novo-Site.com/pagina'", servico.Adicionar(lista,
 Estado("depois de adicionar");
 Mostrar("remover instagram.com", servico.Salvar(lista, lista.SemDominio("instagram.com"), sessao));
 Mostrar("desligar grupo YouTube", servico.Salvar(lista, lista.ComGrupoAtivo("youtube", false), sessao));
+Mostrar("desligar grupo Pornografia", servico.Salvar(lista, lista.ComGrupoAtivo("pornografia", false), sessao));
+var semPorno = new ListaBloqueio { Versao = lista.Versao, Grupos = [.. lista.Grupos.Where(g => g.Id != "pornografia")] };
+Mostrar("apagar grupo Pornografia", servico.Salvar(lista, semPorno, sessao));
+var semBuscaSegura = new ListaBloqueio { Versao = lista.Versao, Grupos = [.. lista.Grupos.Select(g => g.Id == "pornografia" ? g with { Redirecionamentos = [] } : g)] };
+Mostrar("remover a busca segura", servico.Salvar(lista, semBuscaSegura, sessao));
 Estado("depois das tentativas");
+Console.WriteLine($"   proteções ainda ativas: categorias=[{string.Join(", ", lista.ItensAtivos().Where(i => i.Tipo == TipoItem.Categoria).Select(i => i.Valor))}] listas externas=[{string.Join(", ", lista.ItensAtivos().Where(i => i.Tipo == TipoItem.ListaExterna).Select(i => i.Valor))}] buscas seguras={lista.ItensAtivos().Count(i => i.Tipo == TipoItem.Redirecionamento)}");
 return 0;

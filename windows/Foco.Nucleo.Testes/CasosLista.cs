@@ -32,8 +32,13 @@ public static class CasosLista
             "dominio" => TipoItem.Dominio,
             "processo" => TipoItem.ProcessoWindows,
             "pacote" => TipoItem.PacoteAndroid,
+            "categoria" => TipoItem.Categoria,
+            "listaExterna" => TipoItem.ListaExterna,
+            "redirecionamento" => TipoItem.Redirecionamento,
             var t => throw new InvalidOperationException($"tipo desconhecido: {t}")
         };
+        // "semNormalizar": monta o item na marra, como um chamador mal-comportado faria (sugestão do revisor).
+        if (e.TryGetProperty("semNormalizar", out var sn) && sn.GetBoolean()) return new ItemLista(tipo, e.GetProperty("valor").GetString()!);
         return ItemLista.Criar(tipo, e.GetProperty("valor").GetString());
     }
 
@@ -87,6 +92,9 @@ public static class CasosLista
         var ativos = resultado.Lista.ItensAtivos();
         ConferirAtivos(esperado, "dominiosAtivos", ativos.Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor));
         ConferirAtivos(esperado, "processosAtivos", ativos.Where(i => i.Tipo == TipoItem.ProcessoWindows).Select(i => i.Valor));
+        ConferirAtivos(esperado, "categoriasAtivas", ativos.Where(i => i.Tipo == TipoItem.Categoria).Select(i => i.Valor));
+        ConferirAtivos(esperado, "listasExternasAtivas", ativos.Where(i => i.Tipo == TipoItem.ListaExterna).Select(i => i.Valor));
+        ConferirAtivos(esperado, "redirecionamentosAtivos", ativos.Where(i => i.Tipo == TipoItem.Redirecionamento).Select(i => i.Valor));
         ConferirAtivos(esperado, "pacotesAtivos", ativos.Where(i => i.Tipo == TipoItem.PacoteAndroid).Select(i => i.Valor));
     }
 }

@@ -56,6 +56,11 @@ public sealed class ListaBloqueio
             foreach (var d in g.Dominios) itens.Add(new(TipoItem.Dominio, d));
             foreach (var p in g.ProcessosWindows) itens.Add(new(TipoItem.ProcessoWindows, p));
             foreach (var p in g.PacotesAndroid) itens.Add(new(TipoItem.PacoteAndroid, p));
+            // Proteções que não são domínio/processo/pacote (categoria de DNS, lista externa, busca segura):
+            // também contam como "ativas" para a trava de remoção (revisão W02 r1).
+            foreach (var c in g.Categorias) itens.Add(new(TipoItem.Categoria, c));
+            foreach (var l in g.ListasExternas) itens.Add(new(TipoItem.ListaExterna, l));
+            foreach (var r in g.Redirecionamentos) itens.Add(new(TipoItem.Redirecionamento, ItemLista.ValorRedirecionamento(r.De, r.Para)));
         }
         return itens;
     }
@@ -94,8 +99,13 @@ public sealed class ListaBloqueio
             foreach (var d in g.Dominios) if (Dominios.Normalizar(d) != d) erros.Add($"Domínio inválido: '{d}'.");
             foreach (var p in g.ProcessosWindows) if (ItemLista.Criar(TipoItem.ProcessoWindows, p)?.Valor != p) erros.Add($"Processo inválido: '{p}'.");
             foreach (var p in g.PacotesAndroid) if (ItemLista.Criar(TipoItem.PacoteAndroid, p)?.Valor != p) erros.Add($"Pacote inválido: '{p}'.");
+            foreach (var c in g.Categorias) if (ItemLista.Criar(TipoItem.Categoria, c)?.Valor != c) erros.Add($"Categoria inválida: '{c}'.");
+            foreach (var l in g.ListasExternas) if (ItemLista.Criar(TipoItem.ListaExterna, l)?.Valor != l) erros.Add($"Lista externa inválida: '{l}'.");
             foreach (var r in g.Redirecionamentos)
-                if (Dominios.Normalizar(r.De) is null || Dominios.Normalizar(r.Para) is null) erros.Add($"Redirecionamento inválido: '{r.De}' ⇒ '{r.Para}'.");
+            {
+                var v = ItemLista.ValorRedirecionamento(r.De, r.Para);
+                if (ItemLista.Criar(TipoItem.Redirecionamento, v)?.Valor != v) erros.Add($"Redirecionamento inválido: '{r.De}' ⇒ '{r.Para}'.");
+            }
         }
         return erros;
     }
@@ -111,11 +121,20 @@ public sealed class ListaBloqueio
         {
             TipoItem.Dominio => g0 with { Dominios = [.. g0.Dominios.Where(x => x != item.Valor), item.Valor] },
             TipoItem.ProcessoWindows => g0 with { ProcessosWindows = [.. g0.ProcessosWindows.Where(x => x != item.Valor), item.Valor] },
-            _ => g0 with { PacotesAndroid = [.. g0.PacotesAndroid.Where(x => x != item.Valor), item.Valor] },
+            TipoItem.PacoteAndroid => g0 with { PacotesAndroid = [.. g0.PacotesAndroid.Where(x => x != item.Valor), item.Valor] },
+            TipoItem.Categoria => g0 with { Categorias = [.. g0.Categorias.Where(x => x != item.Valor), item.Valor] },
+            TipoItem.ListaExterna => g0 with { ListasExternas = [.. g0.ListasExternas.Where(x => x != item.Valor), item.Valor] },
+            _ => g0 with { Redirecionamentos = [.. g0.Redirecionamentos.Where(r => ItemLista.ValorRedirecionamento(r.De, r.Para) != item.Valor), ParaRedirecionamento(item.Valor)] },
         };
         g1 = g1 with { Ativo = true }; // adicionar liga: o item precisa valer na hora
         if (idx >= 0) grupos[idx] = g1; else grupos.Add(g1);
         return new ListaBloqueio { Versao = Versao, Grupos = grupos };
+    }
+
+    private static Redirecionamento ParaRedirecionamento(string valor)
+    {
+        var p = valor.Split("=>");
+        return new Redirecionamento(p[0], p[1]);
     }
 
     /// <summary>Lista sem esse domínio em nenhum grupo (usado pela interface ao remover; o serviço decide se pode).</summary>

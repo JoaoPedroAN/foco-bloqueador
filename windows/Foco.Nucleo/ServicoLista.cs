@@ -5,6 +5,7 @@ public sealed record ResultadoLista(bool Aceita, ListaBloqueio Lista, string? Me
 
 /// <summary>
 /// Regras R3/Q4: fora da sessão tudo pode; com sessão ativa só se pode ADICIONAR (vale na hora).
+/// "Itens" incluem também as proteções do grupo Pornografia: categoria, lista externa e busca segura.
 /// Remover, desligar grupo ou trocar um item ativo por outro é recusado.
 /// </summary>
 public sealed class ServicoLista
@@ -13,8 +14,13 @@ public sealed class ServicoLista
     public ServicoLista(TimeZoneInfo? fuso = null) => _fuso = fuso ?? TimeZoneInfo.Local;
 
     /// <summary>Adiciona um item: aceito sempre (com ou sem sessão). Repetido não duplica.</summary>
-    public ResultadoLista Adicionar(ListaBloqueio atual, ItemLista item, Sessao? sessao) =>
-        new(true, atual.ComItem(item), null, []);
+    public ResultadoLista Adicionar(ListaBloqueio atual, ItemLista item, Sessao? sessao)
+    {
+        // Um ItemLista montado na marra (sem passar por ItemLista.Criar) não entra na lista.
+        if (ItemLista.Criar(item.Tipo, item.Valor)?.Valor != item.Valor)
+            return new(false, atual, "Item inválido.", []);
+        return new(true, atual.ComItem(item), null, []);
+    }
 
     /// <summary>
     /// Salva a lista inteira. Com sessão ativa, só aceita se a nova lista bloquear tudo o que a anterior bloqueava
