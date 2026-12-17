@@ -40,13 +40,15 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
-      - name: Testes de sistema (só rodam aqui)
+      - name: Testes de sistema (só rodam aqui; mexem no hosts do runner descartável)
         shell: powershell
+        env:
+          FOCO_EVIDENCIAS: ${{ github.workspace }}\evidencias-runner
         run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --logger 'console;verbosity=normal'" -Saida evidencias-runner/sistema.png
-      - name: Garantir que algum teste de sistema rodou
+      - name: Garantir que os 3 testes de sistema rodaram
         shell: powershell
         run: |
-          if (-not (Select-String -Path evidencias-runner/sistema.log -Pattern 'Passed:\s+[1-9]' -Quiet)) { Write-Error 'Nenhum teste de sistema passou/rodou.'; exit 1 }
+          if (-not (Select-String -Path evidencias-runner/sistema.log -Pattern 'Passed:\s+3\b' -Quiet)) { Write-Error 'Esperava 3 testes de sistema passando (guarda + 2 do hosts).'; exit 1 }
       - name: Captura da tela do runner
         if: always()
         shell: powershell

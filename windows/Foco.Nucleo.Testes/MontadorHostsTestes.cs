@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Foco.Nucleo;
+using Foco.Servico;
 
 namespace Foco.Nucleo.Testes;
 

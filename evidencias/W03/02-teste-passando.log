@@ -1,0 +1,25 @@
+﻿> dotnet test windows/Foco.sln
+  (16/12/2026 23:37:10)
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  Foco.Nucleo -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Servico\bin\Debug\net10.0\Foco.Servico.dll
+  Foco.Nucleo.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll
+  Foco.Sistema.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0\Foco.Sistema.Testes.dll
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:00.86]     Foco.Sistema.Testes.HostsSistemaTestes.Hosts_InstagramResolveParaZero_EnquantoAtivo [SKIP]
+[xUnit.net 00:00:00.91]     Foco.Sistema.Testes.HostsSistemaTestes.Hosts_DepoisDoFim_ResolveNormal [SKIP]
+[xUnit.net 00:00:00.93]     Foco.Sistema.Testes.GuardaTestes.Guarda_RecusaForaDoActions [SKIP]
+  Ignorado Foco.Sistema.Testes.HostsSistemaTestes.Hosts_InstagramResolveParaZero_EnquantoAtivo [1 ms]
+  Ignorado Foco.Sistema.Testes.HostsSistemaTestes.Hosts_DepoisDoFim_ResolveNormal [1 ms]
+  Ignorado Foco.Sistema.Testes.GuardaTestes.Guarda_RecusaForaDoActions [1 ms]
+
+Aprovado!  – Com falha:     0, Aprovado:     7, Ignorado:     3, Total:    10, Duração: 175 ms - Foco.Sistema.Testes.dll (net10.0)
+
+Aprovado!  – Com falha:     0, Aprovado:   187, Ignorado:     0, Total:   187, Duração: 2 s - Foco.Nucleo.Testes.dll (net10.0)
+
+[código de saída: 0]
