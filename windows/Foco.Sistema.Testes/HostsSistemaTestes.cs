@@ -19,7 +19,7 @@ public class HostsSistemaTestes
 
     private static AplicadorHosts Aplicador(string pastaBackup) =>
         new(CaminhoHosts, Path.Combine(pastaBackup, "hosts.foco-original"), new MontadorHosts(MarcadoresHosts.Producao),
-            AplicadorHosts.LimparCacheDns, permitirSistemaReal: true);
+            AplicadorHosts.LimparCacheDns); // sem permitirSistemaReal: só GITHUB_ACTIONS=true libera (2ª camada além do [FatoSistema])
 
     /// <summary>
     /// Bloqueado = o Windows não entrega um endereço de verdade. Descoberto no runner (evidencias/W03/diagnostico-hosts-runner.log):
@@ -29,7 +29,7 @@ public class HostsSistemaTestes
     private static bool EstaBloqueado(string host)
     {
         try { return Dns.GetHostAddresses(host).All(a => a.Equals(IPAddress.Any) || a.Equals(IPAddress.IPv6Any)); }
-        catch (System.Net.Sockets.SocketException e) when (e.SocketErrorCode is System.Net.Sockets.SocketError.NoData or System.Net.Sockets.SocketError.HostNotFound) { return true; }
+        catch (System.Net.Sockets.SocketException e) when (e.SocketErrorCode == System.Net.Sockets.SocketError.NoData) { return true; }
     }
 
     private static string? PastaEvidencias => Environment.GetEnvironmentVariable("FOCO_EVIDENCIAS");
@@ -89,7 +89,7 @@ public class HostsSistemaTestes
             Assert.False(EstaBloqueado("example.com"), "example.com não está na lista e tem de resolver");
 
             // evidências (só quando FOCO_EVIDENCIAS está definida: no workflow)
-            Registrar("hosts-1-bloco-no-arquivo.png", "Get-Content $env:SystemRoot\\System32\\drivers\\etc\\hosts | Select-String -Pattern 'FOCO' -Context 0,6; (Get-Content $env:SystemRoot\\System32\\drivers\\etc\\hosts).Count");
+            Registrar("hosts-1-bloco-no-arquivo.png", "Get-Content $env:SystemRoot\\System32\\drivers\\etc\\hosts | Select-String -Pattern 'FOCO|instagram.com|youtube.com|t.me' | Select-Object -First 24; (Get-Content $env:SystemRoot\\System32\\drivers\\etc\\hosts).Count");
             var resolve = Registrar("hosts-2-resolve-ativo.png", "Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,TTL,IPAddress; Resolve-DnsName www.instagram.com -Type A | Format-Table Name,Type,TTL,IPAddress");
             if (PastaEvidencias is not null) Assert.Contains("0.0.0.0", resolve);
             ChromeHeadless("hosts-3-chrome-instagram-ativo.png", "https://www.instagram.com");
