@@ -16,7 +16,6 @@ Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app 
 | 16/12/2026 | **Testes de sistema rodam só no GitHub Actions** (repositório privado, runner Windows descartável). Decisão do usuário. | Windows 11 Home não tem Sandbox; nada pode ficar bloqueado no notebook. |
 | 16/12/2026 | Build dev separado (nomes, pastas, máx. 5 min, `destravar-dev`). | Desenvolver sem risco de se trancar. |
 | 16/12/2026 | Fluxo: Sonnet 5.5 constrói (teste primeiro + 3 prints + commit), Opus 5.5 revisa em sessão separada, máx. 3 rodadas, depois vai ao usuário. | Decisão do usuário. |
-
 | 16/12/2026 | Sessão de 5 min a 12 h (Q1). | Resposta do usuário. |
 | 16/12/2026 | YouTube bloqueado por inteiro; aulas estão no Google Drive, que nunca é bloqueado (Q2). | Resposta do usuário. |
 | 16/12/2026 | LinkedIn, WhatsApp e Telegram fora da lista padrão (Q3). | Resposta do usuário. |
