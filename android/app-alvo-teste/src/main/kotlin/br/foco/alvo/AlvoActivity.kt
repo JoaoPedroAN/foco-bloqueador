@@ -8,6 +8,12 @@ import android.widget.TextView
 
 /** Tela única do app-alvo: se aparecer, o bloqueio falhou. */
 class AlvoActivity : Activity() {
+    override fun onResume() {
+        val abertura = android.os.SystemClock.elapsedRealtimeNanos()
+        super.onResume()
+        android.util.Log.i("A03Alvo", "aberturaNs=$abertura")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(TextView(this).apply {

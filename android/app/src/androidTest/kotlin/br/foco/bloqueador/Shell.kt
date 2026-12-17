@@ -14,6 +14,12 @@ object Shell {
         get() = InstrumentationRegistry.getInstrumentation()
             .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
 
+    fun foto(nome: String) {
+        // Apenas no emulador descartável. Aguardar a composição antes do screencap.
+        Thread.sleep(1000)
+        executar("screencap -p /data/local/tmp/a03/$nome.png")
+    }
+
     fun executar(comando: String): String =
         ParcelFileDescriptor.AutoCloseInputStream(ua.executeShellCommand(comando)).use { it.readBytes().toString(Charsets.UTF_8) }
 }

@@ -1,5 +1,15 @@
 package br.foco.bloqueador
 
+import android.app.UiAutomation
+import android.os.SystemClock
+import android.util.Log
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import org.junit.Assert.assertFalse
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import br.foco.bloqueador.nucleo.ItemLista
@@ -13,70 +23,90 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Prova do A03 no emulador: app da lista leva à tela de bloqueio em até ~3 s; app fora da lista abre; depois do fim abre. */
+/** Prova do A03 no emulador: app da lista leva à tela de bloqueio em até 1 s; app fora da lista abre; depois do fim abre. */
 @RunWith(AndroidJUnit4::class)
 class AcessibilidadeBloqueiaAppTeste {
     private val alvo = "br.foco.alvo"
-    private val livre = "com.android.chrome"
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val ctx = inst.targetContext
+    private val telaAlvo = By.pkg(alvo).text("APP ALVO DE TESTE (aberto)")
 
-    private fun atividadeNoTopo(): String =
-        Regex("""topResumedActivity=ActivityRecord\{\S+ \S+ (\S+)""").find(Shell.executar("dumpsys activity activities"))?.groupValues?.get(1) ?: ""
-
-    /** Espera até [segundos] s a atividade do topo conter [trecho]; devolve os milissegundos gastos ou -1. */
-    private fun esperarTopo(trecho: String, segundos: Int): Long {
-        val ini = System.currentTimeMillis()
-        while (System.currentTimeMillis() - ini < segundos * 1000L) {
-            if (atividadeNoTopo().contains(trecho)) return System.currentTimeMillis() - ini
-            Thread.sleep(150)
-        }
-        return -1
+    private fun abrir() {
+        Shell.executar("am start -n $alvo/.AlvoActivity")
     }
-
-    private fun abrir(componente: String) { Shell.executar("am start -n $componente") }
-    private fun inicio() { Shell.executar("input keyevent KEYCODE_HOME"); Thread.sleep(800) }
 
     @Test
     fun acessibilidade_AbrirAppAlvo_MostraTelaDeBloqueio() {
-        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val config = Configurator.getInstance()
+        val flags = config.uiAutomationFlags
+        val espera = config.waitForIdleTimeout
+        config.setUiAutomationFlags(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+            .setWaitForIdleTimeout(0)
+        val servicos = Shell.executar("settings get secure enabled_accessibility_services").trim()
         val servico = "${ctx.packageName}/br.foco.bloqueador.FocoAcessibilidade"
-        Shell.executar("settings put secure enabled_accessibility_services $servico")
-        Shell.executar("settings put secure accessibility_enabled 1")
-        assertTrue("o serviço de Acessibilidade deveria estar ligado", Shell.executar("settings get secure enabled_accessibility_services").contains("FocoAcessibilidade"))
+        val lista = listOf(servicos, servico).filter { it != "null" && it.isNotBlank() }.joinToString(":")
+        try {
+            Shell.executar("settings put secure enabled_accessibility_services $lista")
+            Shell.executar("settings put secure accessibility_enabled 1")
+            provar(UiDevice.getInstance(inst))
+        } finally {
+            if (servicos == "null") Shell.executar("settings delete secure enabled_accessibility_services")
+            else Shell.executar("settings put secure enabled_accessibility_services '$servicos'")
+            config.setWaitForIdleTimeout(espera).setUiAutomationFlags(flags)
+        }
+    }
 
+    private fun provar(device: UiDevice) {
         File(ctx.filesDir, "sessao.json").delete()
         RepositorioLista(File(ctx.filesDir, "lista.json"))
             .salvar(ListaPadrao.atual.comItem(ItemLista.criar(TipoItem.PACOTE_ANDROID, alvo)!!))
 
-        // Antes da sessão o app-alvo abre normalmente.
-        abrir("$alvo/.AlvoActivity")
-        assertTrue("sem sessão o app-alvo abre", esperarTopo("br.foco.alvo", 8) >= 0)
-        inicio()
-
+        abrir()
+        assertTrue("alvo antes da sessão", device.wait(Until.hasObject(telaAlvo), 15000))
+        Shell.foto("03a-app-antes-da-sessao")
+        device.pressHome()
+        assertTrue(device.wait(Until.gone(telaAlvo), 8000))
+        assertEquals("serviço habilitado", lista, Shell.executar("settings get secure enabled_accessibility_services").trim())
         val controle = ControleGlobal.obter(ctx)
         assertTrue(controle.iniciar(Duration.ofMinutes(1)).aceita)
+        val fim = DateTimeFormatter.ofPattern("HH:mm").format(controle.fimUtc!!.atZone(ZoneId.systemDefault()))
+        val titulo = By.pkg(ctx.packageName).text("Bloqueado até $fim")
+        assertFalse(device.hasObject(titulo))
 
-        // Com a sessão: app da lista vai para a tela de bloqueio em até ~3 s.
-        // O tempo é medido de dentro do app (momento do pedido até a tela de bloqueio aparecer), sem o custo do dumpsys.
-        val pedido = System.currentTimeMillis()
-        abrir("$alvo/.AlvoActivity")
-        val limite = pedido + 8000
-        while (BloqueioActivity.ultimaExibicaoMs < pedido && System.currentTimeMillis() < limite) Thread.sleep(50)
-        val gasto = BloqueioActivity.ultimaExibicaoMs - pedido
-        assertTrue("o app-alvo deveria levar à tela de bloqueio", BloqueioActivity.ultimaExibicaoMs >= pedido)
-        assertTrue("a tela de bloqueio levou $gasto ms (limite 3000)", gasto <= 3000)
-        assertTrue("a tela de bloqueio deveria estar no topo (topo: ${atividadeNoTopo()})", esperarTopo("BloqueioActivity", 5) >= 0)
-        inicio()
+        // Mesmo relógio nos dois processos. O primeiro onResume do alvo inclui a entrega do
+        // evento, a decisão e a abertura da tela. O fim inclui a consulta à interface visível.
+        val pedido = SystemClock.elapsedRealtimeNanos()
+        abrir()
+        val prazo = pedido + 10_000_000_000L
+        while (!device.hasObject(titulo)) {
+            assertTrue("título de bloqueio ausente", SystemClock.elapsedRealtimeNanos() < prazo)
+            SystemClock.sleep(15)
+        }
+        val exibicao = SystemClock.elapsedRealtimeNanos()
+        Shell.foto("03-recurso-funcionando")
+        assertEquals(ctx.packageName, device.currentPackageName)
+        assertTrue(device.hasObject(titulo))
+        val abertura = Regex("""aberturaNs=(\d+)""").findAll(Shell.executar("logcat -d -s A03Alvo:I"))
+            .map { it.groupValues[1].toLong() }.first { it >= pedido }
+        val atraso = exibicao - abertura
+        Log.i("A03Prova", "pedidoNs=$pedido aberturaNs=$abertura visivelNs=$exibicao atrasoMs=${atraso / 1e6} limiteMs=1000 fim=$fim")
 
-        // App fora da lista abre normalmente durante a sessão.
-        Shell.executar("am start -a android.intent.action.VIEW -d https://example.com -p $livre")
-        assertTrue("app fora da lista abre (topo: ${atividadeNoTopo()})", esperarTopo("chrome", 10) >= 0)
-        inicio()
+        device.pressHome()
+        Shell.executar("am start -a android.intent.action.VIEW -d https://example.com -p com.android.chrome")
+        assertTrue(device.wait(Until.hasObject(By.pkg("com.android.chrome")), 15000))
+        Shell.foto("03c-app-fora-da-lista-abre")
+        assertEquals("com.android.chrome", device.currentPackageName)
+        assertTrue(controle.bloqueioAtivo)
+        device.pressHome()
 
-        // Depois do fim da sessão (1 min) o app-alvo abre de novo.
-        val fim = System.currentTimeMillis() + 75_000
-        while (System.currentTimeMillis() < fim && controle.bloqueioAtivo) Thread.sleep(1000)
-        abrir("$alvo/.AlvoActivity")
-        assertTrue("depois do fim o app-alvo abre (topo: ${atividadeNoTopo()})", esperarTopo("br.foco.alvo", 8) >= 0)
-        assertEquals(false, controle.bloqueioAtivo)
+        val limite = SystemClock.elapsedRealtime() + 75000
+        while (controle.bloqueioAtivo && SystemClock.elapsedRealtime() < limite) SystemClock.sleep(500)
+        assertFalse(controle.bloqueioAtivo)
+        abrir()
+        assertTrue("alvo após expirar", device.wait(Until.hasObject(telaAlvo), 10000))
+        Shell.foto("03d-app-depois-do-fim")
+        assertTrue(device.hasObject(telaAlvo))
+        assertEquals(alvo, device.currentPackageName)
+        assertTrue("atraso ${atraso / 1e6} ms (limite 1000 ms)", atraso in 0L..1_000_000_000L)
     }
 }

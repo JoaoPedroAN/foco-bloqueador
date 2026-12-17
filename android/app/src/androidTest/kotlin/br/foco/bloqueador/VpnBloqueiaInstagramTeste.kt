@@ -52,6 +52,15 @@ class VpnBloqueiaInstagramTeste {
             assertNull(resolve("www.instagram.com"))
             assertNotNull("google.com continua resolvendo", resolve("google.com"))
             assertNotNull("example.com continua resolvendo", resolve("example.com"))
+            // P4: esperar passar a retenção inicial da notificação de serviço em primeiro plano.
+            Thread.sleep(11000)
+            Shell.executar("cmd statusbar expand-notifications")
+            try {
+                Thread.sleep(2500)
+                Shell.foto("03b-notificacao-sessao")
+            } finally {
+                Shell.executar("cmd statusbar collapse")
+            }
             assertTrue("depois do fim (1 min), instagram.com volta a resolver", esperar(110) { resolve("instagram.com") != null })
             assertNotNull(resolve("google.com"))
         }

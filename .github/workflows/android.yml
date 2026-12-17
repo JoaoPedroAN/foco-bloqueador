@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir -p ../evidencias-runner
           set -o pipefail
-          gradle --no-daemon --console=plain testDevDebugUnitTest testProdDebugUnitTest assembleDevDebug assembleProdDebug :app-alvo-teste:assembleDebug 2>&1 | tee ../evidencias-runner/unitarios.log
+          gradle --no-daemon --console=plain testDevDebugUnitTest testProdDebugUnitTest assembleDevDebug assembleDevDebugAndroidTest assembleProdDebug :app-alvo-teste:assembleDebug 2>&1 | tee ../evidencias-runner/unitarios.log
       - name: O APK de produção não leva a lista de teste (padrao-dev.json)
         shell: bash
         run: |
@@ -88,18 +88,16 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -skin 720x1280
           disable-animations: true
           working-directory: android
           script: |
             mkdir -p ../evidencias-runner
             adb shell getprop ro.build.version.release | tee ../evidencias-runner/versao-android.txt
-            gradle --no-daemon --console=plain :app-alvo-teste:installDebug
-            gradle --no-daemon --console=plain connectedDevDebugAndroidTest 2>&1 | tee ../evidencias-runner/instrumentados.log
-            gradle --no-daemon --console=plain installDevDebug
-            adb shell pm list packages > ../evidencias-runner/pacotes-instalados.txt
-            gradle --no-daemon --console=plain :app-alvo-teste:installDebug
-            bash ferramentas/prova-chrome.sh ../evidencias-runner
+            gradle --console=plain :app-alvo-teste:installDebug
             bash ferramentas/prova-app.sh ../evidencias-runner
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then gradle --console=plain installDevDebug && bash ferramentas/prova-chrome.sh ../evidencias-runner/chrome; fi
       - name: Resumo dos testes instrumentados (falha se houver teste vermelho ou zero testes)
         if: always()
         shell: bash
