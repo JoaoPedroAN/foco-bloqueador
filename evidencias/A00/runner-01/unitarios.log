@@ -1,0 +1,136 @@
+
+Welcome to Gradle 9.9.3!
+
+Here are the highlights of this release:
+ - Performance improvements for Kotlin DSL compilation
+ - Test filtering for non-method JUnit Platform tests
+ - Wrapper settings preserved on upgrade
+ - Predefined groups in the Problems API
+
+For more details see https://docs.gradle.org/9.9.3/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDevDebugBuild UP-TO-DATE
+> Task :app:generateDevDebugBuildConfig
+> Task :app:generateDevDebugResValues
+> Task :app:generateDevDebugResources
+> Task :app:packageDevDebugResources
+> Task :app:processDevDebugNavigationResources
+> Task :app:javaPreCompileDevDebug
+> Task :app:parseDevDebugLocalResources
+> Task :app:checkDevDebugAarMetadata
+> Task :app:mapDevDebugSourceSetPaths
+> Task :app:generateDevDebugRFile
+> Task :app:compileDevDebugNavigationResources
+> Task :app:compileDevDebugKotlin NO-SOURCE
+> Task :app:compileDevDebugJavaWithJavac
+> Task :app:createDevDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDevDebug
+> Task :app:processDevDebugMainManifest
+> Task :app:processDevDebugManifest
+> Task :app:processDevDebugManifestForPackage
+> Task :app:preDevDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDevDebugUnitTest
+> Task :app:compressDevDebugJavaRes NO-SOURCE
+> Task :app:preProdDebugBuild UP-TO-DATE
+> Task :app:generateProdDebugBuildConfig
+> Task :app:generateProdDebugResValues
+> Task :app:generateProdDebugResources
+> Task :app:processProdDebugNavigationResources
+> Task :app:javaPreCompileProdDebug
+> Task :app:checkProdDebugAarMetadata
+> Task :app:mapProdDebugSourceSetPaths
+> Task :app:createProdDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksProdDebug
+> Task :app:mergeDevDebugResources
+> Task :app:processProdDebugMainManifest
+> Task :app:processProdDebugManifest
+> Task :app:processProdDebugManifestForPackage
+> Task :app:preProdDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileProdDebugUnitTest
+> Task :app:mergeDevDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateDevDebugAssets UP-TO-DATE
+> Task :app:mergeDevDebugAssets
+> Task :app:compressDevDebugAssets
+> Task :app:processDevDebugResources
+> Task :app:generateDevDebugGlobalSynthetics
+> Task :app:bundleDevDebugClassesToRuntimeJar
+> Task :app:bundleDevDebugClassesToCompileJar
+> Task :app:packageProdDebugResources
+> Task :app:parseProdDebugLocalResources
+> Task :app:generateProdDebugRFile
+> Task :app:compileProdDebugKotlin NO-SOURCE
+> Task :app:compileProdDebugJavaWithJavac
+> Task :app:compileProdDebugNavigationResources
+> Task :app:mergeProdDebugResources
+> Task :app:processProdDebugResources
+> Task :app:bundleProdDebugClassesToRuntimeJar
+> Task :app:bundleProdDebugClassesToCompileJar
+
+> Task :app:compileDevDebugUnitTestKotlin
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:16:29 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:17:29 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:19:29 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:20:35 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:35:44 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:36:48 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:37:20 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:37:43 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:42:30 Unresolved reference 'Fundacao'.
+
+> Task :app:compileProdDebugUnitTestKotlin FAILED
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:16:29 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:17:29 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:19:29 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:20:35 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:35:44 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:36:48 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:37:20 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:37:43 Unresolved reference 'Fundacao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:42:30 Unresolved reference 'Fundacao'.
+
+> Task :app:compileDevDebugUnitTestKotlin FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797505385736.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/build/reports/problems/problems-report.html
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:compileProdDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'Fundacao'.
+         Location: /home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:16
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:compileDevDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'Fundacao'.
+         Location: /home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/FundacaoTeste.kt:16
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+BUILD FAILED in 1m 35s
+49 actionable tasks: 49 executed

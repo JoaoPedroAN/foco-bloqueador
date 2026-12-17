@@ -1,0 +1,31 @@
+> gradle testDevDebugUnitTest testProdDebugUnitTest  (GitHub Actions, run 50037712873, ubuntu-latest)
+  teste escrito ANTES do codigo: Fundacao e MainActivity ainda nao existem
+
+e: FundacaoTeste.kt:16:29 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:17:29 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:19:29 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:20:35 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:35:44 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:36:48 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:37:20 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:37:43 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:42:30 Unresolved reference 'Fundacao'.
+> Task :app:compileProdDebugUnitTestKotlin FAILED
+e: FundacaoTeste.kt:16:29 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:17:29 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:19:29 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:20:35 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:35:44 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:36:48 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:37:20 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:37:43 Unresolved reference 'Fundacao'.
+e: FundacaoTeste.kt:42:30 Unresolved reference 'Fundacao'.
+> Task :app:compileDevDebugUnitTestKotlin FAILED
+FAILURE: Build completed with 2 failures.
+* What went wrong:
+Execution failed for task ':app:compileProdDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+* What went wrong:
+Execution failed for task ':app:compileDevDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+BUILD FAILED in 1m 35s
+
+[codigo de saida: 1]
