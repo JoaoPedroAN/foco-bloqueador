@@ -3,7 +3,11 @@ name: android
 on:
   push:
     branches: [android]
-    paths: ['android/**', '.github/workflows/android.yml', 'especificacao/**']
+    paths:
+      - 'android/**'
+      - '!android/**/*.md'
+      - '.github/workflows/android.yml'
+      - 'especificacao/**'
   workflow_dispatch:
 
 permissions:

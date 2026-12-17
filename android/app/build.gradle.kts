@@ -52,7 +52,14 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Os testes JVM leem os MESMOS casos do Windows (especificacao/ na raiz do repositório).
+        unitTests.all {
+            it.systemProperty("foco.especificacao", rootProject.projectDir.parentFile.resolve("especificacao").absolutePath)
+        }
     }
+
+    // A lista padrão (listas/padrao*.json) é a mesma do Windows: entra como recurso, sem cópia.
+    sourceSets.getByName("main").resources.directories.add("../../listas")
 }
 
 dependencies {
@@ -63,6 +70,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20261213")
 
     androidTestImplementation(bom)
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
