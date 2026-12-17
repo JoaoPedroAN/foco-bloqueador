@@ -1,6 +1,11 @@
 package br.foco.bloqueador
 
 import android.net.VpnService
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -56,8 +61,11 @@ class VpnBloqueiaInstagramTeste {
             Thread.sleep(11000)
             Shell.executar("cmd statusbar expand-notifications")
             try {
-                Thread.sleep(2500)
+                val fim = ControleGlobal.obter(ctx).fimUtc!!.atZone(ZoneId.systemDefault())
+                val texto = "Sessão até " + DateTimeFormatter.ofPattern("HH:mm").format(fim)
+                val visivel = UiDevice.getInstance(inst).wait(Until.hasObject(By.text(texto)), 12000)
                 Shell.foto("03b-notificacao-sessao")
+                assertTrue("notificação deveria mostrar $texto", visivel)
             } finally {
                 Shell.executar("cmd statusbar collapse")
             }

@@ -74,22 +74,38 @@ class AcessibilidadeBloqueiaAppTeste {
         assertFalse(device.hasObject(titulo))
 
         // Mesmo relógio nos dois processos. O primeiro onResume do alvo inclui a entrega do
-        // evento, a decisão e a abertura da tela. O fim inclui a consulta à interface visível.
-        val pedido = SystemClock.elapsedRealtimeNanos()
-        abrir()
-        val prazo = pedido + 10_000_000_000L
-        while (!device.hasObject(titulo)) {
-            assertTrue("título de bloqueio ausente", SystemClock.elapsedRealtimeNanos() < prazo)
-            SystemClock.sleep(15)
+        // evento, a decisão e a abertura da tela. O fim é o primeiro quadro submetido. O UI Automator confirma a mensagem.
+        val quadro = java.util.concurrent.atomic.AtomicLong()
+        val callback = androidx.test.runner.lifecycle.ActivityLifecycleCallback { activity, stage ->
+            if (activity is BloqueioActivity && stage == androidx.test.runner.lifecycle.Stage.RESUMED) {
+                val decor = activity.window.decorView
+                decor.viewTreeObserver.registerFrameCommitCallback {
+                    if (decor.isShown && decor.windowVisibility == android.view.View.VISIBLE) {
+                        quadro.compareAndSet(0L, SystemClock.elapsedRealtimeNanos())
+                    }
+                }
+            }
         }
-        val exibicao = SystemClock.elapsedRealtimeNanos()
+        val monitor = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+        monitor.addLifecycleCallback(callback)
+        val pedido = SystemClock.elapsedRealtimeNanos()
+        try {
+            abrir()
+            val prazo = pedido + 10_000_000_000L
+            while (quadro.get() == 0L && SystemClock.elapsedRealtimeNanos() < prazo) SystemClock.sleep(10)
+        } finally {
+            monitor.removeLifecycleCallback(callback)
+        }
+        val exibicao = quadro.get()
+        assertTrue("título de bloqueio ausente", device.wait(Until.hasObject(titulo), 8000))
+        val confirmado = SystemClock.elapsedRealtimeNanos()
         Shell.foto("03-recurso-funcionando")
         assertEquals(ctx.packageName, device.currentPackageName)
         assertTrue(device.hasObject(titulo))
         val abertura = Regex("""aberturaNs=(\d+)""").findAll(Shell.executar("logcat -d -s A03Alvo:I"))
             .map { it.groupValues[1].toLong() }.first { it >= pedido }
         val atraso = exibicao - abertura
-        Log.i("A03Prova", "pedidoNs=$pedido aberturaNs=$abertura visivelNs=$exibicao atrasoMs=${atraso / 1e6} limiteMs=1000 fim=$fim")
+        Log.i("A03Prova", "pedidoNs=$pedido aberturaNs=$abertura quadroNs=$exibicao uiNs=$confirmado atrasoMs=${atraso / 1e6} limiteMs=1000 fim=$fim")
 
         device.pressHome()
         Shell.executar("am start -a android.intent.action.VIEW -d https://example.com -p com.android.chrome")
@@ -107,6 +123,7 @@ class AcessibilidadeBloqueiaAppTeste {
         Shell.foto("03d-app-depois-do-fim")
         assertTrue(device.hasObject(telaAlvo))
         assertEquals(alvo, device.currentPackageName)
+        assertTrue("nenhum quadro confirmado", exibicao > 0L)
         assertTrue("atraso ${atraso / 1e6} ms (limite 1000 ms)", atraso in 0L..1_000_000_000L)
     }
 }
