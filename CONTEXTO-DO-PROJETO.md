@@ -33,9 +33,9 @@ Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app 
 Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confirmadas pelo usuário (espera de 24 h para afrouxar).
 
 ## Estado atual
-- **F00 construído (rodada 1), aguardando revisão.** Solução `windows/Foco.sln` com `Foco.Nucleo` (`Versao.Atual == "0.1.0"`), `Foco.Nucleo.Testes`, `Foco.Servico`, `Foco.App` (esqueletos), `Foco.Sistema.Testes` (guarda `GuardaSistema` + atributo `[FatoSistema]`).
+- **F00 construído (rodada 2: print com largura medida, regressão em `ferramentas/testes/`), aguardando revisão.** Solução `windows/Foco.sln` com `Foco.Nucleo` (`Versao.Atual == "0.1.0"`), `Foco.Nucleo.Testes`, `Foco.Servico`, `Foco.App` (esqueletos), `Foco.Sistema.Testes` (guarda `GuardaSistema` + atributo `[FatoSistema]`).
 - Repositório privado: https://github.com/JoaoPedroAN/foco-bloqueador (branch `master`). Workflow `.github/workflows/windows.yml`: job `unitarios` (build + testes sem Sistema) e job `sistema` (testes de sistema + captura da tela do runner).
-- Testes: 9 passam, 0 falham (8 unitários + 1 de sistema no Actions). No notebook, o teste de sistema aparece como "ignorado".
+- Testes: 10 passam, 0 falham no Actions (9 unitários + 1 de sistema); no notebook 9 passam e 1 fica ignorado. No notebook, o teste de sistema aparece como "ignorado".
 - Captura de tela no runner Windows funciona (sessão interativa; PNG real da área de trabalho em `evidencias/F00/runner/tela-runner.png`).
 - Evidências em `evidencias/F00/` (01 falhando, 02 passando, 03 execução do Actions).
 
@@ -51,6 +51,7 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Testes de sistema **nunca** rodam no notebook (guarda pela variável `GITHUB_ACTIONS`).
 - hosts não aceita curinga; navegador guarda DNS em cache (dar `ipconfig /flushdns` e contar com as políticas para abas abertas).
 - Android: modo de segurança desativa o app (maior furo sem Device Owner).
+- `print-teste.ps1` mede a largura da imagem pela linha mais larga (não use fator fixo); chamar com `[Console]::OutputEncoding` UTF-8 (já feito no script).
 - Scripts `.ps1` com acento precisam de UTF-8 **com BOM** (PowerShell 5.1).
 - O navegador do app não está logado no GitHub: print da execução é a saída de `gh run view` renderizada por `print-teste.ps1`.
 - Windows Actions conta em dobro nos minutos grátis: rodar job de sistema só quando necessário.
