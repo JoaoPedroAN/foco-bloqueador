@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Continue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Drawing
 
-$saidaCompleta = [IO.Path]::GetFullPath((Join-Path (Get-Location) $Saida))
+$saidaCompleta = if ([IO.Path]::IsPathRooted($Saida)) { [IO.Path]::GetFullPath($Saida) } else { [IO.Path]::GetFullPath((Join-Path (Get-Location) $Saida)) }
 New-Item -ItemType Directory -Force -Path (Split-Path $saidaCompleta) | Out-Null
 $log = [IO.Path]::ChangeExtension($saidaCompleta, '.log')
 

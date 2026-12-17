@@ -33,4 +33,11 @@ foreach ($nome in $casos.Keys) {
     Conferir "texto cabe na imagem: $nome" ($dir -ge 0 -and $dir -le $bmp.Width - 10) "ultimo pixel de texto em x=$dir; largura=$($bmp.Width)"
     $bmp.Dispose()
 }
+# W03: -Saida absoluto (o teste de sistema do hosts passa caminho absoluto) tem de gravar o PNG e o log onde foi pedido.
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ('foco-print-' + [guid]::NewGuid().ToString('N'))
+$pngAbs = Join-Path $tmp 'sub\saida absoluta.png'
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '..\print-teste.ps1') -Comando 'Write-Output ola-absoluto' -Saida $pngAbs | Out-Null
+Conferir 'PNG gravado no caminho absoluto' (Test-Path -LiteralPath $pngAbs) "nao existe: $pngAbs"
+Conferir 'log gravado ao lado do PNG absoluto' ((Test-Path -LiteralPath ([IO.Path]::ChangeExtension($pngAbs, '.log'))) -and ((Get-Content -LiteralPath ([IO.Path]::ChangeExtension($pngAbs, '.log')) -Raw) -match 'ola-absoluto')) 'log ausente ou sem a saida'
+Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 exit $(if ($falhas) { 1 } else { 0 })
