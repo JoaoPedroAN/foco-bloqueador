@@ -21,13 +21,8 @@ builder.Services.AddSingleton(sp =>
     var log = sp.GetRequiredService<LogArquivo>();
     var mono = new RelogioMonotonicoReal();
     var rede = RelogioRedeHttp.Padrao(mono);
-    var ultima = TimeSpan.MinValue;
-    void Atualizar()
-    {
-        if (mono.Agora - ultima < TimeSpan.FromSeconds(30)) return; // no máximo uma consulta a cada 30 s
-        ultima = mono.Agora;
-        rede.Atualizar();
-    }
+    var limitador = new LimitadorDeTentativas(mono, TimeSpan.FromSeconds(30)); // no máximo uma consulta de hora a cada 30 s
+    void Atualizar() => limitador.Tentar(rede.Atualizar);
     var hosts = new AplicadorHosts(AplicadorHosts.CaminhoHostsDoWindows, Path.Combine(cfg.PastaDados, "hosts.foco-original"),
         new MontadorHosts(cfg.EhDev ? MarcadoresHosts.Dev : MarcadoresHosts.Producao), AplicadorHosts.LimparCacheDns, permitirSistemaReal: true);
     return new MotorServico(cfg.PastaDados, hosts, new Relogios(mono, new RelogioSistemaReal(), rede),

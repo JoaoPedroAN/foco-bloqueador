@@ -373,3 +373,43 @@ public class RelogioRedeHttpTestes
         Assert.Null(r.ObterHoraUtc());
     }
 }
+
+public class LimitadorDeTentativasTestes
+{
+    // Regressão (W05, achado no runner): o primeiro Atualizar do serviço estourava (TimeSpan.MinValue) e derrubava "iniciar-sessao".
+    [Fact]
+    public void PrimeiraChamadaSempreRoda_EmSeguidaNao_DepoisDoIntervaloSim()
+    {
+        var mono = new MonotonicoFalso(TimeSpan.FromSeconds(5));
+        var l = new LimitadorDeTentativas(mono, TimeSpan.FromSeconds(30));
+        var n = 0;
+        l.Tentar(() => n++);
+        Assert.Equal(1, n);
+        mono.Avancar(TimeSpan.FromSeconds(29));
+        l.Tentar(() => n++);
+        Assert.Equal(1, n);
+        mono.Avancar(TimeSpan.FromSeconds(2));
+        l.Tentar(() => n++);
+        Assert.Equal(2, n);
+    }
+
+    [Fact]
+    public void Motor_IniciarSessao_ChamaAAtualizacaoDaRedeSemEstourar()
+    {
+        var pasta = Path.Combine(Path.GetTempPath(), "foco-w05x-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(pasta);
+        try
+        {
+            var hosts = Path.Combine(pasta, "hosts"); File.WriteAllText(hosts, "");
+            var mono = new MonotonicoFalso(TimeSpan.Zero);
+            var lim = new LimitadorDeTentativas(mono, TimeSpan.FromSeconds(30));
+            var chamadas = 0;
+            var m = new MotorServico(pasta, new AplicadorHosts(hosts, Path.Combine(pasta, "bk"), new MontadorHosts(MarcadoresHosts.Producao), () => { }),
+                new Relogios(mono, new SistemaFalso { AgoraUtc = DateTimeOffset.UtcNow }, new RedeFalsa()), Limites.Producao,
+                () => ListaPadrao.Carregar(false), _ => { }, () => lim.Tentar(() => chamadas++));
+            Assert.True(m.IniciarSessao(TimeSpan.FromMinutes(30)).Aceita);
+            Assert.Equal(1, chamadas);
+        }
+        finally { try { Directory.Delete(pasta, true); } catch { } }
+    }
+}
