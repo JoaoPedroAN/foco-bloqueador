@@ -1,0 +1,18 @@
+﻿> dotnet test windows/Foco.sln --filter Ferramentas_PrintTeste
+  (16/12/2026 22:34:55)
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  Foco.Nucleo -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Sistema.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0\Foco.Sistema.Testes.dll
+  Foco.Nucleo.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+1 arquivos de teste no total corresponderam ao padrão especificado.
+Nenhum teste corresponde ao filtro de testcase `Ferramentas_PrintTeste` determinado no C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0\Foco.Sistema.Testes.dll
+
+
+Aprovado!  – Com falha:     0, Aprovado:     1, Ignorado:     0, Total:     1, Duração: 2 s - Foco.Nucleo.Testes.dll (net10.0)
+
+[código de saída: 0]

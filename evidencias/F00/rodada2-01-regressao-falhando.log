@@ -1,0 +1,32 @@
+﻿> dotnet test windows/Foco.sln --filter Ferramentas_PrintTeste
+  (16/12/2026 22:32:40)
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos est├úo atualizados para restaura├º├úo.
+  Foco.Nucleo -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Sistema.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0\Foco.Sistema.Testes.dll
+  Foco.Nucleo.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll
+Execu├º├úo de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+Execu├º├úo de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padr├úo especificado.
+1 arquivos de teste no total corresponderam ao padr├úo especificado.
+Nenhum teste corresponde ao filtro de testcase `Ferramentas_PrintTeste` determinado no C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0\Foco.Sistema.Testes.dll
+
+[xUnit.net 00:00:01.53]     Foco.Nucleo.Testes.FerramentasTestes.Ferramentas_PrintTeste_LarguraComporta120Colunas [FAIL]
+  Com falha Foco.Nucleo.Testes.FerramentasTestes.Ferramentas_PrintTeste_LarguraComporta120Colunas [1 s]
+  Mensagem de erro:
+   OK   caso tem 120 caracteres: linha de 120 pontos
+FALHA texto cabe na imagem: linha de 120 pontos - ├â┬║ltimo pixel de texto em x=1119; largura=1120
+OK   caso tem 120 caracteres: linha de 120 W (a mais larga)
+FALHA texto cabe na imagem: linha de 120 W (a mais larga) - ├â┬║ltimo pixel de texto em x=1119; largura=1120
+OK   caso tem 120 caracteres: linha de 120 caracteres reais
+FALHA texto cabe na imagem: linha de 120 caracteres reais - ├â┬║ltimo pixel de texto em x=1119; largura=1120
+
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FerramentasTestes.Ferramentas_PrintTeste_LarguraComporta120Colunas() in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\FerramentasTestes.cs:line 26
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Com falha! ÔÇô Com falha:     1, Aprovado:     0, Ignorado:     0, Total:     1, Dura├º├úo: 1 s - Foco.Nucleo.Testes.dll (net10.0)
+
+[código de saída: 1]

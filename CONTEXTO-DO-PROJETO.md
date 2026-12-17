@@ -37,7 +37,7 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Repositório privado: https://github.com/JoaoPedroAN/foco-bloqueador (branch `master`). Workflow `.github/workflows/windows.yml`: job `unitarios` (build + testes sem Sistema) e job `sistema` (testes de sistema + captura da tela do runner).
 - Testes: 9 passam, 0 falham (8 unitários + 1 de sistema no Actions). No notebook, o teste de sistema aparece como "ignorado".
 - Captura de tela no runner Windows funciona (sessão interativa; PNG real da área de trabalho em `evidencias/F00/runner/tela-runner.png`).
-- Evidências em `evidencias/F00/` (01 falhando, 02 passando, 03 execução do Actions, 03b tela do runner).
+- Evidências em `evidencias/F00/` (01 falhando, 02 passando, 03 execução do Actions).
 
 ## Comandos de teste
 - Unitários (notebook ou Actions): `dotnet test windows/Foco.sln --filter "Categoria!=Sistema"`

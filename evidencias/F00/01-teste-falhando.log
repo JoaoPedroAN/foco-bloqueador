@@ -1,12 +1,8 @@
 ﻿> dotnet test windows/Foco.sln
-  (16/12/2026 22:20:04)
+  (16/12/2026 22:34:19)
 
   Determinando os projetos a serem restaurados...
-  C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Servico\Foco.Servico.csproj restaurado (em 219 ms).
-  C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App\Foco.App.csproj restaurado (em 219 ms).
-  C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj restaurado (em 410 ms).
-  C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj restaurado (em 410 ms).
-  1 de 5 projetos estão atualizados para restauração.
+  Todos os projetos estão atualizados para restauração.
   Foco.Nucleo -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
 C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\GuardaTestes.cs(6,6): error CS0246: O nome do tipo ou do namespace "FatoSistemaAttribute" não pode ser encontrado (está faltando uma diretiva using ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj]
 C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\GuardaTestes.cs(6,6): error CS0246: O nome do tipo ou do namespace "FatoSistema" não pode ser encontrado (está faltando uma diretiva using ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj]
