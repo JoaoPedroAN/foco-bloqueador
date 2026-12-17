@@ -34,18 +34,20 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 
 ## Estado atual
 - F00 aprovado (tag `F00-aprovado`). Repositório privado https://github.com/JoaoPedroAN/foco-bloqueador, workflow `windows.yml` (jobs `unitarios` e `sistema`).
-- **W01 construído (rodada 1), aguardando revisão.** Em `Foco.Nucleo`: `Sessao` (Iniciar/Restaurar/TempoRestante/Ativa/GerarEstado; sem operação de parar), `Limites` (produção 5 min–12 h; dev 1–5 min; `-p:Dev=true` define `DEV`), `Relogios` (+ interfaces `IRelogioMonotonico/Sistema/Rede`, versões reais, `RelogioRedeIndisponivel`), `EstadoSessao`, `RepositorioSessao` (gravação atômica; arquivo ilegível lança `SessaoCorrompidaException`).
+- **W01 corrigido (rodada 2), aguardando revisão.** Em `Foco.Nucleo`: `Sessao` (Iniciar/Restaurar/TempoRestante/Ativa/GerarEstado; sem operação de parar), `Limites` (produção 5 min–12 h; dev 1–5 min; `-p:Dev=true` define `DEV`), `Relogios` (+ interfaces `IRelogioMonotonico/Sistema/Rede`, versões reais, `RelogioRedeIndisponivel`), `EstadoSessao`, `RepositorioSessao` (gravação atômica; arquivo ilegível lança `SessaoCorrompidaException`).
 - Especificação compartilhada: `especificacao/casos-sessao.json` (22 casos, roteiros de passos; o Android usará o mesmo arquivo).
-- Testes: 44 no total (36 em `Foco.Nucleo.Testes`, 8 em `Foco.Sistema.Testes`, 1 deles só no Actions).
+- Testes: 51 no total (43 em `Foco.Nucleo.Testes`, 8 em `Foco.Sistema.Testes`, 1 deles só no Actions). `Limites_BuildDev_ProvaMaximoDe5Min` lê `FOCO_ESPERA_DEV`: o passo DEV do workflow define `true` e compila com `-p:Dev=true`.
 - Demo para print: `dotnet run --project ferramentas/DemoSessao -- 7`.
-- Regras de tempo implementadas: com programa ligado, só o contador monotônico conta; após reinício, hora da rede, senão `max(sistema, último horário salvo)`. **Limite conhecido:** reiniciar sem internet com o relógio adiantado encerra a sessão (caso `reinicio_sem_rede_relogio_adiantado_limite_conhecido`; sem internet nenhum site abre mesmo, PLANO H6).
+- Regras de tempo: com o programa ligado, só o contador monotônico conta. Após reinício: com hora da rede, restante = `FimUtc − rede`; **sem rede, o relógio do sistema é ignorado** e a sessão fica `Provisoria` (dura o que faltava ao desligar) até `Ressincronizar(Relogios)` achar a rede (troca da fórmula da seção 3.4, decisão do revisor Opus na rodada 1; a rede só encurta, nunca alonga).
+- `RepositorioSessao.Carregar` lança `SessaoCorrompidaException` também para JSON sem campos. **Requisito para o W05:** com arquivo ilegível, manter o bloqueio no máximo 12 h depois da última gravação do arquivo, registrar no log, nunca travar para sempre.
+- Sugestão do revisor não aplicada: sessão iniciada sem rede com relógio atrasado (`FimUtc` nasce adiantado); fica para o W05, que terá a rede real.
 - Ainda não existe: rede real (hora NTP/HTTP) e regra de "já existe sessão ativa" (entram no serviço, W05).
 
 ## Comandos de teste
 - Unitários (notebook ou Actions): `dotnet test windows/Foco.sln --filter "Categoria!=Sistema"`
 - Todos (no notebook o de sistema fica ignorado): `dotnet test windows/Foco.sln`
 - Sistema (só Actions): job `sistema` em `.github/workflows/windows.yml`
-- Build dev (limites 1–5 min): `dotnet test windows/Foco.Nucleo.Testes -p:Dev=true --filter "FullyQualifiedName~Limites"`
+- Build dev (limites 1–5 min): `$env:FOCO_ESPERA_DEV="true"; dotnet test windows/Foco.Nucleo.Testes -p:Dev=true --filter "FullyQualifiedName~Limites_BuildDev"`
 - Print de saída de teste: `powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln" -Saida evidencias/<id>/02-teste-passando.png`
 - Baixar evidências do Actions: `gh run download <id> -n evidencias -D evidencias/<id-do-recurso>/runner`
 - Android (só Actions, `.github/workflows/android.yml`): `./gradlew testDevDebugUnitTest` e `connectedDevDebugAndroidTest` — *a confirmar em A00*

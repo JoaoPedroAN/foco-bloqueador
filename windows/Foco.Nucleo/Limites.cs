@@ -10,9 +10,9 @@ public sealed record Limites(TimeSpan Minima, TimeSpan Maxima)
     public static readonly Limites Dev = new(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5));
 
 #if DEV
-    public const bool EhBuildDev = true;
+    public static readonly bool EhBuildDev = true;
 #else
-    public const bool EhBuildDev = false;
+    public static readonly bool EhBuildDev = false;
 #endif
 
     /// <summary>Limites do build atual (escolhidos na compilação: <c>-p:Dev=true</c> define DEV).</summary>

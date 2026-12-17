@@ -46,4 +46,16 @@ public class RepositorioSessaoTestes : IDisposable
         File.WriteAllText(caminho, "{ isto nao é json");
         Assert.Throws<SessaoCorrompidaException>(() => new RepositorioSessao(caminho).Carregar());
     }
+
+    // Sugestão do revisor: JSON válido mas vazio/sem campos não pode virar "sessão encerrada" (soltaria o bloqueio).
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("null")]
+    [InlineData("{\"DuracaoSegundos\":0}")]
+    public void JsonValidoSemCampos_LancaCorrompida(string conteudo)
+    {
+        var caminho = Path.Combine(_pasta, "sessao.json");
+        File.WriteAllText(caminho, conteudo);
+        Assert.Throws<SessaoCorrompidaException>(() => new RepositorioSessao(caminho).Carregar());
+    }
 }

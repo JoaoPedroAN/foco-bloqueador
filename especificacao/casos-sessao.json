@@ -1,13 +1,14 @@
 {
   "versao": 1,
-  "descricao": "Casos de teste do motor de sessão (W01). Compartilhado entre Windows (xUnit) e Android (JUnit). Cada caso é um roteiro de passos; o tempo real começa em inicioRealUtc e só muda pelos passos 'avancar' e 'reiniciar'. O relógio do sistema = tempo real + deslocamento. A rede (se disponível) devolve o tempo real. Perfis: producao (5 min a 12 h) e dev (1 a 5 min). Todos os valores esperados foram calculados à mão a partir das regras R1, R2, P1-P3 e da seção 3.4 do PLANO.",
+  "descricao": "Casos de teste do motor de sessão (W01). Compartilhado entre Windows (xUnit) e Android (JUnit). Cada caso é um roteiro de passos; o tempo real começa em inicioRealUtc e só muda pelos passos 'avancar' e 'reiniciar'. O relógio do sistema = tempo real + deslocamento. A rede (se disponível) devolve o tempo real. Perfis: producao (5 min a 12 h) e dev (1 a 5 min). Sem rede ao restaurar, a sessão fica provisória (conta só o que faltava ao desligar, ignorando o relógio do sistema) até a hora da rede permitir ressincronizar (revisão W01 rodada 1, correção 1). Todos os valores esperados foram calculados à mão a partir das regras R1, R2, P1-P3 e da seção 3.4 do PLANO.",
   "passos": {
     "iniciar": "{minutos, aceita, motivo?} tenta iniciar; motivo = muito_curta | muito_longa",
     "avancar": "{minutos} passa o tempo real (relógio monotônico e do sistema andam juntos)",
     "relogioSistema": "{deslocamentoMinutos} muda só o relógio do sistema (valor absoluto em relação ao tempo real)",
     "rede": "{disponivel} liga ou desliga a hora da rede",
     "reiniciar": "{desligadoMinutos, rede} salva o estado, desliga por N minutos, liga de novo (contador monotônico zera) e restaura",
-    "verificar": "{semSessao?, restanteMinutos?, ativa?, fimUtc?}"
+    "ressincronizar": "{} pede à sessão que se ressincronize com a hora da rede (só muda se ela estiver provisória)",
+    "verificar": "{semSessao?, restanteMinutos?, ativa?, fimUtc?, provisoria?}"
   },
   "inicioRealUtc": "2026-12-20T10:00:00Z",
   "casos": [
@@ -70,22 +71,52 @@
       { "op": "relogioSistema", "deslocamentoMinutos": 180 },
       { "op": "reiniciar", "desligadoMinutos": 15, "rede": true },
       { "op": "verificar", "restanteMinutos": 25, "ativa": true } ] },
-    { "nome": "reinicio_sem_rede_relogio_certo", "perfil": "producao", "passos": [
+    { "nome": "reinicio_sem_rede_relogio_certo_fica_provisorio_ate_a_rede_voltar", "perfil": "producao", "passos": [
       { "op": "iniciar", "minutos": 60, "aceita": true },
       { "op": "avancar", "minutos": 20 },
       { "op": "reiniciar", "desligadoMinutos": 15, "rede": false },
-      { "op": "verificar", "restanteMinutos": 25, "ativa": true } ] },
+      { "op": "verificar", "restanteMinutos": 40, "ativa": true, "provisoria": true },
+      { "op": "rede", "disponivel": true },
+      { "op": "ressincronizar" },
+      { "op": "verificar", "restanteMinutos": 25, "ativa": true, "provisoria": false } ] },
     { "nome": "reinicio_sem_rede_relogio_atrasado_usa_ultimo_horario_salvo", "perfil": "producao", "passos": [
       { "op": "iniciar", "minutos": 60, "aceita": true },
       { "op": "avancar", "minutos": 20 },
       { "op": "relogioSistema", "deslocamentoMinutos": -180 },
       { "op": "reiniciar", "desligadoMinutos": 15, "rede": false },
       { "op": "verificar", "restanteMinutos": 40, "ativa": true } ] },
-    { "nome": "reinicio_sem_rede_relogio_adiantado_limite_conhecido", "perfil": "producao", "passos": [
+    { "nome": "reinicio_sem_rede_relogio_adiantado_nao_encerra", "perfil": "producao", "passos": [
       { "op": "iniciar", "minutos": 60, "aceita": true },
       { "op": "avancar", "minutos": 20 },
       { "op": "relogioSistema", "deslocamentoMinutos": 180 },
       { "op": "reiniciar", "desligadoMinutos": 15, "rede": false },
+      { "op": "verificar", "restanteMinutos": 40, "ativa": true, "provisoria": true } ] },
+    { "nome": "reinicio_sem_rede_relogio_adiantado_ressincroniza_com_a_rede", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 60, "aceita": true },
+      { "op": "avancar", "minutos": 20 },
+      { "op": "relogioSistema", "deslocamentoMinutos": 180 },
+      { "op": "reiniciar", "desligadoMinutos": 15, "rede": false },
+      { "op": "verificar", "restanteMinutos": 40, "ativa": true },
+      { "op": "rede", "disponivel": true },
+      { "op": "ressincronizar" },
+      { "op": "verificar", "restanteMinutos": 25, "ativa": true, "provisoria": false, "fimUtc": "2026-12-20T11:00:00Z" } ] },
+    { "nome": "ressincronizar_sem_rede_continua_provisoria", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 60, "aceita": true },
+      { "op": "avancar", "minutos": 20 },
+      { "op": "reiniciar", "desligadoMinutos": 15, "rede": false },
+      { "op": "ressincronizar" },
+      { "op": "verificar", "restanteMinutos": 40, "ativa": true, "provisoria": true } ] },
+    { "nome": "ressincronizar_em_sessao_normal_nao_muda_nada", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 30, "aceita": true },
+      { "op": "avancar", "minutos": 10 },
+      { "op": "ressincronizar" },
+      { "op": "verificar", "restanteMinutos": 20, "ativa": true, "provisoria": false } ] },
+    { "nome": "provisoria_termina_depois_do_restante_mesmo_sem_rede", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 60, "aceita": true },
+      { "op": "avancar", "minutos": 20 },
+      { "op": "relogioSistema", "deslocamentoMinutos": 600 },
+      { "op": "reiniciar", "desligadoMinutos": 15, "rede": false },
+      { "op": "avancar", "minutos": 40 },
       { "op": "verificar", "restanteMinutos": 0, "ativa": false } ] },
     { "nome": "dois_reinicios_seguidos", "perfil": "producao", "passos": [
       { "op": "iniciar", "minutos": 60, "aceita": true },

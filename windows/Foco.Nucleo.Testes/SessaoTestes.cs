@@ -54,13 +54,16 @@ public class SessaoRegrasTestes
         Assert.Equal(TimeSpan.FromMinutes(5), Limites.Dev.Maxima);
     }
 
-    // Seção 3.3: no build DEV (dotnet test -p:Dev=true) o limite atual é o de dev (máx. 5 min); no normal, o de produção.
+    // Seção 3.3 + revisão W01 r1 (correção 2): o build é DEV se, e somente se, FOCO_ESPERA_DEV=true.
+    // O passo DEV do workflow define a variável e compila com -p:Dev=true; se a propriedade não chegasse
+    // ao Foco.Nucleo, este teste ficaria vermelho.
     [Fact]
-    public void Limites_Atual_SegueOBuild()
+    public void Limites_BuildDev_ProvaMaximoDe5Min()
     {
-        if (Limites.EhBuildDev) Assert.Equal(TimeSpan.FromMinutes(5), Limites.Atual.Maxima);
-        else Assert.Equal(TimeSpan.FromHours(12), Limites.Atual.Maxima);
-        Assert.Equal(Limites.EhBuildDev ? Limites.Dev : Limites.Producao, Limites.Atual);
+        var esperaDev = Environment.GetEnvironmentVariable("FOCO_ESPERA_DEV") == "true";
+        Assert.Equal(esperaDev, Limites.EhBuildDev);
+        Assert.Equal(esperaDev ? TimeSpan.FromMinutes(5) : TimeSpan.FromHours(12), Limites.Atual.Maxima);
+        Assert.Equal(esperaDev ? TimeSpan.FromMinutes(1) : TimeSpan.FromMinutes(5), Limites.Atual.Minima);
     }
 
     [Fact]

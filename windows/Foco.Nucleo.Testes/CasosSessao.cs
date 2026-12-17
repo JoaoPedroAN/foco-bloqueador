@@ -71,6 +71,9 @@ public static class CasosSessao
                     Sincronizar();
                     sessao = Sessao.Restaurar(JsonSerializer.Deserialize<EstadoSessao>(json)!, Relogios());
                     break;
+                case "ressincronizar":
+                    sessao!.Ressincronizar(Relogios());
+                    break;
                 case "verificar":
                     if (passo.TryGetProperty("semSessao", out var sem) && sem.GetBoolean()) { Assert.Null(sessao); break; }
                     Assert.NotNull(sessao);
@@ -78,6 +81,8 @@ public static class CasosSessao
                         Assert.Equal(rest.GetDouble(), sessao!.TempoRestante.TotalMinutes, 4);
                     if (passo.TryGetProperty("ativa", out var at))
                         Assert.Equal(at.GetBoolean(), sessao!.Ativa);
+                    if (passo.TryGetProperty("provisoria", out var pv))
+                        Assert.Equal(pv.GetBoolean(), sessao!.Provisoria);
                     if (passo.TryGetProperty("fimUtc", out var fim))
                         Assert.Equal(DateTimeOffset.Parse(fim.GetString()!), sessao!.FimUtc);
                     break;

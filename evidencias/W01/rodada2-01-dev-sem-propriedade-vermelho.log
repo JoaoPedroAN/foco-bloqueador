@@ -1,0 +1,38 @@
+﻿> dotnet test windows/Foco.Nucleo.Testes --filter 'FullyQualifiedName~Limites_BuildDev' --logger 'console;verbosity=normal'
+  (16/12/2026 22:59:10)
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  Foco.Nucleo -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Nucleo.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:00.01] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.55]   Discovering: Foco.Nucleo.Testes
+[xUnit.net 00:00:00.81]   Discovered:  Foco.Nucleo.Testes
+[xUnit.net 00:00:00.91]   Starting:    Foco.Nucleo.Testes
+[xUnit.net 00:00:01.10]     Foco.Nucleo.Testes.SessaoRegrasTestes.Limites_BuildDev_ProvaMaximoDe5Min [FAIL]
+[xUnit.net 00:00:01.11]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:01.11]       Expected: True
+[xUnit.net 00:00:01.11]       Actual:   False
+[xUnit.net 00:00:01.11]       Stack Trace:
+[xUnit.net 00:00:01.11]         C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\SessaoTestes.cs(64,0): at Foco.Nucleo.Testes.SessaoRegrasTestes.Limites_BuildDev_ProvaMaximoDe5Min()
+[xUnit.net 00:00:01.11]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:01.11]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:01.16]   Finished:    Foco.Nucleo.Testes
+  Com falha Foco.Nucleo.Testes.SessaoRegrasTestes.Limites_BuildDev_ProvaMaximoDe5Min [30 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values differ
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.SessaoRegrasTestes.Limites_BuildDev_ProvaMaximoDe5Min() in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\SessaoTestes.cs:line 64
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Falha na Execução de Teste.
+Total de testes: 1
+     Com falha: 1
+Tempo total: 3,6282 Segundos
+
+[código de saída: 1]

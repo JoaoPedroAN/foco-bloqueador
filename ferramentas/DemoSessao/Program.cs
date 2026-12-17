@@ -65,6 +65,18 @@ sessao = Sessao.Restaurar(estado, relogios);
 Console.WriteLine($"   ao ligar: restante {Hm(sessao.TempoRestante)} (o tempo desligado conta). Ativa: {sessao.Ativa}");
 Console.WriteLine();
 
+Console.WriteLine("6b) Reinício SEM internet e com o relógio do sistema adiantado em 5 h (tentativa de burlar):");
+estado = sessao.GerarEstado();
+real += TimeSpan.FromMinutes(0.5); sistema.AgoraUtc += TimeSpan.FromMinutes(0.5) + TimeSpan.FromHours(5); rede.Hora = null;
+mono = new MonotonicoFalso(TimeSpan.FromSeconds(2));
+relogios = new Relogios(mono, sistema, rede);
+sessao = Sessao.Restaurar(estado, relogios);
+Console.WriteLine($"   ao ligar: restante {Hm(sessao.TempoRestante)}, ativa: {sessao.Ativa}, provisória: {sessao.Provisoria} (relógio do sistema ignorado)");
+rede.Hora = real; sessao.Ressincronizar(relogios);
+Console.WriteLine($"   a internet volta -> ressincroniza: restante {Hm(sessao.TempoRestante)}, provisória: {sessao.Provisoria}");
+sistema.AgoraUtc = real;
+Console.WriteLine();
+
 var falta = sessao.TempoRestante.TotalMinutes;
 real += TimeSpan.FromMinutes(falta); mono.Avancar(TimeSpan.FromMinutes(falta));
 Console.WriteLine($"7) Passou o resto do tempo -> restante {Hm(sessao.TempoRestante)}. Ativa: {sessao.Ativa} (terminou sozinha, sem ninguém pedir)");

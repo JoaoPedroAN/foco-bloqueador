@@ -1,5 +1,5 @@
 ﻿> dotnet run --project ferramentas/DemoSessao -- 7
-  (16/12/2026 22:47:16)
+  (16/12/2026 23:00:21)
 
 === Demonstração do motor de sessão (W01) ===
 Limites de produção: 5 min a 12 h
@@ -16,13 +16,17 @@ Limites de produção: 5 min a 12 h
    Relógio ATRASADO em 3 h           -> restante continua 03:30 (ativa: True)
 
 5) Tentativa de parar a sessão:
-   operações públicas de Sessao: Ativa, FimUtc, GerarEstado, Iniciar, InicioUtc, Restaurar, TempoRestante
+   operações públicas de Sessao: Ativa, FimUtc, GerarEstado, Iniciar, InicioUtc, Provisoria, Ressincronizar, Restaurar, TempoRestante
    Sessao.Parar() existe? não existe
    Sessao.Cancelar() existe? não existe
    Sessao.Encerrar() existe? não existe
 
 6) Reinício do computador (desligado 1 min, com internet):
    ao ligar: restante 02:30 (o tempo desligado conta). Ativa: True
+
+6b) Reinício SEM internet e com o relógio do sistema adiantado em 5 h (tentativa de burlar):
+   ao ligar: restante 02:30, ativa: True, provisória: True (relógio do sistema ignorado)
+   a internet volta -> ressincroniza: restante 02:00, provisória: False
 
 7) Passou o resto do tempo -> restante 00:00. Ativa: False (terminou sozinha, sem ninguém pedir)
 

@@ -1,0 +1,75 @@
+﻿> dotnet test windows/Foco.Nucleo.Testes
+  (16/12/2026 22:57:54)
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  Foco.Nucleo -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Nucleo.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:01.42]     Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "reinicio_sem_rede_relogio_certo_fica_provisorio_at"···) [FAIL]
+[xUnit.net 00:00:01.43]     Foco.Nucleo.Testes.RepositorioSessaoTestes.JsonValidoSemCampos_LancaCorrompida(conteudo: "{}") [FAIL]
+  Com falha Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "reinicio_sem_rede_relogio_certo_fica_provisorio_at"···) [200 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values are not within 4 decimal places
+Expected: 40 (rounded from 40)
+Actual:   25 (rounded from 25)
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.CasosSessao.Executar(String nome) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\CasosSessao.cs:line 81
+   at Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(String nome) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\SessaoTestes.cs:line 14
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Com falha Foco.Nucleo.Testes.RepositorioSessaoTestes.JsonValidoSemCampos_LancaCorrompida(conteudo: "{}") [183 ms]
+  Mensagem de erro:
+   Assert.Throws() Failure: No exception was thrown
+Expected: typeof(Foco.Nucleo.SessaoCorrompidaException)
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.RepositorioSessaoTestes.JsonValidoSemCampos_LancaCorrompida(String conteudo) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\RepositorioSessaoTestes.cs:line 59
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+[xUnit.net 00:00:01.51]     Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "ressincronizar_sem_rede_continua_provisoria") [FAIL]
+[xUnit.net 00:00:01.51]     Foco.Nucleo.Testes.RepositorioSessaoTestes.JsonValidoSemCampos_LancaCorrompida(conteudo: "{\"DuracaoSegundos\":0}") [FAIL]
+  Com falha Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "ressincronizar_sem_rede_continua_provisoria") [2 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values are not within 4 decimal places
+Expected: 40 (rounded from 40)
+Actual:   25 (rounded from 25)
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.CasosSessao.Executar(String nome) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\CasosSessao.cs:line 81
+   at Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(String nome) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\SessaoTestes.cs:line 14
+   at InvokeStub_SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha Foco.Nucleo.Testes.RepositorioSessaoTestes.JsonValidoSemCampos_LancaCorrompida(conteudo: "{\"DuracaoSegundos\":0}") [26 ms]
+  Mensagem de erro:
+   Assert.Throws() Failure: No exception was thrown
+Expected: typeof(Foco.Nucleo.SessaoCorrompidaException)
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.RepositorioSessaoTestes.JsonValidoSemCampos_LancaCorrompida(String conteudo) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\RepositorioSessaoTestes.cs:line 59
+   at InvokeStub_RepositorioSessaoTestes.JsonValidoSemCampos_LancaCorrompida(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:01.52]     Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "reinicio_sem_rede_relogio_adiantado_nao_encerra") [FAIL]
+[xUnit.net 00:00:01.53]     Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "reinicio_sem_rede_relogio_adiantado_ressincroniza_"···) [FAIL]
+  Com falha Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "reinicio_sem_rede_relogio_adiantado_nao_encerra") [2 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values are not within 4 decimal places
+Expected: 40 (rounded from 40)
+Actual:   0 (rounded from 0)
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.CasosSessao.Executar(String nome) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\CasosSessao.cs:line 81
+   at Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(String nome) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\SessaoTestes.cs:line 14
+   at InvokeStub_SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "reinicio_sem_rede_relogio_adiantado_ressincroniza_"···) [1 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values are not within 4 decimal places
+Expected: 40 (rounded from 40)
+Actual:   0 (rounded from 0)
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.CasosSessao.Executar(String nome) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\CasosSessao.cs:line 81
+   at Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(String nome) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\SessaoTestes.cs:line 14
+   at InvokeStub_SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Com falha! – Com falha:     6, Aprovado:    37, Ignorado:     0, Total:    43, Duração: 2 s - Foco.Nucleo.Testes.dll (net10.0)
+
+[código de saída: 1]

@@ -42,8 +42,12 @@ public sealed class RepositorioSessao
         if (!File.Exists(_caminho)) return null;
         try
         {
-            return JsonSerializer.Deserialize<EstadoSessao>(File.ReadAllText(_caminho))
-                   ?? throw new SessaoCorrompidaException("sessao.json vazio.");
+            var estado = JsonSerializer.Deserialize<EstadoSessao>(File.ReadAllText(_caminho))
+                         ?? throw new SessaoCorrompidaException("sessao.json vazio.");
+            // JSON válido mas sem campos (ex.: {}) viraria datas padrão = sessão "encerrada" = bloqueio solto.
+            if (estado.DuracaoSegundos <= 0 || estado.FimUtc <= estado.InicioUtc)
+                throw new SessaoCorrompidaException("sessao.json com campos ausentes ou incoerentes.");
+            return estado;
         }
         catch (JsonException e)
         {

@@ -21,8 +21,8 @@ public sealed record ResultadoIniciar(Sessao? Sessao, MotivoRecusa? Motivo)
 public sealed class Sessao
 {
     private readonly IRelogioMonotonico _monotonico;
-    private readonly TimeSpan _restanteNaAncora;
-    private readonly TimeSpan _ancora;
+    private TimeSpan _restanteNaAncora;
+    private TimeSpan _ancora;
     private readonly DateTimeOffset _ultimoHorarioSalvo;
     private readonly long _duracaoSegundos;
 
@@ -30,9 +30,16 @@ public sealed class Sessao
     /// <summary>Horário absoluto previsto de término.</summary>
     public DateTimeOffset FimUtc { get; }
 
+    /// <summary>
+    /// Verdadeiro quando a sessão foi restaurada SEM hora da rede: o relógio do sistema foi ignorado e ela dura
+    /// no máximo o que faltava ao desligar. Fica assim até <see cref="Ressincronizar"/> achar a hora da rede.
+    /// </summary>
+    public bool Provisoria { get; private set; }
+
     private Sessao(IRelogioMonotonico monotonico, DateTimeOffset inicio, DateTimeOffset fim,
-        long duracaoSegundos, TimeSpan restanteNaAncora, DateTimeOffset ultimoHorario)
+        long duracaoSegundos, TimeSpan restanteNaAncora, DateTimeOffset ultimoHorario, bool provisoria = false)
     {
+        Provisoria = provisoria;
         _monotonico = monotonico;
         _ancora = monotonico.Agora;
         InicioUtc = inicio;
@@ -56,19 +63,42 @@ public sealed class Sessao
     }
 
     /// <summary>
-    /// Reconstrói a sessão depois de um reinício (seção 3.4): usa a hora da rede; sem rede, o maior entre o
-    /// relógio do sistema e o último horário salvo (assim atrasar o relógio não estende a sessão).
+    /// Reconstrói a sessão depois de um reinício. Com hora da rede: restante = FimUtc − hora da rede.
+    /// Sem rede: o relógio do sistema é IGNORADO (P3: adiantá-lo não pode encerrar a sessão) e vale o último
+    /// horário salvo; a sessão fica <see cref="Provisoria"/> e dura no máximo o que faltava ao desligar, até
+    /// <see cref="Ressincronizar"/> encontrar a hora da rede. (Troca da fórmula da seção 3.4: revisão W01 r1.)
     /// </summary>
     public static Sessao Restaurar(EstadoSessao estado, Relogios relogios)
     {
-        var duracao = TimeSpan.FromSeconds(estado.DuracaoSegundos);
-        var agora = relogios.Rede.ObterHoraUtc()
-                    ?? Max(relogios.Sistema.AgoraUtc, estado.UltimoHorarioUtc);
-        var restante = estado.FimUtc - agora;
-        if (restante < TimeSpan.Zero) restante = TimeSpan.Zero;
-        if (restante > duracao) restante = duracao;
-        return new Sessao(relogios.Monotonico, estado.InicioUtc, estado.FimUtc,
-            estado.DuracaoSegundos, restante, estado.UltimoHorarioUtc);
+        var horaRede = relogios.Rede.ObterHoraUtc();
+        var provisoria = horaRede is null;
+        var agora = horaRede ?? estado.UltimoHorarioUtc;
+        return new Sessao(relogios.Monotonico, estado.InicioUtc, estado.FimUtc, estado.DuracaoSegundos,
+            RestanteEntre(estado.FimUtc, agora, estado.DuracaoSegundos), estado.UltimoHorarioUtc, provisoria);
+    }
+
+    private static TimeSpan RestanteEntre(DateTimeOffset fim, DateTimeOffset agora, long duracaoSegundos)
+    {
+        var restante = fim - agora;
+        var duracao = TimeSpan.FromSeconds(duracaoSegundos);
+        if (restante < TimeSpan.Zero) return TimeSpan.Zero;
+        return restante > duracao ? duracao : restante;
+    }
+
+    /// <summary>
+    /// Se a sessão está provisória e agora há hora da rede, recalcula o restante = FimUtc − hora da rede
+    /// (entre 0 e a duração) e deixa de ser provisória. Sem rede, ou numa sessão normal, não muda nada.
+    /// </summary>
+    public void Ressincronizar(Relogios relogios)
+    {
+        if (!Provisoria) return;
+        var horaRede = relogios.Rede.ObterHoraUtc();
+        if (horaRede is null) return;
+        var novo = RestanteEntre(FimUtc, horaRede.Value, _duracaoSegundos);
+        var atual = TempoRestante;
+        _restanteNaAncora = novo < atual ? novo : atual; // a rede nunca alonga a sessão: só a encurta
+        _ancora = _monotonico.Agora;
+        Provisoria = false;
     }
 
     /// <summary>Tempo que falta (nunca negativo, nunca maior do que no instante da âncora).</summary>
