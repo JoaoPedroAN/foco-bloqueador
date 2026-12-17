@@ -1,0 +1,129 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/build.gradle.kts:62:44: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDevDebugBuild UP-TO-DATE
+> Task :app:generateDevDebugBuildConfig
+> Task :app:generateDevDebugResValues
+> Task :app:generateDevDebugResources
+> Task :app:packageDevDebugResources
+> Task :app:processDevDebugNavigationResources
+> Task :app:javaPreCompileDevDebug
+> Task :app:parseDevDebugLocalResources
+> Task :app:checkDevDebugAarMetadata
+> Task :app:mapDevDebugSourceSetPaths
+> Task :app:generateDevDebugRFile
+> Task :app:compileDevDebugNavigationResources
+> Task :app:mergeDevDebugResources
+> Task :app:createDevDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDevDebug
+> Task :app:processDevDebugMainManifest
+> Task :app:processDevDebugManifest
+> Task :app:processDevDebugManifestForPackage
+> Task :app:processDevDebugResources
+> Task :app:preDevDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDevDebugUnitTest
+> Task :app:preProdDebugBuild UP-TO-DATE
+> Task :app:generateProdDebugBuildConfig
+> Task :app:generateProdDebugResValues
+> Task :app:generateProdDebugResources
+> Task :app:packageProdDebugResources
+> Task :app:processProdDebugNavigationResources
+> Task :app:parseProdDebugLocalResources
+> Task :app:generateProdDebugRFile
+> Task :app:compileDevDebugKotlin
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/ControleSessao.kt:80:27 Return in function with expression body and without explicit return type. Use block body '{...}' or add an explicit return type. This will become an error in language version 2.5. See https://youtrack.jetbrains.com/issue/KTLC-288.
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/ControleSessao.kt:87:27 Return in function with expression body and without explicit return type. Use block body '{...}' or add an explicit return type. This will become an error in language version 2.5. See https://youtrack.jetbrains.com/issue/KTLC-288.
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/Sessao.kt:74:48 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Instant'.
+
+> Task :app:compileProdDebugKotlin
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/ControleSessao.kt:80:27 Return in function with expression body and without explicit return type. Use block body '{...}' or add an explicit return type. This will become an error in language version 2.5. See https://youtrack.jetbrains.com/issue/KTLC-288.
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/ControleSessao.kt:87:27 Return in function with expression body and without explicit return type. Use block body '{...}' or add an explicit return type. This will become an error in language version 2.5. See https://youtrack.jetbrains.com/issue/KTLC-288.
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/Sessao.kt:74:48 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Instant'.
+
+> Task :app:compileDevDebugJavaWithJavac
+> Task :app:bundleDevDebugClassesToRuntimeJar
+> Task :app:bundleDevDebugClassesToCompileJar
+> Task :app:compressDevDebugJavaRes
+> Task :app:javaPreCompileProdDebug
+> Task :app:compileProdDebugJavaWithJavac
+> Task :app:checkProdDebugAarMetadata
+> Task :app:mapProdDebugSourceSetPaths
+> Task :app:compileProdDebugNavigationResources
+> Task :app:mergeProdDebugResources
+> Task :app:createProdDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksProdDebug
+> Task :app:processProdDebugMainManifest
+> Task :app:processProdDebugManifest
+> Task :app:processProdDebugManifestForPackage
+> Task :app:processProdDebugResources
+> Task :app:bundleProdDebugClassesToRuntimeJar
+> Task :app:bundleProdDebugClassesToCompileJar
+> Task :app:preProdDebugUnitTestBuild UP-TO-DATE
+> Task :app:compileDevDebugUnitTestKotlin
+> Task :app:compileDevDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:compressDevDebugUnitTestJavaRes
+> Task :app:extractDevDebugUnitTestJavaRes
+> Task :app:compileProdDebugUnitTestKotlin
+> Task :app:testDevDebugUnitTest
+> Task :app:javaPreCompileProdDebugUnitTest
+> Task :app:compressProdDebugJavaRes
+> Task :app:compileProdDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:compressProdDebugUnitTestJavaRes
+> Task :app:extractProdDebugUnitTestJavaRes
+> Task :app:testProdDebugUnitTest
+> Task :app:mergeDevDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateDevDebugAssets UP-TO-DATE
+> Task :app:mergeDevDebugAssets
+> Task :app:compressDevDebugAssets
+> Task :app:generateDevDebugGlobalSynthetics
+> Task :app:mergeDevDebugJavaResource
+> Task :app:desugarDevDebugFileDependencies
+> Task :app:checkDevDebugDuplicateClasses
+> Task :app:dexBuilderDevDebug
+> Task :app:mergeExtDexDevDebug
+> Task :app:mergeLibDexDevDebug
+> Task :app:mergeProjectDexDevDebug
+> Task :app:mergeDevDebugJniLibFolders
+> Task :app:mergeDevDebugNativeLibs
+
+> Task :app:stripDevDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so. Run with --info option to learn more.
+
+> Task :app:validateSigningDevDebug
+> Task :app:writeDevDebugAppMetadata
+> Task :app:writeDevDebugSigningConfigVersions
+> Task :app:mergeProdDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateProdDebugAssets UP-TO-DATE
+> Task :app:mergeProdDebugAssets
+> Task :app:compressProdDebugAssets
+> Task :app:generateProdDebugGlobalSynthetics
+> Task :app:checkProdDebugDuplicateClasses
+> Task :app:desugarProdDebugFileDependencies
+> Task :app:packageDevDebug
+> Task :app:createDevDebugApkListingFileRedirect
+> Task :app:assembleDevDebug
+> Task :app:mergeLibDexProdDebug
+> Task :app:mergeProdDebugJavaResource
+> Task :app:dexBuilderProdDebug
+> Task :app:mergeProjectDexProdDebug
+> Task :app:mergeProdDebugJniLibFolders
+> Task :app:mergeProdDebugNativeLibs
+
+> Task :app:stripProdDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so. Run with --info option to learn more.
+
+> Task :app:validateSigningProdDebug
+> Task :app:writeProdDebugAppMetadata
+> Task :app:writeProdDebugSigningConfigVersions
+> Task :app:mergeExtDexProdDebug
+> Task :app:packageProdDebug
+> Task :app:createProdDebugApkListingFileRedirect
+> Task :app:assembleProdDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797512761005.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 4m 27s
+92 actionable tasks: 92 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
