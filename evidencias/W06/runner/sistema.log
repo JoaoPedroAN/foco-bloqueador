@@ -1,0 +1,35 @@
+﻿> dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --logger 'console;verbosity=normal'
+  (17/12/2026 12:46:21)
+
+  Determining projects to restore...
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo\Foco.Nucleo.csproj (in 91 ms).
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Servico\Foco.Servico.csproj (in 164 ms).
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj (in 3.07 sec).
+  Foco.Nucleo -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Servico\bin\Debug\net10.0\Foco.Servico.dll
+  Foco.Sistema.Testes -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0-windows\Foco.Sistema.Testes.dll
+Test run for D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.26]   Discovering: Foco.Sistema.Testes
+[xUnit.net 00:00:02.63]   Discovered:  Foco.Sistema.Testes
+[xUnit.net 00:00:02.67]   Starting:    Foco.Sistema.Testes
+  Passed Foco.Sistema.Testes.GuardaTestes.Guarda_RecusaForaDoActions [4 ms]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_AdicaoDuranteSessao_BloqueiaNaHora [5 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_MortoComTaskkill_VoltaEm5s [1 m 8 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_Instalado_RodaComoLocalSystem_EReiniciaSozinho [1 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ComandoParar_RecusadoPeloPipeDeVerdade [4 ms]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_SessaoTermina_RemoveBloqueio [2 m 3 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ReiniciadoComSessaoAtiva_ReaplicaBloqueio [3 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_IniciaSessaoPeloPipe_BloqueiaInstagram [59 s]
+  Passed Foco.Sistema.Testes.InterfaceSistemaTestes.Interface_IniciaSessaoPelaJanela_BloqueiaMostraContagemEAvisaSeOServicoCai [15 s]
+  Passed Foco.Sistema.Testes.HostsSistemaTestes.Hosts_InstagramResolveParaZero_EnquantoAtivo [30 s]
+[xUnit.net 00:07:21.61]   Finished:    Foco.Sistema.Testes
+  Passed Foco.Sistema.Testes.HostsSistemaTestes.Hosts_DepoisDoFim_ResolveNormal [3 s]
+
+Test Run Successful.
+Total tests: 11
+     Passed: 11
+ Total time: 7.4031 Minutes
+
+[código de saída: 0]

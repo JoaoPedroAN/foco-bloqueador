@@ -1,0 +1,47 @@
+﻿> dotnet test windows/Foco.Nucleo.Testes --nologo --filter CapturarTela
+  (17/12/2026 09:54:24)
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  Foco.Nucleo -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Servico\bin\Debug\net10.0\Foco.Servico.dll
+  Foco.Nucleo.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:03.59]     Foco.Nucleo.Testes.FerramentasTestes.Ferramentas_CapturarTela_RespeitaCaminhoAbsolutoEmSaida [FAIL]
+  Com falha Foco.Nucleo.Testes.FerramentasTestes.Ferramentas_CapturarTela_RespeitaCaminhoAbsolutoEmSaida [2 s]
+  Mensagem de erro:
+   o PNG deveria estar exatamente em C:\Users\usuario\AppData\Local\Temp\foco-captura-5386b109bc7f477cb125aeb745e8361b\destino\tela.png
+Tela 1920x1080 salva em  (1296 de 1296 amostras não pretas)
+Exceção ao chamar "GetFullPath" com "1" argumento(s): "Não há suporte para o formato do caminho dado."
+No C:\Users\usuario\Documents\claude code\foco-bloqueador\ferramentas\capturar-tela.ps1:9 caractere:1
++ $destino = [IO.Path]::GetFullPath((Join-Path (Get-Location) $Saida))
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : NotSupportedException
+ 
+Split-Path : Não é possível associar o argumento ao parâmetro 'Path' porque ele é nulo.
+No C:\Users\usuario\Documents\claude code\foco-bloqueador\ferramentas\capturar-tela.ps1:10 caractere:55
++ ... ew-Item -ItemType Directory -Force -Path (Split-Path $destino) | Out- ...
++                                                          ~~~~~~~~
+    + CategoryInfo          : InvalidData: (:) [Split-Path], ParameterBindingValidationException
+    + FullyQualifiedErrorId : ParameterArgumentValidationErrorNullNotAllowed,Microsoft.PowerShell.Commands.SplitPathCo 
+   mmand
+ 
+Exceção ao chamar "Save" com "2" argumento(s): "Valor não pode ser nulo.
+Nome do parâmetro: stream"
+No C:\Users\usuario\Documents\claude code\foco-bloqueador\ferramentas\capturar-tela.ps1:16 caractere:1
++ $bmp.Save($destino, [System.Drawing.Imaging.ImageFormat]::Png)
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : ArgumentNullException
+ 
+
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FerramentasTestes.Ferramentas_CapturarTela_RespeitaCaminhoAbsolutoEmSaida() in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\FerramentasTestes.cs:line 64
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Com falha! – Com falha:     1, Aprovado:     0, Ignorado:     0, Total:     1, Duração: 3 s - Foco.Nucleo.Testes.dll (net10.0)
+
+[código de saída: 1]

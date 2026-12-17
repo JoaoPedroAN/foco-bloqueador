@@ -21,7 +21,8 @@ public sealed class ServidorPipe
         (_nome, _proc, _log) = (nome, proc, log ?? (_ => { }));
     }
 
-    private NamedPipeServerStream Criar()
+    /// <summary>A ACL do cano (pública para ser conferida em teste).</summary>
+    public static PipeSecurity CriarSeguranca()
     {
         var seg = new PipeSecurity();
         void Regra(WellKnownSidType t, PipeAccessRights d, AccessControlType tipo) =>
@@ -33,9 +34,12 @@ public sealed class ServidorPipe
         Regra(WellKnownSidType.AuthenticatedUserSid, PipeAccessRights.ReadWrite, AccessControlType.Allow);
         // quem cria o cano (o SYSTEM no serviço; o usuário de teste nos testes) precisa poder criar as próximas instâncias
         seg.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User!, PipeAccessRights.FullControl, AccessControlType.Allow));
-        return NamedPipeServerStreamAcl.Create(_nome, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
-            PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, seg);
+        return seg;
     }
+
+    private NamedPipeServerStream Criar() =>
+        NamedPipeServerStreamAcl.Create(_nome, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
+            PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, CriarSeguranca());
 
     public async Task ExecutarAsync(CancellationToken ct)
     {

@@ -1,0 +1,144 @@
+<Window x:Class="Foco.App.JanelaPrincipal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Foco" Width="560" Height="720" MinWidth="420" MinHeight="560"
+        FontFamily="Segoe UI" FontSize="18" Background="#F6F5F1" WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Bool"/>
+        <Style x:Key="BotaoGrande" TargetType="Button">
+            <Setter Property="Padding" Value="18,12"/>
+            <Setter Property="Margin" Value="0,6,8,6"/>
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="Background" Value="#1F4E79"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Background" Value="#B8B8B8"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="BotaoAtalho" TargetType="Button" BasedOn="{StaticResource BotaoGrande}">
+            <Setter Property="Background" Value="#E3ECF5"/>
+            <Setter Property="Foreground" Value="#1F4E79"/>
+            <Setter Property="MinWidth" Value="96"/>
+        </Style>
+        <Style x:Key="Titulo" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="26"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#1B2A38"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="Erro" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#B00020"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+    </Window.Resources>
+
+    <TabControl Margin="16" Background="White" FontSize="18">
+        <TabItem Header="Sessão">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid Margin="20">
+                    <!-- serviço fora do ar -->
+                    <Border VerticalAlignment="Top" Visibility="{Binding MostrarIndisponivel, Converter={StaticResource Bool}}" Background="#FDECEA" BorderBrush="#B00020" BorderThickness="2" Padding="18">
+                        <StackPanel>
+                            <TextBlock Text="Serviço do Foco indisponível" Style="{StaticResource Titulo}" Foreground="#B00020"/>
+                            <TextBlock x:Name="TextoServicoIndisponivel" AutomationProperties.AutomationId="TextoServicoIndisponivel"
+                                       Text="{Binding Status.MensagemIndisponivel}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- escolher a duração -->
+                    <StackPanel Visibility="{Binding MostrarEscolha, Converter={StaticResource Bool}}">
+                        <TextBlock Text="Quanto tempo você quer focar?" Style="{StaticResource Titulo}"/>
+                        <ItemsControl ItemsSource="{Binding Inicio.Atalhos}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Texto}" IsEnabled="{Binding Habilitado}" Tag="{Binding}" Click="AoEscolherAtalho" Style="{StaticResource BotaoAtalho}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="Ou digite os minutos:" Margin="0,14,0,4"/>
+                        <TextBox x:Name="CampoMinutos" AutomationProperties.AutomationId="CampoMinutos" AutomationProperties.Name="Minutos"
+                                 Text="{Binding Inicio.MinutosPersonalizados, UpdateSourceTrigger=PropertyChanged}" Width="140" HorizontalAlignment="Left" Padding="8,6" FontSize="20"/>
+                        <TextBlock Text="{Binding Inicio.TextoLimites}" Foreground="#555" FontSize="15" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding Inicio.EscolhaTexto}" FontWeight="SemiBold" Margin="0,10,0,0"/>
+                        <TextBlock Text="{Binding Inicio.Erro}" Style="{StaticResource Erro}"/>
+                        <Button x:Name="BotaoIniciar" AutomationProperties.AutomationId="BotaoIniciar" Content="Iniciar sessão" Click="AoIniciar"
+                                Style="{StaticResource BotaoGrande}" HorizontalAlignment="Left" Margin="0,18,0,0"/>
+                    </StackPanel>
+
+                    <!-- confirmar -->
+                    <StackPanel Visibility="{Binding MostrarConfirmacao, Converter={StaticResource Bool}}">
+                        <TextBlock Text="Confirmar sessão" Style="{StaticResource Titulo}"/>
+                        <Border Background="#FFF4D6" BorderBrush="#C58B00" BorderThickness="2" Padding="16">
+                            <TextBlock x:Name="TextoConfirmacao" AutomationProperties.AutomationId="TextoConfirmacao"
+                                       Text="{Binding Inicio.TextoConfirmacao}" TextWrapping="Wrap" FontSize="20"/>
+                        </Border>
+                        <TextBlock Text="{Binding Inicio.Erro}" Style="{StaticResource Erro}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                            <Button x:Name="BotaoConfirmar" AutomationProperties.AutomationId="BotaoConfirmar" Content="Confirmar e iniciar" Click="AoConfirmar" Style="{StaticResource BotaoGrande}"/>
+                            <Button x:Name="BotaoVoltar" AutomationProperties.AutomationId="BotaoVoltar" Content="Voltar" Click="AoVoltar" Style="{StaticResource BotaoAtalho}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- sessão em andamento: só mostra o tempo; não há como parar -->
+                    <StackPanel Visibility="{Binding MostrarAtiva, Converter={StaticResource Bool}}" HorizontalAlignment="Center">
+                        <TextBlock Text="Sessão em andamento" Style="{StaticResource Titulo}" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="TextoContagem" AutomationProperties.AutomationId="TextoContagem" Text="{Binding Status.RestanteTexto}"
+                                   FontSize="72" FontWeight="Bold" Foreground="#1F4E79" HorizontalAlignment="Center" FontFamily="Consolas"/>
+                        <TextBlock x:Name="TextoBloqueioAte" AutomationProperties.AutomationId="TextoBloqueioAte"
+                                   Text="{Binding Status.BloqueioAteTexto, StringFormat=Bloqueio até {0}}" FontSize="24" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                        <TextBlock Text="Os sites e apps da sua lista ficam bloqueados até lá. Não existe botão para parar: é assim que a sessão funciona. Você pode adicionar itens na aba Lista."
+                                   TextWrapping="Wrap" Foreground="#444" FontSize="16" Margin="0,24,0,0" MaxWidth="440" TextAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Lista">
+            <Grid Margin="16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Lista.Grupos}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,14">
+                                    <CheckBox IsChecked="{Binding Ativo, Mode=OneWay}" Content="{Binding Nome}" Tag="{Binding Id}" Click="AoAlternarGrupo" FontWeight="SemiBold"
+                                              IsEnabled="{Binding DataContext.Lista.PodeDesligarGrupo, RelativeSource={RelativeSource AncestorType=TabControl}}"/>
+                                    <ItemsControl ItemsSource="{Binding Dominios}" Margin="24,2,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,1">
+                                                    <Button Content="Remover" Tag="{Binding}" Click="AoRemover" DockPanel.Dock="Right" Padding="8,2" FontSize="14"
+                                                            IsEnabled="{Binding DataContext.Lista.PodeRemover, RelativeSource={RelativeSource AncestorType=TabControl}}"/>
+                                                    <TextBlock Text="{Binding}" FontSize="15" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <StackPanel Grid.Row="1" Margin="0,10,0,0">
+                    <TextBlock Text="Durante uma sessão só dá para adicionar." Foreground="#555" FontSize="15"/>
+                    <DockPanel Margin="0,6,0,0">
+                        <Button x:Name="BotaoAdicionar" AutomationProperties.AutomationId="BotaoAdicionar" Content="Adicionar" Click="AoAdicionar" DockPanel.Dock="Right" Padding="14,6" Margin="8,0,0,0"
+                                IsEnabled="{Binding Lista.PodeAdicionar}"/>
+                        <TextBox x:Name="CampoNovoItem" AutomationProperties.AutomationId="CampoNovoItem" AutomationProperties.Name="Novo endereço" Text="{Binding Lista.NovoItem, UpdateSourceTrigger=PropertyChanged}" Padding="8,6"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding Lista.Erro}" Style="{StaticResource Erro}"/>
+                </StackPanel>
+            </Grid>
+        </TabItem>
+    </TabControl>
+</Window>
