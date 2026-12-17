@@ -1,0 +1,2 @@
+Instrumentados: 2 testes, 1 passaram, 1 falharam, 0 ignorados
+ERRO: 1 teste(s) falharam

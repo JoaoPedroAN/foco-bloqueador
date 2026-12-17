@@ -1,0 +1,20 @@
+> gh run view 50048737569   (execucao de referencia da A00, rodada 2)
+
+
+✓ android android · 50048737569
+Triggered via push about 13 minutes ago
+
+JOBS
+✓ unitarios in 3m20s
+✓ emulador in 9m40s
+
+> Task :app:testDevDebugUnitTest
+> Task :app:testProdDebugUnitTest
+BUILD SUCCESSFUL in 3m 5s
+> Task :app:connectedDevDebugAndroidTest
+BUILD SUCCESSFUL in 5m 56s
+
+JVM: 8 testes, 8 passaram, 0 falharam, 0 ignorados
+Instrumentados: 1 testes, 1 passaram, 0 falharam, 0 ignorados
+Emulador: Android 17
+TOTAL: 9 testes, 9 passaram, 0 falharam

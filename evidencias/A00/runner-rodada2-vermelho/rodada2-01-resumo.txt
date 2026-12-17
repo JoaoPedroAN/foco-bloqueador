@@ -1,0 +1,27 @@
+> gh run view 50046092124   (teste instrumentado falhando DE PROPOSITO)
+
+
+X android android · 50046092124
+Triggered via push about 15 minutes ago
+
+JOBS
+✓ unitarios in 3m45s (ID 154280392266)
+X emulador in 10m57s (ID 154282612619)
+  ✓ Set up job
+  ✓ Run actions/checkout@v5
+  ✓ Run actions/setup-java@v5
+  ✓ Run gradle/actions/setup-gradle@v5
+  ✓ Liberar KVM (aceleração do emulador)
+  ✓ Imagens de sistema disponíveis (diagnóstico)
+  ✓ Emulador Android 17, testes instrumentados e print
+  X Resumo dos testes instrumentados (falha se houver teste vermelho ou zero testes)
+  ✓ Run actions/upload-artifact@v5
+
+> gradle connectedDevDebugAndroidTest (trecho do log)
+> Task :app:connectedDevDebugAndroidTest FAILED
+BUILD FAILED in 7m 23s
+
+> resumo (python ferramentas/resumo-testes.py) -> sai com erro
+Instrumentados: 2 testes, 1 passaram, 1 falharam, 0 ignorados
+ERRO: 1 teste(s) falharam
+[codigo de saida do passo: 1  => job VERMELHO]

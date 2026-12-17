@@ -1,15 +1,4 @@
-
-Welcome to Gradle 9.9.4!
-
-Here are the highlights of this release:
- - Performance improvements for Kotlin DSL compilation
- - Test filtering for non-method JUnit Platform tests
- - Wrapper settings preserved on upgrade
- - Predefined groups in the Problems API
-
-For more details see https://docs.gradle.org/9.9.4/release-notes.html
-
-To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.4/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 > Task :app:preBuild UP-TO-DATE
 > Task :app:preDevDebugBuild UP-TO-DATE
@@ -41,37 +30,37 @@ Daemon will be stopped at the end of the build
 > Task :app:processProdDebugNavigationResources
 > Task :app:parseProdDebugLocalResources
 > Task :app:generateProdDebugRFile
-> Task :app:compileProdDebugKotlin
-> Task :app:javaPreCompileProdDebug
 > Task :app:compileDevDebugKotlin
+> Task :app:compileProdDebugKotlin
 > Task :app:compileDevDebugJavaWithJavac
-> Task :app:bundleDevDebugClassesToRuntimeJar
 > Task :app:bundleDevDebugClassesToCompileJar
+> Task :app:bundleDevDebugClassesToRuntimeJar
 > Task :app:compressDevDebugJavaRes
+> Task :app:javaPreCompileProdDebug
 > Task :app:compileProdDebugJavaWithJavac
 > Task :app:checkProdDebugAarMetadata
 > Task :app:mapProdDebugSourceSetPaths
 > Task :app:compileProdDebugNavigationResources
-> Task :app:compileDevDebugUnitTestKotlin
-> Task :app:compileDevDebugUnitTestJavaWithJavac NO-SOURCE
-> Task :app:compressDevDebugUnitTestJavaRes
-> Task :app:extractDevDebugUnitTestJavaRes
 > Task :app:mergeProdDebugResources
-> Task :app:testDevDebugUnitTest
 > Task :app:createProdDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksProdDebug
 > Task :app:processProdDebugMainManifest
 > Task :app:processProdDebugManifest
-> Task :app:preProdDebugUnitTestBuild UP-TO-DATE
 > Task :app:processProdDebugManifestForPackage
+> Task :app:compileDevDebugUnitTestKotlin
+> Task :app:processProdDebugResources
+> Task :app:compileDevDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:compressDevDebugUnitTestJavaRes
+> Task :app:extractDevDebugUnitTestJavaRes
+> Task :app:testDevDebugUnitTest
+> Task :app:bundleProdDebugClassesToRuntimeJar
+> Task :app:preProdDebugUnitTestBuild UP-TO-DATE
+> Task :app:bundleProdDebugClassesToCompileJar
 > Task :app:javaPreCompileProdDebugUnitTest
 > Task :app:compressProdDebugJavaRes
 > Task :app:mergeDevDebugNativeDebugMetadata NO-SOURCE
 > Task :app:generateDevDebugAssets UP-TO-DATE
-> Task :app:processProdDebugResources
 > Task :app:mergeDevDebugAssets
-> Task :app:bundleProdDebugClassesToRuntimeJar
-> Task :app:bundleProdDebugClassesToCompileJar
 > Task :app:compressDevDebugAssets
 > Task :app:compileProdDebugUnitTestKotlin
 > Task :app:generateDevDebugGlobalSynthetics
@@ -98,8 +87,8 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:packageDevDebug
 > Task :app:createDevDebugApkListingFileRedirect
 > Task :app:assembleDevDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797506791298.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797509153775.json
 
-BUILD SUCCESSFUL in 4m 48s
+BUILD SUCCESSFUL in 3m 5s
 74 actionable tasks: 74 executed
-Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html

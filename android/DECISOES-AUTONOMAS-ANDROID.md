@@ -12,3 +12,10 @@
 | 5 | Sabores `dev`/`prod` com `resValues` e `buildConfig` ligados; limites 1–5 min (dev) e 5 min–12 h (prod) vêm de `BuildConfig`. | Segue a tabela 3.3 do plano. | Constantes soltas em código. | — |
 | 6 | O print "01 teste falhando" é renderizado no notebook a partir do log baixado do Actions (`android/ferramentas/texto-para-png.ps1`), reutilizando a biblioteca de desenho do Windows sem alterá-la. | Não há JDK/Gradle/emulador no notebook; o log é a prova. | Escrever `print-teste.ps1` próprio. | — |
 | 7 | O workflow só dispara em push do ramo `android` que mexa em `android/**`, no próprio workflow ou em `especificacao/**`; também por disparo manual. | Economizar minutos e não colidir com a frente Windows. | Disparar em todo push. | Editar `paths`. |
+
+## A00 rodada 2 — 17/12/2026
+| # | Decisão | Motivo | Como desfazer |
+|---|---|---|---|
+| 8 | O resumo de testes virou `android/ferramentas/resumo-testes.py`, que sai com erro se houver teste vermelho **ou zero testes**; os dois jobs o usam com `shell: bash`. | Correção 1 do revisor: o `| tee` do emulador escondia a falha. | Voltar ao resumo antigo (não recomendado). |
+| 9 | Gradle fixado em 9.9.3 no `setup-gradle` (`gradle-version`). | Sugestão do revisor: a versão do runner pode mudar. | Remover a linha `gradle-version`. |
+| 10 | Chrome: a imagem `android-37.0;google_apis;x86_64` TEM `com.android.chrome` (conferido em `pacotes-instalados.txt` do Actions). A02/A04 podem contar com ele. | Sugestão do revisor. | — |
