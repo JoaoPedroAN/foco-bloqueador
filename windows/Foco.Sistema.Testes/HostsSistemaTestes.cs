@@ -93,6 +93,13 @@ public class HostsSistemaTestes
             var resolve = Registrar("hosts-2-resolve-ativo.png", "Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,TTL,IPAddress; Resolve-DnsName www.instagram.com -Type A | Format-Table Name,Type,TTL,IPAddress");
             if (PastaEvidencias is not null) Assert.Contains("0.0.0.0", resolve);
             ChromeHeadless("hosts-3-chrome-instagram-ativo.png", "https://www.instagram.com");
+            if (PastaEvidencias is not null)
+            {
+                // com o hosts apontando para 0.0.0.0 o Chrome recusa a página (ERR_ADDRESS_INVALID) e não grava captura: o texto da recusa vira o print
+                var logChrome = Path.Combine(PastaEvidencias, "hosts-3-chrome-instagram-ativo.png.log");
+                var saidaChrome = Registrar("hosts-3-chrome-instagram-ativo.png", $"Write-Output 'Chrome headless abrindo https://www.instagram.com com o bloqueio ativo:'; Get-Content -LiteralPath '{logChrome}'");
+                Assert.Contains("ERR_", saidaChrome);
+            }
         }
         finally
         {
