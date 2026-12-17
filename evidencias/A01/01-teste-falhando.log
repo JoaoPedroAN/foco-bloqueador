@@ -1,0 +1,289 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDevDebugBuild UP-TO-DATE
+> Task :app:generateDevDebugBuildConfig
+> Task :app:generateDevDebugResValues
+> Task :app:generateDevDebugResources
+> Task :app:packageDevDebugResources
+> Task :app:processDevDebugNavigationResources
+> Task :app:javaPreCompileDevDebug
+> Task :app:parseDevDebugLocalResources
+> Task :app:checkDevDebugAarMetadata
+> Task :app:mapDevDebugSourceSetPaths
+> Task :app:generateDevDebugRFile
+> Task :app:compileDevDebugNavigationResources
+> Task :app:mergeDevDebugResources
+> Task :app:createDevDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDevDebug
+> Task :app:processDevDebugMainManifest
+> Task :app:processDevDebugManifest
+> Task :app:processDevDebugManifestForPackage
+> Task :app:processDevDebugResources
+> Task :app:preDevDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDevDebugUnitTest
+> Task :app:preProdDebugBuild UP-TO-DATE
+> Task :app:generateProdDebugBuildConfig
+> Task :app:generateProdDebugResValues
+> Task :app:generateProdDebugResources
+> Task :app:packageProdDebugResources
+> Task :app:processProdDebugNavigationResources
+> Task :app:parseProdDebugLocalResources
+> Task :app:generateProdDebugRFile
+> Task :app:compileProdDebugKotlin
+> Task :app:javaPreCompileProdDebug
+> Task :app:compileDevDebugKotlin
+> Task :app:compileProdDebugJavaWithJavac
+> Task :app:compileDevDebugJavaWithJavac
+> Task :app:bundleDevDebugClassesToRuntimeJar
+> Task :app:bundleDevDebugClassesToCompileJar
+> Task :app:compressDevDebugJavaRes
+> Task :app:checkProdDebugAarMetadata
+> Task :app:mapProdDebugSourceSetPaths
+> Task :app:compileProdDebugNavigationResources
+> Task :app:mergeProdDebugResources
+> Task :app:createProdDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksProdDebug
+> Task :app:processProdDebugMainManifest
+> Task :app:processProdDebugManifest
+> Task :app:processProdDebugManifestForPackage
+> Task :app:processProdDebugResources
+> Task :app:bundleProdDebugClassesToRuntimeJar
+> Task :app:bundleProdDebugClassesToCompileJar
+> Task :app:preProdDebugUnitTestBuild UP-TO-DATE
+
+> Task :app:compileDevDebugUnitTestKotlin
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/Falsos.kt:7:44 Unresolved reference 'RelogioMonotonico'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/Falsos.kt:17:70 Unresolved reference 'RelogioSistema'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/Falsos.kt:20:46 Unresolved reference 'RelogioRede'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:25:46 Unresolved reference 'Dominios'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:38:46 Unresolved reference 'ItemLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:38:62 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:51:46 Unresolved reference 'ItemLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:51:62 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:63:38 Unresolved reference 'ItemLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:65:26 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:66:27 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:67:25 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:68:28 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:69:31 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:70:35 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:74:58 Unresolved reference 'ItemLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:75:16 Unresolved reference 'ItemLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:90:23 Unresolved reference 'ServicoLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:92:21 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:97:28 Unresolved reference 'Relogios'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:98:22 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:98:111 Unresolved reference 'Limites'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:102:21 Unresolved reference 'ListaBloqueio'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:105:24 Unresolved reference 'ResultadoLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:109:17 Unresolved reference 'ResultadoLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:109:64 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:112:35 Unresolved reference 'ListaBloqueio'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:115:63 Unresolved reference 'aceita'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:116:94 Unresolved reference 'mensagem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:117:32 Unresolved reference 'lista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:118:24 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:118:52 Unresolved reference 'it'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:118:73 Unresolved reference 'it'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:119:54 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:120:55 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:121:56 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:122:60 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:123:63 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:124:53 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:17:26 Unresolved reference 'EstadoSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:27:20 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:32:20 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:41:9 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:42:27 Cannot infer type for type parameter 'K'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:42:27 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:42:27 This declaration needs opt-in. Its usage must be marked with '@kotlin.ExperimentalStdlibApi' or '@OptIn(kotlin.ExperimentalStdlibApi::class)'
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:44:13 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:48:65 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:49:9 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:50:28 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:58:13 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:60:21 Unresolved reference 'SessaoCorrompidaException'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:68:13 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:70:21 Unresolved reference 'SessaoCorrompidaException'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:76:24 Unresolved reference 'Relogios'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:77:22 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:77:71 Unresolved reference 'Limites'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:78:20 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:79:28 Unresolved reference 'gerarEstado'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:80:21 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:81:29 Unresolved reference 'fimUtc'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:90:20 Unresolved reference 'RepositorioLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:96:20 Unresolved reference 'RepositorioLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:97:21 Unresolved reference 'ListaPadrao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:97:63 Unresolved reference 'ItemLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:97:79 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:101:28 Unresolved reference 'bloqueia'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:102:49 Unresolved reference 'itensAtivos' on receiver of type 'Any'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:110:17 Unresolved reference 'ListaPadrao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:117:42 Unresolved reference 'it'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:117:53 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:117:75 Unresolved reference 'it'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:122:17 Unresolved reference 'ListaPadrao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:129:17 Unresolved reference 'ListaPadrao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:137:22 Unresolved reference 'ListaPadrao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:137:97 Unresolved reference 'ListaPadrao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:32:62 Unresolved reference 'Limites'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:32:79 Unresolved reference 'Limites'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:44:26 Unresolved reference 'Relogios'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:47:21 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:51:29 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:53:109 Unresolved reference 'paraTexto'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:63:41 Unresolved reference 'gerarEstado'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:68:30 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:68:47 Unresolved reference 'EstadoSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:70:46 Unresolved reference 'ressincronizar'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:75:83 Unresolved reference 'tempoRestante'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:76:94 Unresolved reference 'ativa'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:77:104 Unresolved reference 'provisoria'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:78:110 Unresolved reference 'fimUtc'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:90:23 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:90:37 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:90:37 Candidate 'val <T> KClass<T>.java: Class<T>' is inapplicable because of a receiver type mismatch.
+
+> Task :app:compileDevDebugUnitTestKotlin FAILED
+
+> Task :app:compileProdDebugUnitTestKotlin
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/Falsos.kt:7:44 Unresolved reference 'RelogioMonotonico'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/Falsos.kt:17:70 Unresolved reference 'RelogioSistema'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/Falsos.kt:20:46 Unresolved reference 'RelogioRede'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:25:46 Unresolved reference 'Dominios'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:38:46 Unresolved reference 'ItemLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:38:62 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:51:46 Unresolved reference 'ItemLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:51:62 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:63:38 Unresolved reference 'ItemLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:65:26 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:66:27 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:67:25 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:68:28 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:69:31 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:70:35 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:74:58 Unresolved reference 'ItemLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:75:16 Unresolved reference 'ItemLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:90:23 Unresolved reference 'ServicoLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:92:21 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:97:28 Unresolved reference 'Relogios'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:98:22 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:98:111 Unresolved reference 'Limites'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:102:21 Unresolved reference 'ListaBloqueio'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:105:24 Unresolved reference 'ResultadoLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:109:17 Unresolved reference 'ResultadoLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:109:64 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:112:35 Unresolved reference 'ListaBloqueio'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:115:63 Unresolved reference 'aceita'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:116:94 Unresolved reference 'mensagem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:117:32 Unresolved reference 'lista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:118:24 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:118:52 Unresolved reference 'it'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:118:73 Unresolved reference 'it'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:119:54 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:120:55 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:121:56 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:122:60 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:123:63 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/ListaCasosCompartilhadosTeste.kt:124:53 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:17:26 Unresolved reference 'EstadoSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:27:20 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:32:20 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:41:9 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:42:27 Cannot infer type for type parameter 'K'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:42:27 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:42:27 This declaration needs opt-in. Its usage must be marked with '@kotlin.ExperimentalStdlibApi' or '@OptIn(kotlin.ExperimentalStdlibApi::class)'
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:44:13 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:48:65 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:49:9 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:50:28 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:58:13 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:60:21 Unresolved reference 'SessaoCorrompidaException'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:68:13 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:70:21 Unresolved reference 'SessaoCorrompidaException'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:76:24 Unresolved reference 'Relogios'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:77:22 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:77:71 Unresolved reference 'Limites'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:78:20 Unresolved reference 'RepositorioSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:79:28 Unresolved reference 'gerarEstado'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:80:21 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:81:29 Unresolved reference 'fimUtc'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:90:20 Unresolved reference 'RepositorioLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:96:20 Unresolved reference 'RepositorioLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:97:21 Unresolved reference 'ListaPadrao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:97:63 Unresolved reference 'ItemLista'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:97:79 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:101:28 Unresolved reference 'bloqueia'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:102:49 Unresolved reference 'itensAtivos' on receiver of type 'Any'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:110:17 Unresolved reference 'ListaPadrao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:117:42 Unresolved reference 'it'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:117:53 Unresolved reference 'TipoItem'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:117:75 Unresolved reference 'it'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:122:17 Unresolved reference 'ListaPadrao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:129:17 Unresolved reference 'ListaPadrao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:137:22 Unresolved reference 'ListaPadrao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/PersistenciaTeste.kt:137:97 Unresolved reference 'ListaPadrao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:32:62 Unresolved reference 'Limites'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:32:79 Unresolved reference 'Limites'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:44:26 Unresolved reference 'Relogios'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:47:21 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:51:29 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:53:109 Unresolved reference 'paraTexto'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:63:41 Unresolved reference 'gerarEstado'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:68:30 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:68:47 Unresolved reference 'EstadoSessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:70:46 Unresolved reference 'ressincronizar'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:75:83 Unresolved reference 'tempoRestante'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:76:94 Unresolved reference 'ativa'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:77:104 Unresolved reference 'provisoria'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:78:110 Unresolved reference 'fimUtc'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:90:23 Unresolved reference 'Sessao'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:90:37 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/SessaoCasosCompartilhadosTeste.kt:90:37 Candidate 'val <T> KClass<T>.java: Class<T>' is inapplicable because of a receiver type mismatch.
+
+> Task :app:compileProdDebugUnitTestKotlin FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797510230658.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/build/reports/problems/problems-report.html
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:compileDevDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'RelogioMonotonico'.
+         Location: /home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/Falsos.kt:7
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:compileProdDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'RelogioMonotonico'.
+         Location: /home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/Falsos.kt:7
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+BUILD FAILED in 2m 20s
+48 actionable tasks: 48 executed

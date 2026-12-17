@@ -59,7 +59,7 @@ android {
     }
 
     // A lista padrão (listas/padrao*.json) é a mesma do Windows: entra como recurso, sem cópia.
-    sourceSets.getByName("main").resources.directories.add("../../listas")
+    sourceSets.getByName("main").resources.srcDir("../../listas")
 }
 
 dependencies {

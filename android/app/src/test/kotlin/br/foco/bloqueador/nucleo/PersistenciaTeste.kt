@@ -137,3 +137,15 @@ class ListaPadraoTeste {
         assertEquals(ListaPadrao.carregar(br.foco.bloqueador.BuildConfig.EH_DEV).itensAtivos(), ListaPadrao.atual.itensAtivos())
     }
 }
+
+class DemonstracaoTeste {
+    @Test
+    fun roteiroMostraAdicaoAceitaERemocaoTravada() {
+        val inicio = Instant.parse("2026-12-20T10:00:00Z")
+        val relogios = Relogios(MonotonicoFalso(Duration.ofHours(1)), SistemaFalso(inicio), RedeFalsa(inicio))
+        val linhas = Demonstracao.executar(relogios, ListaPadrao.carregar(dev = false), Limites.Producao, java.time.ZoneOffset.ofHours(-3))
+        assertEquals("Sessão iniciada: restam 5:00", linhas[0])
+        assertTrue(linhas.any { it.startsWith("Adicionar exemplo.com na sessão: aceito") })
+        assertTrue(linhas.any { it.contains("recusado — Remoção travada até 07:05") })
+    }
+}
