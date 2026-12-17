@@ -73,7 +73,12 @@ class AcessibilidadeBloqueiaAppTeste {
         device.pressHome()
         assertTrue(device.wait(Until.gone(telaAlvo), 8000))
         val controle = ControleGlobal.obter(ctx)
-        assertTrue(controle.iniciar(Duration.ofMinutes(1)).aceita)
+        androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
+            assertTrue("tela inicial do Foco ao iniciar sessão", device.wait(Until.hasObject(By.pkg(ctx.packageName).text("Foco")), 10000))
+            assertTrue(controle.iniciar(Duration.ofMinutes(1)).aceita)
+        }
+        device.pressHome()
+        assertTrue(device.wait(Until.gone(By.pkg(ctx.packageName)), 8000))
         val fim = DateTimeFormatter.ofPattern("HH:mm").format(controle.fimUtc!!.atZone(ZoneId.systemDefault()))
         val textoEsperado = "Bloqueado até $fim"
         val titulo = By.pkg(ctx.packageName).text(textoEsperado)
