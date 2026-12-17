@@ -20,7 +20,7 @@ Regras (decididas pelo usuário; não mudam sem perguntar):
 | R4 | Fora da sessão, o computador e o celular funcionam normalmente, sem nenhum bloqueio. |
 | R5 | Bloqueios iniciais: Instagram, YouTube, sites pornográficos e redes sociais em geral (lista na seção 5). |
 
-Regras que **eu (Opus) propus como padrão** e que o usuário pode mudar (ver "Perguntas em aberto", seção 11):
+Regras que eu (Opus) propus e que o **usuário confirmou em 16/12/2026** (P1–P4):
 
 | # | Padrão proposto | Motivo |
 |---|---|---|
@@ -180,7 +180,7 @@ O notebook é **Windows 11 Home**, que não tem Windows Sandbox nem Hyper-V. Dec
 | Interface (ViewModel) | Notebook e Actions | Não | Não. |
 | Sistema (`Foco.Sistema.Testes`: hosts, serviço, firewall, políticas, processos) | **Só Actions** (`windows-latest`) | Sim (o runner já é admin) | Impossível — a máquina é descartável. Podem usar domínios reais (instagram.com). |
 | Android unitários (JVM) | Notebook | Não | Não. |
-| Android instrumentados | **Emulador** no notebook (opcionalmente Actions Ubuntu com emulador) | Não | Não — o emulador é isolado do Windows. |
+| Android build + unitários + instrumentados | **GitHub Actions `ubuntu-latest`** (SDK Android já instalado; emulador Android 17 com aceleração KVM via `reactivecircus/android-emulator-runner`) | Não | Não — nada roda no notebook. |
 
 Regras de segurança dos testes:
 1. Os testes de sistema têm a marca `[Trait("Categoria","Sistema")]` e **se recusam a rodar** se a variável `GITHUB_ACTIONS` não for `true` (proteção contra rodar no notebook por engano).
@@ -363,8 +363,8 @@ Ao fim da Fase 1: o usuário consegue iniciar uma sessão no notebook e Instagra
 - **Objetivo:** projeto Kotlin/Compose com flavors `dev` e `prod` compila; testes JVM e instrumentados rodam no emulador; script de print funciona.
 - **Tarefas:**
   1. Projeto em `android/` (minSdk 29 / Android 10; targetSdk = Android 17, a versão do celular do usuário). *Pronto:* `gradlew assembleDevDebug`.
-  2. AVD (celular virtual) Pixel com imagem **Android 17** "Google APIs" (tem Chrome). *Pronto:* `adb devices` lista o emulador.
-  3. `ferramentas/print-android.ps1` (screencap). *Pronto:* PNG gerado.
+  2. Workflow `.github/workflows/android.yml` em `ubuntu-latest`: build, testes JVM e emulador Pixel com imagem **Android 17** "Google APIs" (tem Chrome). *Pronto:* execução verde; se a imagem 17 ainda não existir no sdkmanager, usar a mais recente disponível e registrar em `DECISOES-AUTONOMAS.md`.
+  3. Prints com `adb exec-out screencap -p` dentro do runner, enviados como artefato e baixados com `gh run download`. *Pronto:* PNG em `evidencias/A00/`.
 - **Teste que prova:** `FundacaoTeste` (JVM) + `AppAbreTeste` (instrumentado: a tela inicial mostra "Foco").
 - **Evidência:** 01/02 `print-teste.ps1` com Gradle; 03 = screencap do emulador.
 
@@ -432,11 +432,8 @@ Fase Windows:
 5. **Na W11:** aprovar o aviso de administrador uma vez para instalar no notebook.
 
 Fase Android:
-1. **Android Studio** (inclui SDK, emulador e Java): `winget install Google.AndroidStudio`; abrir uma vez e aceitar as licenças.
-2. **Virtualização ligada:** conferir em Gerenciador de Tarefas > Desempenho > CPU > "Virtualização: Habilitado". Se estiver desabilitada, ligar na BIOS (passo a passo será dado conforme a marca do notebook).
-3. **Recurso do Windows "Plataforma do Hipervisor do Windows"** (Painel de Controle > Programas > Ativar ou desativar recursos do Windows), se o emulador pedir. Exige reiniciar.
-4. **Espaço:** ~15 GB livres para Android Studio + emulador.
-5. **No celular (só na A07):** ativar "Opções do desenvolvedor" e "Depuração USB" temporariamente; permitir "Instalar apps desconhecidos" para o instalador de arquivos; no Android 13+, em Informações do app > ⋮ > "Permitir configurações restritas" para liberar a Acessibilidade.
+1. **Nada a instalar no notebook** (decisão técnica de 16/12/2026): build, testes e emulador rodam no GitHub Actions (Linux), que já tem o SDK Android. Android Studio no notebook fica opcional, só se o usuário quiser mexer no código.
+2. **No celular (só na A07):** ativar "Opções do desenvolvedor" e "Depuração USB" temporariamente; permitir "Instalar apps desconhecidos" para o instalador de arquivos; no Android 13+, em Informações do app > ⋮ > "Permitir configurações restritas" para liberar a Acessibilidade.
 
 ---
 
@@ -473,13 +470,27 @@ Orquestrador (outra conversa) dispara sessão do Sonnet 5.5 com o id do recurso
    │
    ├─ 8. Se houver correções: Sonnet roda de novo só com a lista (rodada 2, depois 3)
    │
-   └─ 9. Após 3 rodadas sem aprovação → o problema vai para o usuário decidir
+   └─ 9. Após 3 rodadas sem aprovação → o Opus revisor DECIDE sozinho (ver 9.1) e o trabalho segue
 ```
 
 Regras do fluxo:
 - Cada rodada do Sonnet termina com commit; a revisão do Opus olha `git diff <tag-anterior>..HEAD`.
 - O Opus revisor confere, no mínimo: (a) o teste existia e falhava antes (print 01 + log); (b) o teste prova o **objetivo**, não só que o código roda; (c) todos os testes passam; (d) nenhum teste de sistema roda fora do Actions; (e) fora da sessão nada fica bloqueado; (f) português e termos explicados.
-- Mudança de regra de negócio descoberta durante a construção não é decidida pelo Sonnet nem pelo Opus: vai para o usuário.
+- Mudança de regra de negócio descoberta durante a construção: **o Opus decide** (ver 9.1) e registra; o usuário revisa depois.
+
+### 9.1 Modo autônomo (decisão do usuário em 16/12/2026)
+
+O usuário vai deixar o trabalho rodando enquanto dorme e **não quer ser consultado**. Regras:
+1. **Ninguém pergunta nada ao usuário** durante a execução. Toda decisão (técnica, de regra de negócio, de lista, de escopo) é tomada pelo modelo: o Sonnet decide detalhes de construção; o Opus revisor decide o resto.
+2. **Toda decisão que não está escrita neste plano** vai para `DECISOES-AUTONOMAS.md` (data/hora, recurso, decisão, motivo, alternativa descartada, como desfazer). O usuário revisa esse arquivo ao acordar.
+3. **Depois da 3ª rodada sem aprovação**, o Opus não pergunta se faz outra rodada. Ele escolhe uma destas, nesta ordem de preferência, e registra:
+   a. **Aceitar com pendência** se o que falta não quebra o objetivo nem a segurança (R4, testes que não deixam bloqueio): pendência vai para `PENDENCIAS.md` e o próximo recurso começa.
+   b. **Simplificar o escopo** do recurso (ex.: tirar uma camada de endurecimento) mantendo o objetivo principal, e aceitar.
+   c. **Marcar como bloqueado** e pular para o próximo recurso que não dependa dele, se o problema impede o objetivo (ex.: limitação do runner). Recursos dependentes são pulados em cascata e listados em `PENDENCIAS.md`.
+4. **Seguir até o fim do plano sem parar.** Os únicos passos que não rodam à noite são os que exigem o aparelho real do usuário: **W11** (instalar no notebook) e **A07** (instalar no celular). Nesses, o modelo deixa tudo pronto (instalador, APK, roteiro e checklist) e para ali — instalar uma trava de verdade no notebook enquanto o usuário dorme violaria R4 e a regra de testes da seção 4.
+5. **Limites que o modo autônomo não muda:** nada de testes de sistema no notebook; nada de instalar o serviço de produção no notebook; nada de aceitar termos/licenças ou pedir senha/administrador em nome do usuário (por isso o Android vai para o Actions); nenhum push para repositório público.
+6. **Minutos do GitHub Actions:** se o saldo do mês ficar abaixo de 20%, o modelo prioriza terminar a Fase 1 (MVP Windows) e registra o que ficou sem rodar.
+7. Ao terminar (ou ao parar em W11/A07), o modelo escreve um **resumo matinal** no topo de `CONTEXTO-DO-PROJETO.md`: recursos aprovados, aceitos com pendência, bloqueados, decisões autônomas mais importantes e o que o usuário precisa fazer.
 - Revisão por outras IAs (Codex/Antigravity) continua opcional, conforme `AGENTS.md`.
 
 ---

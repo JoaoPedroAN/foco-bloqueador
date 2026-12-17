@@ -24,18 +24,21 @@ Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app 
 | 16/12/2026 | Windows: sem exigir conta padrão por enquanto (Q5); o usuário pode decidir depois. | Resposta do usuário. |
 | 16/12/2026 | Android em **modo normal**, sem Device Owner (Q7); reavaliar se o modo de segurança virar rota de fuga. | Resposta do usuário. |
 
-Todas as perguntas Q1–Q7 estão respondidas. P2–P4 (fim em horário absoluto, proteção do relógio, confirmação antes de iniciar) seguem como padrão proposto pelo Opus.
+| 16/12/2026 | P2–P4 confirmadas (fim em horário fixo, relógio adiantado não encerra, aviso antes de iniciar). | Resposta do usuário. |
+| 16/12/2026 | **Modo autônomo** (PLANO 9.1): ninguém pergunta ao usuário; modelo decide tudo, inclusive após a 3ª rodada; decisões em `DECISOES-AUTONOMAS.md`, pendências em `PENDENCIAS.md`; para só em W11/A07 (aparelhos reais). | Usuário vai deixar rodando à noite. |
+| 16/12/2026 | Android: build, testes e emulador no GitHub Actions (Linux); nada instalado no notebook. | Rodar à noite sem aceitar licenças nem pedir administrador. |
+
+Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos.
 
 ## Estado atual
 - Só o plano existe. Nenhum código, nenhum teste.
-- Próximo recurso: **F00** (fundação + GitHub Actions). Pré-requisitos: .NET 10 SDK, GitHub CLI com login, repositório privado.
+- Próximo recurso: **F00** (fundação + GitHub Actions). Pré-requisitos conferidos em 16/12/2026: .NET SDK 10.0.405 e GitHub CLI 2.106.1 instalados, login feito no GitHub. Falta criar o repositório privado (F00 faz).
 
 ## Comandos de teste (a preencher em F00/A00)
 - Unitários Windows (notebook ou Actions): `dotnet test windows/Foco.sln --filter "Categoria!=Sistema"` — *a confirmar*
 - Sistema Windows (só Actions): job `sistema` em `.github/workflows/windows.yml` — *a criar*
 - Baixar evidências do Actions: `gh run download <id> -n evidencias -D evidencias/<id-do-recurso>/`
-- Android JVM: `android\gradlew.bat testDevDebugUnitTest` — *a confirmar*
-- Android emulador: `android\gradlew.bat connectedDevDebugAndroidTest` — *a confirmar*
+- Android (só Actions, `.github/workflows/android.yml`): `./gradlew testDevDebugUnitTest` e `connectedDevDebugAndroidTest` — *a confirmar em A00*
 
 ## Pegadinhas conhecidas
 - Testes de sistema **nunca** rodam no notebook (guarda pela variável `GITHUB_ACTIONS`).
@@ -44,5 +47,4 @@ Todas as perguntas Q1–Q7 estão respondidas. P2–P4 (fim em horário absoluto
 - Windows Actions conta em dobro nos minutos grátis: rodar job de sistema só quando necessário.
 
 ## Próximos passos
-1. Usuário instala .NET 10 SDK e GitHub CLI e faz `gh auth login`.
-2. Sonnet executa F00.
+1. Executar F00 em diante no modo autônomo (PLANO 9.1).
