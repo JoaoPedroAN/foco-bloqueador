@@ -1,0 +1,11 @@
+> GitHub Actions run 50070478866 (commit do A02 verde)
+> testes JVM (sabores dev e prod) e instrumentados no emulador Android 17
+
+JVM: 304 testes, 303 passaram, 0 falharam, 1 ignorados
+Instrumentados: 2 testes, 2 passaram, 0 falharam, 0 ignorados
+
+> teste instrumentado novo: vpn_InstagramNaoResolve_GoogleResolve
+  instagram.com e www.instagram.com NAO resolvem na sessao; google.com e example.com resolvem; depois do fim instagram.com resolve de novo
+> verificacao no CI: padrao-dev.json so no APK dev (ok)
+
+[codigo de saida: 0]

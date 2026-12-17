@@ -1,7 +1,7 @@
 --------- beginning of main
-12-17 13:39:12.559  5562  5648 I FocoVpn : iniciar(1 min): aceita=true motivo=null
-12-17 13:39:13.827  5562  5648 I FocoVpn : sessão iniciada sem rede: fim refeito com a hora da internet.
-12-17 13:40:12.913  5562  5648 I FocoVpn : sessão terminou: desligando a VPN
-12-17 13:41:23.439  6504  6531 I FocoVpn : iniciar(1 min): aceita=true motivo=null
-12-17 13:41:24.592  6504  6531 I FocoVpn : sessão iniciada sem rede: fim refeito com a hora da internet.
-12-17 13:42:24.104  6504  6531 I FocoVpn : sessão terminou: desligando a VPN
+12-17 14:17:00.731  5703  5790 I FocoVpn : iniciar(1 min): aceita=true motivo=null
+12-17 14:17:01.924  5703  5790 I FocoVpn : sessão iniciada sem rede: fim refeito com a hora da internet.
+12-17 14:18:00.948  5703  5790 I FocoVpn : sessão terminou: desligando a VPN
+12-17 14:19:39.568  6726  6750 I FocoVpn : iniciar(1 min): aceita=true motivo=null
+12-17 14:19:40.854  6726  6750 I FocoVpn : sessão iniciada sem rede: fim refeito com a hora da internet.
+12-17 14:20:40.123  6726  6750 I FocoVpn : sessão terminou: desligando a VPN

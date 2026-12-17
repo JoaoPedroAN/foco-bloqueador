@@ -1,3 +1,14 @@
+
+Welcome to Gradle 9.9.3!
+
+Here are the highlights of this release:
+ - Performance improvements for Kotlin DSL compilation
+ - Test filtering for non-method JUnit Platform tests
+ - Wrapper settings preserved on upgrade
+ - Predefined groups in the Problems API
+
+For more details see https://docs.gradle.org/9.9.3/release-notes.html
+
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/build.gradle.kts:62:44: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
@@ -43,8 +54,8 @@ w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main
 w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/Sessao.kt:74:48 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Instant'.
 
 > Task :app:compileDevDebugJavaWithJavac
-> Task :app:bundleDevDebugClassesToCompileJar
 > Task :app:bundleDevDebugClassesToRuntimeJar
+> Task :app:bundleDevDebugClassesToCompileJar
 > Task :app:compressDevDebugJavaRes
 > Task :app:javaPreCompileProdDebug
 > Task :app:compileProdDebugJavaWithJavac
@@ -121,10 +132,10 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:packageProdDebug
 > Task :app:createProdDebugApkListingFileRedirect
 > Task :app:assembleProdDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797513804851.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797516147489.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 3m 15s
+BUILD SUCCESSFUL in 3m 20s
 92 actionable tasks: 92 executed
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html

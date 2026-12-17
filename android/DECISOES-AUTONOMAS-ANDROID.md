@@ -30,3 +30,16 @@
 | 15 | `Sessao` usa `java.time` (`Instant`/`Duration`) e relógio monotônico `SystemClock.elapsedRealtime`. | Disponível desde a API 26 (minSdk 29); segue o plano. | — | — |
 | 16 | Tela de demonstração do motor só no sabor dev (`Demonstracao.executar`), para o print 03. | Evidência pedida pelo PLANO (03 = tela de demonstração). Sai quando a interface real (A06) existir. | Botões de interação (frágeis com `adb input`). | Apagar o bloco `if (BuildConfig.EH_DEV)` da `MainActivity`. |
 | 17 | Filtro de `paths` do workflow agora exclui `android/**/*.md` (padrão `!android/**/*.md` depois de `android/**`). | Aprovado pelo revisor na rodada 2 do A00. | — | Remover a linha. |
+
+## A02 — 17/12/2026
+| # | Decisão | Motivo | Alternativa descartada | Como desfazer |
+|---|---|---|---|---|
+| 18 | Só o DNS virtual (10.77.0.1/32) é roteado para o túnel; o resto do tráfego não passa pela VPN. | Bloqueio por DNS não precisa de IP de terceiros; o túnel não vira ponto de falha da internet inteira. | Rotear 0.0.0.0/0 e repassar pacotes (muito mais código e risco). | Mudar `addRoute`. |
+| 19 | Domínio bloqueado recebe NXDOMAIN imediato; livre vai ao Cloudflare for Families (1.1.1.3, reserva 1.0.0.3) via UDP com `protect()`. | Mesma ideia do Windows (DNS que já filtra pornografia). | DNS-over-HTTPS (mais pesado). | Trocar `UPSTREAMS`. |
+| 20 | Serviço em primeiro plano `specialUse` com notificação fixa; `START_STICKY` restaura da gravação. | Android 14+ exige tipo; não há tipo próprio para VPN de bloqueio. | `systemExempted` (exige permissão especial). | — |
+| 21 | Pendência 1 (gravar estado a cada 1 min e ao destruir) e 3 (hora da internet + `ressincronizar`) feitas no A02 em `ControleSessao`/`RelogioRedeHttp`. | Fazem parte do ciclo de vida da sessão que o serviço roda. | Deixar para o A05. | — |
+| 22 | Pendência 2 (`sessao.json` ilegível, teto 12 h) implementada em `ControleSessao.carregar` e testada na JVM; o que fica para o A05 é só o que depende do aparelho (receptor de boot, `onRevoke` bloqueando a tela de VPN). | O arquivo é lido pelo serviço; boot e acessibilidade são do A05. | Tudo no A05. | — |
+| 23 | `padrao-dev.json` fora do APK prod (`androidComponents.onVariants`), com verificação por `unzip -l` no CI; o teste da lista dev só roda no sabor dev (`Assume`). | Sugestão do revisor (A01). | Deixar a lista de teste no prod. | Remover o bloco. |
+| 24 | Extras de adb (`sessao_min`, `bloquear_extra`) só quando `BuildConfig.EH_DEV`. | Prova no emulador sem a tela real (A06); o prod ignora. | Receptor de broadcast exportado. | — |
+| 25 | `ContagemDeCasosTeste` confere 29/7/7/34/26 casos das especificações. | Sugestão do revisor (A01). | — | — |
+
