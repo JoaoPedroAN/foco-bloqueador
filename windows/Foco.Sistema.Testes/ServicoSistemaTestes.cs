@@ -104,7 +104,7 @@ public class ServicoSistemaTestes : IClassFixture<ServicoFixture>
     public async Task Servico_IniciaSessaoPeloPipe_BloqueiaInstagram()
     {
         await _s.UsarListaDeProducao();
-        Assert.False(EstaBloqueado("instagram.com"));
+        Assert.True(EsperarAte(() => !EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(15)), "antes da sessão o site tem de abrir (o serviço solta o hosts em até 5 s depois do fim da sessão anterior)");
         var r = await _s.Enviar(new { cmd = "iniciar-sessao", segundos = 60 });
         Assert.True(r.GetProperty("ok").GetBoolean(), r.ToString());
         Assert.True(EsperarAte(() => EstaBloqueado("instagram.com") && EstaBloqueado("www.youtube.com"), TimeSpan.FromSeconds(10)));
@@ -128,7 +128,7 @@ public class ServicoSistemaTestes : IClassFixture<ServicoFixture>
     {
         await _s.UsarListaDeProducao();
         await _s.GarantirSessao();
-        Assert.False(EstaBloqueado("example.org"));
+        Assert.True(EsperarAte(() => !EstaBloqueado("example.org"), TimeSpan.FromSeconds(15)));
         var r = await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "Dominio", valor = "example.org" });
         Assert.True(r.GetProperty("ok").GetBoolean(), r.ToString());
         Assert.True(EsperarAte(() => EstaBloqueado("example.org"), TimeSpan.FromSeconds(10)), "example.org deveria bloquear em até 10 s");
@@ -184,6 +184,6 @@ public class ServicoSistemaTestes : IClassFixture<ServicoFixture>
         Assert.True(EsperarAte(() => !EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(10)), "o bloqueio deveria sair");
         Assert.True(EsperarAte(() => HashHosts() == _s.HashOriginal, TimeSpan.FromSeconds(10)), "o hosts deveria voltar idêntico ao original");
         Registrar("servico-6-terminou-e-liberou.png",
-            $"Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; 'hash agora : ' + (Get-FileHash $env:SystemRoot\\System32\\drivers\\etc\\hosts -Algorithm SHA256).Hash; 'hash antes  : {_s.HashOriginal}'; Get-Content C:\\ProgramData\\FocoDev\\servico.log -Tail 15");
+            $"Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; 'hash agora : ' + (Get-FileHash $env:SystemRoot\\System32\\drivers\\etc\\hosts -Algorithm SHA256).Hash; 'hash antes  : {_s.HashOriginal}'; Get-Content C:\\ProgramData\\FocoDev\\servico.log -Encoding UTF8 -Tail 15");
     }
 }

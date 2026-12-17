@@ -1,0 +1,22 @@
+﻿> Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; 'hash agora : ' + (Get-FileHash $env:SystemRoot\System32\drivers\etc\hosts -Algorithm SHA256).Hash; 'hash antes  : A7C011294B8931FE4E52C15DA05928001922ACC36C303C61D65CE4EBD9FC40A9'; Get-Content C:\ProgramData\FocoDev\servico.log -Tail 15
+  (17/12/2026 03:54:02)
+
+
+Name          Type IPAddress    
+----          ---- ---------    
+instagram.com    A 57.144.200.34
+
+
+hash agora : A7C011294B8931FE4E52C15DA05928001922ACC36C303C61D65CE4EBD9FC40A9
+hash antes  : A7C011294B8931FE4E52C15DA05928001922ACC36C303C61D65CE4EBD9FC40A9
+2026-12-17 03:50:50 serviÃ§o iniciado.
+2026-12-17 03:50:53 sessÃ£o iniciada: 00:01:00.
+2026-12-17 03:51:54 sessÃ£o iniciada: 00:01:00.
+2026-12-17 03:51:55 serviÃ§o iniciado.
+2026-12-17 03:51:55 sessao.json restaurado: faltam 00:00:59 (provisÃ³ria, sem hora da rede).
+2026-12-17 03:51:56 sessÃ£o ressincronizada com a hora da rede.
+2026-12-17 03:52:56 sessÃ£o terminou: bloqueio removido.
+2026-12-17 03:52:56 sessÃ£o iniciada: 00:01:00.
+2026-12-17 03:54:01 sessÃ£o terminou: bloqueio removido.
+
+[código de saída: 0]
