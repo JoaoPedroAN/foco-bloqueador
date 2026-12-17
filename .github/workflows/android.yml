@@ -1,0 +1,104 @@
+name: android
+
+on:
+  push:
+    branches: [android]
+    paths: ['android/**', '.github/workflows/android.yml', 'especificacao/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unitarios:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Testes JVM (dev e prod) + build do APK dev
+        run: |
+          mkdir -p ../evidencias-runner
+          set -o pipefail
+          gradle --no-daemon --console=plain testDevDebugUnitTest testProdDebugUnitTest assembleDevDebug 2>&1 | tee ../evidencias-runner/unitarios.log
+      - name: Resumo dos testes JVM
+        if: always()
+        run: |
+          python3 - <<'PY' | tee ../evidencias-runner/unitarios-resumo.txt
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = s = 0
+          for p in glob.glob('app/build/test-results/*/*.xml'):
+              r = ET.parse(p).getroot()
+              t += int(r.get('tests')); f += int(r.get('failures')); e += int(r.get('errors')); s += int(r.get('skipped'))
+          print(f"JVM: {t} testes, {t-f-e-s} passaram, {f+e} falharam, {s} ignorados")
+          PY
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: evidencias-unitarios
+          path: evidencias-runner/
+      - uses: actions/upload-artifact@v5
+        with:
+          name: apk-dev
+          path: android/app/build/outputs/apk/dev/debug/*.apk
+
+  emulador:
+    runs-on: ubuntu-latest
+    needs: unitarios
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Liberar KVM (aceleração do emulador)
+        working-directory: .
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Imagens de sistema disponíveis (diagnóstico)
+        working-directory: .
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E "system-images;android-3[6-9]" | head -20 || true
+      - name: Emulador Android 17, testes instrumentados e print
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 37
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: android
+          script: |
+            mkdir -p ../evidencias-runner
+            adb shell getprop ro.build.version.release | tee ../evidencias-runner/versao-android.txt
+            gradle --no-daemon --console=plain connectedDevDebugAndroidTest 2>&1 | tee ../evidencias-runner/instrumentados.log
+            adb shell am start -n br.foco.bloqueador.dev/br.foco.bloqueador.MainActivity
+            sleep 5
+            adb exec-out screencap -p > ../evidencias-runner/03-recurso-funcionando.png
+      - name: Resumo dos testes instrumentados
+        if: always()
+        run: |
+          python3 - <<'PY' | tee ../evidencias-runner/instrumentados-resumo.txt
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = s = 0
+          for p in glob.glob('app/build/outputs/androidTest-results/**/*.xml', recursive=True):
+              r = ET.parse(p).getroot()
+              t += int(r.get('tests')); f += int(r.get('failures')); e += int(r.get('errors')); s += int(r.get('skipped', 0))
+          print(f"Instrumentados: {t} testes, {t-f-e-s} passaram, {f+e} falharam, {s} ignorados")
+          PY
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: evidencias-emulador
+          path: evidencias-runner/

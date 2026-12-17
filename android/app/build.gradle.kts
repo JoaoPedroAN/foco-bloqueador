@@ -1,0 +1,69 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "br.foco.bloqueador"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "br.foco.bloqueador"
+        minSdk = 29
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    flavorDimensions += "ambiente"
+    productFlavors {
+        // Build de desenvolvimento: pacote próprio, sessões de 1 a 5 min (PLANO 3.3).
+        create("dev") {
+            dimension = "ambiente"
+            applicationIdSuffix = ".dev"
+            resValue("string", "app_name", "Foco Dev")
+            buildConfigField("int", "SESSAO_MINIMA_MIN", "1")
+            buildConfigField("int", "SESSAO_MAXIMA_MIN", "5")
+            buildConfigField("boolean", "EH_DEV", "true")
+        }
+        // Build de produção: sessões de 5 min a 12 h.
+        create("prod") {
+            dimension = "ambiente"
+            resValue("string", "app_name", "Foco")
+            buildConfigField("int", "SESSAO_MINIMA_MIN", "5")
+            buildConfigField("int", "SESSAO_MAXIMA_MIN", "720")
+            buildConfigField("boolean", "EH_DEV", "false")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
+dependencies {
+    val bom = platform("androidx.compose:compose-bom:2026.12.00")
+    implementation(bom)
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.activity:activity-compose:1.13.0")
+
+    testImplementation("junit:junit:4.13.2")
+
+    androidTestImplementation(bom)
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
