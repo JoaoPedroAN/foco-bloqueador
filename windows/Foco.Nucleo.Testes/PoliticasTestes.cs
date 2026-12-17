@@ -284,6 +284,25 @@ public class PoliticasTestes
         finally { try { Directory.Delete(pasta, true); } catch { } }
     }
 
+    // Regressão (W04 rodada 1, Actions 50180523377): RegistroWindowsPoliticas recusava limpar chaves-pai vazias
+    // do fornecedor (ex.: SOFTWARE\Policies\BraveSoftware) que ele mesmo criara ao garantir a subchave do navegador.
+    [Fact]
+    public void W04_Regressao_RegistroWindowsPoliticas_PermiteChavePaiFornecedorParaLimpezaVaziaENegaValoresForaDoNavegador()
+    {
+        Assert.True(RegistroWindowsPoliticas.CaminhoPermitidoParaChave(@"SOFTWARE\Policies\BraveSoftware"));
+        Assert.True(RegistroWindowsPoliticas.CaminhoPermitidoParaChave(@"SOFTWARE\Policies\Google"));
+        Assert.True(RegistroWindowsPoliticas.CaminhoPermitidoParaChave(@"SOFTWARE\Policies\Microsoft"));
+        Assert.True(RegistroWindowsPoliticas.CaminhoPermitidoParaChave(@"SOFTWARE\Policies\Mozilla"));
+        Assert.True(RegistroWindowsPoliticas.CaminhoPermitidoParaChave(@"SOFTWARE\Policies\BraveSoftware\Brave\URLBlocklist"));
+
+        // Escrita/leitura de valores continua restrita apenas às chaves dos 4 navegadores (nunca na raiz do fornecedor nem em terceiros)
+        Assert.False(RegistroWindowsPoliticas.CaminhoPermitidoParaValor(@"SOFTWARE\Policies\BraveSoftware"));
+        Assert.False(RegistroWindowsPoliticas.CaminhoPermitidoParaValor(@"SOFTWARE\Policies\Microsoft"));
+        Assert.False(RegistroWindowsPoliticas.CaminhoPermitidoParaChave(@"SOFTWARE\Policies\OutroFornecedor"));
+        Assert.False(RegistroWindowsPoliticas.CaminhoPermitidoParaValor(@"SOFTWARE\Microsoft\Windows"));
+        Assert.True(RegistroWindowsPoliticas.CaminhoPermitidoParaValor(@"SOFTWARE\Policies\BraveSoftware\Brave\URLBlocklist"));
+    }
+
     [Fact]
     public void W04_AplicadorPoliticas_FirefoxComChaveNoRegistroPreexistente_AplicaERestauraNoRegistroTambem()
     {
