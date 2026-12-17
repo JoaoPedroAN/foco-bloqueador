@@ -97,6 +97,7 @@ jobs:
           script: |
             mkdir -p ../evidencias-runner
             adb shell getprop ro.build.version.release | tee ../evidencias-runner/versao-android.txt
+            adb shell wm density 300
             gradle --console=plain :app-alvo-teste:installDebug
             bash ferramentas/prova-app.sh ../evidencias-runner
             if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then gradle --console=plain installDevDebug && bash ferramentas/prova-chrome.sh ../evidencias-runner/chrome; fi

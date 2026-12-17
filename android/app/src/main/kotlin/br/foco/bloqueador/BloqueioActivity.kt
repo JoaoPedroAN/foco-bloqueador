@@ -39,13 +39,13 @@ class BloqueioActivity : Activity() {
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
             ) { irParaInicio() }
         }
-        titulo = TextView(this).apply { textSize = 30f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; text = textoAte() }
+        titulo = TextView(this).apply { textSize = 26f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; text = textoAte() }
         val subtitulo = TextView(this).apply {
             textSize = 16f; setTextColor(Color.LTGRAY); gravity = Gravity.CENTER
             text = "Este app está na sua lista de foco. Volte aos estudos."
             setPadding(48, 24, 48, 48)
         }
-        val voltar = Button(this).apply { text = "Voltar ao início"; setOnClickListener { irParaInicio() } }
+        val voltar = Button(this, null, android.R.attr.borderlessButtonStyle).apply { setTextColor(Color.WHITE); text = "Voltar ao início"; setOnClickListener { irParaInicio() } }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#1B2A41"))
             addView(titulo); addView(subtitulo); addView(voltar)

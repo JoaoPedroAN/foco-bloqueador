@@ -88,7 +88,7 @@ class FocoVpnService : VpnService() {
             while (rodando && c.bloqueioAtivo) {
                 c.tick()
                 val texto = "Sessão até " + DateTimeFormatter.ofPattern("HH:mm").format(c.fimUtc!!.atZone(ZoneId.systemDefault()))
-                if (texto != ultimaNotificacao) { ultimaNotificacao = texto; atualizarNotificacao(texto) }
+                if (texto != ultimaNotificacao) { ultimaNotificacao = texto; iniciarPrimeiroPlano(texto) }
                 Thread.sleep(1000)
             }
             Log.i(TAG, "sessão terminou: desligando a VPN")
@@ -204,6 +204,7 @@ class FocoVpnService : VpnService() {
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setContentTitle("Foco")
             .setContentText(texto)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -211,9 +212,5 @@ class FocoVpnService : VpnService() {
 
     private fun iniciarPrimeiroPlano(texto: String) {
         startForeground(ID_NOTIFICACAO, notificacao(texto), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-    }
-
-    private fun atualizarNotificacao(texto: String) {
-        getSystemService(NotificationManager::class.java).notify(ID_NOTIFICACAO, notificacao(texto))
     }
 }

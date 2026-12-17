@@ -69,6 +69,7 @@ class ControleSessao(
         if (bloqueioAtivo) return RespostaIniciar(false, "ja_ativa")
         val r = Sessao.iniciar(duracao, relogios, limites)
         val nova = r.sessao ?: return RespostaIniciar(false, r.motivo!!.paraTexto())
+        lista() // Preparar a lista da sessão antes da primeira abertura de app.
         sessao = nova
         corrompidaAte = null
         gravarAgora()
