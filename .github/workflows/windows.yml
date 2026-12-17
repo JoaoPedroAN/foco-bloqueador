@@ -1,0 +1,46 @@
+name: windows
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  unitarios:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        run: dotnet build windows/Foco.sln --configuration Release
+      - name: Testes unitários (tudo menos Sistema)
+        shell: powershell
+        run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln --configuration Release --no-build --filter 'Categoria!=Sistema'" -Saida evidencias-runner/unitarios.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencias-unitarios
+          path: evidencias-runner/
+
+  sistema:
+    runs-on: windows-latest
+    needs: unitarios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Testes de sistema (só rodam aqui)
+        shell: powershell
+        run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --logger 'console;verbosity=normal'" -Saida evidencias-runner/sistema.png
+      - name: Captura da tela do runner
+        if: always()
+        shell: powershell
+        run: ./ferramentas/capturar-tela.ps1 -Saida evidencias-runner/tela-runner.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencias
+          path: evidencias-runner/
