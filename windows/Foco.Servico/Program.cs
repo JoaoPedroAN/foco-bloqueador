@@ -1,4 +1,4 @@
-using Foco.Nucleo;
+﻿using Foco.Nucleo;
 using Foco.Servico;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -33,7 +33,7 @@ builder.Services.AddSingleton(sp =>
     return new MotorServico(cfg.PastaDados, hosts, new Relogios(mono, new RelogioSistemaReal(), rede),
         Limites.Atual, () => ListaPadrao.Atual, log.Escrever, Atualizar);
 });
-builder.Services.AddSingleton(sp => new ProcessadorComandos(sp.GetRequiredService<MotorServico>()));
+builder.Services.AddSingleton(sp => new ProcessadorComandos(sp.GetRequiredService<MotorServico>(), sp.GetRequiredService<LogArquivo>().Escrever));
 builder.Services.AddSingleton(sp => new ServidorPipe(cfg.NomePipe, sp.GetRequiredService<ProcessadorComandos>(), sp.GetRequiredService<LogArquivo>().Escrever));
 builder.Services.AddHostedService<Trabalhador>();
 await builder.Build().RunAsync();

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Foco.Nucleo;
@@ -40,7 +40,13 @@ public sealed class ServicoFixture : IDisposable
             try { return await ProvasDoRunner.Pipe(Pipe, pedido); }
             catch (Exception e) when (e is IOException or TimeoutException or OperationCanceledException) { ultimo = e; await Task.Delay(500); }
         }
+        CopiarLogDoServico("servico-log-pipe-falhou.txt");
         throw new InvalidOperationException("pipe do serviço não respondeu", ultimo);
+    }
+
+    public static void CopiarLogDoServico(string nome)
+    {
+        try { if (PastaEvidencias is not null) File.Copy(ConfigServico.Dev.ArquivoLog, Path.Combine(PastaEvidencias, nome), overwrite: true); } catch (IOException) { }
     }
 
     public async Task<JsonElement> Status() => (await Enviar(new { cmd = "status" })).GetProperty("status");
@@ -67,6 +73,7 @@ public sealed class ServicoFixture : IDisposable
     public void Dispose()
     {
         if (!Instalado) return;
+        CopiarLogDoServico("servico.log");
         var script = Path.Combine(RaizDoRepositorio(), "ferramentas", "instalar-servico.ps1");
         Executar("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Exe x -Nome {Nome} -Desinstalar");
     }
@@ -82,7 +89,7 @@ public class ServicoSistemaTestes : IClassFixture<ServicoFixture>
     public void Servico_Instalado_RodaComoLocalSystem_EReiniciaSozinho()
     {
         var cim = Registrar("servico-1-localsystem.png",
-            "Get-CimInstance Win32_Service -Filter \\\"Name='FocoServico'\\\" | Format-List Name,State,StartMode,StartName,PathName; sc.exe qfailure FocoServico");
+            "Get-CimInstance Win32_Service | Where-Object Name -eq FocoServico | Format-List Name,State,StartMode,StartName,PathName; sc.exe qfailure FocoServico");
         Assert.Contains("LocalSystem", cim);
         Assert.Contains("Auto", cim);
         Assert.Equal(3, Regex.Matches(cim, "RESTART", RegexOptions.IgnoreCase).Count);
@@ -99,7 +106,7 @@ public class ServicoSistemaTestes : IClassFixture<ServicoFixture>
         Assert.True(EsperarAte(() => EstaBloqueado("instagram.com") && EstaBloqueado("www.youtube.com"), TimeSpan.FromSeconds(10)));
         Assert.False(EstaBloqueado("example.com"));
         Registrar("servico-2-bloqueando.png",
-            "Get-Service FocoServico | Format-Table Name,Status,StartType; (Get-CimInstance Win32_Service -Filter \\\"Name='FocoServico'\\\").StartName; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; Resolve-DnsName example.com -Type A | Format-Table Name,Type,IPAddress");
+            "Get-Service FocoServico | Format-Table Name,Status,StartType; (Get-CimInstance Win32_Service | Where-Object Name -eq FocoServico).StartName; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; Resolve-DnsName example.com -Type A | Format-Table Name,Type,IPAddress");
     }
 
     [FatoSistema, Trait("Categoria", "Sistema")]
@@ -140,7 +147,7 @@ public class ServicoSistemaTestes : IClassFixture<ServicoFixture>
         Assert.True(s.GetProperty("ativa").GetBoolean(), "a sessão tem de sobreviver à morte do serviço");
         Assert.True(EsperarAte(() => EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(10)));
         Registrar("servico-4-morto-e-voltou.png",
-            $"'PID antes: {pidAntes}'; 'voltou em {volta.TotalSeconds:F1} s'; Get-CimInstance Win32_Service -Filter \\\"Name='FocoServico'\\\" | Format-List State,ProcessId,StartName; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
+            $"'PID antes: {pidAntes}'; 'voltou em {volta.TotalSeconds:F1} s'; Get-CimInstance Win32_Service | Where-Object Name -eq FocoServico | Format-List State,ProcessId,StartName; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
     }
 
     [FatoSistema, Trait("Categoria", "Sistema")]

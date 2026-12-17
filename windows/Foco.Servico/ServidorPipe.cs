@@ -63,9 +63,17 @@ public sealed class ServidorPipe
                 await cano.FlushAsync(limite.Token);
                 if (OperatingSystem.IsWindows()) cano.WaitForPipeDrain();
             }
-            catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException)
+            catch (Exception e)
             {
-                _log($"conexão do cano encerrada: {e.GetType().Name}");
+                // qualquer falha numa conexão é registrada; o serviço segue de pé e tenta avisar o cliente
+                _log($"conexão do cano falhou: {e.GetType().Name}: {e.Message}");
+                try
+                {
+                    var bytes = Encoding.UTF8.GetBytes("{\"ok\":false,\"erro\":\"falha_interna\"}\n");
+                    await cano.WriteAsync(bytes, CancellationToken.None);
+                    await cano.FlushAsync(CancellationToken.None);
+                }
+                catch (Exception) { /* cliente já saiu */ }
             }
         }
     }

@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foco.Nucleo;
 
@@ -11,7 +11,8 @@ namespace Foco.Servico;
 public sealed class ProcessadorComandos
 {
     private readonly MotorServico _motor;
-    public ProcessadorComandos(MotorServico motor) => _motor = motor;
+    private readonly Action<string>? _log;
+    public ProcessadorComandos(MotorServico motor, Action<string>? log = null) => (_motor, _log) = (motor, log);
 
     private static string Ok(JsonObject? extra = null)
     {
@@ -82,8 +83,9 @@ public sealed class ProcessadorComandos
                     return Erro("comando_desconhecido");
             }
         }
-        catch (Exception e) when (e is InvalidOperationException or FormatException or IOException)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
+            _log?.Invoke($"comando falhou: {e.GetType().Name}: {e.Message}");
             return Erro("falha_interna");
         }
     }
