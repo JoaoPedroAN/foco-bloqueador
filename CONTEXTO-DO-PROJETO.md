@@ -1,0 +1,41 @@
+# Contexto do projeto — Foco Bloqueador
+
+> Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
+> Última atualização: 16/12/2026 (sessão de planejamento, Opus 5.5).
+
+## O que é
+Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app Android. Durante uma sessão de estudo de duração escolhida por ele, bloqueia Instagram, YouTube, pornografia e redes sociais. Sem botão de parar; fora da sessão, nada bloqueado.
+
+## Decisões
+| Data | Decisão | Motivo |
+|---|---|---|
+| 16/12/2026 | Windows: C#/.NET 10 — núcleo puro + serviço SYSTEM + app WPF, conversando por named pipe. | Nativo para serviço/ACL/firewall; testável. |
+| 16/12/2026 | Sites no Windows em camadas: hosts (MVP) → políticas de navegador → filtro DNS local com Cloudflare for Families (1.1.1.3) + firewall. | Cada camada sozinha tem furos. |
+| 16/12/2026 | Android: Kotlin/Compose, APK fora da Play; VpnService de DNS + AccessibilityService + Device Admin. Device Owner só como "modo forte" opcional. | Sem root e sem apagar o celular. |
+| 16/12/2026 | Pornografia: categoria via Cloudflare for Families + lista StevenBlack/hosts (extensão porn, MIT) no filtro DNS, não no hosts. | Lista grande deixa o DNS do Windows lento. |
+| 16/12/2026 | **Testes de sistema rodam só no GitHub Actions** (repositório privado, runner Windows descartável). Decisão do usuário. | Windows 11 Home não tem Sandbox; nada pode ficar bloqueado no notebook. |
+| 16/12/2026 | Build dev separado (nomes, pastas, máx. 5 min, `destravar-dev`). | Desenvolver sem risco de se trancar. |
+| 16/12/2026 | Fluxo: Sonnet 5.5 constrói (teste primeiro + 3 prints + commit), Opus 5.5 revisa em sessão separada, máx. 3 rodadas, depois vai ao usuário. | Decisão do usuário. |
+
+Padrões propostos ainda não confirmados pelo usuário: P1–P4 e perguntas Q1–Q7 em `PLANO.md` (seções 1 e 11).
+
+## Estado atual
+- Só o plano existe. Nenhum código, nenhum teste.
+- Próximo recurso: **F00** (fundação + GitHub Actions). Pré-requisitos: .NET 10 SDK, GitHub CLI com login, repositório privado.
+
+## Comandos de teste (a preencher em F00/A00)
+- Unitários Windows (notebook ou Actions): `dotnet test windows/Foco.sln --filter "Categoria!=Sistema"` — *a confirmar*
+- Sistema Windows (só Actions): job `sistema` em `.github/workflows/windows.yml` — *a criar*
+- Baixar evidências do Actions: `gh run download <id> -n evidencias -D evidencias/<id-do-recurso>/`
+- Android JVM: `android\gradlew.bat testDevDebugUnitTest` — *a confirmar*
+- Android emulador: `android\gradlew.bat connectedDevDebugAndroidTest` — *a confirmar*
+
+## Pegadinhas conhecidas
+- Testes de sistema **nunca** rodam no notebook (guarda pela variável `GITHUB_ACTIONS`).
+- hosts não aceita curinga; navegador guarda DNS em cache (dar `ipconfig /flushdns` e contar com as políticas para abas abertas).
+- Android: modo de segurança desativa o app (maior furo sem Device Owner).
+- Windows Actions conta em dobro nos minutos grátis: rodar job de sistema só quando necessário.
+
+## Próximos passos
+1. Usuário instala .NET 10 SDK e GitHub CLI e faz `gh auth login`.
+2. Sonnet executa F00.
