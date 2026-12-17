@@ -1,0 +1,21 @@
+> gradle testDevDebugUnitTest testProdDebugUnitTest   (GitHub Actions, run 50078382853)
+  testes do A03 escritos ANTES do codigo: DecisorDeApps e AcaoApp ainda nao existem
+
+e: nucleo/DecisorDeAppsTeste.kt:21:27 Unresolved reference 'DecisorDeApps'.
+e: nucleo/DecisorDeAppsTeste.kt:27:22 Unresolved reference 'AcaoApp'.
+e: nucleo/DecisorDeAppsTeste.kt:34:28 Unresolved reference 'AcaoApp'.
+e: nucleo/DecisorDeAppsTeste.kt:35:53 Unresolved reference 'AcaoApp'.
+e: nucleo/DecisorDeAppsTeste.kt:35:71 Unresolved reference 'ate'.
+e: nucleo/DecisorDeAppsTeste.kt:41:22 Unresolved reference 'AcaoApp'.
+e: nucleo/DecisorDeAppsTeste.kt:42:22 Unresolved reference 'AcaoApp'.
+e: nucleo/DecisorDeAppsTeste.kt:48:64 Unresolved reference 'AcaoApp'.
+e: nucleo/DecisorDeAppsTeste.kt:54:22 Unresolved reference 'AcaoApp'.
+e: nucleo/DecisorDeAppsTeste.kt:55:22 Unresolved reference 'AcaoApp'.
+e: nucleo/DecisorDeAppsTeste.kt:56:22 Unresolved reference 'AcaoApp'.
+e: nucleo/DecisorDeAppsTeste.kt:65:17 Unresolved reference 'DecisorDeApps'.
+... (42 erros no total)
+> Task :app:compileDevDebugUnitTestKotlin FAILED
+> Task :app:compileProdDebugUnitTestKotlin FAILED
+BUILD FAILED in 2m 11s
+
+[codigo de saida: 1]

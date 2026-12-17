@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "foco-bloqueador-android"
 include(":app")
+include(":app-alvo-teste")

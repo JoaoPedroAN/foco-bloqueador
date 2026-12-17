@@ -63,7 +63,7 @@ class AcessibilidadeBloqueiaAppTeste {
         inicio()
 
         // App fora da lista abre normalmente durante a sessão.
-        abrir("$livre/com.google.android.apps.chrome.Main")
+        Shell.executar("am start -a android.intent.action.VIEW -d https://example.com -p $livre")
         assertTrue("app fora da lista abre (topo: ${atividadeNoTopo()})", esperarTopo("chrome", 10) >= 0)
         inicio()
 

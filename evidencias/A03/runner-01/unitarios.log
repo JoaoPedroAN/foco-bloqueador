@@ -1,0 +1,154 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/build.gradle.kts:62:44: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDevDebugBuild UP-TO-DATE
+> Task :app:generateDevDebugBuildConfig
+> Task :app:generateDevDebugResValues
+> Task :app:generateDevDebugResources
+> Task :app:packageDevDebugResources
+> Task :app:processDevDebugNavigationResources
+> Task :app:javaPreCompileDevDebug
+> Task :app:parseDevDebugLocalResources
+> Task :app:checkDevDebugAarMetadata
+> Task :app:mapDevDebugSourceSetPaths
+> Task :app:generateDevDebugRFile
+> Task :app:compileDevDebugNavigationResources
+> Task :app:mergeDevDebugResources
+> Task :app:createDevDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDevDebug
+> Task :app:processDevDebugMainManifest
+> Task :app:processDevDebugManifest
+> Task :app:processDevDebugManifestForPackage
+> Task :app:processDevDebugResources
+> Task :app:preDevDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDevDebugUnitTest
+> Task :app:preProdDebugBuild UP-TO-DATE
+> Task :app:generateProdDebugBuildConfig
+> Task :app:generateProdDebugResValues
+> Task :app:generateProdDebugResources
+> Task :app:packageProdDebugResources
+> Task :app:processProdDebugNavigationResources
+> Task :app:parseProdDebugLocalResources
+> Task :app:generateProdDebugRFile
+> Task :app:compileDevDebugKotlin
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/ControleSessao.kt:80:27 Return in function with expression body and without explicit return type. Use block body '{...}' or add an explicit return type. This will become an error in language version 2.5. See https://youtrack.jetbrains.com/issue/KTLC-288.
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/ControleSessao.kt:87:27 Return in function with expression body and without explicit return type. Use block body '{...}' or add an explicit return type. This will become an error in language version 2.5. See https://youtrack.jetbrains.com/issue/KTLC-288.
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/Sessao.kt:74:48 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Instant'.
+
+> Task :app:compileProdDebugKotlin
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/ControleSessao.kt:80:27 Return in function with expression body and without explicit return type. Use block body '{...}' or add an explicit return type. This will become an error in language version 2.5. See https://youtrack.jetbrains.com/issue/KTLC-288.
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/ControleSessao.kt:87:27 Return in function with expression body and without explicit return type. Use block body '{...}' or add an explicit return type. This will become an error in language version 2.5. See https://youtrack.jetbrains.com/issue/KTLC-288.
+w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/Sessao.kt:74:48 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Instant'.
+
+> Task :app:javaPreCompileProdDebug
+> Task :app:compileProdDebugJavaWithJavac
+> Task :app:compileDevDebugJavaWithJavac
+> Task :app:bundleDevDebugClassesToCompileJar
+> Task :app:bundleDevDebugClassesToRuntimeJar
+> Task :app:compressDevDebugJavaRes
+> Task :app:checkProdDebugAarMetadata
+> Task :app:mapProdDebugSourceSetPaths
+> Task :app:compileProdDebugNavigationResources
+> Task :app:mergeProdDebugResources
+> Task :app:createProdDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksProdDebug
+> Task :app:processProdDebugMainManifest
+> Task :app:processProdDebugManifest
+> Task :app:processProdDebugManifestForPackage
+> Task :app:processProdDebugResources
+> Task :app:bundleProdDebugClassesToRuntimeJar
+> Task :app:bundleProdDebugClassesToCompileJar
+> Task :app:preProdDebugUnitTestBuild UP-TO-DATE
+
+> Task :app:compileDevDebugUnitTestKotlin
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:21:27 Unresolved reference 'DecisorDeApps'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:27:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:34:28 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:35:53 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:35:71 Unresolved reference 'ate'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:41:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:42:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:48:64 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:54:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:55:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:56:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:65:17 Unresolved reference 'DecisorDeApps'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:67:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:68:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:69:64 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:76:61 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:78:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:84:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:87:71 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:96:17 Unresolved reference 'DecisorDeApps'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:97:55 Unresolved reference 'AcaoApp'.
+
+> Task :app:compileDevDebugUnitTestKotlin FAILED
+
+> Task :app:compileProdDebugUnitTestKotlin
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:21:27 Unresolved reference 'DecisorDeApps'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:27:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:34:28 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:35:53 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:35:71 Unresolved reference 'ate'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:41:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:42:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:48:64 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:54:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:55:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:56:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:65:17 Unresolved reference 'DecisorDeApps'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:67:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:68:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:69:64 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:76:61 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:78:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:84:22 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:87:71 Unresolved reference 'AcaoApp'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:96:17 Unresolved reference 'DecisorDeApps'.
+e: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:97:55 Unresolved reference 'AcaoApp'.
+
+> Task :app:compileProdDebugUnitTestKotlin FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797518431727.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/build/reports/problems/problems-report.html
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:compileDevDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'DecisorDeApps'.
+         Location: /home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:21
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:compileProdDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'DecisorDeApps'.
+         Location: /home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/test/kotlin/br/foco/bloqueador/nucleo/DecisorDeAppsTeste.kt:21
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+BUILD FAILED in 2m 11s
+48 actionable tasks: 48 executed

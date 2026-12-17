@@ -42,14 +42,15 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * SÓ NO BUILD DEV (a interface real é o A06): `am start ... --ei sessao_min 1 --es bloquear_extra instagram.com`
+     * SÓ NO BUILD DEV (a interface real é o A06): `am start ... --ei sessao_min 1 --es bloquear_extra instagram.com --es bloquear_pacote br.foco.alvo`
      * grava os domínios extras na lista e inicia a sessão. Serve para a prova do emulador; o prod ignora estes extras.
      */
     private fun tratarPedidoDeDesenvolvimento(i: Intent?) {
         if (!BuildConfig.EH_DEV) return
         val minutos = i?.getIntExtra("sessao_min", 0) ?: 0
         if (minutos <= 0) return
-        val extras = i?.getStringExtra("bloquear_extra")?.split(',')?.mapNotNull { ItemLista.criar(TipoItem.DOMINIO, it) }.orEmpty()
+        val extras = i?.getStringExtra("bloquear_extra")?.split(',')?.mapNotNull { ItemLista.criar(TipoItem.DOMINIO, it) }.orEmpty() +
+            i?.getStringExtra("bloquear_pacote")?.split(',')?.mapNotNull { ItemLista.criar(TipoItem.PACOTE_ANDROID, it) }.orEmpty()
         if (extras.isNotEmpty()) {
             val repo = RepositorioLista(File(filesDir, "lista.json"))
             repo.salvar(extras.fold(repo.carregar() ?: ListaPadrao.atual) { l, item -> l.comItem(item) })

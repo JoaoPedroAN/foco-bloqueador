@@ -12,12 +12,6 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import br.foco.bloqueador.nucleo.ControleSessao
 import br.foco.bloqueador.nucleo.Decisao
-import br.foco.bloqueador.nucleo.Limites
-import br.foco.bloqueador.nucleo.ListaPadrao
-import br.foco.bloqueador.nucleo.RelogioMonotonicoAndroid
-import br.foco.bloqueador.nucleo.RelogioRedeHttp
-import br.foco.bloqueador.nucleo.RelogioSistemaReal
-import br.foco.bloqueador.nucleo.Relogios
 import br.foco.bloqueador.nucleo.ResolvedorDns
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -81,15 +75,8 @@ class FocoVpnService : VpnService() {
 
     private fun executar(minutos: Int) {
         try {
-            val relogioRede = RelogioRedeHttp.padrao(RelogioMonotonicoAndroid())
-            val relogios = Relogios(RelogioMonotonicoAndroid(), RelogioSistemaReal(), relogioRede)
-            val c = ControleSessao(
-                filesDir, relogios, Limites.atual, { ListaPadrao.atual }, { Log.i(TAG, it) },
-                atualizarRede = { Thread({ relogioRede.atualizar() }, "foco-hora").start() },
-            )
+            val c = ControleGlobal.obter(this)
             controle = c
-            Thread({ relogioRede.atualizar() }, "foco-hora-inicial").start() // não atrasa o início
-            c.carregar()
             if (minutos > 0) {
                 val r = c.iniciar(Duration.ofMinutes(minutos.toLong()))
                 Log.i(TAG, "iniciar($minutos min): aceita=${r.aceita} motivo=${r.motivo}")
