@@ -73,6 +73,10 @@ public sealed class ServicoFixture : IDisposable
     public void Dispose()
     {
         if (!Instalado) return;
+        // Não existe "parar": espera a última sessão acabar e o serviço soltar o hosts antes de desinstalar,
+        // senão o bloco ficaria para trás e atrapalharia os testes seguintes.
+        EsperarAte(() => !Status().GetAwaiter().GetResult().GetProperty("ativa").GetBoolean(), TimeSpan.FromSeconds(100), 2000);
+        EsperarAte(() => HashHosts() == HashOriginal, TimeSpan.FromSeconds(15));
         CopiarLogDoServico("servico.log");
         var script = Path.Combine(RaizDoRepositorio(), "ferramentas", "instalar-servico.ps1");
         Executar("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Exe x -Nome {Nome} -Desinstalar");
