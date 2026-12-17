@@ -1,0 +1,116 @@
+using System.Diagnostics;
+using System.Net;
+using System.Security.Cryptography;
+using Foco.Nucleo;
+using Foco.Servico;
+
+namespace Foco.Sistema.Testes;
+
+/// <summary>
+/// W03 no sistema de verdade: mexe no hosts REAL. Só roda no GitHub Actions (runner descartável).
+/// As duas provas ficam na mesma classe, então o xUnit as executa em sequência (o hosts é um só).
+/// </summary>
+public class HostsSistemaTestes
+{
+    private static readonly string CaminhoHosts = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
+    private static readonly string[] Dominios = ListaPadrao.Carregar(dev: false).ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray();
+
+    private static string Hash() => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(CaminhoHosts)));
+
+    private static AplicadorHosts Aplicador(string pastaBackup) =>
+        new(CaminhoHosts, Path.Combine(pastaBackup, "hosts.foco-original"), new MontadorHosts(MarcadoresHosts.Producao),
+            AplicadorHosts.LimparCacheDns, permitirSistemaReal: true);
+
+    private static string? PastaEvidencias => Environment.GetEnvironmentVariable("FOCO_EVIDENCIAS");
+
+    private static string RaizDoRepositorio()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "ferramentas"))) dir = dir.Parent;
+        return dir?.FullName ?? throw new DirectoryNotFoundException("pasta ferramentas");
+    }
+
+    /// <summary>Roda um comando PowerShell pelo print-teste.ps1 (log + PNG em FOCO_EVIDENCIAS); devolve o texto.</summary>
+    private static string Registrar(string nomePng, string comando)
+    {
+        if (PastaEvidencias is null) return "";
+        Directory.CreateDirectory(PastaEvidencias);
+        var psi = new ProcessStartInfo("powershell.exe",
+            $"-NoProfile -ExecutionPolicy Bypass -File \"{Path.Combine(RaizDoRepositorio(), "ferramentas", "print-teste.ps1")}\" -Comando \"{comando.Replace("\"", "\\\"")}\" -Saida \"{Path.Combine(PastaEvidencias, nomePng)}\"")
+        { RedirectStandardOutput = true, RedirectStandardError = true };
+        using var p = Process.Start(psi)!;
+        p.StandardOutput.ReadToEnd(); p.StandardError.ReadToEnd();
+        p.WaitForExit(120_000);
+        return File.Exists(Path.ChangeExtension(Path.Combine(PastaEvidencias, nomePng), ".log")) ? File.ReadAllText(Path.ChangeExtension(Path.Combine(PastaEvidencias, nomePng), ".log")) : "";
+    }
+
+    private static void ChromeHeadless(string nomePng, string url)
+    {
+        if (PastaEvidencias is null) return;
+        var exe = new[] { @"C:\Program Files\Google\Chrome\Application\chrome.exe", @"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe", @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" }
+            .FirstOrDefault(File.Exists);
+        if (exe is null) return;
+        var perfil = Path.Combine(Path.GetTempPath(), "foco-chrome-" + Guid.NewGuid().ToString("N"));
+        var psi = new ProcessStartInfo(exe, $"--headless=new --disable-gpu --no-sandbox --user-data-dir=\"{perfil}\" --window-size=1100,700 --virtual-time-budget=15000 --screenshot=\"{Path.Combine(PastaEvidencias, nomePng)}\" {url}")
+        { RedirectStandardOutput = true, RedirectStandardError = true };
+        using var p = Process.Start(psi)!;
+        p.StandardOutput.ReadToEnd(); p.StandardError.ReadToEnd();
+        p.WaitForExit(60_000);
+    }
+
+    [FatoSistema]
+    [Trait("Categoria", "Sistema")]
+    public void Hosts_InstagramResolveParaZero_EnquantoAtivo()
+    {
+        var pasta = Path.Combine(Path.GetTempPath(), "foco-bk-" + Guid.NewGuid().ToString("N"));
+        var hashOriginal = Hash();
+        var aplicador = Aplicador(pasta);
+        try
+        {
+            aplicador.Aplicar(Dominios);
+            Assert.True(aplicador.EstaAplicado());
+            Assert.NotEqual(hashOriginal, Hash());
+
+            // getaddrinfo (o que os navegadores usam) obedece ao hosts:
+            Assert.Contains(IPAddress.Any, Dns.GetHostAddresses("instagram.com"));
+            Assert.Contains(IPAddress.Any, Dns.GetHostAddresses("www.instagram.com"));
+            Assert.All(Dns.GetHostAddresses("youtube.com").Where(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork), a => Assert.Equal(IPAddress.Any, a));
+
+            // evidências (só quando FOCO_EVIDENCIAS está definida: no workflow)
+            Registrar("hosts-1-bloco-no-arquivo.png", "Get-Content $env:SystemRoot\\System32\\drivers\\etc\\hosts | Select-String -Pattern 'FOCO' -Context 0,6; (Get-Content $env:SystemRoot\\System32\\drivers\\etc\\hosts).Count");
+            var resolve = Registrar("hosts-2-resolve-ativo.png", "Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,TTL,IPAddress; Resolve-DnsName www.instagram.com -Type A | Format-Table Name,Type,TTL,IPAddress");
+            if (PastaEvidencias is not null) Assert.Contains("0.0.0.0", resolve);
+            ChromeHeadless("hosts-3-chrome-instagram-ativo.png", "https://www.instagram.com");
+        }
+        finally
+        {
+            aplicador.Remover();
+        }
+        Assert.Equal(hashOriginal, Hash()); // o teste nunca deixa o hosts alterado
+    }
+
+    [FatoSistema]
+    [Trait("Categoria", "Sistema")]
+    public void Hosts_DepoisDoFim_ResolveNormal()
+    {
+        var pasta = Path.Combine(Path.GetTempPath(), "foco-bk-" + Guid.NewGuid().ToString("N"));
+        var hashOriginal = Hash();
+        var aplicador = Aplicador(pasta);
+        aplicador.Aplicar(Dominios);
+        aplicador.Remover(); // "fim da sessão"
+
+        Assert.False(aplicador.EstaAplicado());
+        Assert.Equal(hashOriginal, Hash()); // idêntico ao original (mesmo hash)
+        Assert.DoesNotContain("FOCO-INICIO", File.ReadAllText(CaminhoHosts));
+        Assert.Equal(hashOriginal, Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(pasta, "hosts.foco-original")))));
+
+        // instagram.com resolve de verdade de novo (ou, sem internet no runner, ao menos não vira 0.0.0.0)
+        try { Assert.DoesNotContain(IPAddress.Any, Dns.GetHostAddresses("instagram.com")); }
+        catch (System.Net.Sockets.SocketException) { /* sem DNS no runner: o importante é não ser 0.0.0.0 */ }
+
+        var resolve = Registrar("hosts-4-resolve-depois-do-fim.png", "Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,TTL,IPAddress");
+        if (PastaEvidencias is not null && resolve.Contains("IPAddress")) Assert.DoesNotContain("0.0.0.0", resolve);
+        Registrar("hosts-5-hash-igual-ao-original.png",
+            $"$h = (Get-FileHash $env:SystemRoot\\System32\\drivers\\etc\\hosts -Algorithm SHA256).Hash; $b = (Get-FileHash '{Path.Combine(pasta, "hosts.foco-original")}' -Algorithm SHA256).Hash; 'hosts agora : ' + $h; 'original    : ' + $b; 'identicos   : ' + ($h -eq $b); (Select-String -Path $env:SystemRoot\\System32\\drivers\\etc\\hosts -Pattern 'FOCO' -SimpleMatch).Count.ToString() + ' linhas com FOCO no hosts'");
+    }
+}

@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Foco.Nucleo\Foco.Nucleo.csproj" />
+    <ProjectReference Include="..\Foco.Servico\Foco.Servico.csproj" />
   </ItemGroup>
 
 </Project>
