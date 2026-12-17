@@ -19,3 +19,14 @@
 | 8 | O resumo de testes virou `android/ferramentas/resumo-testes.py`, que sai com erro se houver teste vermelho **ou zero testes**; os dois jobs o usam com `shell: bash`. | Correção 1 do revisor: o `| tee` do emulador escondia a falha. | Voltar ao resumo antigo (não recomendado). |
 | 9 | Gradle fixado em 9.9.3 no `setup-gradle` (`gradle-version`). | Sugestão do revisor: a versão do runner pode mudar. | Remover a linha `gradle-version`. |
 | 10 | Chrome: a imagem `android-37.0;google_apis;x86_64` TEM `com.android.chrome` (conferido em `pacotes-instalados.txt` do Actions). A02/A04 podem contar com ele. | Sugestão do revisor. | — |
+
+## A01 — 17/12/2026
+| # | Decisão | Motivo | Alternativa descartada | Como desfazer |
+|---|---|---|---|---|
+| 11 | `git merge origin/master` no ramo `android` (commit `d47fd8e`) antes do A01, sem conflitos; `especificacao/*.json` e `listas/*.json` vieram idênticos aos de `28e2020`. | Pedido do orquestrador. | — | — |
+| 12 | Persistência em arquivo JSON com gravação atômica (temporário + `ATOMIC_MOVE`), na pasta privada do app, em vez de DataStore. | Mesma lógica do Windows (`RepositorioSessao`), testável no JVM sem Android, sem dependências novas; DataStore não ganha nada aqui. | DataStore (Preferences) | Trocar a implementação de `RepositorioSessao/RepositorioLista`. |
+| 13 | JSON com `org.json` (já faz parte do Android; nos testes JVM vem de `org.json:json`). | Zero dependência extra no app. | kotlinx.serialization / Moshi | — |
+| 14 | A lista padrão entra como recurso do app direto de `listas/padrao*.json` (`resources.srcDir("../../listas")`), e os testes leem `especificacao/` por propriedade de sistema; nada é copiado. | Fonte única compartilhada com o Windows. | Copiar os JSON para `android/` | Remover o `srcDir`. |
+| 15 | `Sessao` usa `java.time` (`Instant`/`Duration`) e relógio monotônico `SystemClock.elapsedRealtime`. | Disponível desde a API 26 (minSdk 29); segue o plano. | — | — |
+| 16 | Tela de demonstração do motor só no sabor dev (`Demonstracao.executar`), para o print 03. | Evidência pedida pelo PLANO (03 = tela de demonstração). Sai quando a interface real (A06) existir. | Botões de interação (frágeis com `adb input`). | Apagar o bloco `if (BuildConfig.EH_DEV)` da `MainActivity`. |
+| 17 | Filtro de `paths` do workflow agora exclui `android/**/*.md` (padrão `!android/**/*.md` depois de `android/**`). | Aprovado pelo revisor na rodada 2 do A00. | — | Remover a linha. |

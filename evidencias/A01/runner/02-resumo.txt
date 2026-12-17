@@ -1,0 +1,25 @@
+> gh run view 50052580409   (A01, rodada 1)
+
+
+✓ android android · 50052580409
+Triggered via push about 13 minutes ago
+
+JOBS
+✓ unitarios in 4m31s
+✓ emulador in 8m5s
+
+Por sabor (dev e prod rodam os mesmos 122 testes):
+  casos-sessao.json (26 roteiros) + 2 de apoio ........ 28
+  casos-lista.json: normalizacao 29, processos 7, pacotes 7, edicao 34 ... 77
+  repositorios 8, lista padrao 4, demonstracao 1, fundacao (A00) 4 ..... 17
+
+> Task :app:testDevDebugUnitTest
+> Task :app:testProdDebugUnitTest
+BUILD SUCCESSFUL in 4m 18s
+> Task :app:connectedDevDebugAndroidTest
+BUILD SUCCESSFUL in 4m 41s
+
+JVM: 244 testes, 244 passaram, 0 falharam, 0 ignorados
+Instrumentados: 1 testes, 1 passaram, 0 falharam, 0 ignorados
+Emulador: Android 17
+TOTAL: 245 testes, 245 passaram, 0 falharam
