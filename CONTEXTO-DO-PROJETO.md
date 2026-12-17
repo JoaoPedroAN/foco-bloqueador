@@ -30,7 +30,7 @@ Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app 
 
 | 16/12/2026 | **Horários agendados** (R6) pedidos pelo usuário: recursos W12 (Windows) e A08 (Android). Regras H1–H6 decididas pelo Opus: apertar vale na hora; afrouxar é recusado na janela ativa e só vale 24 h depois; sessão e agenda se somam. | Bloquear antes de dormir sem depender de lembrar de iniciar sessão. |
 
-Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 são decisão do Opus; o usuário pode mudar.
+Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confirmadas pelo usuário (espera de 24 h para afrouxar).
 
 ## Estado atual
 - Só o plano existe. Nenhum código, nenhum teste.

@@ -30,7 +30,7 @@ Regras que eu (Opus) propus e que o **usuário confirmou em 16/12/2026** (P1–P
 | P3 | Adiantar o relógio do sistema não encerra a sessão (ver 3.4). | Senão o burlar mais fácil seria mudar a hora. |
 | P4 | Antes de iniciar, o app mostra uma confirmação clara: "Não será possível parar até HH:MM. Confirmar?". | Evita sessões iniciadas por engano, já que não há volta. |
 
-Regras dos horários agendados (R6), **decididas pelo Opus em 16/12/2026** (o usuário pode mudar):
+Regras dos horários agendados (R6), propostas pelo Opus e **confirmadas pelo usuário em 16/12/2026** (inclusive a espera de 24 h do H3):
 
 | # | Regra | Motivo |
 |---|---|---|
