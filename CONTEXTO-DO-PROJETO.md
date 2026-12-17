@@ -18,7 +18,7 @@ Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app 
 | 16/12/2026 | Fluxo: Sonnet 5.5 constrói (teste primeiro + 3 prints + commit), Opus 5.5 revisa em sessão separada, máx. 3 rodadas, depois vai ao usuário. | Decisão do usuário. |
 | 16/12/2026 | Sessão de 5 min a 12 h (Q1). | Resposta do usuário. |
 | 16/12/2026 | YouTube bloqueado por inteiro; aulas estão no Google Drive, que nunca é bloqueado (Q2). | Resposta do usuário. |
-| 16/12/2026 | LinkedIn, WhatsApp e Telegram fora da lista padrão (Q3). | Resposta do usuário. |
+| 16/12/2026 | Telegram **na** lista padrão (site, app Android e Telegram Desktop); LinkedIn e WhatsApp fora (Q3, revista pelo usuário). | Resposta do usuário. |
 | 16/12/2026 | Durante a sessão pode **adicionar** itens à lista; remover continua travado (Q4, R3 ajustada). | Resposta do usuário. |
 | 16/12/2026 | Celular: Samsung One UI 9, Android 17 (Q6); emulador e targetSdk no Android 17. | Resposta do usuário. |
 | 16/12/2026 | Windows: sem exigir conta padrão por enquanto (Q5); o usuário pode decidir depois. | Resposta do usuário. |

@@ -203,11 +203,11 @@ Formato: `listas/padrao.json` (editável pela interface fora da sessão). Domín
 |---|---|---|---|
 | Instagram | `instagram.com`, `cdninstagram.com`, `threads.net`, `threads.com` | `com.instagram.android`, `com.instagram.lite`, `com.instagram.barcelona` (Threads) | a confirmar em W07 (nome do processo do app da Store) |
 | YouTube | `youtube.com`, `youtu.be`, `youtube-nocookie.com`, `googlevideo.com`, `ytimg.com`, `youtubekids.com` | `com.google.android.youtube`, `com.google.android.apps.youtube.music`, `com.google.android.apps.youtube.kids`, `app.revanced.android.youtube` | — |
-| Redes sociais | `facebook.com`, `fb.com`, `fbcdn.net`, `messenger.com`, `tiktok.com`, `tiktokcdn.com`, `tiktokv.com`, `x.com`, `twitter.com`, `twimg.com`, `reddit.com`, `redd.it`, `redditmedia.com`, `pinterest.com`, `kwai.com`, `snapchat.com`, `twitch.tv`, `tumblr.com`, `9gag.com` | `com.facebook.katana`, `com.facebook.lite`, `com.facebook.orca`, `com.zhiliaoapp.musically`, `com.ss.android.ugc.trill`, `com.twitter.android`, `com.reddit.frontpage`, `com.pinterest`, `com.kwai.video`, `com.snapchat.android`, `tv.twitch.android.app` | TikTok e outros apps da Store, a confirmar em W07 |
+| Redes sociais | `facebook.com`, `fb.com`, `fbcdn.net`, `messenger.com`, `tiktok.com`, `tiktokcdn.com`, `tiktokv.com`, `x.com`, `twitter.com`, `twimg.com`, `reddit.com`, `redd.it`, `redditmedia.com`, `pinterest.com`, `kwai.com`, `snapchat.com`, `twitch.tv`, `tumblr.com`, `9gag.com`, `telegram.org`, `t.me`, `telegram.me` (Telegram Web: `web.telegram.org`) | `com.facebook.katana`, `com.facebook.lite`, `com.facebook.orca`, `com.zhiliaoapp.musically`, `com.ss.android.ugc.trill`, `com.twitter.android`, `com.reddit.frontpage`, `com.pinterest`, `com.kwai.video`, `com.snapchat.android`, `tv.twitch.android.app`, `org.telegram.messenger`, `org.telegram.messenger.web`, `org.thunderdog.challegram` (Telegram X) | `Telegram.exe` (Telegram Desktop); TikTok e outros apps da Store, a confirmar em W07 |
 | Pornografia | **Categoria** via DNS Cloudflare for Families (`1.1.1.3` / `1.0.0.3`), mantida pela Cloudflare. **Complemento local:** extensão "porn" do projeto **StevenBlack/hosts** (licença MIT, ~dezenas de milhares de domínios), baixada fora da sessão pelo comando "Atualizar listas", com hash conferido. Busca segura forçada: `www.google.com` ⇒ `forcesafesearch.google.com`, `www.bing.com` ⇒ `strict.bing.com`. | (coberto pela VPN DNS) | — |
 | VPN/proxy (anti-burla) | domínios de VPNs comerciais populares (lista curta na fase W08) | Opera, Opera GX, VPNs populares (lista em A06) | idem |
 
-**Fora da lista padrão (decisão do usuário, Q3):** LinkedIn, WhatsApp, Telegram; também e-mail e Google Drive (as aulas são no Google Drive — nunca bloquear `drive.google.com`, `docs.google.com`, `googleusercontent.com`). O usuário adiciona depois se perceber que atrapalham.
+**Fora da lista padrão (decisão do usuário, Q3):** LinkedIn e WhatsApp; também e-mail e Google Drive (as aulas são no Google Drive — nunca bloquear `drive.google.com`, `docs.google.com`, `googleusercontent.com`). O usuário adiciona depois se perceber que atrapalham.
 
 Pegadinhas da lista:
 - Bloquear `fbcdn.net` também derruba imagens do Instagram (é o mesmo CDN) — desejado.
@@ -522,7 +522,7 @@ foco-bloqueador/
 |---|---|---|---|
 | Q1 | Duração mínima/máxima da sessão. | — | **Respondida 16/12/2026:** 5 min – 12 h. |
 | Q2 | Aulas usam vídeos do YouTube? | — | **Respondida:** não, as aulas estão no Google Drive ⇒ bloqueio total do YouTube; Drive nunca bloqueado. |
-| Q3 | LinkedIn, WhatsApp Web e Telegram na lista padrão? | — | **Respondida:** não; o usuário adiciona depois se precisar. |
+| Q3 | LinkedIn, WhatsApp Web e Telegram na lista padrão? | — | **Respondida (revista em 16/12/2026):** Telegram **entra**; LinkedIn e WhatsApp ficam fora (o usuário adiciona depois se precisar). |
 | Q4 | Permitir adicionar itens durante a sessão? | — | **Respondida:** sim; remover continua travado (R3 ajustada). |
 | Q5 | Conta **padrão** do Windows no dia a dia? | — | **Respondida 16/12/2026:** não por enquanto; o usuário pode decidir depois do uso. Fica como recomendação em 3.1. |
 | Q6 | Modelo e versão do Android. | — | **Respondida 16/12/2026:** Samsung, One UI 9, **Android 17** (atualizado da One UI 8.5/Android 16). Emulador da A00 com imagem Android 17 (Google APIs); targetSdk do Android 17. |
