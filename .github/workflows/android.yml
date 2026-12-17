@@ -126,21 +126,13 @@ jobs:
           working-directory: android
           script: |
             mkdir -p ../evidencias-runner
-            {
-              echo ""
-              echo "=== Espaço após boot do AVD ==="
-              df -BM / /home/runner
-            } | tee -a ../evidencias-runner/espaco-disco.txt
+            printf '\n=== Espaço após boot do AVD ===\n' >> ../evidencias-runner/espaco-disco.txt && df -BM / /home/runner | tee -a ../evidencias-runner/espaco-disco.txt
             adb shell getprop ro.build.version.release | tee ../evidencias-runner/versao-android.txt
             adb shell wm density 300
             gradle --console=plain :app-alvo-teste:installDebug
             bash ferramentas/prova-app.sh ../evidencias-runner
             if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then gradle --console=plain installDevDebug && bash ferramentas/prova-chrome.sh ../evidencias-runner/chrome; fi
-            {
-              echo ""
-              echo "=== Espaço após testes e Gradle ==="
-              df -BM / /home/runner
-            } | tee -a ../evidencias-runner/espaco-disco.txt
+            printf '\n=== Espaço após testes e Gradle ===\n' >> ../evidencias-runner/espaco-disco.txt && df -BM / /home/runner | tee -a ../evidencias-runner/espaco-disco.txt
       - name: Resumo dos testes instrumentados (falha se houver teste vermelho ou zero testes)
         if: always()
         shell: bash
