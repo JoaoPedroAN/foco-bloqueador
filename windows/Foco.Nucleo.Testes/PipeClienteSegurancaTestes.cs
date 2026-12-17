@@ -1,4 +1,4 @@
-using System.IO.Pipes;
+﻿using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Foco.Nucleo;
@@ -54,19 +54,23 @@ public class PipeClienteSegurancaTestes : IDisposable
         using var cts = new CancellationTokenSource();
         var recebeu = false;
         // "impostor": cano com o mesmo nome que registra se recebeu alguma coisa
+        // o cano nasce AQUI (antes do cliente), para não depender de thread do pool em runner lento
+        var cano = new NamedPipeServerStream(nome, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         var impostor = Task.Run(async () =>
         {
-            await using var cano = new NamedPipeServerStream(nome, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
-            try
+            await using (cano)
             {
-                await cano.WaitForConnectionAsync(cts.Token);
-                using var leitor = new StreamReader(cano);
-                var t = leitor.ReadLineAsync();
-                if (await Task.WhenAny(t, Task.Delay(1500)) == t && await t is not null) recebeu = true;
+                try
+                {
+                    await cano.WaitForConnectionAsync(cts.Token);
+                    using var leitor = new StreamReader(cano);
+                    var t = leitor.ReadLineAsync();
+                    if (await Task.WhenAny(t, Task.Delay(1500)) == t && await t is not null) recebeu = true;
+                }
+                catch (Exception) { }
             }
-            catch (Exception) { }
         });
-        var cliente = new ClienteServico(nome, pid => pid == -12345); // PID do "serviço de verdade" que não é o deste processo
+        var cliente = new ClienteServico(nome, pid => pid == -12345, TimeSpan.FromSeconds(15)); // PID do "serviço de verdade" que não é o deste processo
         await Assert.ThrowsAsync<ServidorDoPipeInvalidoException>(() => cliente.IniciarSessaoAsync(1800));
         await Task.Delay(1800);
         Assert.False(recebeu, "nada pode ser enviado a um servidor que não é o serviço");
