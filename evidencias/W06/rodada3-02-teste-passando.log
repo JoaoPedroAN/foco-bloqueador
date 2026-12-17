@@ -1,0 +1,17 @@
+﻿> dotnet test windows/Foco.sln --nologo -v q
+  (17/12/2026 11:25:41)
+
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+1 arquivos de teste no total corresponderam ao padrão especificado.
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\bin\Debug\net10.0-windows\Foco.App.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+
+Aprovado!  – Com falha:     0, Aprovado:     7, Ignorado:    11, Total:    18, Duração: 218 ms - Foco.Sistema.Testes.dll (net10.0)
+
+Aprovado!  – Com falha:     0, Aprovado:    14, Ignorado:     0, Total:    14, Duração: 3 s - Foco.App.Testes.dll (net10.0)
+
+Aprovado!  – Com falha:     0, Aprovado:   276, Ignorado:     0, Total:   276, Duração: 7 s - Foco.Nucleo.Testes.dll (net10.0)
+
+[código de saída: 0]

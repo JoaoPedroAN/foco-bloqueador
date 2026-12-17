@@ -93,6 +93,7 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Testes: 264 em `Foco.Nucleo.Testes`, 7 em `Foco.App.Testes` (peças de UI Automation sem mostrar janela; regex proíbe botões de parar; PNG local "serviço indisponível"), 18 em `Foco.Sistema.Testes` (11 só no Actions; novo: janela real, sessão, serviço parado, impostor, serviço voltou). Workflow publica o app DEV (`app-dev`, `FOCO_APP_EXE`) e exige 11 testes de sistema.
 - Pegadinhas do W06: o SDK WPF remove os usings implícitos `System.IO`/`System.Net.Http` (declarados no csproj); `UseWindowsForms` (bandeja) cria conflito `Application` (usings de Forms/Drawing removidos); `UIElementAutomationPeer` só enxerga painéis `Visible` pelo caminho visual (teste usa `EstaVisivel`).
 - Rodada 2 do W06 (provas): `TextoBandeja` puro + PNG do ícone (`03c`), PNGs da aba Lista durante/fora da sessão (`03d`/`03e`), regressão `Ferramentas_CapturarTela_RespeitaCaminhoAbsolutoEmSaida`, menu da bandeja varrido no teste de botão de parar. Testes: 276 + 9 + 18 (11 só no Actions).
+- Rodada 3 do W06: vazamento de HICON da bandeja corrigido (`DestroyIcon`), teste de regressão por `GetGuiResources` (1.000 trocas, margem 20), tratador de erros não capturados com `app.log`. Pegadinha: `Icon.FromHandle` NÃO assume a posse do HICON de `GetHicon()`.
 
 ## Próximos passos
 1. Revisar W06 (rodada 1); depois W12 só quando o orquestrador mandar (modo autônomo, PLANO 9.1).

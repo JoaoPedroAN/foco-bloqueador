@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using Foco.Nucleo;
@@ -16,6 +16,10 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Nenhuma falha de desenho/timer derruba a janela: registra no log e segue (o bloqueio é do serviço, não do app).
+        DispatcherUnhandledException += (_, args) => { RegistrarErro("interface", args.Exception); args.Handled = true; };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => RegistrarErro("global", args.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, args) => { RegistrarErro("tarefa", args.Exception); args.SetObserved(); };
         var cfg = ConfigServico.Atual;
         _instanciaUnica = new Mutex(true, "Local\\FocoApp-" + cfg.NomePipe, out var primeira);
         if (!primeira) { Shutdown(); return; }
@@ -34,6 +38,20 @@ public partial class App : Application
         var consulta = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         consulta.Tick += async (_, _) => await Consultar();
         consulta.Start();
+    }
+
+    /// <summary>Anota o erro em %LocalAppData%\Foco[Dev]\app.log (sem dados pessoais) e continua.</summary>
+    public static void RegistrarErro(string origem, Exception? e, string? pastaDoLog = null)
+    {
+        try
+        {
+            var pasta = pastaDoLog ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ConfigServico.Atual.EhDev ? "FocoDev" : "Foco");
+            Directory.CreateDirectory(pasta);
+            var arq = Path.Combine(pasta, "app.log");
+            if (File.Exists(arq) && new FileInfo(arq).Length > 1_000_000) File.Move(arq, arq + ".antigo", true);
+            File.AppendAllText(arq, $"{DateTimeOffset.Now:O} [{origem}] {e}{Environment.NewLine}");
+        }
+        catch (Exception) { /* registrar o erro nunca pode causar outro erro */ }
     }
 
     private async Task Consultar()

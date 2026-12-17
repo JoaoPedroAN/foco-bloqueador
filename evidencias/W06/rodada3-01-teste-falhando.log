@@ -1,0 +1,12 @@
+﻿> dotnet test windows/Foco.App.Testes --nologo -v q
+  (17/12/2026 11:24:30)
+
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\bin\Debug\net10.0-windows\Foco.App.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:03.04]     Foco.App.Testes.BandejaVazamentoTestes.Bandeja_AtualizarMilVezesComTextoDiferente_NaoVazaObjetosGdi [FAIL]
+[xUnit.net 00:00:03.16]     Foco.App.Testes.BandejaVazamentoTestes.Bandeja_SoRedesenhaQuandoOTextoMuda [FAIL]
+[xUnit.net 00:00:03.90]     Foco.App.Testes.BandejaVazamentoTestes.Bandeja_RedesenharMuitasVezes_NaoVazaObjetosGdi [FAIL]
+
+Com falha! – Com falha:     3, Aprovado:    10, Ignorado:     0, Total:    13, Duração: 3 s - Foco.App.Testes.dll (net10.0)
+
+[código de saída: 1]

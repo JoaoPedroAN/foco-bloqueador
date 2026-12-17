@@ -1,4 +1,5 @@
 ﻿using System.Drawing;
+using System.Runtime.InteropServices;
 using Foco.Nucleo;
 
 namespace Foco.App;
@@ -22,12 +23,23 @@ public sealed class Bandeja : IDisposable
         Atualizar(null);
     }
 
-    public void Atualizar(StatusViewModel? s)
+    public int Redesenhos { get; private set; }
+
+    public void Atualizar(StatusViewModel? s) =>
+        Atualizar(s is null ? new TextoBandeja("F", "Foco: sem sessão", false) : TextoBandeja.De(s));
+
+    public void Atualizar(TextoBandeja b)
     {
-        var b = s is null ? new TextoBandeja("F", "Foco: sem sessão", false) : TextoBandeja.De(s);
         _icone.Text = b.Dica;
+        // o desenho só muda quando o texto ou a cor mudam (no máximo 1 vez por minuto), não a cada segundo
+        if (_atual is not null && b.Texto == _ultimoTexto && b.SessaoAtiva == _ultimaAtiva) return;
+        (_ultimoTexto, _ultimaAtiva) = (b.Texto, b.SessaoAtiva);
+        Redesenhos++;
         Trocar(Desenhar(b.Texto, b.SessaoAtiva));
     }
+
+    private string? _ultimoTexto;
+    private bool _ultimaAtiva;
 
     /// <summary>O ícone em si (32x32), público para o teste salvar um PNG dele.</summary>
     public static Bitmap DesenharBitmap(string texto, bool ativa)
@@ -45,10 +57,23 @@ public sealed class Bandeja : IDisposable
         return bmp;
     }
 
-    private static Icon Desenhar(string texto, bool ativa)
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool DestroyIcon(IntPtr handle);
+
+    /// <summary>
+    /// Devolve um Icon dono dos próprios dados. O HICON de GetHicon() é destruído aqui mesmo (DestroyIcon):
+    /// Icon.FromHandle não assume a posse dele e, sem isso, cada chamada vazava objetos GDI/USER.
+    /// </summary>
+    public static Icon Desenhar(string texto, bool ativa)
     {
         using var bmp = DesenharBitmap(texto, ativa);
-        return Icon.FromHandle(bmp.GetHicon());
+        var h = bmp.GetHicon();
+        try
+        {
+            using var emprestado = Icon.FromHandle(h);
+            return (Icon)emprestado.Clone();
+        }
+        finally { DestroyIcon(h); }
     }
 
     private void Trocar(Icon novo)
@@ -59,10 +84,17 @@ public sealed class Bandeja : IDisposable
         antigo?.Dispose();
     }
 
+    private bool _liberado;
+
     public void Dispose()
     {
+        if (_liberado) return; // Sair() e OnExit() chamam os dois
+        _liberado = true;
         _icone.Visible = false;
+        _icone.ContextMenuStrip?.Dispose();
+        _icone.Icon = null;
         _icone.Dispose();
         _atual?.Dispose();
+        _atual = null;
     }
 }
