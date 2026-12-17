@@ -1,0 +1,21 @@
+﻿> & 'C:\Program Files\GitHub CLI\gh.exe' run view 50156858448 --json url,headSha,status,conclusion,jobs | ConvertFrom-Json | Format-List url,headSha,status,conclusion; & 'C:\Program Files\GitHub CLI\gh.exe' run view 50156858448 --json jobs | ConvertFrom-Json | Select-Object -ExpandProperty jobs | Format-Table name,status,conclusion,completedAt
+  (17/12/2026 18:14:53)
+
+
+
+url        : https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50156858448
+headSha    : 8acae61d3e68c3973abed0f563152755915818ea
+status     : completed
+conclusion : success
+
+
+
+
+name      status    conclusion completedAt         
+----      ------    ---------- -----------         
+unitarios completed success    2026-12-17T21:04:30Z
+sistema   completed success    2026-12-17T21:13:48Z
+
+
+
+[código de saída: 0]

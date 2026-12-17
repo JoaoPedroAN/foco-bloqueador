@@ -1,7 +1,7 @@
-﻿# Contexto do projeto — Foco Bloqueador
+# Contexto do projeto — Foco Bloqueador
 
 > Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
-> Última atualização: 17/12/2026 (fechamento documental do W06/MVP; agente de implementação T3).
+> Última atualização: 17/12/2026 (W12, rodada 1 de implementação T3, aguardando revisão).
 
 ## O que é
 Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app Android. Durante uma sessão de estudo de duração escolhida por ele, bloqueia Instagram, YouTube, pornografia e redes sociais. Sem botão de parar; fora da sessão, nada bloqueado.
@@ -64,6 +64,16 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Rodada 3 do W06: vazamento de HICON da bandeja corrigido (`DestroyIcon`), teste de regressão por `GetGuiResources` (1.000 trocas, margem 20), tratador de erros não capturados com `app.log`. Pegadinha: `Icon.FromHandle` NÃO assume a posse do HICON de `GetHicon()`.
 - Aprovação do W06 (rodada 3, parecer `revisoes/W06-rodada3.md`): código `4590b9f`, Actions 50075422694 verde (`unitarios` e `sistema`; 11 testes de sistema passando). Testes locais: **297 aprovados, 0 falhas** (276 Núcleo, 14 App, 7 Sistema não-sistema). Tags `W06-aprovado` e `mvp-windows` no commit de código aprovado.
 
+### W12 — Horários no Windows, rodada 1 em revisão
+- Código `8acae61`, testes vermelhos contra a base `ceb5e60` em `3eebc46`. Provas em `evidencias/W12/`. O log 01 mostra a recusa de salvar-agenda na base. 01b e 01c registram quatro regressões encontradas durante a implementação. 02 e 02b mostram as execuções locais. 03 é a aba real do WPF renderizada em memória com cliente de teste.
+- Uso na aba **Horários** — escolha os dias de início, início e fim em HH:mm, marque Ligado e adicione. Selecione uma linha para editar ou apagar. A tela separa a agenda vigente da proposta e permite desfazer a redução. A aba Sessão e a bandeja mostram a próxima janela. Enquanto só o horário está ativo é possível iniciar uma sessão manual.
+- `especificacao/casos-agenda.json` contém 28 cenários para Windows e A08. Dias ISO 1–7, início incluído e fim excluído. `Agenda` calcula a cobertura de cada minuto da semana no fuso do aparelho, os limites e a soma com a sessão. O prazo vale em tempo absoluto. Novos minutos entram imediatamente. A espera incide sobre perda de cobertura.
+- Serviço — `agenda.json` atômico, `ler-agenda`, `salvar-agenda` (apenas horários) e `cancelar-pendencia`. O serviço define o prazo. A cada ciclo e na inicialização, soma agenda e sessão para aplicar a lista ou restaurar o hosts. Relógio injetado por arquivo só em DEV. Sem rede ao reiniciar, o tempo desligado fica sem crédito até a rede voltar. Um arquivo ilegível fica preservado como .corrompida e os horários precisam ser refeitos.
+- Atenção ao combinar horários. A duração máxima de 12 h vale por janela. Uma semana inteira coberta por várias janelas não oferece intervalo para pedir reduções pela H3. Não montar essa combinação no aparelho real. Revisar esse caso antes do W11.
+- Testes locais da rodada — 344 passaram (320 núcleo, 17 app e 7 sem categoria de sistema no projeto Sistema). Desses, 48 são específicos de agenda. O teste antigo de captura de tela ficou exclusivo da execução remota nesta rodada.
+
+- [Actions 50156858448](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50156858448) passou no código `8acae61` com 345 unitários, o teste adicional de limites DEV e 13 testes de sistema, incluindo os dois da W12. `02c-actions` registra os jobs. Em `runner/03b-agenda-bloqueada` o serviço reiniciado bloqueou instagram.com às 22h simuladas. Em `runner/03c-agenda-liberada` o domínio voltou às 06h e o hash do hosts era o original. O teste reinicia o serviço, sem reiniciar o Windows. Foram conferidos os 39 arquivos do artefato contra novo download. `02d-isolamento-dev.log` registra a verificação do nome do arquivo de relógio nas DLLs locais padrão e DEV.
+
 ## Pendências para recursos futuros
 - (interface) persistir `Provisoria` no `EstadoSessao` só se a interface precisar; o W06 não precisou (o status do pipe informa `provisoria`).
 - (W10/W11) o `instalar-servico.ps1` usa `-InstalarDeVerdade` para o instalador definitivo (produção: pasta `ProgramData\Foco`, cano `foco-servico`, build sem `-p:Dev=true`).
@@ -73,11 +83,11 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Log do serviço (`servico.log`) é UTF-8 sem BOM; ao ler no PowerShell 5.1 use `-Encoding UTF8` (nos prints os acentos saem trocados).
 
 ## Comandos de teste
-- Unitários (notebook ou Actions): `dotnet test windows/Foco.sln --filter "Categoria!=Sistema"`
-- Todos (no notebook o de sistema fica ignorado): `dotnet test windows/Foco.sln`
+- Unitários locais sem ler a tela: `dotnet test windows/Foco.sln --filter "Categoria!=Sistema&FullyQualifiedName!~Ferramentas_CapturarTela"`
+- Somente agenda local: `dotnet test windows/Foco.sln --filter "Categoria!=Sistema&FullyQualifiedName~Agenda"`
 - Sistema (só Actions): job `sistema` em `.github/workflows/windows.yml`
 - Build dev (limites 1–5 min): `$env:FOCO_ESPERA_DEV="true"; dotnet test windows/Foco.Nucleo.Testes -p:Dev=true --filter "FullyQualifiedName~Limites_BuildDev"`
-- Print de saída de teste: `powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln" -Saida evidencias/<id>/02-teste-passando.png`
+- Print de saída de teste: `powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln --filter 'Categoria!=Sistema&FullyQualifiedName!~Ferramentas_CapturarTela'" -Saida evidencias/<id>/02-teste-passando.png`
 - Baixar evidências do Actions: `gh run download <id> -n evidencias -D evidencias/<id-do-recurso>/runner`
 - Android (só Actions, `.github/workflows/android.yml`): `./gradlew testDevDebugUnitTest` e `connectedDevDebugAndroidTest` — *a confirmar em A00*
 
@@ -103,6 +113,6 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Git:** tags de aprovação são leves e nunca substituídas; push só do `master` e das tags do recurso aprovado.
 
 ## Próximos passos
-1. **W12 — Horários agendados (Windows)** é o próximo recurso (PLANO §6), só quando o orquestrador mandar; não começar sem a ordem.
-2. W12: `especificacao/casos-agenda.json`, `Agenda` no núcleo, serviço consultando "bloqueado agora?", pipe `ler-agenda`/`salvar-agenda`, tela "Horários" e testes/prints.
+1. Revisão independente da W12 pelo orquestrador T3, comparando com W06-aprovado. Nenhuma aprovação ou tag nesta rodada.
+2. Aguardar o parecer antes de prosseguir. W07 permanece fora desta rodada.
 3. Instalação real no notebook continua só em W10/W11.

@@ -1,0 +1,11 @@
+﻿> Resolve-DnsName example.org -Type A | Format-Table Name,Type,IPAddress
+  (17/12/2026 21:06:05)
+
+
+Name        Type IPAddress
+----        ---- ---------
+example.org    A 0.0.0.0  
+
+
+
+[código de saída: 0]

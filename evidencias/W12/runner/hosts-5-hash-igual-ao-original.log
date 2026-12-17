@@ -1,0 +1,9 @@
+﻿> $h = (Get-FileHash $env:SystemRoot\System32\drivers\etc\hosts -Algorithm SHA256).Hash; $b = (Get-FileHash 'C:\Users\runneradmin\AppData\Local\Temp\foco-bk-1d4ae1662d3945c3a8e9526d4c563c4e\hosts.foco-original' -Algorithm SHA256).Hash; 'hosts agora : ' + $h; 'original    : ' + $b; 'identicos   : ' + ($h -eq $b); (Select-String -Path $env:SystemRoot\System32\drivers\etc\hosts -Pattern 'FOCO' -SimpleMatch).Count.ToString() + ' linhas com FOCO no hosts'
+  (17/12/2026 21:13:36)
+
+hosts agora : 00471E0FC873B11F17DF969DD13C58E7EB205C49A05CBFCC2A53E82560ADBB65
+original    : 00471E0FC873B11F17DF969DD13C58E7EB205C49A05CBFCC2A53E82560ADBB65
+identicos   : True
+0 linhas com FOCO no hosts
+
+[código de saída: 0]

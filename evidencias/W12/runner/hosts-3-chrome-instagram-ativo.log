@@ -1,0 +1,8 @@
+﻿> Write-Output 'Chrome headless abrindo https://www.instagram.com com o bloqueio ativo:'; Get-Content -LiteralPath 'D:\a\foco-bloqueador\foco-bloqueador\evidencias-runner\hosts-3-chrome-instagram-ativo.png.log'
+  (17/12/2026 21:13:33)
+
+Chrome headless abrindo https://www.instagram.com com o bloqueio ativo:
+exe=C:\Program Files\Google\Chrome\Application\chrome.exe cÃ³digo=0
+[5360:9188:1217/211331.462:ERROR:components\headless\command_handler\headless_command_handler.cc:403] Page load failed: net::ERR_ADDRESS_INVALID
+
+[código de saída: 0]

@@ -1,0 +1,25 @@
+﻿> Get-CimInstance Win32_Service | Where-Object Name -eq FocoServico | Format-List Name,State,StartMode,StartName,PathName; sc.exe qfailure FocoServico
+  (17/12/2026 21:07:32)
+
+
+
+Name      : FocoServico
+State     : Running
+StartMode : Auto
+StartName : LocalSystem
+PathName  : D:\a\foco-bloqueador\foco-bloqueador\servico-dev\Foco.Servico.exe
+
+
+
+[SC] QueryServiceConfig2 SUCCESS
+
+SERVICE_NAME: FocoServico
+        RESET_PERIOD (in seconds)    : 0
+        REBOOT_MESSAGE               : 
+        COMMAND_LINE                 : 
+        FAILURE_ACTIONS              : RESTART -- Delay = 1000 milliseconds.
+                                       RESTART -- Delay = 1000 milliseconds.
+                                       RESTART -- Delay = 1000 milliseconds.
+
+
+[código de saída: 0]
