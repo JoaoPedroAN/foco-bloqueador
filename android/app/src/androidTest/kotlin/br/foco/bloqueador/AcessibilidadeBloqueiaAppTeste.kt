@@ -48,10 +48,11 @@ class AcessibilidadeBloqueiaAppTeste {
         try {
             Shell.executar("settings put secure enabled_accessibility_services $lista")
             Shell.executar("settings put secure accessibility_enabled 1")
+            assertEquals("serviço habilitado", lista, Shell.executar("settings get secure enabled_accessibility_services").trim())
             provar(UiDevice.getInstance(inst))
         } finally {
-            if (servicos == "null") Shell.executar("settings delete secure enabled_accessibility_services")
-            else Shell.executar("settings put secure enabled_accessibility_services '$servicos'")
+            if (servicos.isBlank() || servicos == "null") Shell.executar("settings delete secure enabled_accessibility_services")
+            else Shell.executar("settings put secure enabled_accessibility_services $servicos")
             config.setWaitForIdleTimeout(espera).setUiAutomationFlags(flags)
         }
     }
@@ -66,7 +67,6 @@ class AcessibilidadeBloqueiaAppTeste {
         Shell.foto("03a-app-antes-da-sessao")
         device.pressHome()
         assertTrue(device.wait(Until.gone(telaAlvo), 8000))
-        assertEquals("serviço habilitado", lista, Shell.executar("settings get secure enabled_accessibility_services").trim())
         val controle = ControleGlobal.obter(ctx)
         assertTrue(controle.iniciar(Duration.ofMinutes(1)).aceita)
         val fim = DateTimeFormatter.ofPattern("HH:mm").format(controle.fimUtc!!.atZone(ZoneId.systemDefault()))
