@@ -17,7 +17,13 @@ Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app 
 | 16/12/2026 | Build dev separado (nomes, pastas, máx. 5 min, `destravar-dev`). | Desenvolver sem risco de se trancar. |
 | 16/12/2026 | Fluxo: Sonnet 5.5 constrói (teste primeiro + 3 prints + commit), Opus 5.5 revisa em sessão separada, máx. 3 rodadas, depois vai ao usuário. | Decisão do usuário. |
 
-Padrões propostos ainda não confirmados pelo usuário: P1–P4 e perguntas Q1–Q7 em `PLANO.md` (seções 1 e 11).
+| 16/12/2026 | Sessão de 5 min a 12 h (Q1). | Resposta do usuário. |
+| 16/12/2026 | YouTube bloqueado por inteiro; aulas estão no Google Drive, que nunca é bloqueado (Q2). | Resposta do usuário. |
+| 16/12/2026 | LinkedIn, WhatsApp e Telegram fora da lista padrão (Q3). | Resposta do usuário. |
+| 16/12/2026 | Durante a sessão pode **adicionar** itens à lista; remover continua travado (Q4, R3 ajustada). | Resposta do usuário. |
+| 16/12/2026 | Celular: Samsung One UI 9 (versão do Android a confirmar) (Q6). | Resposta do usuário. |
+
+Ainda em aberto: Q5 (conta padrão do Windows) e Q7 (Device Owner no Android), ambas explicadas ao usuário; P2–P4 seguem como padrão proposto.
 
 ## Estado atual
 - Só o plano existe. Nenhum código, nenhum teste.

@@ -16,7 +16,7 @@ Regras (decididas pelo usuário; não mudam sem perguntar):
 |---|---|
 | R1 | O usuário escolhe a duração e inicia a sessão. |
 | R2 | Depois de iniciada, a sessão **não tem botão de parar**. Só termina quando o tempo acaba. Burlar deve exigir "medidas extremas". |
-| R3 | A lista de bloqueios é editável pelo usuário, **mas não durante uma sessão ativa**. |
+| R3 | A lista de bloqueios é editável pelo usuário fora da sessão. **Durante uma sessão ativa só é possível adicionar** itens (deixa mais rígido; aplicado na hora); remover ou desligar itens é recusado. (Ajuste confirmado em 16/12/2026, resposta Q4.) |
 | R4 | Fora da sessão, o computador e o celular funcionam normalmente, sem nenhum bloqueio. |
 | R5 | Bloqueios iniciais: Instagram, YouTube, sites pornográficos e redes sociais em geral (lista na seção 5). |
 
@@ -24,7 +24,7 @@ Regras que **eu (Opus) propus como padrão** e que o usuário pode mudar (ver "P
 
 | # | Padrão proposto | Motivo |
 |---|---|---|
-| P1 | Duração mínima 5 min, máxima 12 h por sessão. | Evita travar o notebook por dias por erro de digitação (ex.: 120 horas em vez de 120 minutos). |
+| P1 | Duração mínima 5 min, máxima 12 h por sessão (**confirmado pelo usuário em 16/12/2026**). | Evita travar o notebook por dias por erro de digitação (ex.: 120 horas em vez de 120 minutos). |
 | P2 | O fim da sessão é um horário absoluto ("termina às 18h40"). Desligar o aparelho não pausa nem encerra a sessão; ao ligar de novo, se ainda não deu a hora, o bloqueio volta. | É o que o usuário espera de "tempo de estudo"; não dá para "esperar desligado" e voltar com o bloqueio pausado. |
 | P3 | Adiantar o relógio do sistema não encerra a sessão (ver 3.4). | Senão o burlar mais fácil seria mudar a hora. |
 | P4 | Antes de iniciar, o app mostra uma confirmação clara: "Não será possível parar até HH:MM. Confirmar?". | Evita sessões iniciadas por engano, já que não há volta. |
@@ -41,9 +41,9 @@ Regras que **eu (Opus) propus como padrão** e que o usuário pode mudar (ver "P
 |---|---|---|
 | `Foco.Nucleo` | Biblioteca com as regras puras: sessão, tempo, lista, montagem do arquivo hosts. Não toca no sistema, por isso é 100% testável. | — |
 | `Foco.Servico` | **Serviço do Windows** (programa que roda em segundo plano, sem janela, iniciado pelo próprio Windows) executando como **SYSTEM** (a conta mais poderosa do Windows, acima do administrador). Aplica e mantém os bloqueios. | SYSTEM, início automático |
-| `Foco.App` | Janela + ícone na bandeja (WPF, a biblioteca de janelas oficial do .NET). Escolhe a duração, mostra a contagem regressiva, edita a lista fora da sessão. | Usuário comum |
+| `Foco.App` | Janela + ícone na bandeja (WPF, a biblioteca de janelas oficial do .NET). Escolhe a duração, mostra a contagem regressiva, edita a lista (durante a sessão, só adicionar). | Usuário comum |
 
-As duas últimas conversam por **named pipe** (um "cano" de comunicação local entre programas, sem rede). O serviço só aceita estes pedidos: `status`, `iniciar-sessao`, `ler-lista`, `salvar-lista` (recusado se houver sessão ativa). **Não existe comando de parar** na versão de produção; ele nem é compilado.
+As duas últimas conversam por **named pipe** (um "cano" de comunicação local entre programas, sem rede). O serviço só aceita estes pedidos: `status`, `iniciar-sessao`, `ler-lista`, `adicionar-a-lista` (aceito sempre), `salvar-lista` (substitui a lista inteira; recusado se houver sessão ativa). **Não existe comando de parar** na versão de produção; ele nem é compilado.
 
 **Como bloqueia sites (em camadas, porque cada uma sozinha tem furos):**
 
@@ -144,7 +144,7 @@ As regras de sessão e lista ficam descritas uma vez em `especificacao/casos-ses
 - **Redefinição de fábrica** (pelo menu de recuperação com botões físicos). Extremo.
 - **Dados móveis de outro chip, outro aparelho.** Fora do alcance.
 - **Navegador não reconhecido + DNS embutido próprio**: a VPN DNS cobre a maioria; navegadores com VPN embutida entram na lista de apps bloqueados.
-- **Fabricantes com Configurações muito diferentes** (Samsung One UI, Xiaomi HyperOS): os nomes das telas mudam; a detecção da Acessibilidade precisa ser testada no celular real (A08).
+- **Fabricantes com Configurações muito diferentes** (Samsung One UI, Xiaomi HyperOS): os nomes das telas mudam; a detecção da Acessibilidade precisa ser testada no celular real (A07). O celular do usuário é **Samsung com One UI 9** (resposta Q6): a A05 já deve prever as telas da Samsung, como "Manutenção do aparelho" e "Pasta Segura".
 
 **Modo forte opcional (Device Owner):** bloqueia modo de segurança (`DISALLOW_SAFE_BOOT`), redefinição de fábrica, desinstalação e Configurações de forma nativa. Exige ativar via `adb shell dpm set-device-owner` com o celular **sem contas** — decisão do usuário.
 
@@ -203,16 +203,15 @@ Formato: `listas/padrao.json` (editável pela interface fora da sessão). Domín
 |---|---|---|---|
 | Instagram | `instagram.com`, `cdninstagram.com`, `threads.net`, `threads.com` | `com.instagram.android`, `com.instagram.lite`, `com.instagram.barcelona` (Threads) | a confirmar em W07 (nome do processo do app da Store) |
 | YouTube | `youtube.com`, `youtu.be`, `youtube-nocookie.com`, `googlevideo.com`, `ytimg.com`, `youtubekids.com` | `com.google.android.youtube`, `com.google.android.apps.youtube.music`, `com.google.android.apps.youtube.kids`, `app.revanced.android.youtube` | — |
-| Redes sociais | `facebook.com`, `fb.com`, `fbcdn.net`, `messenger.com`, `tiktok.com`, `tiktokcdn.com`, `tiktokv.com`, `x.com`, `twitter.com`, `twimg.com`, `reddit.com`, `redd.it`, `redditmedia.com`, `pinterest.com`, `kwai.com`, `snapchat.com`, `twitch.tv`, `linkedin.com`*, `tumblr.com`, `9gag.com` | `com.facebook.katana`, `com.facebook.lite`, `com.facebook.orca`, `com.zhiliaoapp.musically`, `com.ss.android.ugc.trill`, `com.twitter.android`, `com.reddit.frontpage`, `com.pinterest`, `com.kwai.video`, `com.snapchat.android`, `tv.twitch.android.app` | TikTok e outros apps da Store, a confirmar em W07 |
+| Redes sociais | `facebook.com`, `fb.com`, `fbcdn.net`, `messenger.com`, `tiktok.com`, `tiktokcdn.com`, `tiktokv.com`, `x.com`, `twitter.com`, `twimg.com`, `reddit.com`, `redd.it`, `redditmedia.com`, `pinterest.com`, `kwai.com`, `snapchat.com`, `twitch.tv`, `tumblr.com`, `9gag.com` | `com.facebook.katana`, `com.facebook.lite`, `com.facebook.orca`, `com.zhiliaoapp.musically`, `com.ss.android.ugc.trill`, `com.twitter.android`, `com.reddit.frontpage`, `com.pinterest`, `com.kwai.video`, `com.snapchat.android`, `tv.twitch.android.app` | TikTok e outros apps da Store, a confirmar em W07 |
 | Pornografia | **Categoria** via DNS Cloudflare for Families (`1.1.1.3` / `1.0.0.3`), mantida pela Cloudflare. **Complemento local:** extensão "porn" do projeto **StevenBlack/hosts** (licença MIT, ~dezenas de milhares de domínios), baixada fora da sessão pelo comando "Atualizar listas", com hash conferido. Busca segura forçada: `www.google.com` ⇒ `forcesafesearch.google.com`, `www.bing.com` ⇒ `strict.bing.com`. | (coberto pela VPN DNS) | — |
 | VPN/proxy (anti-burla) | domínios de VPNs comerciais populares (lista curta na fase W08) | Opera, Opera GX, VPNs populares (lista em A06) | idem |
 
-\* LinkedIn incluído como rede social, mas desmarcável — pergunta em aberto.
-**Fora da lista padrão (de propósito):** WhatsApp, Telegram, e-mail, Google Drive — usados no internato. O usuário pode adicionar.
+**Fora da lista padrão (decisão do usuário, Q3):** LinkedIn, WhatsApp, Telegram; também e-mail e Google Drive (as aulas são no Google Drive — nunca bloquear `drive.google.com`, `docs.google.com`, `googleusercontent.com`). O usuário adiciona depois se perceber que atrapalham.
 
 Pegadinhas da lista:
 - Bloquear `fbcdn.net` também derruba imagens do Instagram (é o mesmo CDN) — desejado.
-- Bloquear `googlevideo.com` derruba vídeos do YouTube embutidos em outros sites, **inclusive aulas hospedadas no YouTube** (pergunta em aberto).
+- Bloquear `googlevideo.com` derruba vídeos do YouTube embutidos em outros sites. O usuário confirmou (Q2) que as aulas estão no Google Drive, então o bloqueio total do YouTube vale. Cuidado: os vídeos do Drive **não** usam `googlevideo.com` como domínio principal, mas isso precisa ser **conferido no teste** `Lista_NaoBloqueiaDominiosEssenciais` (abrir um vídeo do Drive com a lista ativa).
 - O hosts não aceita curinga (`*.instagram.com`); para subdomínios, o hosts recebe uma lista expandida dos mais comuns e o filtro DNS (W09) cobre o resto.
 - A lista pornô completa **não** vai no hosts (dezenas de milhares de linhas deixam o DNS do Windows lento); só no filtro DNS local.
 
@@ -261,13 +260,13 @@ Ao fim da Fase 1: o usuário consegue iniciar uma sessão no notebook e Instagra
 - **Evidência:** 01/02 `print-teste.ps1`; 03 = PNG da saída de um pequeno programa de console de demonstração (`dotnet run --project ferramentas/DemoSessao -- 7`) mostrando início, restante e recusa de "parar".
 
 #### W02 — Lista de bloqueios
-- **Objetivo:** a lista padrão (seção 5) carrega de `listas/padrao.json`; o usuário pode adicionar/remover domínios e apps fora da sessão; com sessão ativa, qualquer alteração é recusada com a mensagem "Lista travada até HH:MM" (R3).
+- **Objetivo:** a lista padrão (seção 5) carrega de `listas/padrao.json`; o usuário pode adicionar/remover domínios e apps fora da sessão; com sessão ativa, **adicionar é aceito e passa a valer na hora**, e remover/desligar é recusado com a mensagem "Remoção travada até HH:MM" (R3).
 - **Tarefas:**
   1. Modelo `ListaBloqueio` (domínios, processos Windows, pacotes Android, grupos com liga/desliga). *Pronto:* carrega o JSON padrão.
   2. Validação de domínio (normaliza `https://www.Instagram.com/` ⇒ `instagram.com`; rejeita lixo). *Pronto:* ≥ 10 casos de teste.
-  3. `ServicoLista.Salvar(lista, sessao)` recusa quando ativa. *Pronto:* teste.
+  3. `ServicoLista.Adicionar(item, sessao)` aceita sempre; `ServicoLista.Salvar(lista, sessao)` com sessão ativa só aceita se a nova lista contiver todos os itens ativos da anterior (nada removido nem desligado). *Pronto:* testes dos dois casos.
   4. Casos compartilhados em `especificacao/casos-lista.json` (usados depois pelo Android).
-- **Teste que prova:** `Lista_RecusaEdicaoComSessaoAtiva`, `Lista_NormalizaDominios`, `Lista_PadraoContemInstagramYoutube`.
+- **Teste que prova:** `Lista_RecusaRemocaoComSessaoAtiva`, `Lista_AceitaAdicaoComSessaoAtiva`, `Lista_NormalizaDominios`, `Lista_PadraoContemInstagramYoutube`.
 - **Evidência:** 01/02 `print-teste.ps1`; 03 = PNG da saída da demo de console tentando editar com sessão ativa.
 
 #### W03 — Bloqueio de sites pelo arquivo hosts
@@ -284,18 +283,19 @@ Ao fim da Fase 1: o usuário consegue iniciar uma sessão no notebook e Instagra
   1. Worker Service com `Microsoft.Extensions.Hosting.WindowsServices` (pacote oficial da Microsoft; necessário para rodar como serviço). *Pronto:* instala com `sc create` no runner.
   2. Script `instalar-servico.ps1` com recuperação (`sc failure FocoServico reset= 0 actions= restart/1000/restart/1000/restart/1000`). *Pronto:* `sc qfailure` mostra a configuração.
   3. Laço principal: lê `sessao.json`, aplica/remove hosts, confere a cada 5 s. *Pronto:* teste de sistema.
+  5. Item adicionado durante a sessão passa a ser bloqueado em ≤ 10 s. *Pronto:* teste `Servico_AdicaoDuranteSessao_BloqueiaNaHora`.
   4. Named pipe com os 4 comandos da seção 2.1 e ACL (usuários locais podem conectar; só o serviço escreve estado). *Pronto:* teste de que um comando `parar` desconhecido é recusado.
 - **Teste que prova (Actions):** `Servico_IniciaSessaoPeloPipe_BloqueiaInstagram`; `Servico_MortoComTaskkill_VoltaEm5s`; `Servico_ReiniciadoComSessaoAtiva_ReaplicaBloqueio`; `Servico_SessaoTermina_RemoveBloqueio` (build DEV, sessão de 1 min — no runner o DEV permite duração curta).
 - **Evidência:** 01/02 Actions; 03 = PNG do runner com `Get-Service FocoServico` rodando como LocalSystem + `Resolve-DnsName` bloqueado.
 
 #### W06 — Interface: iniciar sessão e ver o tempo
-- **Objetivo:** o usuário abre o app, escolhe a duração (atalhos 25/50/90 min/2 h e campo livre), confirma o aviso "não será possível parar até HH:MM" (P4) e vê a contagem regressiva na janela e no ícone da bandeja; fora da sessão, edita a lista.
+- **Objetivo:** o usuário abre o app, escolhe a duração (atalhos 25/50/90 min/2 h e campo livre), confirma o aviso "não será possível parar até HH:MM" (P4) e vê a contagem regressiva na janela e no ícone da bandeja; edita a lista (durante a sessão, só o botão "Adicionar" fica habilitado).
 - **Tarefas:**
   1. ViewModels puros (`InicioViewModel`, `ListaViewModel`) com cliente de pipe falso. *Pronto:* testes unitários.
   2. Telas WPF em português, legíveis, sem botão de parar. *Pronto:* print revisado pelo Opus.
   3. Ícone na bandeja com tempo restante. *Pronto:* print.
   4. Mensagem clara se o serviço não estiver instalado/rodando. *Pronto:* teste do ViewModel.
-- **Teste que prova:** `Inicio_ExigeConfirmacaoAntesDeEnviar`, `Inicio_RecusaDuracaoForaDosLimites`, `Tela_NaoExisteBotaoParar` (busca por automação de interface — UIAutomation — por botões com "Parar/Cancelar sessão"), `Lista_DesabilitadaDuranteSessao`.
+- **Teste que prova:** `Inicio_ExigeConfirmacaoAntesDeEnviar`, `Inicio_RecusaDuracaoForaDosLimites`, `Tela_NaoExisteBotaoParar` (busca por automação de interface — UIAutomation — por botões com "Parar/Cancelar sessão"), `Lista_SoAdicionarDuranteSessao`.
 - **Evidência:** 01/02 `print-teste.ps1`; 03 = prints da janela no notebook (build DEV, cliente de pipe falso — **sem serviço**, sem bloqueio real) via controle da tela, e no runner com o serviço real.
 
 **Marco MVP Windows:** commit + tag `mvp-windows`. O usuário só instala no notebook depois de W10/W11.
@@ -409,9 +409,9 @@ Ao fim da Fase 1: o usuário consegue iniciar uma sessão no notebook e Instagra
 - **Evidência:** 03 = screencaps antes/depois de tentar abrir "Informações do app".
 
 #### A06 — Interface Android e configuração guiada de permissões
-- **Objetivo:** o usuário instala o APK e um passo a passo ativa VPN, Acessibilidade, Device Admin, bateria e "configurações restritas" (Android 13+); depois inicia a sessão com confirmação e vê a contagem; edita a lista fora da sessão.
+- **Objetivo:** o usuário instala o APK e um passo a passo ativa VPN, Acessibilidade, Device Admin, bateria e "configurações restritas" (Android 13+); depois inicia a sessão com confirmação e vê a contagem; edita a lista (durante a sessão, só adicionar).
 - **Tarefas:** telas Compose em português; checklist de permissões com status verde/vermelho; mesmas regras de P4. *Pronto:* testes de tela (Compose UI Test).
-- **Teste que prova:** `Onboarding_MostraPendencias`, `Inicio_ExigeConfirmacao`, `Tela_SemBotaoParar`, `Lista_TravadaDuranteSessao`.
+- **Teste que prova:** `Onboarding_MostraPendencias`, `Inicio_ExigeConfirmacao`, `Tela_SemBotaoParar`, `Lista_SoAdicionarDuranteSessao`.
 - **Evidência:** screencaps de cada tela.
 
 #### A07 — Instalação no celular real (roteiro guiado)
@@ -509,10 +509,10 @@ foco-bloqueador/
 
 | # | Pergunta | Até quando decidir | Padrão se não responder |
 |---|---|---|---|
-| Q1 | Duração mínima/máxima da sessão: 5 min a 12 h está bom? | Antes de W01 | 5 min – 12 h |
-| Q2 | Suas aulas ou materiais usam vídeos do YouTube (inclusive embutidos em outros sites)? Bloquear YouTube derruba esses vídeos durante a sessão. Quer exceção (ex.: lista de canais) ou bloqueio total? | Antes de W02 | Bloqueio total |
-| Q3 | LinkedIn, WhatsApp Web e Telegram: entram na lista padrão? | Antes de W02 | LinkedIn sim (desmarcável); WhatsApp e Telegram não |
-| Q4 | Durante a sessão, permitir **adicionar** itens à lista (só deixa mais rígido)? A regra atual trava qualquer edição. | Antes de W02 | Trava tudo (regra R3 literal) |
-| Q5 | Usar no dia a dia uma conta **padrão** do Windows (não administradora) para dificultar burla? | Antes de W11 | Não; fica como recomendação |
-| Q6 | Qual o modelo e a versão do Android do seu celular? (muda as telas de Configurações a bloquear) | Antes de A05 | Desenvolver no Android puro do emulador e ajustar na A07 |
-| Q7 | Aceita o "modo forte" Device Owner no Android, sabendo que exige remover todas as contas do celular (ou apagá-lo) para ativar? | Antes de A05 | Não; usar Device Admin + Acessibilidade |
+| Q1 | Duração mínima/máxima da sessão. | — | **Respondida 16/12/2026:** 5 min – 12 h. |
+| Q2 | Aulas usam vídeos do YouTube? | — | **Respondida:** não, as aulas estão no Google Drive ⇒ bloqueio total do YouTube; Drive nunca bloqueado. |
+| Q3 | LinkedIn, WhatsApp Web e Telegram na lista padrão? | — | **Respondida:** não; o usuário adiciona depois se precisar. |
+| Q4 | Permitir adicionar itens durante a sessão? | — | **Respondida:** sim; remover continua travado (R3 ajustada). |
+| Q5 | Usar no dia a dia uma conta **padrão** do Windows (não administradora) para dificultar burla? | Antes de W11 | Aberta (explicada ao usuário em 16/12/2026). Padrão: não; fica como recomendação. |
+| Q6 | Modelo e versão do Android. | Antes de A05 | **Parcial:** Samsung, One UI 9 (provavelmente Android 17; confirmar em Configurações > Sobre o telefone > Informações do software). Criar o emulador com a versão do Android correspondente. |
+| Q7 | Aceita o "modo forte" Device Owner no Android, sabendo que exige remover todas as contas do celular (ou apagá-lo) para ativar? | Antes de A05 | Aberta (explicada ao usuário em 16/12/2026). Padrão: não; usar Device Admin + Acessibilidade. |
