@@ -20,7 +20,8 @@ abrir_alvo; sleep 3; foto 03a-app-antes-da-sessao; echo "antes: $(topo)" > "$SAI
 adb shell input keyevent KEYCODE_HOME; sleep 1
 
 # Sessão de 1 min com o app-alvo na lista.
-adb shell am start -n "$PKG/br.foco.bloqueador.MainActivity" --ei sessao_min 1 --es bloquear_pacote "$ALVO" >/dev/null
+# --activity-clear-task: sem isso o Android só traz a tarefa antiga para a frente e não entrega os extras.
+adb shell am start -n "$PKG/br.foco.bloqueador.MainActivity" --activity-clear-task --activity-new-task --ei sessao_min 1 --es bloquear_pacote "$ALVO" >/dev/null
 sleep 8
 adb shell input keyevent KEYCODE_HOME; sleep 1
 abrir_alvo; sleep 3
@@ -50,5 +51,6 @@ adb shell input keyevent KEYCODE_HOME; sleep 1
 abrir_alvo; sleep 3
 foto 03d-app-depois-do-fim
 echo "depois do fim: $(topo)" >> "$SAIDA/app-topo.txt"
-adb logcat -d -s FocoVpn:I FocoSessao:I > "$SAIDA/logcat-app.txt" 2>&1
+adb logcat -d -s FocoVpn:I FocoSessao:I AndroidRuntime:E > "$SAIDA/logcat-app.txt" 2>&1
+adb logcat -d -t 600 > "$SAIDA/logcat-completo-app.txt" 2>&1
 cat "$SAIDA/app-topo.txt"

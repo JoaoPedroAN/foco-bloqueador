@@ -56,10 +56,15 @@ class AcessibilidadeBloqueiaAppTeste {
         assertTrue(controle.iniciar(Duration.ofMinutes(1)).aceita)
 
         // Com a sessão: app da lista vai para a tela de bloqueio em até ~3 s.
+        // O tempo é medido de dentro do app (momento do pedido até a tela de bloqueio aparecer), sem o custo do dumpsys.
+        val pedido = System.currentTimeMillis()
         abrir("$alvo/.AlvoActivity")
-        val gasto = esperarTopo("BloqueioActivity", 6)
-        assertTrue("o app-alvo deveria levar à tela de bloqueio (topo: ${atividadeNoTopo()})", gasto >= 0)
-        assertTrue("a tela de bloqueio levou ${gasto} ms (limite 3000)", gasto <= 3000)
+        val limite = pedido + 8000
+        while (BloqueioActivity.ultimaExibicaoMs < pedido && System.currentTimeMillis() < limite) Thread.sleep(50)
+        val gasto = BloqueioActivity.ultimaExibicaoMs - pedido
+        assertTrue("o app-alvo deveria levar à tela de bloqueio", BloqueioActivity.ultimaExibicaoMs >= pedido)
+        assertTrue("a tela de bloqueio levou $gasto ms (limite 3000)", gasto <= 3000)
+        assertTrue("a tela de bloqueio deveria estar no topo (topo: ${atividadeNoTopo()})", esperarTopo("BloqueioActivity", 5) >= 0)
         inicio()
 
         // App fora da lista abre normalmente durante a sessão.

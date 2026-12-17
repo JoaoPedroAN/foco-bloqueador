@@ -15,6 +15,12 @@ import java.time.format.DateTimeFormatter
 
 /** Tela "Bloqueado até HH:MM" que cobre o app bloqueado (A03). Fecha sozinha quando a sessão acaba. */
 class BloqueioActivity : Activity() {
+    companion object {
+        /** Quando a tela de bloqueio apareceu pela última vez (System.currentTimeMillis). Os testes medem o atraso com isto. */
+        @Volatile var ultimaExibicaoMs: Long = 0L
+            private set
+    }
+
     private val ui = Handler(Looper.getMainLooper())
     private lateinit var titulo: TextView
 
@@ -47,7 +53,7 @@ class BloqueioActivity : Activity() {
         })
     }
 
-    override fun onResume() { super.onResume(); ui.post(verificar) }
+    override fun onResume() { super.onResume(); ultimaExibicaoMs = System.currentTimeMillis(); ui.post(verificar) }
     override fun onPause() { ui.removeCallbacks(verificar); super.onPause() }
 
     @Deprecated("Voltar leva ao início, não ao app bloqueado")
