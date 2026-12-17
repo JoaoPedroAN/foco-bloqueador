@@ -1,0 +1,12 @@
+> gradle testDevDebugUnitTest testProdDebugUnitTest assembleDevDebug   (GitHub Actions, run 50041842627)
+> gradle connectedDevDebugAndroidTest   (emulador Android 17)
+
+> Task :app:testDevDebugUnitTest
+> Task :app:testProdDebugUnitTest
+BUILD SUCCESSFUL in 4m 48s
+> Task :app:connectedDevDebugAndroidTest
+BUILD SUCCESSFUL in 7m 22s
+
+JVM: 8 testes, 8 passaram, 0 falharam, 0 ignorados
+Instrumentados: 1 testes, 1 passaram, 0 falharam, 0 ignorados
+TOTAL: 9 testes, 9 passaram, 0 falharam
