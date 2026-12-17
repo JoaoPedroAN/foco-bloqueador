@@ -51,6 +51,7 @@ class AcessibilidadeBloqueiaAppTeste {
             assertEquals("serviço habilitado", lista, Shell.executar("settings get secure enabled_accessibility_services").trim())
             provar(UiDevice.getInstance(inst))
         } finally {
+            Shell.executar("am force-stop $alvo")
             if (servicos.isBlank() || servicos == "null") Shell.executar("settings delete secure enabled_accessibility_services")
             else Shell.executar("settings put secure enabled_accessibility_services $servicos")
             config.setWaitForIdleTimeout(espera).setUiAutomationFlags(flags)
@@ -63,7 +64,11 @@ class AcessibilidadeBloqueiaAppTeste {
             .salvar(ListaPadrao.atual.comItem(ItemLista.criar(TipoItem.PACOTE_ANDROID, alvo)!!))
 
         abrir()
-        assertTrue("alvo antes da sessão", device.wait(Until.hasObject(telaAlvo), 15000))
+        if (!device.wait(Until.hasObject(telaAlvo), 15000)) {
+            Log.e("A03Prova", "alvo antes da sessão ausente: pkg=${device.currentPackageName}")
+            Shell.foto("erro-antes-da-sessao")
+            org.junit.Assert.fail("alvo antes da sessão (pkg=${device.currentPackageName})")
+        }
         Shell.foto("03a-app-antes-da-sessao")
         device.pressHome()
         assertTrue(device.wait(Until.gone(telaAlvo), 8000))
