@@ -1,0 +1,68 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Foco.Nucleo;
+
+/// <summary>Cliente de verdade: fala com o serviço pelo named pipe e confere que o servidor do cano é o processo do serviço.</summary>
+public sealed class ClienteServico : IClienteServico
+{
+    private readonly string _pipe;
+    private readonly Func<int, bool>? _validar;
+    private readonly TimeSpan _limite;
+
+    /// <param name="validarServidor">Confere o PID do servidor do cano (em produção: igual ao PID do serviço). Null só em testes.</param>
+    public ClienteServico(string nomePipe, Func<int, bool>? validarServidor, TimeSpan? limite = null)
+    {
+        (_pipe, _validar, _limite) = (nomePipe, validarServidor, limite ?? TimeSpan.FromSeconds(3));
+    }
+
+    /// <summary>Cliente para o serviço instalado: o dono do cano tem de ser o processo do serviço (<c>sc queryex</c>).</summary>
+    public static ClienteServico Para(ConfigServico cfg) =>
+        new(cfg.NomePipe, pid => ServicoWindows.PidDoServico(cfg.NomeServico) is int servico && servico == pid);
+
+    private async Task<JsonObject> EnviarAsync(object pedido)
+    {
+        string resposta;
+        try { resposta = await ClientePipe.EnviarAsync(_pipe, JsonSerializer.Serialize(pedido), _limite, _validar); }
+        catch (ServicoIndisponivelException) { throw; }
+        catch (Exception e) when (e is IOException or TimeoutException or OperationCanceledException or UnauthorizedAccessException)
+        {
+            throw new ServicoIndisponivelException("Sem resposta do serviço do Foco.", e);
+        }
+        return JsonNode.Parse(resposta) as JsonObject ?? throw new ServicoIndisponivelException("Resposta inesperada do serviço.");
+    }
+
+    private static StatusRemoto LerStatus(JsonNode? n)
+    {
+        var o = n as JsonObject ?? throw new ServicoIndisponivelException("Resposta sem status.");
+        return new StatusRemoto(
+            o["ativa"]?.GetValue<bool>() ?? false,
+            o["restanteSegundos"]?.GetValue<double>() ?? 0,
+            o["fimUtc"]?.GetValue<string>() is { } s ? DateTimeOffset.Parse(s) : null,
+            o["provisoria"]?.GetValue<bool>() ?? false,
+            o["corrompida"]?.GetValue<bool>() ?? false);
+    }
+
+    public async Task<StatusRemoto> StatusAsync() => LerStatus((await EnviarAsync(new { cmd = "status" }))["status"]);
+
+    public async Task<RespostaIniciarRemota> IniciarSessaoAsync(int segundos)
+    {
+        var r = await EnviarAsync(new { cmd = "iniciar-sessao", segundos });
+        return new(r["ok"]?.GetValue<bool>() ?? false, r["erro"]?.GetValue<string>(), r["status"] is null ? null : LerStatus(r["status"]));
+    }
+
+    public async Task<ListaBloqueio> LerListaAsync()
+    {
+        var r = await EnviarAsync(new { cmd = "ler-lista" });
+        if (r["ok"]?.GetValue<bool>() != true || r["lista"] is null) throw new ServicoIndisponivelException("O serviço não devolveu a lista.");
+        return ListaBloqueio.DeJson(r["lista"]!.ToJsonString());
+    }
+
+    private static RespostaRemota Simples(JsonObject r) => new(r["ok"]?.GetValue<bool>() ?? false, r["erro"]?.GetValue<string>());
+
+    public async Task<RespostaRemota> AdicionarAsync(TipoItem tipo, string valor) =>
+        Simples(await EnviarAsync(new { cmd = "adicionar-a-lista", tipo = tipo.ToString(), valor }));
+
+    public async Task<RespostaRemota> SalvarListaAsync(ListaBloqueio lista) =>
+        Simples(await EnviarAsync(new { cmd = "salvar-lista", lista = JsonNode.Parse(lista.ParaJson()) }));
+}

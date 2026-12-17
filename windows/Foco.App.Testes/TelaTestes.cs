@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -28,10 +28,10 @@ public class TelaTestes
 {
     private static readonly Regex Proibido = new(@"parar|cancelar|encerrar|desistir|interromper|finalizar|stop|sair da sess", RegexOptions.IgnoreCase);
 
-    private sealed class Resultado { public List<string> Botoes = []; public List<string> Textos = []; public string? Png; }
+    private sealed class Resultado { public List<string> Botoes = []; public List<string> Habilitados = []; public List<string> Textos = []; public string? Png; }
 
     /// <summary>Roda numa thread STA: monta a janela com o estado pedido, anda pela árvore de UI Automation e (opcional) grava um PNG.</summary>
-    private static Resultado Inspecionar(Action<ClienteDeTela> preparar, Func<PrincipalViewModel, Task>? depois = null, string? png = null)
+    private static Resultado Inspecionar(Action<ClienteDeTela> preparar, Func<PrincipalViewModel, Task>? depois = null, string? png = null, int aba = 0)
     {
         var r = new Resultado();
         Exception? erro = null;
@@ -44,10 +44,14 @@ public class TelaTestes
                 var janela = new JanelaPrincipal(vm);
                 vm.AtualizarAsync().GetAwaiter().GetResult();
                 depois?.Invoke(vm).GetAwaiter().GetResult();
-                janela.Width = 560; janela.Height = 720;
-                janela.Measure(new Size(560, 720)); janela.Arrange(new Rect(0, 0, 560, 720)); janela.UpdateLayout();
-                Percorrer(UIElementAutomationPeer.CreatePeerForElement(janela), r);
-                if (png is not null) r.Png = Renderizar(janela, png);
+                // a janela nunca é mostrada (nada aparece na tela do notebook): o conteúdo vai para um painel que é medido e desenhado na memória
+                var conteudo = (FrameworkElement)janela.Content;
+                if (conteudo is TabControl abas) abas.SelectedIndex = aba;
+                janela.Content = null;
+                var host = new Border { Background = Brushes.White, Child = conteudo, Width = 560, Height = 720, DataContext = vm };
+                host.Measure(new Size(560, 720)); host.Arrange(new Rect(0, 0, 560, 720)); host.UpdateLayout();
+                Percorrer(UIElementAutomationPeer.CreatePeerForElement(conteudo), r);
+                if (png is not null) r.Png = Renderizar(host, png);
             }
             catch (Exception e) { erro = e; }
         });
@@ -56,22 +60,31 @@ public class TelaTestes
         return r;
     }
 
+    /// <summary>Visível de verdade: nenhum ancestral Collapsed/Hidden (os painéis sem peer somem da árvore de automação, então sobe pela árvore visual).</summary>
+    private static bool EstaVisivel(DependencyObject e)
+    {
+        for (var d = e; d is not null; d = VisualTreeHelper.GetParent(d))
+            if (d is UIElement { Visibility: not Visibility.Visible } and not Window) return false;
+        return true;
+    }
+
     private static void Percorrer(AutomationPeer peer, Resultado r)
     {
         var nome = peer.GetName();
         var tipo = peer.GetAutomationControlType();
-        if (peer.IsOffscreen()) return; // painel escondido não conta
-        if (tipo == ControlType.Button) r.Botoes.Add(nome);
+        // painel escondido (Visibility != Visible) não conta; a janela nunca é mostrada de verdade, então IsOffscreen não serve
+        if (peer is UIElementAutomationPeer { Owner: { } dono } && !EstaVisivel(dono)) return;
+        if (tipo == AutomationControlType.Button) { r.Botoes.Add(nome); if (peer.IsEnabled()) r.Habilitados.Add(nome); }
         else if (!string.IsNullOrWhiteSpace(nome)) r.Textos.Add(nome);
         var filhos = peer.GetChildren();
         if (filhos is null) return;
         foreach (var f in filhos) Percorrer(f, r);
     }
 
-    private static string? Renderizar(Window janela, string arquivo)
+    private static string? Renderizar(FrameworkElement host, string arquivo)
     {
-        var bmp = new RenderTargetBitmap((int)janela.Width, (int)janela.Height, 96, 96, PixelFormats.Pbgra32);
-        bmp.Render(janela);
+        var bmp = new RenderTargetBitmap((int)host.Width, (int)host.Height, 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(host);
         var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
         Directory.CreateDirectory(Path.GetDirectoryName(arquivo)!);
         using var f = File.Create(arquivo); enc.Save(f);
@@ -80,9 +93,9 @@ public class TelaTestes
 
     private static string? PastaPng => Environment.GetEnvironmentVariable("FOCO_EVIDENCIAS_LOCAL");
 
-    private static void NenhumBotaoProibido(Resultado r, string situacao)
+    private static void NenhumBotaoProibido(Resultado r, string situacao, bool exigirBotoes = true)
     {
-        Assert.NotEmpty(r.Botoes);
+        if (exigirBotoes) Assert.NotEmpty(r.Botoes);
         foreach (var b in r.Botoes) Assert.False(Proibido.IsMatch(b), $"[{situacao}] botão proibido na tela: \"{b}\"");
     }
 
@@ -91,7 +104,7 @@ public class TelaTestes
     public void Tela_NaoExisteBotaoParar_ServicoIndisponivel()
     {
         var r = Inspecionar(c => c.Indisponivel = true, png: PastaPng is null ? null : Path.Combine(PastaPng, "03-janela-servico-indisponivel.png"));
-        NenhumBotaoProibido(r, "serviço indisponível");
+        NenhumBotaoProibido(r, "serviço indisponível", exigirBotoes: false);
         Assert.Contains(r.Textos, t => t.Contains("serviço do Foco"));
     }
 
@@ -119,7 +132,7 @@ public class TelaTestes
     {
         var r = Inspecionar(c => c.Status = new(true, 3000, DateTimeOffset.UtcNow.AddSeconds(3000), false, false),
             async vm => { await vm.Lista.CarregarAsync(); });
-        NenhumBotaoProibido(r, "sessão ativa");
+        NenhumBotaoProibido(r, "sessão ativa", exigirBotoes: false);
         Assert.DoesNotContain(r.Botoes, b => b.Contains("Iniciar sessão")); // não dá para iniciar outra
         Assert.Contains(r.Textos, t => Regex.IsMatch(t, @"^\d\d:\d\d:\d\d$")); // contagem regressiva
     }
@@ -130,5 +143,23 @@ public class TelaTestes
         if (PastaPng is null) return; // só quando se pede evidência
         Inspecionar(c => c.Status = new(true, 2700, DateTimeOffset.UtcNow.AddSeconds(2700), false, false), png: Path.Combine(PastaPng, "03b-janela-sessao-ativa.png"));
         Assert.True(File.Exists(Path.Combine(PastaPng, "03b-janela-sessao-ativa.png")));
+    }
+
+    [Fact]
+    public void Tela_ListaDuranteSessao_SoOBotaoAdicionarFicaHabilitado()
+    {
+        var r = Inspecionar(c => c.Status = new(true, 3000, DateTimeOffset.UtcNow.AddSeconds(3000), false, false),
+            async vm => { await vm.Lista.CarregarAsync(); }, aba: 1);
+        NenhumBotaoProibido(r, "lista durante a sessão");
+        Assert.Contains("Adicionar", r.Habilitados);
+        Assert.Contains(r.Botoes, b => b == "Remover");          // existe, mas...
+        Assert.DoesNotContain("Remover", r.Habilitados);          // ...desabilitado durante a sessão
+    }
+
+    [Fact]
+    public void Tela_ListaForaDaSessao_RemoverFicaHabilitado()
+    {
+        var r = Inspecionar(_ => { }, async vm => { await vm.Lista.CarregarAsync(); }, aba: 1);
+        Assert.Contains("Remover", r.Habilitados);
     }
 }
