@@ -28,9 +28,12 @@ builder.Services.AddSingleton(sp =>
     void Atualizar() => limitador.Tentar(rede.Atualizar);
     var hosts = new AplicadorHosts(AplicadorHosts.CaminhoHostsDoWindows, Path.Combine(cfg.PastaDados, "hosts.foco-original"),
         new MontadorHosts(cfg.EhDev ? MarcadoresHosts.Dev : MarcadoresHosts.Producao), AplicadorHosts.LimparCacheDns, permitirSistemaReal: true);
+    var politicas = new AplicadorPoliticas(Path.Combine(cfg.PastaDados, "politicas-manifesto.json"),
+        new RegistroWindowsPoliticas(permitirSistemaReal: true), AplicadorPoliticas.LocalizarDiretoriosFirefoxInstalados,
+        log.Escrever, permitirSistemaReal: true);
     var monitor = new MonitorProcessos(new SistemaProcessosWindows());
     return new MotorServico(cfg.PastaDados, hosts, new Relogios(mono, new RelogioSistemaReal(), rede),
-        Limites.Atual, () => ListaPadrao.Atual, log.Escrever, Atualizar, monitor);
+        Limites.Atual, () => ListaPadrao.Atual, log.Escrever, Atualizar, monitor, politicas);
 });
 builder.Services.AddSingleton(sp => new ProcessadorComandos(sp.GetRequiredService<MotorServico>(), sp.GetRequiredService<LogArquivo>().Escrever));
 builder.Services.AddSingleton(sp => new ServidorPipe(cfg.NomePipe, sp.GetRequiredService<ProcessadorComandos>(), sp.GetRequiredService<LogArquivo>().Escrever));

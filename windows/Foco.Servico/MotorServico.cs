@@ -23,6 +23,7 @@ public sealed class MotorServico
     private readonly Action<string> _log;
     private readonly Action? _atualizarRede;
     private readonly MonitorProcessos? _monitorProcessos;
+    private readonly AplicadorPoliticas? _politicas;
     private readonly RepositorioSessao _repoSessao;
     private readonly RepositorioLista _repoLista;
     private readonly ServicoLista _servicoLista = new();
@@ -38,10 +39,11 @@ public sealed class MotorServico
     private readonly HashSet<(int Pid, DateTimeOffset InicioUtc)> _editoresLogados = [];
 
     public MotorServico(string pastaDados, AplicadorHosts hosts, Relogios relogios, Limites limites,
-        Func<ListaBloqueio> listaPadrao, Action<string> log, Action? atualizarRede = null, MonitorProcessos? monitorProcessos = null)
+        Func<ListaBloqueio> listaPadrao, Action<string> log, Action? atualizarRede = null, MonitorProcessos? monitorProcessos = null,
+        AplicadorPoliticas? politicas = null)
     {
-        (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede, _monitorProcessos) =
-            (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede, monitorProcessos);
+        (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede, _monitorProcessos, _politicas) =
+            (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede, monitorProcessos, politicas);
         _agenda = new(pastaDados, relogios, log);
         _repoSessao = new RepositorioSessao(CaminhoSessao);
         _repoLista = new RepositorioLista(Path.Combine(pastaDados, "lista.json"));
@@ -107,7 +109,7 @@ public sealed class MotorServico
         {
             Carregar();
             var erro = _agenda.Alterar(horarios);
-            if (erro == null && BloqueioAtivo()) AplicarHosts();
+            if (erro == null && BloqueioAtivo()) AplicarBloqueiosRede();
             return erro;
         }
     }
@@ -148,7 +150,7 @@ public sealed class MotorServico
             _fimRegistrado = false;
             _repoSessao.Salvar(_sessao!.GerarEstado());
             _log($"sessão iniciada: {duracao:hh\\:mm\\:ss}{(_sessao.IniciadaSemRede ? " (sem hora da rede)" : "")}.");
-            AplicarHosts();
+            AplicarBloqueiosRede();
             return new(true, null, MontarStatus());
         }
     }
@@ -189,7 +191,7 @@ public sealed class MotorServico
             if (!r.Aceita) return r;
             _lista = r.Lista;
             _repoLista.Salvar(_lista);
-            if (BloqueioAtivo()) AplicarHosts(); // vale na hora
+            if (BloqueioAtivo()) AplicarBloqueiosRede(); // vale na hora
             return r;
         }
     }
@@ -213,14 +215,19 @@ public sealed class MotorServico
             if (!r.Aceita) return r;
             _lista = r.Lista;
             _repoLista.Salvar(_lista);
-            if (BloqueioAtivo()) AplicarHosts();
+            if (BloqueioAtivo()) AplicarBloqueiosRede();
             return r;
         }
     }
 
     // ---- ciclo ----
-    private void AplicarHosts() =>
-        _hosts.Aplicar(ListaAtual().ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor));
+    private void AplicarBloqueiosRede()
+    {
+        var dominios = ListaAtual().ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray();
+        _hosts.Aplicar(dominios);
+        try { _politicas?.Aplicar(dominios); }
+        catch (Exception e) { _log($"falha ao aplicar políticas de navegador: {e.Message}"); }
+    }
 
     /// <summary>Uma volta de conferência (a cada 5 s): restaura/ressincroniza a sessão, reaplica ou remove o hosts, grava o estado.</summary>
     public void Tick()
@@ -252,10 +259,15 @@ public sealed class MotorServico
             }
             if (BloqueioAtivo())
             {
-                AplicarHosts();
+                AplicarBloqueiosRede();
                 if (SessaoAtiva()) _repoSessao.Salvar(_sessao!.GerarEstado());
             }
-            else _hosts.Remover();
+            else
+            {
+                _hosts.Remover();
+                try { _politicas?.Reverter(); }
+                catch (Exception e) { _log($"falha ao reverter políticas de navegador: {e.Message}"); }
+            }
 
             // Uma janela pode continuar depois do fim manual. Persistir o zero
             // também nesse caso para que um boot offline não restaure a sessão.

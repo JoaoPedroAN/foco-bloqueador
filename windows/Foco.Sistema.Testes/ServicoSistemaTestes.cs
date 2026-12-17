@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Foco.Nucleo;
+using Foco.Servico;
 using static Foco.Sistema.Testes.ProvasDoRunner;
 
 namespace Foco.Sistema.Testes;
@@ -77,6 +78,7 @@ public sealed class ServicoFixture : IDisposable
         // senão o bloco ficaria para trás e atrapalharia os testes seguintes.
         EsperarAte(() => !Status().GetAwaiter().GetResult().GetProperty("ativa").GetBoolean(), TimeSpan.FromSeconds(100), 2000);
         EsperarAte(() => HashHosts() == HashOriginal, TimeSpan.FromSeconds(15));
+        EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "politicas-manifesto.json")), TimeSpan.FromSeconds(15));
         CopiarLogDoServico("servico.log");
         var script = Path.Combine(RaizDoRepositorio(), "ferramentas", "instalar-servico.ps1");
         Executar("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Exe x -Nome {Nome} -Desinstalar");
@@ -242,5 +244,53 @@ public class ServicoSistemaTestes : IClassFixture<ServicoFixture>
         Assert.True(EsperarAte(() => HashHosts() == _s.HashOriginal, TimeSpan.FromSeconds(10)), "o hosts deveria voltar idêntico ao original");
         Registrar("servico-6-terminou-e-liberou.png",
             $"Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; 'hash agora : ' + (Get-FileHash $env:SystemRoot\\System32\\drivers\\etc\\hosts -Algorithm SHA256).Hash; 'hash antes  : {_s.HashOriginal}'; Get-Content C:\\ProgramData\\FocoDev\\servico.log -Encoding UTF8 -Tail 15");
+    }
+
+    [FatoSistema, Trait("Categoria", "Sistema")]
+    public async Task Servico_SessaoEAdicaoR3EReinicio_AplicaERevertePoliticasSemResiduos()
+    {
+        var reg = new RegistroWindowsPoliticas(permitirSistemaReal: false);
+        var manifesto = Path.Combine(ConfigServico.Dev.PastaDados, "politicas-manifesto.json");
+
+        await _s.UsarListaDeProducao();
+        Assert.True(EsperarAte(() => !File.Exists(manifesto), TimeSpan.FromSeconds(15)), "fora de bloqueio não deve existir manifesto de políticas");
+
+        var r = await _s.Enviar(new { cmd = "iniciar-sessao", segundos = 60 });
+        Assert.True(r.GetProperty("ok").GetBoolean(), r.ToString());
+
+        Assert.True(EsperarAte(() =>
+            File.Exists(manifesto)
+            && Equals(reg.LerValores(@"SOFTWARE\Policies\Google\Chrome").GetValueOrDefault("DnsOverHttpsMode")?.Valor, "off")
+            && Equals(reg.LerValores(@"SOFTWARE\Policies\Microsoft\Edge").GetValueOrDefault("DnsOverHttpsMode")?.Valor, "off")
+            && Equals(reg.LerValores(@"SOFTWARE\Policies\BraveSoftware\Brave").GetValueOrDefault("DnsOverHttpsMode")?.Valor, "off"),
+            TimeSpan.FromSeconds(15)), "serviço deve aplicar DoH=off e manifesto nos navegadores");
+
+        Assert.Contains(reg.LerValores(@"SOFTWARE\Policies\Google\Chrome\URLBlocklist").Values, v => Equals(v.Valor, "instagram.com"));
+
+        // Adição em sessão (R3): atualiza URLBlocklist na hora
+        var add = await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "Dominio", valor = "r3-runner.example" });
+        Assert.True(add.GetProperty("ok").GetBoolean(), add.ToString());
+        Assert.True(EsperarAte(() =>
+            reg.LerValores(@"SOFTWARE\Policies\Google\Chrome\URLBlocklist").Values.Any(v => Equals(v.Valor, "r3-runner.example")),
+            TimeSpan.FromSeconds(10)), "adição R3 deve aparecer em URLBlocklist");
+
+        // Reinício após remoção externa com serviço parado -> serviço reaplica
+        Assert.Equal(0, Executar("sc.exe", "stop FocoServico").Codigo);
+        Assert.True(EsperarAte(() => _s.Estado() == "STOPPED", TimeSpan.FromSeconds(20)));
+        reg.RemoverValor(@"SOFTWARE\Policies\Google\Chrome", "DnsOverHttpsMode");
+        Assert.Equal(0, Executar("sc.exe", "start FocoServico").Codigo);
+        Assert.True(EsperarAte(() =>
+            Equals(reg.LerValores(@"SOFTWARE\Policies\Google\Chrome").GetValueOrDefault("DnsOverHttpsMode")?.Valor, "off"),
+            TimeSpan.FromSeconds(15)), "serviço reiniciado deve reaplicar políticas");
+
+        // Fim da sessão -> tudo revertido sem resíduos (R4)
+        Assert.True(EsperarAte(() => !_s.Status().Result.GetProperty("ativa").GetBoolean(), TimeSpan.FromSeconds(80), 1000));
+        Assert.True(EsperarAte(() => !File.Exists(manifesto), TimeSpan.FromSeconds(15)), "manifesto deve sumir ao fim da sessão");
+        Assert.DoesNotContain(reg.LerValores(@"SOFTWARE\Policies\Google\Chrome\URLBlocklist").Values, v => Equals(v.Valor, "instagram.com"));
+        Assert.DoesNotContain(reg.LerValores(@"SOFTWARE\Policies\Google\Chrome\URLBlocklist").Values, v => Equals(v.Valor, "r3-runner.example"));
+        Assert.False(reg.ChaveExiste(@"SOFTWARE\Policies\BraveSoftware\Brave"));
+
+        Registrar("politicas-servico-fim.png",
+            "'politicas revertidas pelo servico sem residuos'; 'manifesto existe: ' + (Test-Path 'C:\\ProgramData\\FocoDev\\politicas-manifesto.json')");
     }
 }

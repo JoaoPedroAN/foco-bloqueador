@@ -375,7 +375,7 @@ public class PoliticasTestes
         var reg = new RegistroFalsoPoliticas();
         var manifesto = Path.Combine(pasta, "politicas-manifesto.json");
 
-        var t0 = new DateTimeOffset(new DateTime(2026, 12, 20, 21, 55, 0, TimeSpan.Zero));
+        var t0 = new DateTimeOffset(new DateTime(2026, 12, 20, 21, 55, 0, DateTimeKind.Utc));
         var mono = new MonotonicoFalso(TimeSpan.Zero);
         var sistema = new SistemaFalso { AgoraUtc = t0 };
         var rede = new RedeFalsa { Hora = t0 };
