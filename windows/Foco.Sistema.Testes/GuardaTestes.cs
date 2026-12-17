@@ -38,4 +38,18 @@ public class GuardaTestes
         var noActions = new FatoSistemaAttribute(valorGithubActions: "true");
         Assert.True(string.IsNullOrEmpty(noActions.Skip));
     }
+
+    [Fact]
+    public void Regressao_HashArquivo_ToleraLeituraConcorrente()
+    {
+        var arq = Path.Combine(Path.GetTempPath(), "foco-hash-" + Guid.NewGuid().ToString("N") + ".txt");
+        File.WriteAllText(arq, "127.0.0.1 localhost\r\n");
+        try
+        {
+            using var concorrente = new FileStream(arq, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
+            var hash = ProvasDoRunner.HashArquivo(arq);
+            Assert.Equal(64, hash.Length);
+        }
+        finally { try { File.Delete(arq); } catch { } }
+    }
 }

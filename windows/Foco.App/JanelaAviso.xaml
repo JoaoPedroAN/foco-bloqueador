@@ -3,9 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Foco — Aviso" AutomationProperties.AutomationId="JanelaAvisoBloqueio"
         Width="390" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize"
-        AllowsTransparency="True" Background="Transparent" Topmost="True"
+        AllowsTransparency="False" Background="#FFF4D6" Topmost="True"
         ShowInTaskbar="False" ShowActivated="False">
-    <Border Background="#FFF4D6" BorderBrush="#1F4E79" BorderThickness="2" CornerRadius="6" Padding="16" Margin="8">
+    <Border Background="#FFF4D6" BorderBrush="#1F4E79" BorderThickness="2" Padding="16">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

@@ -16,7 +16,21 @@ public static class ProvasDoRunner
 {
     public static readonly string CaminhoHosts = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
     public static string? PastaEvidencias => Environment.GetEnvironmentVariable("FOCO_EVIDENCIAS");
-    public static string HashHosts() => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(CaminhoHosts)));
+    public static string HashHosts() => HashArquivo(CaminhoHosts);
+
+    /// <summary>Calcula SHA-256 tolerando leitura concorrente (ex.: serviço DNS do Windows lendo o hosts).</summary>
+    public static string HashArquivo(string caminho)
+    {
+        for (var tentativa = 0; ; tentativa++)
+        {
+            try
+            {
+                using var fs = new FileStream(caminho, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                return Convert.ToHexString(SHA256.HashData(fs));
+            }
+            catch (IOException) when (tentativa < 6) { Thread.Sleep(50); }
+        }
+    }
 
     public static string RaizDoRepositorio()
     {

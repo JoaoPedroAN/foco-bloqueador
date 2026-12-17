@@ -96,6 +96,7 @@ public class ProcessosSistemaTestes : IClassFixture<ServicoFixture>
             var aviso = ProcurarPorId("TextoAvisoBloqueio", 4);
             Assert.NotNull(aviso);
             Assert.Matches(@"^Bloqueado até \d{2}:\d{2}$", aviso!.Current.Name);
+            await Task.Delay(300);
 
             if (PastaEvidencias is not null)
             {
@@ -159,8 +160,10 @@ public class ProcessosSistemaTestes : IClassFixture<ServicoFixture>
             Hora(480);
             try
             {
-                await _s.Enviar(new { cmd = "salvar-agenda", horarios = Array.Empty<Horario>() });
+                var limpar = await _s.Enviar(new { cmd = "salvar-agenda", horarios = Array.Empty<Horario>() });
+                Assert.True(limpar.GetProperty("ok").GetBoolean(), limpar.ToString());
                 Hora(480 + 1440);
+                Assert.Empty((await _s.Enviar(new { cmd = "ler-agenda" })).GetProperty("agenda").GetProperty("Horarios").EnumerateArray());
             }
             finally { if (File.Exists(arquivo)) File.Delete(arquivo); }
             await _s.UsarListaDeProducao();

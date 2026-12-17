@@ -20,14 +20,25 @@ public partial class JanelaAviso : Window
 
     public bool SaindoDeVerdade { get; set; }
 
+    public static (double Left, double Top) CalcularPosicao(Rect areaTrabalho, double largura, double altura)
+    {
+        var w = largura > 0 ? largura : 390;
+        var h = altura > 0 ? altura : 130;
+        return (Math.Max(areaTrabalho.Left, areaTrabalho.Right - w - 16),
+                Math.Max(areaTrabalho.Top, areaTrabalho.Bottom - h - 16));
+    }
+
     public void Exibir()
     {
-        UpdateLayout();
-        var area = SystemParameters.WorkArea;
-        Left = area.Right - ActualWidth - 16;
-        Top = area.Bottom - (ActualHeight > 0 ? ActualHeight : 130) - 16;
         _tempo.Stop();
         if (!IsVisible) Show();
+        UpdateLayout();
+        var (left, top) = CalcularPosicao(
+            SystemParameters.WorkArea,
+            ActualWidth > 0 ? ActualWidth : Width,
+            ActualHeight > 0 ? ActualHeight : 130);
+        Left = left;
+        Top = top;
         _tempo.Start();
     }
 

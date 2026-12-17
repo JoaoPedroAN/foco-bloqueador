@@ -356,5 +356,10 @@ public class TelaTestes
         t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
         if (erro is not null) throw erro;
         Assert.False(allowsTransparency);
+        var posZero = JanelaAviso.CalcularPosicao(new Rect(0, 0, 1024, 720), 0, 0);
+        Assert.True(posZero.Left <= 1024 - 390, $"Janela não pode sair pela direita (Left={posZero.Left}).");
+        var posReal = JanelaAviso.CalcularPosicao(new Rect(0, 0, 1024, 720), 390, 120);
+        Assert.Equal(1024 - 390 - 16, posReal.Left);
+        Assert.Equal(720 - 120 - 16, posReal.Top);
     }
 }
