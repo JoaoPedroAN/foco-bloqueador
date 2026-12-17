@@ -61,8 +61,9 @@ class DnsPacoteTeste {
         assertEquals("RCODE 3 = NXDOMAIN", 3, flags and 0x000F)
         assertEquals(1, r[5].toInt()) // QDCOUNT
         assertEquals(0, r[7].toInt() or r[9].toInt() or r[11].toInt()) // sem respostas, autoridade ou adicionais
-        val c = DnsPacote.analisar(r)!!
-        assertEquals("instagram.com", c.nome)
+        assertNull("analisar só aceita consultas, não respostas", DnsPacote.analisar(r))
+        val comoConsulta = r.copyOf().also { it[2] = (it[2].toInt() and 0x7F).toByte() } // tira o bit QR só para ler a pergunta
+        assertEquals("instagram.com", DnsPacote.analisar(comoConsulta)!!.nome)
         assertEquals(12 + 1 + 9 + 1 + 3 + 1 + 4, r.size) // só cabeçalho + pergunta (EDNS descartado)
     }
 }
