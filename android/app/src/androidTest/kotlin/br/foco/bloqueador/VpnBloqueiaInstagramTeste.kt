@@ -34,9 +34,9 @@ class VpnBloqueiaInstagramTeste {
     fun vpn_InstagramNaoResolve_GoogleResolve() {
         val inst = InstrumentationRegistry.getInstrumentation()
         val ctx = inst.targetContext
-        val ua = inst.uiAutomation
-        ua.executeShellCommand("appops set ${ctx.packageName} ACTIVATE_VPN allow").close()
-        ua.executeShellCommand("pm grant ${ctx.packageName} android.permission.POST_NOTIFICATIONS").close()
+        // P1 (revisor A02): esperar cada comando terminar antes de conferir o resultado.
+        Shell.executar("appops set ${ctx.packageName} ACTIVATE_VPN allow")
+        Shell.executar("pm grant ${ctx.packageName} android.permission.POST_NOTIFICATIONS")
         assertNull("o consentimento de VPN deveria estar liberado pelo appops", VpnService.prepare(ctx))
 
         File(ctx.filesDir, "sessao.json").delete()
