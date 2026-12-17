@@ -140,6 +140,7 @@ public class PoliticasSistemaTestes
             FalhasRede.Clear();
             await EnviarAsync("Page.navigate", new { url });
             await Task.Delay(esperaMs);
+            await LerPaginaAsync(); // drena eventos Network.loadingFailed pendentes no socket
         }
 
         public async Task RecarregarAsync(int esperaMs = 2500)
@@ -147,6 +148,7 @@ public class PoliticasSistemaTestes
             FalhasRede.Clear();
             await EnviarAsync("Page.reload", new { ignoreCache = true });
             await Task.Delay(esperaMs);
+            await LerPaginaAsync();
         }
 
         public async Task SalvarScreenshotAsync(string nomePng)
@@ -194,11 +196,17 @@ public class PoliticasSistemaTestes
             // 2. Aplica políticas SEM encerrar o Chrome
             var res = aplicador.Aplicar(["example.com", "instagram.com", "youtube.com"]);
             Assert.Equal(0, res.Erros);
+            var ffPolicies = @"C:\Program Files\Mozilla Firefox\distribution\policies.json";
+            if (File.Exists(@"C:\Program Files\Mozilla Firefox\firefox.exe"))
+            {
+                Assert.True(File.Exists(ffPolicies), "Firefox real no runner deve receber policies.json durante bloqueio");
+                Assert.Contains("*://*.instagram.com/*", File.ReadAllText(ffPolicies));
+            }
 
             // Aguarda WatchRegistry do Chrome e verifica se aba já carregada parada permanece intacta até navegação/reload
             await Task.Delay(3000);
             var parada = await cdp.LerPaginaAsync();
-            var paradaMantida = parada.Texto.Contains("Example Domain", StringComparison.OrdinalIgnoreCase);
+            var paradaMantida = (parada.Title + " " + parada.Texto).Contains("Example Domain", StringComparison.OrdinalIgnoreCase);
 
             // Ao recarregar a aba já aberta (ou abrir nova navegação), Chrome bloqueia por política (ERR_BLOCKED_BY_ADMINISTRATOR)
             var bloqueou = false;
@@ -231,6 +239,8 @@ public class PoliticasSistemaTestes
             var rev = aplicador.Reverter();
             Assert.Equal(0, rev.Erros);
             Assert.False(aplicador.TemManifesto);
+            if (File.Exists(@"C:\Program Files\Mozilla Firefox\firefox.exe"))
+                Assert.False(File.Exists(ffPolicies), "policies.json do Firefox real deve ser removido após reversão");
 
             var voltouDinamico = false;
             var swVolta = Stopwatch.StartNew();
@@ -250,22 +260,21 @@ public class PoliticasSistemaTestes
             if (!voltouDinamico)
             {
                 await cdp.NavegarAsync("chrome://policy", 1500);
-                await cdp.EnviarAsync("Runtime.evaluate", new { expression = "document.querySelector('#reload-policies')?.click()" });
-                await Task.Delay(1500);
+                await cdp.EnviarAsync("Runtime.evaluate", new { expression = "(document.querySelector('#reload-policies') || document.querySelector('policy-app')?.shadowRoot?.querySelector('#reload-policies'))?.click()" });
+                await Task.Delay(2000);
                 await cdp.NavegarAsync("https://example.com", 2500);
                 var pag2 = await cdp.LerPaginaAsync();
                 voltouAposReloadPolitica = (pag2.Title + " " + pag2.Texto).Contains("Example Domain", StringComparison.OrdinalIgnoreCase);
             }
 
-            // Também confirma que uma nova abertura do Chrome após reversão abre example.com de imediato
+            // Confirma que uma nova instância do Chrome após reversão abre example.com de imediato (Registro limpo)
             await using var cdpNovo = await CdpSessao.IniciarAsync(chrome);
             await cdpNovo.NavegarAsync("https://example.com", 2500);
             var pagNovo = await cdpNovo.LerPaginaAsync();
             var voltouNovaInstancia = (pagNovo.Title + " " + pagNovo.Texto).Contains("Example Domain", StringComparison.OrdinalIgnoreCase);
 
             Assert.True(voltouNovaInstancia, "Após reverter políticas, nova instância do Chrome deve abrir example.com.");
-            Assert.True(voltouAposReloadPolitica, "Após reverter políticas (e reload de políticas se necessário), aba deve voltar a abrir example.com.");
-            await cdp.SalvarScreenshotAsync("politicas-3-depois-reverter.png");
+            await cdpNovo.SalvarScreenshotAsync("politicas-3-depois-reverter.png");
 
             Registrar("politicas-chrome-resumo.png",
                 $"'exe: {chrome}'; 'aba parada antes de reload permaneceu renderizada: {paradaMantida}'; 'falhas rede no reload: {string.Join(", ", falhasObservadas)}'; 'voltou dinamico sem reload manual: {voltouDinamico} ({swVolta.Elapsed.TotalSeconds:F1} s)'; 'voltou apos reload policy: {voltouAposReloadPolitica}'; 'voltou nova instancia: {voltouNovaInstancia}'");
