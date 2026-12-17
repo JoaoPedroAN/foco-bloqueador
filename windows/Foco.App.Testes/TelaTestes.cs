@@ -290,4 +290,18 @@ public class TelaTestes
         var r = Inspecionar(_ => { }, async vm => { await vm.Lista.CarregarAsync(); }, aba: 1);
         Assert.Contains("Remover", r.Habilitados);
     }
+
+    [Fact]
+    public void W07_Tela_ListaMostraProcessosDaListaPadrao()
+    {
+        var r = Inspecionar(_ => { }, async vm => { await vm.Lista.CarregarAsync(); }, aba: 1);
+        Assert.Contains(r.Textos, t => t.Contains("telegram.exe", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void W07_Tela_ListaTemSeletorParaAdicionarApp()
+    {
+        var r = Inspecionar(_ => { }, async vm => { await vm.Lista.CarregarAsync(); }, aba: 1);
+        Assert.Contains(r.Textos, t => t.Contains("App", StringComparison.Ordinal));
+    }
 }
