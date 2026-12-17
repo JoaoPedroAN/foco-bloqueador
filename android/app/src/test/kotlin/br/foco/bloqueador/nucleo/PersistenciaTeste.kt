@@ -126,6 +126,8 @@ class ListaPadraoTeste {
 
     @Test
     fun listaDevUsaDominiosDeTesteFocoLocal() {
+        // O APK de produção não leva padrao-dev.json (build.gradle.kts), então só o sabor dev confere a lista de teste.
+        org.junit.Assume.assumeTrue(br.foco.bloqueador.BuildConfig.EH_DEV)
         val l = ListaPadrao.carregar(dev = true)
         assertEquals(emptyList<String>(), l.validar())
         assertTrue(l.bloqueia("bloqueio-teste.foco.local"))
