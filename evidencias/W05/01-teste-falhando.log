@@ -1,0 +1,11 @@
+﻿> dotnet test windows/Foco.sln --nologo -v q
+  (17/12/2026 00:10:03)
+
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\ServicoPipeTestes.cs(13,22): error CS0246: O nome do tipo ou do namespace "MotorServico" não pode ser encontrado (está faltando uma diretiva using ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\ServicoPipeTestes.cs(14,22): error CS0246: O nome do tipo ou do namespace "ProcessadorComandos" não pode ser encontrado (está faltando uma diretiva using ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\ServicoMotorTestes.cs(27,13): error CS0246: O nome do tipo ou do namespace "MotorServico" não pode ser encontrado (está faltando uma diretiva using ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoSistemaTestes.cs(19,27): error CS0103: O nome "ConfigServico" não existe no contexto atual [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoSistemaTestes.cs(26,154): error CS0103: O nome "ConfigServico" não existe no contexto atual [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\ProvasDoRunner.cs(65,26): error CS0103: O nome "ClientePipe" não existe no contexto atual [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj]
+
+[código de saída: 1]

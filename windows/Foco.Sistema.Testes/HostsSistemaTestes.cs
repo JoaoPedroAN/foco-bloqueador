@@ -10,6 +10,7 @@ namespace Foco.Sistema.Testes;
 /// W03 no sistema de verdade: mexe no hosts REAL. Só roda no GitHub Actions (runner descartável).
 /// As duas provas ficam na mesma classe, então o xUnit as executa em sequência (o hosts é um só).
 /// </summary>
+[Collection("Sistema")]
 public class HostsSistemaTestes
 {
     private static readonly string CaminhoHosts = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
