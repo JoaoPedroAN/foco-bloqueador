@@ -58,8 +58,8 @@ $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::ClearTypeGridFit
 $y = 15
 foreach ($l in $quebradas) {
     $cor = [System.Drawing.Color]::FromArgb(220, 220, 220)
-    if ($l -match 'Falha|FAIL|Failed|error|erro|Erro') { $cor = [System.Drawing.Color]::FromArgb(255, 110, 110) }
-    elseif ($l -match 'Aprovado|Passed|Êxito|Sucesso|Build succeeded|0 Erro') { $cor = [System.Drawing.Color]::FromArgb(120, 230, 140) }
+    if ($l -match 'Aprovado!|Passed!|Build succeeded|Test Run Successful|Passed |0 Erro') { $cor = [System.Drawing.Color]::FromArgb(120, 230, 140) }
+    elseif ($l -match 'Falhou!|Failed!|FAIL|Failed |error |erro |Error') { $cor = [System.Drawing.Color]::FromArgb(255, 110, 110) }
     elseif ($l -like '> *' -or $l -like '`[código*') { $cor = [System.Drawing.Color]::FromArgb(130, 190, 255) }
     $g.DrawString($l, $fonte, (New-Object System.Drawing.SolidBrush $cor), 20, $y)
     $y += $alt

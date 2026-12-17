@@ -33,20 +33,27 @@ Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app 
 Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confirmadas pelo usuário (espera de 24 h para afrouxar).
 
 ## Estado atual
-- Só o plano existe. Nenhum código, nenhum teste.
-- Próximo recurso: **F00** (fundação + GitHub Actions). Pré-requisitos conferidos em 16/12/2026: .NET SDK 10.0.405 e GitHub CLI 2.106.1 instalados, login feito no GitHub. Falta criar o repositório privado (F00 faz).
+- **F00 construído (rodada 1), aguardando revisão.** Solução `windows/Foco.sln` com `Foco.Nucleo` (`Versao.Atual == "0.1.0"`), `Foco.Nucleo.Testes`, `Foco.Servico`, `Foco.App` (esqueletos), `Foco.Sistema.Testes` (guarda `GuardaSistema` + atributo `[FatoSistema]`).
+- Repositório privado: https://github.com/JoaoPedroAN/foco-bloqueador (branch `master`). Workflow `.github/workflows/windows.yml`: job `unitarios` (build + testes sem Sistema) e job `sistema` (testes de sistema + captura da tela do runner).
+- Testes: 9 passam, 0 falham (8 unitários + 1 de sistema no Actions). No notebook, o teste de sistema aparece como "ignorado".
+- Captura de tela no runner Windows funciona (sessão interativa; PNG real da área de trabalho em `evidencias/F00/runner/tela-runner.png`).
+- Evidências em `evidencias/F00/` (01 falhando, 02 passando, 03 execução do Actions, 03b tela do runner).
 
-## Comandos de teste (a preencher em F00/A00)
-- Unitários Windows (notebook ou Actions): `dotnet test windows/Foco.sln --filter "Categoria!=Sistema"` — *a confirmar*
-- Sistema Windows (só Actions): job `sistema` em `.github/workflows/windows.yml` — *a criar*
-- Baixar evidências do Actions: `gh run download <id> -n evidencias -D evidencias/<id-do-recurso>/`
+## Comandos de teste
+- Unitários (notebook ou Actions): `dotnet test windows/Foco.sln --filter "Categoria!=Sistema"`
+- Todos (no notebook o de sistema fica ignorado): `dotnet test windows/Foco.sln`
+- Sistema (só Actions): job `sistema` em `.github/workflows/windows.yml`
+- Print de saída de teste: `powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln" -Saida evidencias/<id>/02-teste-passando.png`
+- Baixar evidências do Actions: `gh run download <id> -n evidencias -D evidencias/<id-do-recurso>/runner`
 - Android (só Actions, `.github/workflows/android.yml`): `./gradlew testDevDebugUnitTest` e `connectedDevDebugAndroidTest` — *a confirmar em A00*
 
 ## Pegadinhas conhecidas
 - Testes de sistema **nunca** rodam no notebook (guarda pela variável `GITHUB_ACTIONS`).
 - hosts não aceita curinga; navegador guarda DNS em cache (dar `ipconfig /flushdns` e contar com as políticas para abas abertas).
 - Android: modo de segurança desativa o app (maior furo sem Device Owner).
+- Scripts `.ps1` com acento precisam de UTF-8 **com BOM** (PowerShell 5.1).
+- O navegador do app não está logado no GitHub: print da execução é a saída de `gh run view` renderizada por `print-teste.ps1`.
 - Windows Actions conta em dobro nos minutos grátis: rodar job de sistema só quando necessário.
 
 ## Próximos passos
-1. Executar F00 em diante no modo autônomo (PLANO 9.1).
+1. Revisar F00; depois W01 em diante no modo autônomo (PLANO 9.1).

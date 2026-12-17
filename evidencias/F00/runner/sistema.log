@@ -1,0 +1,23 @@
+﻿> dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --logger 'console;verbosity=normal'
+  (17/12/2026 01:23:32)
+
+  Determining projects to restore...
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo\Foco.Nucleo.csproj (in 280 ms).
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj (in 3.76 sec).
+  Foco.Nucleo -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Sistema.Testes -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0\Foco.Sistema.Testes.dll
+Test run for D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.24]   Discovering: Foco.Sistema.Testes
+[xUnit.net 00:00:02.61]   Discovered:  Foco.Sistema.Testes
+[xUnit.net 00:00:02.66]   Starting:    Foco.Sistema.Testes
+[xUnit.net 00:00:02.84]   Finished:    Foco.Sistema.Testes
+  Passed Foco.Sistema.Testes.GuardaTestes.Guarda_RecusaForaDoActions [5 ms]
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 4.1394 Seconds
+
+[código de saída: 0]

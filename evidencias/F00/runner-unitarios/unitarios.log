@@ -1,0 +1,13 @@
+﻿> dotnet test windows/Foco.sln --configuration Release --no-build --filter 'Categoria!=Sistema'
+  (17/12/2026 01:22:11)
+
+Test run for D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Release\net10.0\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+Test run for D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 11 ms - Foco.Nucleo.Testes.dll (net10.0)
+
+Passed!  - Failed:     0, Passed:     7, Skipped:     0, Total:     7, Duration: 19 ms - Foco.Sistema.Testes.dll (net10.0)
+
+[código de saída: 0]
