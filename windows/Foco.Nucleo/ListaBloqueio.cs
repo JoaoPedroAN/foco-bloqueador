@@ -85,6 +85,11 @@ public sealed class ListaBloqueio
     public bool BloqueiaProcesso(string? nome) =>
         ItemLista.Criar(TipoItem.ProcessoWindows, nome) is { } i && _ativos.Value.Contains(i);
 
+    public bool BloqueiaPacoteStore(string? pacoteFamilyName) =>
+        !string.IsNullOrWhiteSpace(pacoteFamilyName)
+        && ItemLista.Criar(TipoItem.ProcessoWindows, "store:" + pacoteFamilyName.Trim()) is { } i
+        && _ativos.Value.Contains(i);
+
     public bool BloqueiaPacote(string? pacote) =>
         ItemLista.Criar(TipoItem.PacoteAndroid, pacote) is { } i && _ativos.Value.Contains(i);
 
@@ -142,6 +147,13 @@ public sealed class ListaBloqueio
     {
         Versao = Versao,
         Grupos = [.. Grupos.Select(g => g with { Dominios = [.. g.Dominios.Where(d => d != dominio)] })],
+    };
+
+    /// <summary>Lista sem esse processo/app em nenhum grupo (usado pela interface ao remover; o serviço decide se pode).</summary>
+    public ListaBloqueio SemProcesso(string processo) => new()
+    {
+        Versao = Versao,
+        Grupos = [.. Grupos.Select(g => g with { ProcessosWindows = [.. g.ProcessosWindows.Where(p => p != processo)] })],
     };
 
     /// <summary>Lista com o grupo ligado ou desligado.</summary>

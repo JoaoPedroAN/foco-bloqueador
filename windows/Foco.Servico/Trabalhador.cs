@@ -2,10 +2,11 @@ using Microsoft.Extensions.Hosting;
 
 namespace Foco.Servico;
 
-/// <summary>Laço principal do serviço: confere tudo a cada 5 s e atende o named pipe.</summary>
+/// <summary>Laço principal do serviço: confere hosts/sessão a cada 5 s, processos a cada 1 s e atende o named pipe.</summary>
 public sealed class Trabalhador : BackgroundService
 {
     public static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(5);
+    public static readonly TimeSpan IntervaloProcessos = TimeSpan.FromSeconds(1);
     private readonly MotorServico _motor;
     private readonly ServidorPipe _pipe;
     private readonly LogArquivo _log;
@@ -28,6 +29,17 @@ public sealed class Trabalhador : BackgroundService
             }
         }, CancellationToken.None);
 
+        // Laço independente para monitoramento de processos (<= 3 s): não trava em chamadas HTTP de rede do Tick().
+        var monitor = Task.Run(async () =>
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                try { _motor.MonitorarProcessos(); }
+                catch (Exception e) { _log.Escrever("erro ao monitorar processos: " + e.Message); }
+                try { await Task.Delay(IntervaloProcessos, ct); } catch (OperationCanceledException) { break; }
+            }
+        }, CancellationToken.None);
+
         while (!ct.IsCancellationRequested)
         {
             try { _motor.Tick(); }
@@ -36,6 +48,6 @@ public sealed class Trabalhador : BackgroundService
         }
         // PARAR O SERVIÇO NÃO REMOVE O BLOQUEIO: a sessão continua gravada e o próximo início reaplica.
         _log.Escrever("serviço parando (o bloqueio do hosts fica; a sessão continua gravada).");
-        try { await servidor.WaitAsync(TimeSpan.FromSeconds(2)); } catch (Exception) { }
+        try { await Task.WhenAll(servidor, monitor).WaitAsync(TimeSpan.FromSeconds(2)); } catch (Exception) { }
     }
 }

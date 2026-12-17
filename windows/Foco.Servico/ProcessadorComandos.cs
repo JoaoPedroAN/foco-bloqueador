@@ -36,6 +36,13 @@ public sealed class ProcessadorComandos
         ["fimUtc"] = s.FimUtc?.ToString("o"),
         ["provisoria"] = s.Provisoria,
         ["corrompida"] = s.Corrompida,
+        ["ultimoBloqueioApp"] = s.UltimoBloqueioApp is { } u ? new JsonObject
+        {
+            ["sequencia"] = u.Sequencia,
+            ["aplicativo"] = u.Aplicativo,
+            ["fimUtc"] = u.FimUtc?.ToString("o"),
+            ["momentoUtc"] = u.MomentoUtc.ToString("o"),
+        } : null,
     };
 
     public string Executar(string linha)

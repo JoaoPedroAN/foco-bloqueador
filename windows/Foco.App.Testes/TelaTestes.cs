@@ -304,4 +304,37 @@ public class TelaTestes
         var r = Inspecionar(_ => { }, async vm => { await vm.Lista.CarregarAsync(); }, aba: 1);
         Assert.Contains(r.Textos, t => t.Contains("App", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void W07_Tela_AvisoBloqueio_MostraBloqueadoAteHHMM_ESemBotaoProibido()
+    {
+        var utcMenos3 = TimeZoneInfo.CreateCustomTimeZone("teste", TimeSpan.FromHours(-3), "teste", "teste");
+        var t0 = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
+        var r = new Resultado();
+        Exception? erro = null;
+        var t = new Thread(() =>
+        {
+            try
+            {
+                var vm = new AvisoBloqueioViewModel(() => t0, utcMenos3);
+                vm.Processar(null);
+                vm.Processar(new AvisoBloqueioApp(1, "notepad.exe", t0.AddMinutes(30), t0));
+                var janela = new JanelaAviso(vm);
+                var conteudo = (FrameworkElement)janela.Content;
+                janela.Content = null;
+                var caixa = new UserControl { Content = conteudo };
+                var host = new Border { Background = Brushes.White, Child = caixa, Width = 400, Height = 150, DataContext = vm };
+                host.Measure(new Size(400, 150)); host.Arrange(new Rect(0, 0, 400, 150)); host.UpdateLayout();
+                Percorrer(UIElementAutomationPeer.CreatePeerForElement(caixa), r);
+                if (PastaPng is not null) r.Png = Renderizar(host, Path.Combine(PastaPng, "03-aviso-bloqueio.png"));
+            }
+            catch (Exception e) { erro = e; }
+        });
+        t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
+        if (erro is not null) throw new Exception("falha ao montar o aviso", erro);
+
+        NenhumBotaoProibido(r, "aviso de bloqueio");
+        Assert.Contains(r.Textos, x => x == "Bloqueado até 07:30");
+        Assert.Contains(r.Textos, x => x.Contains("notepad.exe"));
+    }
 }

@@ -4,6 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.WindowsServices;
 
+if (args.Length == 3 && args[0] is "--fechar-editor-seguro" or "--fechar-janela-suave")
+    return SistemaProcessosWindows.ExecutarAuxiliarJanela(args);
+
 var cfg = ConfigServico.Atual;
 
 // Rodar na mão (console) mexeria no hosts de verdade: só o Windows como serviço ou o GitHub Actions podem.
@@ -25,8 +28,9 @@ builder.Services.AddSingleton(sp =>
     void Atualizar() => limitador.Tentar(rede.Atualizar);
     var hosts = new AplicadorHosts(AplicadorHosts.CaminhoHostsDoWindows, Path.Combine(cfg.PastaDados, "hosts.foco-original"),
         new MontadorHosts(cfg.EhDev ? MarcadoresHosts.Dev : MarcadoresHosts.Producao), AplicadorHosts.LimparCacheDns, permitirSistemaReal: true);
+    var monitor = new MonitorProcessos(new SistemaProcessosWindows());
     return new MotorServico(cfg.PastaDados, hosts, new Relogios(mono, new RelogioSistemaReal(), rede),
-        Limites.Atual, () => ListaPadrao.Atual, log.Escrever, Atualizar);
+        Limites.Atual, () => ListaPadrao.Atual, log.Escrever, Atualizar, monitor);
 });
 builder.Services.AddSingleton(sp => new ProcessadorComandos(sp.GetRequiredService<MotorServico>(), sp.GetRequiredService<LogArquivo>().Escrever));
 builder.Services.AddSingleton(sp => new ServidorPipe(cfg.NomePipe, sp.GetRequiredService<ProcessadorComandos>(), sp.GetRequiredService<LogArquivo>().Escrever));

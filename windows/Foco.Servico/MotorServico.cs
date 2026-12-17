@@ -2,7 +2,7 @@ using Foco.Nucleo;
 
 namespace Foco.Servico;
 
-public sealed record StatusServico(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida, bool SoAgenda = false, DateTimeOffset? Proxima = null);
+public sealed record StatusServico(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida, bool SoAgenda = false, DateTimeOffset? Proxima = null, AvisoBloqueioApp? UltimoBloqueioApp = null);
 public sealed record RespostaIniciar(bool Aceita, string? Motivo, StatusServico Status);
 
 /// <summary>
@@ -22,6 +22,7 @@ public sealed class MotorServico
     private readonly Func<ListaBloqueio> _listaPadrao;
     private readonly Action<string> _log;
     private readonly Action? _atualizarRede;
+    private readonly MonitorProcessos? _monitorProcessos;
     private readonly RepositorioSessao _repoSessao;
     private readonly RepositorioLista _repoLista;
     private readonly ServicoLista _servicoLista = new();
@@ -32,11 +33,15 @@ public sealed class MotorServico
     private DateTimeOffset? _corrompidaAte;
     private ListaBloqueio? _lista;
     private bool _fimRegistrado;
+    private AvisoBloqueioApp? _ultimoBloqueioApp;
+    private long _seqBloqueioApp;
+    private readonly HashSet<(int Pid, DateTimeOffset InicioUtc)> _editoresLogados = [];
 
     public MotorServico(string pastaDados, AplicadorHosts hosts, Relogios relogios, Limites limites,
-        Func<ListaBloqueio> listaPadrao, Action<string> log, Action? atualizarRede = null)
+        Func<ListaBloqueio> listaPadrao, Action<string> log, Action? atualizarRede = null, MonitorProcessos? monitorProcessos = null)
     {
-        (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede) = (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede);
+        (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede, _monitorProcessos) =
+            (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede, monitorProcessos);
         _agenda = new(pastaDados, relogios, log);
         _repoSessao = new RepositorioSessao(CaminhoSessao);
         _repoLista = new RepositorioLista(Path.Combine(pastaDados, "lista.json"));
@@ -114,12 +119,12 @@ public sealed class MotorServico
         var situacao = r.Agenda.Consultar(r.UltimaHora, TimeZoneInfo.Local, manual);
         if (situacao.Ativa && r.Agenda.Horarios.Length > 0)
             return new(true, (situacao.Fim - r.UltimaHora)?.TotalSeconds ?? 0, situacao.Fim?.ToUniversalTime(),
-                _sessao?.Provisoria == true, CorrompidaAtiva(), manual == TimeSpan.Zero, situacao.Proxima);
+                _sessao?.Provisoria == true, CorrompidaAtiva(), manual == TimeSpan.Zero, situacao.Proxima, _ultimoBloqueioApp);
         if (SessaoAtiva())
-            return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false);
+            return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false, false, null, _ultimoBloqueioApp);
         if (CorrompidaAtiva())
-            return new(true, (_corrompidaAte!.Value - Agora()).TotalSeconds, _corrompidaAte, false, true);
-        return new(false, 0, _sessao?.FimUtc, false, false, false, situacao.Proxima);
+            return new(true, (_corrompidaAte!.Value - Agora()).TotalSeconds, _corrompidaAte, false, true, false, null, _ultimoBloqueioApp);
+        return new(false, 0, _sessao?.FimUtc, false, false, false, situacao.Proxima, _ultimoBloqueioApp);
     }
 
     public StatusServico Status() { lock (_trava) { Carregar(); return MontarStatus(); } }
@@ -258,6 +263,48 @@ public sealed class MotorServico
             {
                 _repoSessao.Salvar(_sessao.GerarEstado());
                 RegistrarFimSePreciso();
+            }
+        }
+    }
+
+    /// <summary>Monitora e encerra processos da lista durante o bloqueio ativo (chamado a cada 1 s).</summary>
+    public void MonitorarProcessos()
+    {
+        if (_monitorProcessos is null) return;
+
+        ContextoBloqueio LerContexto()
+        {
+            lock (_trava)
+            {
+                Carregar();
+                var st = MontarStatus();
+                if (!st.Ativa && _editoresLogados.Count > 0) _editoresLogados.Clear();
+                return new ContextoBloqueio(st.Ativa, st.FimUtc, ListaAtual());
+            }
+        }
+
+        var decisoes = _monitorProcessos.Verificar(LerContexto, (app, fimUtc) =>
+        {
+            lock (_trava)
+            {
+                _ultimoBloqueioApp = new AvisoBloqueioApp(++_seqBloqueioApp, app, fimUtc, Agora());
+            }
+        });
+
+        foreach (var d in decisoes)
+        {
+            if (d.Acao is AcaoProcesso.EncerradoSuave or AcaoProcesso.EncerradoForcado)
+            {
+                _log($"{d.Processo.NomeExe} encerrado ({d.Detalhe}).");
+            }
+            else if (d.Acao == AcaoProcesso.IgnoradoEditorComDocumentoAberto)
+            {
+                lock (_trava)
+                {
+                    if (_editoresLogados.Count >= 128) _editoresLogados.Clear();
+                    if (_editoresLogados.Add((d.Processo.Pid, d.Processo.InicioUtc)))
+                        _log($"{d.Processo.NomeExe} mantido aberto (documento em edição; sem encerramento forçado).");
+                }
             }
         }
     }

@@ -32,6 +32,7 @@ public sealed class StatusViewModel : Observavel
     public TimeSpan Restante { get => _restante; private set { if (Definir(ref _restante, value)) Notificar(nameof(RestanteTexto)); } }
     public string RestanteTexto => SessaoAtiva && _fimUtc == null ? "Contínuo" : Textos.Contagem(Restante);
     public bool Provisoria { get => _provisoria; private set => Definir(ref _provisoria, value); }
+    public AvisoBloqueioApp? UltimoBloqueioApp { get; private set; }
     public string BloqueioAteTexto => _fimUtc is { } f ? Textos.Hora(f, _fuso) : "sem intervalo";
 
     public async Task AtualizarAsync()
@@ -42,8 +43,9 @@ public sealed class StatusViewModel : Observavel
             _fimUtc = s.FimUtc;
             SoAgenda = s.SoAgenda;
             Proxima = s.Proxima is { } p ? $"Próxima janela · {TimeZoneInfo.ConvertTime(p, _fuso):dd'/'MM HH:mm}" : "";
+            UltimoBloqueioApp = s.UltimoBloqueioApp;
             Notificar(nameof(Proxima)); Notificar(nameof(SoAgenda));
-            Notificar(nameof(BloqueioAteTexto));
+            Notificar(nameof(BloqueioAteTexto)); Notificar(nameof(UltimoBloqueioApp));
             Provisoria = s.Provisoria;
             if (s.Ativa)
             {

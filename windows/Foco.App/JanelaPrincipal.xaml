@@ -131,6 +131,17 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding ProcessosLista}" Margin="24,2,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,1">
+                                                    <Button Content="Remover" Tag="{Binding}" Click="AoRemoverProcesso" DockPanel.Dock="Right" Padding="8,2" FontSize="14"
+                                                            IsEnabled="{Binding DataContext.Lista.PodeRemover, RelativeSource={RelativeSource AncestorType=TabControl}}"/>
+                                                    <TextBlock Text="{Binding StringFormat='App: {0}'}" FontSize="15" Foreground="#1F4E79" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -138,6 +149,8 @@
                 </ScrollViewer>
                 <StackPanel Grid.Row="1" Margin="0,10,0,0">
                     <TextBlock Text="Durante uma sessão só dá para adicionar." Foreground="#555" FontSize="15"/>
+                    <CheckBox x:Name="CaixaAdicionarApp" AutomationProperties.AutomationId="CaixaAdicionarApp" Content="App (.exe / Store)"
+                              IsChecked="{Binding Lista.AdicionarComoApp}" Margin="0,4,0,0" FontSize="15"/>
                     <DockPanel Margin="0,6,0,0">
                         <Button x:Name="BotaoAdicionar" AutomationProperties.AutomationId="BotaoAdicionar" Content="Adicionar" Click="AoAdicionar" DockPanel.Dock="Right" Padding="14,6" Margin="8,0,0,0"
                                 IsEnabled="{Binding Lista.PodeAdicionar}"/>

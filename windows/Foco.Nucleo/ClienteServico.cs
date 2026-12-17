@@ -35,6 +35,15 @@ public sealed class ClienteServico : IClienteServico, IClienteAgenda
     private static StatusRemoto LerStatus(JsonNode? n)
     {
         var o = n as JsonObject ?? throw new ServicoIndisponivelException("Resposta sem status.");
+        AvisoBloqueioApp? aviso = null;
+        if (o["ultimoBloqueioApp"] is JsonObject a)
+        {
+            aviso = new AvisoBloqueioApp(
+                a["sequencia"]?.GetValue<long>() ?? 0,
+                a["aplicativo"]?.GetValue<string>() ?? "",
+                a["fimUtc"]?.GetValue<string>() is { } af ? DateTimeOffset.Parse(af) : null,
+                a["momentoUtc"]?.GetValue<string>() is { } am ? DateTimeOffset.Parse(am) : DateTimeOffset.MinValue);
+        }
         return new StatusRemoto(
             o["ativa"]?.GetValue<bool>() ?? false,
             o["restanteSegundos"]?.GetValue<double>() ?? 0,
@@ -42,7 +51,8 @@ public sealed class ClienteServico : IClienteServico, IClienteAgenda
             o["provisoria"]?.GetValue<bool>() ?? false,
             o["corrompida"]?.GetValue<bool>() ?? false,
             o["soAgenda"]?.GetValue<bool>() ?? false,
-            o["proxima"]?.GetValue<string>() is { } p ? DateTimeOffset.Parse(p) : null);
+            o["proxima"]?.GetValue<string>() is { } p ? DateTimeOffset.Parse(p) : null,
+            aviso);
     }
 
     public async Task<StatusRemoto> StatusAsync() => LerStatus((await EnviarAsync(new { cmd = "status" }))["status"]);

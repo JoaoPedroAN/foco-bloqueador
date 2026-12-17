@@ -1,6 +1,9 @@
 namespace Foco.Nucleo;
 
-public sealed record GrupoNaTela(string Id, string Nome, bool Ativo, IReadOnlyList<string> Dominios);
+public sealed record GrupoNaTela(string Id, string Nome, bool Ativo, IReadOnlyList<string> Dominios, IReadOnlyList<string>? Processos = null)
+{
+    public IReadOnlyList<string> ProcessosLista => Processos ?? [];
+}
 
 /// <summary>
 /// A lista de bloqueios na tela. Fora da sessão tudo pode; durante a sessão só se ADICIONA (R3/Q4):
@@ -15,6 +18,7 @@ public sealed class ListaViewModel : Observavel
     private IReadOnlyList<GrupoNaTela> _grupos = [];
     private string? _erro;
     private string _novoItem = "";
+    private bool _adicionarComoApp;
 
     public ListaViewModel(IClienteServico cliente, StatusViewModel status, TimeZoneInfo? fuso = null)
     {
@@ -28,6 +32,7 @@ public sealed class ListaViewModel : Observavel
     public IReadOnlyList<GrupoNaTela> Grupos { get => _grupos; private set => Definir(ref _grupos, value); }
     public string? Erro { get => _erro; private set => Definir(ref _erro, value); }
     public string NovoItem { get => _novoItem; set => Definir(ref _novoItem, value); }
+    public bool AdicionarComoApp { get => _adicionarComoApp; set => Definir(ref _adicionarComoApp, value); }
     public bool PodeAdicionar => _status.ServicoDisponivel;
     public bool PodeRemover => _status.Estado == EstadoServico.SemSessao;
     public bool PodeDesligarGrupo => _status.Estado == EstadoServico.SemSessao;
@@ -40,18 +45,30 @@ public sealed class ListaViewModel : Observavel
         try
         {
             _lista = await _cliente.LerListaAsync();
-            Grupos = _lista.Grupos.Select(g => new GrupoNaTela(g.Id, g.Nome, g.Ativo, g.Dominios)).ToList();
+            Grupos = _lista.Grupos.Select(g => new GrupoNaTela(g.Id, g.Nome, g.Ativo, g.Dominios, g.ProcessosWindows)).ToList();
         }
         catch (ServicoIndisponivelException) { /* a tela mostra o aviso do serviço; a lista fica como estava */ }
     }
 
-    public async Task<bool> AdicionarAsync(string texto)
+    public async Task<bool> AdicionarAsync(string texto, TipoItem? tipoExplicitado = null)
     {
-        var item = ItemLista.Criar(TipoItem.Dominio, texto ?? "");
-        if (item is null) { Erro = "Endereço inválido. Digite algo como exemplo.com."; return false; }
+        var tipo = tipoExplicitado ?? (_adicionarComoApp ? TipoItem.ProcessoWindows : TipoItem.Dominio);
+        var item = ItemLista.Criar(tipo, texto ?? "");
+        if (item is null)
+        {
+            Erro = tipo == TipoItem.ProcessoWindows
+                ? "Aplicativo inválido. Digite algo como telegram.exe ou store:Pacote_id."
+                : "Endereço inválido. Digite algo como exemplo.com.";
+            return false;
+        }
+        if (tipo == TipoItem.ProcessoWindows && ProcessosProtegidos.EhProtegidoNaLista(item.Valor))
+        {
+            Erro = "Esse aplicativo é protegido (sistema, segurança, administração, acessibilidade ou navegador) e não pode ser bloqueado.";
+            return false;
+        }
         try
         {
-            var r = await _cliente.AdicionarAsync(TipoItem.Dominio, item.Valor);
+            var r = await _cliente.AdicionarAsync(tipo, item.Valor);
             if (!r.Ok) { Erro = Textos.MensagemDoServico(r.Erro); return false; }
             Erro = null; NovoItem = "";
             await CarregarAsync();
@@ -65,6 +82,13 @@ public sealed class ListaViewModel : Observavel
         if (!PodeRemover) { Erro = MensagemTravada; return false; }
         if (_lista is null) return false;
         return await SalvarAsync(_lista.SemDominio(dominio));
+    }
+
+    public async Task<bool> RemoverProcessoAsync(string processo)
+    {
+        if (!PodeRemover) { Erro = MensagemTravada; return false; }
+        if (_lista is null) return false;
+        return await SalvarAsync(_lista.SemProcesso(processo));
     }
 
     public async Task<bool> AlternarGrupoAsync(string id)

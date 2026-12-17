@@ -10,6 +10,7 @@ public partial class App : Application
     private Mutex? _instanciaUnica;
     private Bandeja? _bandeja;
     private JanelaPrincipal? _janela;
+    private JanelaAviso? _aviso;
     private PrincipalViewModel? _vm;
     private bool _consultando;
 
@@ -26,6 +27,8 @@ public partial class App : Application
 
         _vm = new PrincipalViewModel(ClienteServico.Para(cfg), new RelogioMonotonicoReal(), Limites.Atual, () => DateTimeOffset.UtcNow);
         _janela = new JanelaPrincipal(_vm);
+        _aviso = new JanelaAviso(_vm.Aviso);
+        _vm.Aviso.AoNotificar += _ => Dispatcher.Invoke(() => _aviso?.Exibir());
         _bandeja = new Bandeja();
         _bandeja.AoAbrir += AbrirJanela;
         _bandeja.AoSair += Sair;
@@ -35,7 +38,7 @@ public partial class App : Application
         var umSegundo = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         umSegundo.Tick += (_, _) => { _vm.Status.Passo(); _bandeja.Atualizar(_vm.Status); };
         umSegundo.Start();
-        var consulta = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        var consulta = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         consulta.Tick += async (_, _) => await Consultar();
         consulta.Start();
     }
@@ -74,6 +77,7 @@ public partial class App : Application
     private void Sair()
     {
         if (_janela is not null) _janela.SaindoDeVerdade = true;
+        if (_aviso is not null) { _aviso.SaindoDeVerdade = true; _aviso.Close(); }
         _bandeja?.Dispose();
         _instanciaUnica?.ReleaseMutex();
         Shutdown();

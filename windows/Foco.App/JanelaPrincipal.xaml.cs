@@ -32,6 +32,7 @@ public partial class JanelaPrincipal : Window
     private async void AoConfirmar(object remetente, RoutedEventArgs e) { await _vm.Inicio.ConfirmarAsync(); await _vm.Lista.CarregarAsync(); }
     private async void AoAdicionar(object remetente, RoutedEventArgs e) => await _vm.Lista.AdicionarAsync(_vm.Lista.NovoItem);
     private async void AoRemover(object remetente, RoutedEventArgs e) { if (((FrameworkElement)remetente).Tag is string d) await _vm.Lista.RemoverDominioAsync(d); }
+    private async void AoRemoverProcesso(object remetente, RoutedEventArgs e) { if (((FrameworkElement)remetente).Tag is string p) await _vm.Lista.RemoverProcessoAsync(p); }
     private async void AoAlternarGrupo(object remetente, RoutedEventArgs e) { if (((FrameworkElement)remetente).Tag is string id) await _vm.Lista.AlternarGrupoAsync(id); }
 
     /// <summary>Com sessão em andamento a janela só some para a bandeja (o contador continua lá); sem sessão ela fecha de verdade.</summary>
