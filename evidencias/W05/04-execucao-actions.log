@@ -1,0 +1,33 @@
+﻿> gh run view 49970510485 --repo JoaoPedroAN/foco-bloqueador
+  (17/12/2026 08:04:19)
+
+
+✓ master windows · 49970510485
+Triggered via push about 7 hours ago
+
+JOBS
+✓ unitarios in 1m41s (ID 154027333380)
+✓ sistema in 7m7s (ID 154028070713)
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+unitarios: .github#6
+
+! Do not use Assert.Equal() to check for collection size. Use Assert.Single instead. (https://xunit.net/xunit.analyzers/rules/xUnit2013)
+unitarios: windows/Foco.Nucleo.Testes/MontadorHostsTestes.cs#102
+
+! Do not use Assert.Equal() to check for collection size. Use Assert.Single instead. (https://xunit.net/xunit.analyzers/rules/xUnit2013)
+unitarios: windows/Foco.Nucleo.Testes/MontadorHostsTestes.cs#102
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+sistema: .github#5
+
+
+ARTIFACTS
+evidencias
+evidencias-unitarios
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/49970510485
+
+[código de saída: 0]

@@ -43,20 +43,24 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - A trava de remoção olha também categorias, listas externas e busca segura (`TipoItem.Categoria/ListaExterna/Redirecionamento` entram em `ItensAtivos()`): com sessão ativa não dá para desligar, esvaziar nem apagar o grupo Pornografia.
 - Lista padrão (`listas/padrao.json`): Instagram, YouTube (inteiro), redes sociais (inclui Telegram: site, app Android e Telegram Desktop), pornografia (categoria Cloudflare + lista StevenBlack + busca segura; sem domínios no hosts). LinkedIn, WhatsApp, e-mail e Google Drive ficam de fora (Q3). O download da lista StevenBlack e a VPN/proxy anti-burla ficam para W09 e W08.
 - Demo: `dotnet run --project ferramentas/DemoLista`.
-- **W03 construído (rodada 1), aguardando revisão.** `Foco.Nucleo/MontadorHosts.cs` (puro: `Aplicar`/`Remover`/`TemBloco`, bloco `# FOCO-INICIO`…`# FOCO-FIM`, marcadores próprios no build dev; `Remover(Aplicar(x)) == x` byte a byte, inclusive arquivo sem quebra de linha final; órfãos, vários blocos, CRLF/LF misturados; linhas `0.0.0.0 h` e `:: h`; subdomínios `www,m,mobile,api,i,web` só para domínios de 2 rótulos) e `Foco.Servico/AplicadorHosts.cs` (leitura/gravação Latin-1 byte a byte, backup do original, gravação atômica, `ipconfig /flushdns`; **recusa o hosts real fora do Actions** sem `permitirSistemaReal`).
+- **W03 aprovado (tag `W03-aprovado`).** `Foco.Nucleo/MontadorHosts.cs` (puro: `Aplicar`/`Remover`/`TemBloco`, bloco `# FOCO-INICIO`…`# FOCO-FIM`, marcadores próprios no build dev; `Remover(Aplicar(x)) == x` byte a byte, inclusive arquivo sem quebra de linha final; órfãos, vários blocos, CRLF/LF misturados; linhas `0.0.0.0 h` e `:: h`; subdomínios `www,m,mobile,api,i,web` só para domínios de 2 rótulos) e `Foco.Servico/AplicadorHosts.cs` (leitura/gravação Latin-1 byte a byte, backup do original, gravação atômica, `ipconfig /flushdns`; **recusa o hosts real fora do Actions** sem `permitirSistemaReal`).
 - Testes: 187 em `Foco.Nucleo.Testes` (lógica pura + `AplicadorHosts` em arquivo temporário) e 10 em `Foco.Sistema.Testes` (3 só no Actions). Os 2 de sistema do hosts (`HostsSistemaTestes`) rodam só no runner: bloqueio ativo (instagram/youtube/t.me resolvem como bloqueados, `example.com` não) e hash idêntico ao original depois do fim. Provas do runner em `evidencias/W03/runner/` (inclui `tela-runner.png`).
 - Comandos: `dotnet test windows/Foco.sln` (no notebook os de sistema são ignorados).
+- **W05 construído (rodada 1), aguardando revisão.** `Foco.Servico` virou o serviço do Windows (`Microsoft.Extensions.Hosting.WindowsServices` 10.0.0): `MotorServico` (sessão + lista em `sessao.json`/`lista.json` atômicos, hosts reaplicado/removido a cada 5 s, hora da rede), `ProcessadorComandos` + `ServidorPipe` (named pipe com ACL; comandos `status`, `iniciar-sessao`, `ler-lista`, `adicionar-a-lista`, `salvar-lista`; qualquer outro, inclusive `parar`, é `comando_desconhecido`), `RelogioRedeHttp` (mediana do cabeçalho Date de 3 sites, mínimo 2 que concordem), `LimitadorDeTentativas`, `LogArquivo`. No núcleo: `ConfigServico`, `ClientePipe`, `RepositorioLista`, `EstadoSessao.IniciadaSemRede` e `Sessao.ReancorarFim`.
+- Pendências do W01 resolvidas: `Ressincronizar` roda a cada tick quando a sessão é provisória; sessão iniciada sem rede refaz `FimUtc = hora da rede + restante` (e, ao reiniciar com rede, não termina cedo); `sessao.json` ilegível mantém o bloqueio por no máximo 12 h depois da última gravação (arquivo ruim guardado como `.corrompido`, log); lista gravada com troca atômica (arquivo ruim vira `.corrompida`, usa a lista padrão).
+- Parar o serviço NÃO tira o bloqueio (a sessão segue gravada); o próximo início reaplica. `Program.cs` recusa rodar na mão (só como serviço ou no Actions). `ferramentas/instalar-servico.ps1` recusa fora do Actions (`-InstalarDeVerdade` é só do instalador final).
+- Testes: 227 em `Foco.Nucleo.Testes`; 17 em `Foco.Sistema.Testes` (10 só no Actions: guarda, 2 do hosts, 7 do serviço). O job `sistema` publica o serviço em build DEV (`-p:Dev=true`, sessões de 1 min) e o workflow exige `Passed: 10`. Medido no runner: serviço morto com `taskkill` voltou em 1,5 s.
 - Regras de tempo: com o programa ligado, só o contador monotônico conta. Após reinício: com hora da rede, restante = `FimUtc − rede`; **sem rede, o relógio do sistema é ignorado** e a sessão fica `Provisoria` (dura o que faltava ao desligar) até `Ressincronizar(Relogios)` achar a rede (troca da fórmula da seção 3.4, decisão do revisor Opus na rodada 1; a rede só encurta, nunca alonga).
 - `RepositorioSessao.Carregar` lança `SessaoCorrompidaException` também para JSON sem campos. **Requisito para o W05:** com arquivo ilegível, manter o bloqueio no máximo 12 h depois da última gravação do arquivo, registrar no log, nunca travar para sempre.
 - Sugestão do revisor não aplicada: sessão iniciada sem rede com relógio atrasado (`FimUtc` nasce adiantado); fica para o W05, que terá a rede real.
 - Ainda não existe: rede real (hora NTP/HTTP), regra de "já existe sessão ativa" e gravação da lista do usuário em disco (entram no serviço, W05).
 
-## Pendências levadas para o W05 (revisão W01 rodada 2)
-- Chamar `Sessao.Ressincronizar(Relogios)` assim que houver hora da rede (cabeçalho `Date` de 3 sites), para a sessão provisória voltar ao normal.
-- Tratar `SessaoCorrompidaException` sem soltar o bloqueio e sem travar para sempre (no máximo 12 h depois da última gravação do arquivo), registrando no log.
-- Sessão iniciada sem rede com o relógio atrasado: quando a rede aparecer, refazer `FimUtc = horaDaRede + TempoRestante`.
-- Persistir a lista do usuário (`ListaBloqueio.ParaJson`) com gravação atômica, como o `sessao.json`; sem arquivo, usar `ListaPadrao.Atual`.
-- (Só se a interface precisar) persistir `Provisoria` no `EstadoSessao`.
+## Pendências para depois do W05
+- (W06/interface) persistir `Provisoria` no `EstadoSessao` só se a interface precisar; hoje o status do pipe já informa `provisoria`.
+- (W10/W11) o `instalar-servico.ps1` usa `-InstalarDeVerdade` para o instalador definitivo (produção: pasta `ProgramData\Foco`, cano `foco-servico`, build sem `-p:Dev=true`).
+- Ainda não testado: reinício REAL do Windows (no runner só se simula com `sc stop`/`sc start` e `taskkill`); sessão e hosts continuam gravados em disco, mas o religar do boot só se prova no W11.
+- Qualquer administrador pode parar o serviço (`sc stop`) e apagar o bloco do hosts à mão: o serviço só reaplica quando volta. Endurecer (ACL do serviço, tarefa agendada de vigia) é assunto do W08/W11.
+- Log do serviço (`servico.log`) é UTF-8 sem BOM; ao ler no PowerShell 5.1 use `-Encoding UTF8` (nos prints os acentos saem trocados).
 
 ## Comandos de teste
 - Unitários (notebook ou Actions): `dotnet test windows/Foco.sln --filter "Categoria!=Sistema"`
@@ -76,9 +80,11 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - `print-teste.ps1` mede a largura da imagem pela linha mais larga (não use fator fixo); chamar com `[Console]::OutputEncoding` UTF-8 (já feito no script).
 - `print-teste.ps1 -Saida` aceita caminho absoluto (antes quebrava; teste de regressão em `ferramentas/testes/print-teste.Tests.ps1`).
 - Chrome headless com hosts em `0.0.0.0` não grava captura (`ERR_ADDRESS_INVALID`): a prova do navegador é o texto dessa recusa renderizado em PNG.
+- Chamada do pipe que dá `falha_interna` no serviço de verdade: veja `C:\\ProgramData\\FocoDev\\servico.log` (no runner, copiado para `evidencias/.../servico.log`). Já pegou um estouro de `TimeSpan` que só aparecia ligado ao Program.cs.
+- Testes de sistema do serviço são sequenciais (coleção `Sistema`) e esperam o fim da sessão de 1 min antes de desinstalar: o runner leva ~7 min.
 - Scripts `.ps1` com acento precisam de UTF-8 **com BOM** (PowerShell 5.1).
 - O navegador do app não está logado no GitHub: print da execução é a saída de `gh run view` renderizada por `print-teste.ps1`.
 - Windows Actions conta em dobro nos minutos grátis: rodar job de sistema só quando necessário.
 
 ## Próximos passos
-1. Revisar W03 (rodada 1); depois W05 só quando o orquestrador mandar (modo autônomo, PLANO 9.1).
+1. Revisar W05 (rodada 1); depois W06 só quando o orquestrador mandar (modo autônomo, PLANO 9.1).
