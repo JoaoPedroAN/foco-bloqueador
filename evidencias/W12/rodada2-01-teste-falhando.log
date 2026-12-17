@@ -1,0 +1,212 @@
+﻿> dotnet test windows/Foco.sln --filter 'Categoria!=Sistema&FullyQualifiedName!~Ferramentas_CapturarTela&FullyQualifiedName~Agenda'
+  (17/12/2026 18:26:22)
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  Foco.Nucleo -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Servico\bin\Debug\net10.0\Foco.Servico.dll
+  Foco.App -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App\bin\Debug\net10.0-windows\Foco.App.dll
+  Foco.Sistema.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0-windows\Foco.Sistema.Testes.dll
+  Foco.App.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\bin\Debug\net10.0-windows\Foco.App.Testes.dll
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\bin\Debug\net10.0-windows\Foco.App.Testes.dll (.NETCoreApp,Version=v10.0)
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(101,23): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'SecurityIdentifier' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(111,21): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule.PipeAccessRights' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(112,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule.PipeAccessRights' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(113,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule.PipeAccessRights' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(109,39): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AuthorizationRule.IdentityReference' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(104,42): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'IdentityReference.Equals(object?)' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(110,47): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessRule.AccessControlType' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(109,20): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(102,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'SecurityIdentifier' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(104,42): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AuthorizationRule.IdentityReference' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(98,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(99,20): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'SecurityIdentifier' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(114,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule.PipeAccessRights' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(104,24): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(98,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'CommonObjectSecurity.GetAccessRules(bool, bool, Type)' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(107,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AuthorizationRule.IdentityReference' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(100,28): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'SecurityIdentifier' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(107,9): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'IdentityReference' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(105,9): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(98,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(119,13): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessControlType' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(106,46): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(100,51): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'WellKnownSidType.AuthenticatedUserSid' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(106,9): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessControlType' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(109,39): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'IdentityReference.Equals(object?)' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(99,43): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'WellKnownSidType.NetworkSid' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(107,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(104,24): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(102,45): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'WellKnownSidType.BuiltinAdministratorsSid' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(106,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessControlType.Deny' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(120,25): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule.PipeAccessRights' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(118,21): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(119,26): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessControlType.Allow' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(101,46): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'WellKnownSidType.LocalSystemSid' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(119,51): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessRule.AccessControlType' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(110,9): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessControlType' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(110,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessControlType.Allow' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(118,40): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AuthorizationRule.IdentityReference' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(118,40): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'IdentityReference.Equals(object?)' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(106,46): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessRule.AccessControlType' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+  Foco.Nucleo.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll
+1 arquivos de teste no total corresponderam ao padrão especificado.
+1 arquivos de teste no total corresponderam ao padrão especificado.
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+Nenhum teste corresponde ao filtro de testcase `Categoria!=Sistema&FullyQualifiedName!~Ferramentas_CapturarTela&FullyQualifiedName~Agenda` determinado no C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0-windows\Foco.Sistema.Testes.dll
+
+[xUnit.net 00:00:04.10]     Foco.App.Testes.TelaTestes.Agenda_TelaExplicaIntervaloLivreMesmoAposAtualizacao [FAIL]
+  Com falha Foco.App.Testes.TelaTestes.Agenda_TelaExplicaIntervaloLivreMesmoAposAtualizacao [2 s]
+  Mensagem de erro:
+   Assert.Contains() Failure: Filter not matched in collection
+Collection: ["Sessão", "Sessão", "Lista", "Lista", "Horários", ···]
+  Rastreamento de pilha:
+     at Foco.App.Testes.TelaTestes.Agenda_TelaExplicaIntervaloLivreMesmoAposAtualizacao() in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\TelaTestes.cs:line 139
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:04.47]     Foco.App.Testes.TelaTestes.Agenda_ReconexaoLimpaErroDeConsulta [FAIL]
+  Com falha Foco.App.Testes.TelaTestes.Agenda_ReconexaoLimpaErroDeConsulta [4 ms]
+  Mensagem de erro:
+   Assert.Empty() Failure: String was not empty
+String: "Não foi possível consultar a agenda. Conf"···
+  Rastreamento de pilha:
+     at Foco.App.Testes.TelaTestes.Agenda_ReconexaoLimpaErroDeConsulta() in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\TelaTestes.cs:line 125
+--- End of stack trace from previous location ---
+
+Com falha! – Com falha:     2, Aprovado:     3, Ignorado:     0, Total:     5, Duração: 2 s - Foco.App.Testes.dll (net10.0)
+[xUnit.net 00:00:01.86]     Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sem intervalo uniao mista", json: "{\"id\":\"sem intervalo uniao mista\",\"base\":[{\"···) [FAIL]
+  Com falha Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sem intervalo uniao mista", json: "{\"id\":\"sem intervalo uniao mista\",\"base\":[{\"···) [5 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values differ
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(String id, String json) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaCasosCompartilhadosTestes.cs:line 26
+   at InvokeStub_AgendaCasosCompartilhadosTestes.Executar(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:01.87]     Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sem intervalo sobrepostas com virada", json: "{\"id\":\"sem intervalo sobrepostas com virada\",\"···) [FAIL]
+[xUnit.net 00:00:01.87]     Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sem intervalo contiguas", json: "{\"id\":\"sem intervalo contiguas\",\"base\":[],\""···) [FAIL]
+  Com falha Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sem intervalo sobrepostas com virada", json: "{\"id\":\"sem intervalo sobrepostas com virada\",\"···) [1 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values differ
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(String id, String json) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaCasosCompartilhadosTestes.cs:line 26
+   at InvokeStub_AgendaCasosCompartilhadosTestes.Executar(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(id: "sem intervalo contiguas", json: "{\"id\":\"sem intervalo contiguas\",\"base\":[],\""···) [< 1 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values differ
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.Executar(String id, String json) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaCasosCompartilhadosTestes.cs:line 26
+   at InvokeStub_AgendaCasosCompartilhadosTestes.Executar(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:01.96]     Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.UmMinutoLivreNoDomingo_PermiteReducaoSomenteNaLacuna_ComEsperaECancelamento [FAIL]
+[xUnit.net 00:00:01.98]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaLerSemanaInteira(pendente: False) [FAIL]
+[xUnit.net 00:00:02.00]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaLerSemanaInteira(pendente: True) [FAIL]
+[xUnit.net 00:00:02.06]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(caso: "sobrepostas") [FAIL]
+  Com falha Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.UmMinutoLivreNoDomingo_PermiteReducaoSomenteNaLacuna_ComEsperaECancelamento [24 ms]
+  Mensagem de erro:
+   Assert.Contains() Failure: Sub-string not found
+String:    null
+Not found: "intervalo livre"
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaCasosCompartilhadosTestes.UmMinutoLivreNoDomingo_PermiteReducaoSomenteNaLacuna_ComEsperaECancelamento() in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaCasosCompartilhadosTestes.cs:line 86
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Com falha Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaLerSemanaInteira(pendente: False) [25 ms]
+  Mensagem de erro:
+   Assert.ThrowsAny() Failure: No exception was thrown
+Expected: typeof(System.Text.Json.JsonException)
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaLerSemanaInteira(Boolean pendente) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaPipeTestes.cs:line 164
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Com falha Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaLerSemanaInteira(pendente: True) [18 ms]
+  Mensagem de erro:
+   Assert.ThrowsAny() Failure: No exception was thrown
+Expected: typeof(System.Text.Json.JsonException)
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaLerSemanaInteira(Boolean pendente) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaPipeTestes.cs:line 164
+   at InvokeStub_AgendaPipeTestes.Agenda_RepositorioRecusaLerSemanaInteira(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(caso: "sobrepostas") [61 ms]
+  Mensagem de erro:
+   sobrepostas
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(String caso) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaPipeTestes.cs:line 130
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+[xUnit.net 00:00:02.11]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(caso: "mista") [FAIL]
+[xUnit.net 00:00:02.15]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(caso: "contíguas") [FAIL]
+[xUnit.net 00:00:02.30]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_LegadoInvalido_PreservaManualELiberaForaDaJanela(pendente: True) [FAIL]
+[xUnit.net 00:00:02.36]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_LegadoInvalido_PreservaManualELiberaForaDaJanela(pendente: False) [FAIL]
+[xUnit.net 00:00:02.37]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaGravarSemanaInteira(pendente: False) [FAIL]
+[xUnit.net 00:00:02.38]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaGravarSemanaInteira(pendente: True) [FAIL]
+  Com falha Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(caso: "mista") [47 ms]
+  Mensagem de erro:
+   mista
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(String caso) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaPipeTestes.cs:line 130
+   at InvokeStub_AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(caso: "contíguas") [42 ms]
+  Mensagem de erro:
+   contíguas
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(String caso) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaPipeTestes.cs:line 130
+   at InvokeStub_AgendaPipeTestes.Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_LegadoInvalido_PreservaManualELiberaForaDaJanela(pendente: True) [43 ms]
+  Mensagem de erro:
+   Assert.Null() Failure: Value is not null
+Expected: null
+Actual:   [Horario { Dias = System.Int32[], Inicio = 00:00, Fim = 12:00, Ligado = True }, Horario { Dias = System.Int32[], Inicio = 12:00, Fim = 00:00, Ligado = True }]
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_LegadoInvalido_PreservaManualELiberaForaDaJanela(Boolean pendente) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaPipeTestes.cs:line 178
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Com falha Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_LegadoInvalido_PreservaManualELiberaForaDaJanela(pendente: False) [60 ms]
+  Mensagem de erro:
+   Assert.Null() Failure: Value is not null
+Expected: null
+Actual:   [Horario { Dias = System.Int32[], Inicio = 12:00, Fim = 00:00, Ligado = True }]
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_LegadoInvalido_PreservaManualELiberaForaDaJanela(Boolean pendente) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaPipeTestes.cs:line 178
+   at InvokeStub_AgendaPipeTestes.Agenda_LegadoInvalido_PreservaManualELiberaForaDaJanela(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaGravarSemanaInteira(pendente: False) [12 ms]
+  Mensagem de erro:
+   Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.Text.Json.JsonException)
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaGravarSemanaInteira(Boolean pendente) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaPipeTestes.cs:line 154
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Com falha Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaGravarSemanaInteira(pendente: True) [9 ms]
+  Mensagem de erro:
+   Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.Text.Json.JsonException)
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_RepositorioRecusaGravarSemanaInteira(Boolean pendente) in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaPipeTestes.cs:line 154
+   at InvokeStub_AgendaPipeTestes.Agenda_RepositorioRecusaGravarSemanaInteira(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:02.42]     Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_CacheValidoEvitaConsulta_MasRecuperaHoraQuandoVolta [FAIL]
+  Com falha Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_CacheValidoEvitaConsulta_MasRecuperaHoraQuandoVolta [13 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values differ
+Expected: 0
+Actual:   1
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.AgendaPipeTestes.Agenda_CacheValidoEvitaConsulta_MasRecuperaHoraQuandoVolta() in C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\AgendaPipeTestes.cs:line 197
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Com falha! – Com falha:    14, Aprovado:    45, Ignorado:     0, Total:    59, Duração: 1 s - Foco.Nucleo.Testes.dll (net10.0)
+
+[código de saída: 1]

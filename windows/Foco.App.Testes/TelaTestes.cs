@@ -14,7 +14,7 @@ namespace Foco.App.Testes;
 public sealed class ClienteDeTela : IClienteServico, IClienteAgenda
 {
     public Agenda Agenda { get; set; } = new([]);
-    public Task<Agenda> LerAgendaAsync() => Task.FromResult(Agenda);
+    public Task<Agenda> LerAgendaAsync() { C(); return Task.FromResult(Agenda); }
     public Task<RespostaRemota> SalvarAgendaAsync(Horario[] horarios)
     {
         var (a, erro) = Agenda.Salvar(horarios, DateTimeOffset.Parse("2026-12-20T12:00Z"), TimeZoneInfo.Utc);
@@ -110,6 +110,33 @@ public class TelaTestes
     {
         if (exigirBotoes) Assert.NotEmpty(r.Botoes);
         foreach (var b in r.Botoes) Assert.False(Proibido.IsMatch(b), $"[{situacao}] botão proibido na tela: \"{b}\"");
+    }
+
+    [Fact]
+    public async Task Agenda_ReconexaoLimpaErroDeConsulta()
+    {
+        var cliente = new ClienteDeTela { Indisponivel = true };
+        var vm = new AgendaViewModel(cliente);
+        await vm.CarregarAsync();
+        Assert.Contains("conexão", vm.Erro);
+        cliente.Indisponivel = false;
+        await vm.CarregarAsync(forcar: true);
+        Assert.True(vm.PodeEditar);
+        Assert.Empty(vm.Erro);
+    }
+
+    [Fact]
+    public void Agenda_TelaExplicaIntervaloLivreMesmoAposAtualizacao()
+    {
+        var r = Inspecionar(c => c.Agenda = new([new([1,2,3,4,5,6,7], "00:00", "12:00", true)]),
+            async vm =>
+            {
+                vm.Agenda.Inicio = "12:00";
+                vm.Agenda.Fim = "00:00";
+                await vm.Agenda.SalvarAsync();
+                await vm.Agenda.CarregarAsync(forcar: true);
+            }, PastaPng == null ? null : Path.Combine(PastaPng, "03-intervalo.png"), aba: 2);
+        Assert.Contains(r.Textos, t => t.Contains("intervalo livre"));
     }
 
     [Fact]

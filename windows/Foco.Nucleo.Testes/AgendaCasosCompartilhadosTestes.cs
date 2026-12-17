@@ -24,6 +24,7 @@ public class AgendaCasosCompartilhadosTestes
         {
             var (novo, erro) = a.Salvar(p.Deserialize<Horario[]>()!, agora, fuso);
             Assert.Equal(c.ContainsKey("recusada"), erro != null);
+            if (erro != null) Assert.Same(a, novo);
             a = novo;
         }
         if (c.ContainsKey("cancelar")) a = a.Cancelar();
@@ -59,6 +60,30 @@ public class AgendaCasosCompartilhadosTestes
         var b = a.Salvar([nova with { Inicio = "20:30" }], t.AddMinutes(15), z).Estado;
         Assert.Equal(a.ValeEm, b.ValeEm);
         Assert.Equal(t.AddHours(24).AddMinutes(20), b.Salvar([], t.AddMinutes(20), z).Estado.ValeEm);
+    }
+
+    [Fact]
+    public void UmMinutoLivreNoDomingo_PermiteReducaoSomenteNaLacuna_ComEsperaECancelamento()
+    {
+        var t = DateTimeOffset.Parse("2026-12-20T23:59Z");
+        var z = TimeZoneInfo.Utc;
+        Horario[] itens = [new([1,2,3,4,5,6,7], "00:00", "12:00", true),
+            new([1,2,3,4,5,6], "12:00", "00:00", true), new([7], "12:00", "23:59", true),
+            new([7], "23:55", "00:05", false)];
+        var (a, erro) = new Agenda([]).Salvar(itens, t, z);
+        Assert.Null(erro);
+        Assert.Equal(t, a.Consultar(t.AddMinutes(-1), z).Fim);
+        Assert.NotNull(a.Salvar([], t.AddSeconds(-1), z).Erro);
+        Assert.NotNull(a.Salvar([], t.AddMinutes(1), z).Erro);
+        var (b, recusa) = a.Salvar([], t, z);
+        Assert.Null(recusa);
+        Assert.Equal(t.AddDays(1), b.ValeEm);
+        Assert.True(b.Avancar(t.AddDays(1).AddSeconds(-1)).Consultar(t.AddDays(1).AddSeconds(-1), z).Ativa);
+        Assert.Empty(b.Avancar(t.AddDays(1)).Horarios);
+        Assert.True(b.Cancelar().Consultar(t.AddDays(1), z).Ativa);
+        Assert.False(b.Cancelar().Consultar(t.AddDays(7), z).Ativa);
+        var ligados = itens.Select(h => h with { Ligado = true }).ToArray();
+        Assert.Contains("intervalo livre", b.Salvar(ligados, t, z).Erro);
     }
 
     [Fact]

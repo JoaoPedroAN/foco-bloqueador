@@ -106,6 +106,106 @@ public class AgendaPipeTestes : IDisposable
         Assert.True(Assert.Single(motor.LerAgenda().Horarios).Ligado);
     }
 
+    static Horario Diario(string inicio, string fim) => new([1,2,3,4,5,6,7], inicio, fim, true);
+    static Horario Manha => Diario("00:00", "12:00");
+    static Horario Tarde => Diario("12:00", "00:00");
+    string Arquivo => Path.Combine(pasta, "agenda.json");
+
+    [Theory]
+    [InlineData("contíguas")]
+    [InlineData("sobrepostas")]
+    [InlineData("mista")]
+    public void Agenda_SemIntervalo_RecusaSemModificarSessaoAgendaOuPrazo(string caso)
+    {
+        Assert.True(Pedido("salvar-agenda", [Manha]).GetProperty("ok").GetBoolean());
+        Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(5)).Aceita);
+        var antes = File.ReadAllBytes(Arquivo);
+        object[] proposta = caso switch
+        {
+            "contíguas" => [Manha, Tarde],
+            "sobrepostas" => [Manha, Diario("10:00", "22:00"), Diario("20:00", "02:00")],
+            _ => [Tarde]
+        };
+        var r = Pedido("salvar-agenda", proposta);
+        Assert.False(r.GetProperty("ok").GetBoolean(), caso);
+        Assert.Contains("intervalo livre", r.GetProperty("erro").GetString());
+        Assert.Equal(antes, File.ReadAllBytes(Arquivo));
+        Assert.True(Pedido("cancelar-pendencia").GetProperty("ok").GetBoolean());
+        Assert.Equal("00:00", Assert.Single(motor.LerAgenda().Horarios).Inicio);
+        Assert.Null(motor.LerAgenda().ValeEm);
+        Assert.True(motor.Status().Ativa);
+        mono.Avancar(TimeSpan.FromMinutes(6));
+        rede.Hora = inicio.AddMinutes(6);
+        motor.Tick();
+        Assert.Equal("original", File.ReadAllText(Hosts));
+    }
+
+    RegistroAgenda Invalido(bool pendente) => new(pendente
+        ? new Agenda([Manha], [Manha, Tarde], inicio.AddDays(1))
+        : new Agenda([Manha, Tarde], [Tarde], inicio.AddDays(1)), inicio, false);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Agenda_RepositorioRecusaGravarSemanaInteira(bool pendente)
+    {
+        Criar();
+        var antes = File.ReadAllBytes(Arquivo);
+        Assert.Throws<JsonException>(() => new RepositorioAgenda(Arquivo).Salvar(Invalido(pendente)));
+        Assert.Equal(antes, File.ReadAllBytes(Arquivo));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Agenda_RepositorioRecusaLerSemanaInteira(bool pendente)
+    {
+        File.WriteAllText(Arquivo, JsonSerializer.Serialize(Invalido(pendente)));
+        Assert.ThrowsAny<JsonException>(() => new RepositorioAgenda(Arquivo).Carregar());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Agenda_LegadoInvalido_PreservaManualELiberaForaDaJanela(bool pendente)
+    {
+        Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(5)).Aceita);
+        var json = JsonSerializer.Serialize(Invalido(pendente));
+        File.WriteAllText(Arquivo, json);
+        motor = Novo();
+        motor.Tick();
+        Assert.True(motor.Status().Ativa);
+        Assert.Null(motor.LerAgenda().Pendente);
+        Assert.Equal(json, File.ReadAllText(Arquivo + ".corrompida"));
+        mono.Avancar(TimeSpan.FromMinutes(6));
+        rede.Hora = inicio.AddMinutes(6);
+        motor.Tick();
+        Assert.Equal("original", File.ReadAllText(Hosts));
+        rede.Hora = inicio.AddHours(4);
+        Assert.Equal(pendente, Novo().Status().Ativa);
+        rede.Hora = inicio.AddDays(2);
+        Assert.False(Novo().Status().Ativa);
+    }
+
+    [Fact]
+    public void Agenda_CacheValidoEvitaConsulta_MasRecuperaHoraQuandoVolta()
+    {
+        int chamadas = 0;
+        motor = Novo(() => { if (++chamadas == 2) rede.Hora = inicio.AddMinutes(5); });
+        Criar();
+        motor.Tick();
+        Assert.Equal(0, chamadas);
+        rede.Hora = null;
+        sistema.AgoraUtc = inicio.AddDays(3);
+        motor.Tick();
+        Assert.Equal(1, chamadas);
+        motor.Tick();
+        Assert.Equal(2, chamadas);
+        Assert.Contains("instagram.com", File.ReadAllText(Hosts));
+        motor.Tick();
+        Assert.Equal(2, chamadas);
+    }
+
     void Criar()
     {
         var r = Pedido("salvar-agenda", [new { Dias = new[] { 7 }, Inicio = "22:00", Fim = "06:00", Ligado = true }]);
