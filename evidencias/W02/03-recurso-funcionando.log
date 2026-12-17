@@ -1,0 +1,25 @@
+﻿> dotnet run --project ferramentas/DemoLista
+  (16/12/2026 23:15:27)
+
+=== Demonstração da lista de bloqueios (W02) ===
+Lista padrão: 4 grupos (Instagram, YouTube, Redes sociais, Pornografia); 54 itens ativos
+   [padrão] instagram.com=BLOQUEADO  m.youtube.com=BLOQUEADO  t.me=BLOQUEADO  linkedin.com=livre  drive.google.com=livre  novo-site.com=livre
+
+1) Normalização: https://www.Instagram.com/  =>  instagram.com
+   'não é um site' => REJEITADO; '192.168.0.1' => REJEITADO
+
+2) FORA da sessão: remover e desligar são aceitos
+   remover instagram.com -> ACEITO
+   desligar grupo YouTube -> ACEITO
+   [sem sessão] instagram.com=livre  m.youtube.com=livre  t.me=BLOQUEADO  linkedin.com=livre  drive.google.com=livre  novo-site.com=livre
+
+3) SESSÃO ATIVA de 30 min (termina às 07:30 no fuso UTC-3)
+   adicionar 'https://www.Novo-Site.com/pagina' -> ACEITO
+   [depois de adicionar] instagram.com=BLOQUEADO  m.youtube.com=BLOQUEADO  t.me=BLOQUEADO  linkedin.com=livre  drive.google.com=livre  novo-site.com=BLOQUEADO
+   remover instagram.com -> RECUSADO: Remoção travada até 07:30
+      itens que seriam removidos/desligados: instagram.com
+   desligar grupo YouTube -> RECUSADO: Remoção travada até 07:30
+      itens que seriam removidos/desligados: googlevideo.com, youtu.be, youtube-nocookie.com, youtube.com, youtubekids.com, ytimg.com, app.revanced.android.youtube, com.google.android.apps.youtube.kids, com.google.android.apps.youtube.music, com.google.android.youtube
+   [depois das tentativas] instagram.com=BLOQUEADO  m.youtube.com=BLOQUEADO  t.me=BLOQUEADO  linkedin.com=livre  drive.google.com=livre  novo-site.com=BLOQUEADO
+
+[código de saída: 0]

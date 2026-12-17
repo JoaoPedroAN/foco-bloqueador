@@ -1,0 +1,16 @@
+{
+  "versao": 1,
+  "grupos": [
+    {
+      "id": "teste",
+      "nome": "Domínios de teste (dev)",
+      "ativo": true,
+      "dominios": [
+        "bloqueio-teste.foco.local",
+        "exemplo-bloqueado.foco.local"
+      ],
+      "processosWindows": [],
+      "pacotesAndroid": []
+    }
+  ]
+}

@@ -34,14 +34,25 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 
 ## Estado atual
 - F00 aprovado (tag `F00-aprovado`). Repositório privado https://github.com/JoaoPedroAN/foco-bloqueador, workflow `windows.yml` (jobs `unitarios` e `sistema`).
-- **W01 corrigido (rodada 2), aguardando revisão.** Em `Foco.Nucleo`: `Sessao` (Iniciar/Restaurar/TempoRestante/Ativa/GerarEstado; sem operação de parar), `Limites` (produção 5 min–12 h; dev 1–5 min; `-p:Dev=true` define `DEV`), `Relogios` (+ interfaces `IRelogioMonotonico/Sistema/Rede`, versões reais, `RelogioRedeIndisponivel`), `EstadoSessao`, `RepositorioSessao` (gravação atômica; arquivo ilegível lança `SessaoCorrompidaException`).
+- W01 aprovado (tag `W01-aprovado`). Em `Foco.Nucleo`: `Sessao` (Iniciar/Restaurar/TempoRestante/Ativa/GerarEstado; sem operação de parar), `Limites` (produção 5 min–12 h; dev 1–5 min; `-p:Dev=true` define `DEV`), `Relogios` (+ interfaces `IRelogioMonotonico/Sistema/Rede`, versões reais, `RelogioRedeIndisponivel`), `EstadoSessao`, `RepositorioSessao` (gravação atômica; arquivo ilegível lança `SessaoCorrompidaException`).
 - Especificação compartilhada: `especificacao/casos-sessao.json` (22 casos, roteiros de passos; o Android usará o mesmo arquivo).
 - Testes: 51 no total (43 em `Foco.Nucleo.Testes`, 8 em `Foco.Sistema.Testes`, 1 deles só no Actions). `Limites_BuildDev_ProvaMaximoDe5Min` lê `FOCO_ESPERA_DEV`: o passo DEV do workflow define `true` e compila com `-p:Dev=true`.
 - Demo para print: `dotnet run --project ferramentas/DemoSessao -- 7`.
+- **W02 construído (rodada 1), aguardando revisão.** Em `Foco.Nucleo`: `Dominios.Normalizar`, `ItemLista` (domínio / processo Windows / pacote Android), `ListaBloqueio` (grupos com liga/desliga, `Bloqueia`, `ItensAtivos`, `Validar`, JSON), `ListaPadrao` (lê `listas/padrao.json` e `padrao-dev.json`, embutidos no assembly), `ServicoLista` (`Adicionar` sempre aceito; `Salvar` com sessão ativa só se nada foi removido ou desligado; mensagem "Remoção travada até HH:MM" no fuso do aparelho).
+- Especificação compartilhada: `especificacao/casos-lista.json` (29 domínios, 7 processos, 7 pacotes e 19 roteiros de edição; o Android usará o mesmo arquivo).
+- Lista padrão (`listas/padrao.json`): Instagram, YouTube (inteiro), redes sociais (inclui Telegram: site, app Android e Telegram Desktop), pornografia (categoria Cloudflare + lista StevenBlack + busca segura; sem domínios no hosts). LinkedIn, WhatsApp, e-mail e Google Drive ficam de fora (Q3). O download da lista StevenBlack e a VPN/proxy anti-burla ficam para W09 e W08.
+- Demo: `dotnet run --project ferramentas/DemoLista`.
 - Regras de tempo: com o programa ligado, só o contador monotônico conta. Após reinício: com hora da rede, restante = `FimUtc − rede`; **sem rede, o relógio do sistema é ignorado** e a sessão fica `Provisoria` (dura o que faltava ao desligar) até `Ressincronizar(Relogios)` achar a rede (troca da fórmula da seção 3.4, decisão do revisor Opus na rodada 1; a rede só encurta, nunca alonga).
 - `RepositorioSessao.Carregar` lança `SessaoCorrompidaException` também para JSON sem campos. **Requisito para o W05:** com arquivo ilegível, manter o bloqueio no máximo 12 h depois da última gravação do arquivo, registrar no log, nunca travar para sempre.
 - Sugestão do revisor não aplicada: sessão iniciada sem rede com relógio atrasado (`FimUtc` nasce adiantado); fica para o W05, que terá a rede real.
-- Ainda não existe: rede real (hora NTP/HTTP) e regra de "já existe sessão ativa" (entram no serviço, W05).
+- Ainda não existe: rede real (hora NTP/HTTP), regra de "já existe sessão ativa" e gravação da lista do usuário em disco (entram no serviço, W05).
+
+## Pendências levadas para o W05 (revisão W01 rodada 2)
+- Chamar `Sessao.Ressincronizar(Relogios)` assim que houver hora da rede (cabeçalho `Date` de 3 sites), para a sessão provisória voltar ao normal.
+- Tratar `SessaoCorrompidaException` sem soltar o bloqueio e sem travar para sempre (no máximo 12 h depois da última gravação do arquivo), registrando no log.
+- Sessão iniciada sem rede com o relógio atrasado: quando a rede aparecer, refazer `FimUtc = horaDaRede + TempoRestante`.
+- Persistir a lista do usuário (`ListaBloqueio.ParaJson`) com gravação atômica, como o `sessao.json`; sem arquivo, usar `ListaPadrao.Atual`.
+- (Só se a interface precisar) persistir `Provisoria` no `EstadoSessao`.
 
 ## Comandos de teste
 - Unitários (notebook ou Actions): `dotnet test windows/Foco.sln --filter "Categoria!=Sistema"`
@@ -53,6 +64,7 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Android (só Actions, `.github/workflows/android.yml`): `./gradlew testDevDebugUnitTest` e `connectedDevDebugAndroidTest` — *a confirmar em A00*
 
 ## Pegadinhas conhecidas
+- **`googlevideo.com` e o Google Drive:** o plano bloqueia `googlevideo.com` (YouTube inteiro, Q2), mas o vídeo do Drive pode usar esse domínio. Não foi possível conferir (precisa abrir um vídeo do Drive com a lista ativa); está em `PENDENCIAS.md` e vira checklist do W11.
 - Testes de sistema **nunca** rodam no notebook (guarda pela variável `GITHUB_ACTIONS`).
 - hosts não aceita curinga; navegador guarda DNS em cache (dar `ipconfig /flushdns` e contar com as políticas para abas abertas).
 - Android: modo de segurança desativa o app (maior furo sem Device Owner).
@@ -62,4 +74,4 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Windows Actions conta em dobro nos minutos grátis: rodar job de sistema só quando necessário.
 
 ## Próximos passos
-1. Revisar W01; depois W02 em diante no modo autônomo (PLANO 9.1).
+1. Revisar W02; depois W03 em diante no modo autônomo (PLANO 9.1).

@@ -7,4 +7,10 @@
     <DefineConstants Condition="'$(Dev)' == 'true'">$(DefineConstants);DEV</DefineConstants>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Fonte única das listas padrão: listas/*.json, embutidas no assembly. -->
+    <EmbeddedResource Include="..\..\listas\padrao.json" LogicalName="Foco.Nucleo.listas.padrao.json" />
+    <EmbeddedResource Include="..\..\listas\padrao-dev.json" LogicalName="Foco.Nucleo.listas.padrao-dev.json" />
+  </ItemGroup>
+
 </Project>

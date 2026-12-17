@@ -1,0 +1,114 @@
+{
+  "versao": 1,
+  "grupos": [
+    {
+      "id": "instagram",
+      "nome": "Instagram",
+      "ativo": true,
+      "dominios": [
+        "instagram.com",
+        "cdninstagram.com",
+        "threads.net",
+        "threads.com"
+      ],
+      "processosWindows": [],
+      "pacotesAndroid": [
+        "com.instagram.android",
+        "com.instagram.lite",
+        "com.instagram.barcelona"
+      ]
+    },
+    {
+      "id": "youtube",
+      "nome": "YouTube",
+      "ativo": true,
+      "dominios": [
+        "youtube.com",
+        "youtu.be",
+        "youtube-nocookie.com",
+        "googlevideo.com",
+        "ytimg.com",
+        "youtubekids.com"
+      ],
+      "processosWindows": [],
+      "pacotesAndroid": [
+        "com.google.android.youtube",
+        "com.google.android.apps.youtube.music",
+        "com.google.android.apps.youtube.kids",
+        "app.revanced.android.youtube"
+      ]
+    },
+    {
+      "id": "redes-sociais",
+      "nome": "Redes sociais",
+      "ativo": true,
+      "dominios": [
+        "facebook.com",
+        "fb.com",
+        "fbcdn.net",
+        "messenger.com",
+        "tiktok.com",
+        "tiktokcdn.com",
+        "tiktokv.com",
+        "x.com",
+        "twitter.com",
+        "twimg.com",
+        "reddit.com",
+        "redd.it",
+        "redditmedia.com",
+        "pinterest.com",
+        "kwai.com",
+        "snapchat.com",
+        "twitch.tv",
+        "tumblr.com",
+        "9gag.com",
+        "telegram.org",
+        "t.me",
+        "telegram.me"
+      ],
+      "processosWindows": [
+        "telegram.exe"
+      ],
+      "pacotesAndroid": [
+        "com.facebook.katana",
+        "com.facebook.lite",
+        "com.facebook.orca",
+        "com.zhiliaoapp.musically",
+        "com.ss.android.ugc.trill",
+        "com.twitter.android",
+        "com.reddit.frontpage",
+        "com.pinterest",
+        "com.kwai.video",
+        "com.snapchat.android",
+        "tv.twitch.android.app",
+        "org.telegram.messenger",
+        "org.telegram.messenger.web",
+        "org.thunderdog.challegram"
+      ]
+    },
+    {
+      "id": "pornografia",
+      "nome": "Pornografia",
+      "ativo": true,
+      "dominios": [],
+      "processosWindows": [],
+      "pacotesAndroid": [],
+      "categorias": [
+        "pornografia"
+      ],
+      "listasExternas": [
+        "stevenblack-porn"
+      ],
+      "redirecionamentos": [
+        {
+          "de": "www.google.com",
+          "para": "forcesafesearch.google.com"
+        },
+        {
+          "de": "www.bing.com",
+          "para": "strict.bing.com"
+        }
+      ]
+    }
+  ]
+}
