@@ -362,8 +362,8 @@ Ao fim da Fase 1: o usuário consegue iniciar uma sessão no notebook e Instagra
 #### A00 — Fundação Android
 - **Objetivo:** projeto Kotlin/Compose com flavors `dev` e `prod` compila; testes JVM e instrumentados rodam no emulador; script de print funciona.
 - **Tarefas:**
-  1. Projeto em `android/` (minSdk 29 / Android 10; targetSdk = o mais recente estável). *Pronto:* `gradlew assembleDevDebug`.
-  2. AVD (celular virtual) Pixel com imagem "Google APIs" (tem Chrome). *Pronto:* `adb devices` lista o emulador.
+  1. Projeto em `android/` (minSdk 29 / Android 10; targetSdk = Android 17, a versão do celular do usuário). *Pronto:* `gradlew assembleDevDebug`.
+  2. AVD (celular virtual) Pixel com imagem **Android 17** "Google APIs" (tem Chrome). *Pronto:* `adb devices` lista o emulador.
   3. `ferramentas/print-android.ps1` (screencap). *Pronto:* PNG gerado.
 - **Teste que prova:** `FundacaoTeste` (JVM) + `AppAbreTeste` (instrumentado: a tela inicial mostra "Foco").
 - **Evidência:** 01/02 `print-teste.ps1` com Gradle; 03 = screencap do emulador.
@@ -513,6 +513,6 @@ foco-bloqueador/
 | Q2 | Aulas usam vídeos do YouTube? | — | **Respondida:** não, as aulas estão no Google Drive ⇒ bloqueio total do YouTube; Drive nunca bloqueado. |
 | Q3 | LinkedIn, WhatsApp Web e Telegram na lista padrão? | — | **Respondida:** não; o usuário adiciona depois se precisar. |
 | Q4 | Permitir adicionar itens durante a sessão? | — | **Respondida:** sim; remover continua travado (R3 ajustada). |
-| Q5 | Usar no dia a dia uma conta **padrão** do Windows (não administradora) para dificultar burla? | Antes de W11 | Aberta (explicada ao usuário em 16/12/2026). Padrão: não; fica como recomendação. |
-| Q6 | Modelo e versão do Android. | Antes de A05 | **Parcial:** Samsung, One UI 9 (provavelmente Android 17; confirmar em Configurações > Sobre o telefone > Informações do software). Criar o emulador com a versão do Android correspondente. |
-| Q7 | Aceita o "modo forte" Device Owner no Android, sabendo que exige remover todas as contas do celular (ou apagá-lo) para ativar? | Antes de A05 | Aberta (explicada ao usuário em 16/12/2026). Padrão: não; usar Device Admin + Acessibilidade. |
+| Q5 | Conta **padrão** do Windows no dia a dia? | — | **Respondida 16/12/2026:** não por enquanto; o usuário pode decidir depois do uso. Fica como recomendação em 3.1. |
+| Q6 | Modelo e versão do Android. | — | **Respondida 16/12/2026:** Samsung, One UI 9, **Android 17** (atualizado da One UI 8.5/Android 16). Emulador da A00 com imagem Android 17 (Google APIs); targetSdk do Android 17. |
+| Q7 | "Modo forte" Device Owner no Android? | — | **Respondida 16/12/2026:** não; **modo normal** (Device Admin + Acessibilidade + VPN DNS). Reavaliar só se o usuário perceber que usa o modo de segurança para escapar. |

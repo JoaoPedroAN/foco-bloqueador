@@ -20,9 +20,11 @@ Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app 
 | 16/12/2026 | YouTube bloqueado por inteiro; aulas estão no Google Drive, que nunca é bloqueado (Q2). | Resposta do usuário. |
 | 16/12/2026 | LinkedIn, WhatsApp e Telegram fora da lista padrão (Q3). | Resposta do usuário. |
 | 16/12/2026 | Durante a sessão pode **adicionar** itens à lista; remover continua travado (Q4, R3 ajustada). | Resposta do usuário. |
-| 16/12/2026 | Celular: Samsung One UI 9 (versão do Android a confirmar) (Q6). | Resposta do usuário. |
+| 16/12/2026 | Celular: Samsung One UI 9, Android 17 (Q6); emulador e targetSdk no Android 17. | Resposta do usuário. |
+| 16/12/2026 | Windows: sem exigir conta padrão por enquanto (Q5); o usuário pode decidir depois. | Resposta do usuário. |
+| 16/12/2026 | Android em **modo normal**, sem Device Owner (Q7); reavaliar se o modo de segurança virar rota de fuga. | Resposta do usuário. |
 
-Ainda em aberto: Q5 (conta padrão do Windows) e Q7 (Device Owner no Android), ambas explicadas ao usuário; P2–P4 seguem como padrão proposto.
+Todas as perguntas Q1–Q7 estão respondidas. P2–P4 (fim em horário absoluto, proteção do relógio, confirmação antes de iniciar) seguem como padrão proposto pelo Opus.
 
 ## Estado atual
 - Só o plano existe. Nenhum código, nenhum teste.
