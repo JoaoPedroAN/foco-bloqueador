@@ -1,0 +1,175 @@
+package br.foco.bloqueador.nucleo
+
+import java.io.File
+import java.nio.file.Files
+import java.time.Duration
+import java.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Cenário completo do serviço (sem Android): arquivos reais numa pasta temporária e relógios falsos. */
+class ControleSessaoTeste {
+    private val t0 = Instant.parse("2026-12-20T10:00:00Z")
+    private val pasta: File = Files.createTempDirectory("foco-controle").toFile()
+    private var mono = MonotonicoFalso(Duration.ofHours(10))
+    private val sistema = SistemaFalso(t0)
+    private val rede = RedeFalsa(t0)
+    private val logs = mutableListOf<String>()
+    private var pedidosDeRede = 0
+    private val listaBase = ListaBloqueio.deJson("""{"grupos":[{"id":"g","ativo":true,"dominios":["a.com"]}]}""")
+
+    private fun avancar(d: Duration) {
+        mono.avancar(d); sistema.agoraUtc += d
+        rede.hora = rede.hora?.plus(d)
+    }
+
+    private fun controle(limites: Limites = Limites.Producao) = ControleSessao(
+        pasta, Relogios(mono, sistema, rede), limites, { listaBase }, { logs += it },
+        atualizarRede = { pedidosDeRede++ },
+    )
+
+    /** Reinicia o aparelho: contador zera, `fora` de tempo passa, e o app volta com novo objeto. */
+    private fun reiniciar(fora: Duration, comRede: Boolean): ControleSessao {
+        sistema.agoraUtc += fora
+        rede.hora = if (comRede) (rede.hora ?: t0).plus(fora) else null
+        mono = MonotonicoFalso(Duration.ofSeconds(2))
+        return controle().also { it.carregar() }
+    }
+
+    @Test
+    fun iniciarGravaOEstadoNaHora() {
+        val c = controle()
+        assertTrue(c.iniciar(Duration.ofMinutes(30)).aceita)
+        assertTrue(File(pasta, "sessao.json").exists())
+        assertTrue(c.bloqueioAtivo)
+        assertEquals(t0.plusSeconds(1800), c.fimUtc)
+    }
+
+    @Test
+    fun recusaDuracaoForaDosLimitesEJaExisteSessaoAtiva() {
+        val c = controle()
+        assertEquals("muito_curta", c.iniciar(Duration.ofMinutes(4)).motivo)
+        assertEquals("muito_longa", c.iniciar(Duration.ofHours(13)).motivo)
+        assertTrue(c.iniciar(Duration.ofMinutes(30)).aceita)
+        val segunda = c.iniciar(Duration.ofMinutes(60))
+        assertFalse(segunda.aceita); assertEquals("ja_ativa", segunda.motivo)
+        assertEquals(t0.plusSeconds(1800), c.fimUtc)
+    }
+
+    @Test
+    fun gravaOEstadoACadaUmMinutoNaoAntes() {
+        val c = controle()
+        c.iniciar(Duration.ofMinutes(30))
+        fun ultimoGravado() = EstadoSessao.deJson(File(pasta, "sessao.json").readText()).ultimoHorarioUtc
+        assertEquals(t0, ultimoGravado())
+        avancar(Duration.ofSeconds(30)); c.tick()
+        assertEquals("antes de 1 min não regrava", t0, ultimoGravado())
+        avancar(Duration.ofSeconds(31)); c.tick()
+        assertEquals(t0.plusSeconds(61), ultimoGravado())
+    }
+
+    @Test
+    fun reiniciarSemInternetDepoisDeGravacoesNaoTrazASessaoInteiraDeVolta() {
+        val c = controle()
+        c.iniciar(Duration.ofMinutes(30))
+        repeat(20) { avancar(Duration.ofMinutes(1)); c.tick() } // 20 min com gravação por minuto
+        val c2 = reiniciar(fora = Duration.ofMinutes(1), comRede = false)
+        assertTrue(c2.sessao!!.provisoria)
+        val restante = c2.sessao!!.tempoRestante
+        assertTrue("restante $restante deve ser ~10 min, nunca ~30", restante <= Duration.ofMinutes(11) && restante >= Duration.ofMinutes(9))
+    }
+
+    @Test
+    fun onDestroyGravaAgoraSemEsperarUmMinuto() {
+        val c = controle()
+        c.iniciar(Duration.ofMinutes(30))
+        avancar(Duration.ofSeconds(20))
+        c.gravarAgora()
+        assertEquals(t0.plusSeconds(20), EstadoSessao.deJson(File(pasta, "sessao.json").readText()).ultimoHorarioUtc)
+    }
+
+    @Test
+    fun sessaoProvisoriaSeRessincronizaQuandoARedeAparece() {
+        val c = controle()
+        c.iniciar(Duration.ofMinutes(30))
+        avancar(Duration.ofMinutes(5)); c.tick()
+        val c2 = reiniciar(fora = Duration.ofMinutes(5), comRede = false)
+        assertTrue(c2.sessao!!.provisoria)
+        avancar(Duration.ofSeconds(31)); c2.tick()
+        assertTrue("sem rede, o controle pede para buscar a hora", pedidosDeRede >= 1)
+        assertTrue(c2.sessao!!.provisoria)
+        rede.hora = sistema.agoraUtc // a rede voltou (o cache do relógio de rede foi atualizado)
+        c2.tick()
+        assertFalse(c2.sessao!!.provisoria)
+        assertTrue(c2.sessao!!.tempoRestante <= Duration.ofMinutes(20)) // rede nunca alonga
+    }
+
+    @Test
+    fun sessaoIniciadaSemRedeRefazOFimQuandoARedeAparece() {
+        rede.hora = null
+        sistema.agoraUtc = t0.minusSeconds(3600) // relógio do sistema atrasado 1 h
+        val c = controle()
+        c.iniciar(Duration.ofMinutes(30))
+        assertTrue(c.sessao!!.iniciadaSemRede)
+        rede.hora = t0
+        c.tick()
+        assertFalse(c.sessao!!.iniciadaSemRede)
+        assertEquals(t0.plus(c.sessao!!.tempoRestante), c.fimUtc)
+    }
+
+    @Test
+    fun sessaoJsonIlegivelBloqueiaNoMaximo12HorasDepoisDaUltimaGravacao() {
+        val arq = File(pasta, "sessao.json").apply { writeText("{ lixo") }
+        arq.setLastModified(t0.toEpochMilli())
+        sistema.agoraUtc = t0.plus(Duration.ofHours(1)); rede.hora = sistema.agoraUtc
+        val c = controle(); c.carregar()
+        assertTrue(c.corrompida)
+        assertTrue("bloqueia: ilegível não solta o bloqueio", c.bloqueioAtivo)
+        assertEquals(t0.plus(Duration.ofHours(12)), c.fimUtc)
+        assertTrue(logs.any { it.contains("ilegível") })
+        // 12 h depois da última gravação: solta (nunca trava para sempre)
+        sistema.agoraUtc = t0.plus(Duration.ofHours(12)).plusSeconds(1); rede.hora = sistema.agoraUtc
+        assertFalse(c.bloqueioAtivo)
+    }
+
+    @Test
+    fun semArquivoNaoHaBloqueio() {
+        val c = controle(); c.carregar()
+        assertFalse(c.bloqueioAtivo); assertNull(c.fimUtc); assertFalse(c.corrompida)
+    }
+
+    @Test
+    fun depoisDoFimODesbloqueioEAutomatico() {
+        val c = controle()
+        c.iniciar(Duration.ofMinutes(5))
+        avancar(Duration.ofMinutes(4)); assertTrue(c.bloqueioAtivo)
+        avancar(Duration.ofMinutes(2)); assertFalse(c.bloqueioAtivo)
+    }
+
+    @Test
+    fun listaVemDoArquivoERecarregaQuandoMuda() {
+        val c = controle()
+        assertTrue(c.lista().bloqueia("a.com"))
+        assertFalse(c.lista().bloqueia("b.com"))
+        val repo = RepositorioLista(File(pasta, "lista.json"))
+        repo.salvar(listaBase.comItem(ItemLista.criar(TipoItem.DOMINIO, "b.com")!!))
+        File(pasta, "lista.json").setLastModified(System.currentTimeMillis() + 5_000)
+        assertTrue(c.lista().bloqueia("b.com"))
+    }
+}
+
+class ContagemDeCasosTeste {
+    @Test
+    fun arquivosCompartilhadosTemOsCasosEsperados() {
+        val lista = Especificacao.lista()
+        assertEquals(29, lista.getJSONArray("normalizacao").length())
+        assertEquals(7, lista.getJSONArray("processos").length())
+        assertEquals(7, lista.getJSONArray("pacotes").length())
+        assertEquals(34, lista.getJSONArray("edicao").length())
+        assertEquals(26, Especificacao.sessao().getJSONArray("casos").length())
+    }
+}

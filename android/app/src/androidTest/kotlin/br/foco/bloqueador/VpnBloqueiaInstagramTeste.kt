@@ -1,0 +1,59 @@
+package br.foco.bloqueador
+
+import android.net.VpnService
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import br.foco.bloqueador.nucleo.ItemLista
+import br.foco.bloqueador.nucleo.ListaPadrao
+import br.foco.bloqueador.nucleo.RepositorioLista
+import br.foco.bloqueador.nucleo.TipoItem
+import java.io.File
+import java.net.InetAddress
+import java.net.UnknownHostException
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Prova do A02 no emulador: com sessão ativa instagram.com não resolve e o resto sim; depois do fim volta. */
+@RunWith(AndroidJUnit4::class)
+class VpnBloqueiaInstagramTeste {
+
+    private fun resolve(nome: String): InetAddress? = try { InetAddress.getByName(nome) } catch (_: UnknownHostException) { null }
+
+    private fun esperar(segundos: Int, condicao: () -> Boolean): Boolean {
+        val limite = System.currentTimeMillis() + segundos * 1000L
+        while (System.currentTimeMillis() < limite) { if (condicao()) return true; Thread.sleep(1000) }
+        return condicao()
+    }
+
+    @Test
+    fun vpn_InstagramNaoResolve_GoogleResolve() {
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val ctx = inst.targetContext
+        val ua = inst.uiAutomation
+        ua.executeShellCommand("appops set ${ctx.packageName} ACTIVATE_VPN allow").close()
+        ua.executeShellCommand("pm grant ${ctx.packageName} android.permission.POST_NOTIFICATIONS").close()
+        assertNull("o consentimento de VPN deveria estar liberado pelo appops", VpnService.prepare(ctx))
+
+        File(ctx.filesDir, "sessao.json").delete()
+        RepositorioLista(File(ctx.filesDir, "lista.json"))
+            .salvar(ListaPadrao.atual.comItem(ItemLista.criar(TipoItem.DOMINIO, "instagram.com")!!))
+
+        // Antes da sessão: nada bloqueado.
+        assertNotNull("sem sessão, instagram.com resolve", resolve("instagram.com"))
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            FocoVpnService.iniciar(ctx, minutos = 1)
+            assertTrue("com a sessão ativa, instagram.com deixa de resolver", esperar(40) { resolve("instagram.com") == null })
+            assertNull(resolve("www.instagram.com"))
+            assertNotNull("google.com continua resolvendo", resolve("google.com"))
+            assertNotNull("example.com continua resolvendo", resolve("example.com"))
+            assertTrue("depois do fim (1 min), instagram.com volta a resolver", esperar(110) { resolve("instagram.com") != null })
+            assertNotNull(resolve("google.com"))
+        }
+    }
+}
