@@ -5,7 +5,9 @@ plugins {
 
 android {
     namespace = "br.foco.bloqueador"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "br.foco.bloqueador"
