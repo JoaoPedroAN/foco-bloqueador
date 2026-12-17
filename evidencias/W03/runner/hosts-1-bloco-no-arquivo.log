@@ -1,0 +1,18 @@
+﻿> Get-Content $env:SystemRoot\System32\drivers\etc\hosts | Select-String -Pattern 'FOCO' -Context 0,6; (Get-Content $env:SystemRoot\System32\drivers\etc\hosts).Count
+  (17/12/2026 02:49:42)
+
+
+> # FOCO-INICIO
+> # Bloco gerado pelo Foco Bloqueador. Nao edite: e removido ao fim da sessao.
+  0.0.0.0 9gag.com
+  :: 9gag.com
+  0.0.0.0 api.9gag.com
+  :: api.9gag.com
+  0.0.0.0 api.cdninstagram.com
+  :: api.cdninstagram.com
+> # FOCO-FIM
+474
+
+
+
+[código de saída: 0]

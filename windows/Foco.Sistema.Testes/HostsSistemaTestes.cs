@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Net;
 using System.Security.Cryptography;
 using Foco.Nucleo;
@@ -60,13 +60,14 @@ public class HostsSistemaTestes
         if (PastaEvidencias is null) return;
         var exe = new[] { @"C:\Program Files\Google\Chrome\Application\chrome.exe", @"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe", @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" }
             .FirstOrDefault(File.Exists);
-        if (exe is null) return;
+        if (exe is null) { File.WriteAllText(Path.Combine(PastaEvidencias, nomePng + ".log"), "Chrome/Edge não encontrado no runner"); return; }
         var perfil = Path.Combine(Path.GetTempPath(), "foco-chrome-" + Guid.NewGuid().ToString("N"));
         var psi = new ProcessStartInfo(exe, $"--headless=new --disable-gpu --no-sandbox --user-data-dir=\"{perfil}\" --window-size=1100,700 --virtual-time-budget=15000 --screenshot=\"{Path.Combine(PastaEvidencias, nomePng)}\" {url}")
         { RedirectStandardOutput = true, RedirectStandardError = true };
         using var p = Process.Start(psi)!;
-        p.StandardOutput.ReadToEnd(); p.StandardError.ReadToEnd();
+        var saida = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
         p.WaitForExit(60_000);
+        File.WriteAllText(Path.Combine(PastaEvidencias, nomePng + ".log"), $"exe={exe} código={p.ExitCode}\n{saida}");
     }
 
     [FatoSistema]
