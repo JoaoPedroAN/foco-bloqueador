@@ -1,4 +1,4 @@
-# Contexto do projeto — Foco Bloqueador
+﻿# Contexto do projeto — Foco Bloqueador
 
 > Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
 > Última atualização: 16/12/2026 (sessão de planejamento, Opus 5.5).
@@ -88,5 +88,10 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - O navegador do app não está logado no GitHub: print da execução é a saída de `gh run view` renderizada por `print-teste.ps1`.
 - Windows Actions conta em dobro nos minutos grátis: rodar job de sistema só quando necessário.
 
+- **W06 construído (rodada 1), aguardando revisão.** Interface WPF (`Foco.App`, net10.0-windows): abas Sessão e Lista; escolher duração (atalhos 25/50/90/120 min + campo de minutos, limites do build), confirmação "Não será possível parar até HH:MM" (só depois dela algo é enviado), contagem regressiva 00:00:00 e "Bloqueio até HH:MM"; **nenhum botão de parar/cancelar/encerrar** ("Voltar" só desfaz a escolha antes de começar); lista: durante a sessão só "Adicionar" fica habilitado (Remover e grupos desabilitados). Bandeja com tempo restante, instância única, fechar a janela com sessão ativa só esconde. Texto e regras vivem em ViewModels puros no núcleo (`Foco.Nucleo/Interface`: `StatusViewModel`, `InicioViewModel`, `ListaViewModel`, `PrincipalViewModel`, `IClienteServico`).
+- Cliente do cano: `ClienteServico.Para(cfg)` confere que o dono do cano é o processo do serviço (`GetNamedPipeServerProcessId` x `sc queryex`, `ServicoWindows.PidDoServico`) ANTES de enviar qualquer byte; impostor gera `ServidorDoPipeInvalidoException` e a tela diz "não é o serviço do Foco". `ServidorPipe.CriarSeguranca()` é pública e a ACL é testada (nega rede primeiro; usuários só leem/escrevem).
+- Testes: 264 em `Foco.Nucleo.Testes`, 7 em `Foco.App.Testes` (peças de UI Automation sem mostrar janela; regex proíbe botões de parar; PNG local "serviço indisponível"), 18 em `Foco.Sistema.Testes` (11 só no Actions; novo: janela real, sessão, serviço parado, impostor, serviço voltou). Workflow publica o app DEV (`app-dev`, `FOCO_APP_EXE`) e exige 11 testes de sistema.
+- Pegadinhas do W06: o SDK WPF remove os usings implícitos `System.IO`/`System.Net.Http` (declarados no csproj); `UseWindowsForms` (bandeja) cria conflito `Application` (usings de Forms/Drawing removidos); `UIElementAutomationPeer` só enxerga painéis `Visible` pelo caminho visual (teste usa `EstaVisivel`).
+
 ## Próximos passos
-1. Revisar W05 (rodada 1); depois W06 só quando o orquestrador mandar (modo autônomo, PLANO 9.1).
+1. Revisar W06 (rodada 1); depois W12 só quando o orquestrador mandar (modo autônomo, PLANO 9.1).

@@ -1,0 +1,21 @@
+﻿> 'PID antes: 8568'; 'voltou em 1.4 s'; Get-CimInstance Win32_Service | Where-Object Name -eq FocoServico | Format-List State,ProcessId,StartName; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress
+  (17/12/2026 12:40:15)
+
+PID antes: 8568
+voltou em 1.4 s
+
+
+State     : Running
+ProcessId : 5652
+StartName : LocalSystem
+
+
+
+
+Name          Type IPAddress
+----          ---- ---------
+instagram.com    A 0.0.0.0  
+
+
+
+[código de saída: 0]

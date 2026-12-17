@@ -1,4 +1,4 @@
-# Decisões autônomas
+﻿# Decisões autônomas
 
 > Decisões tomadas pelos modelos sem consultar o usuário (PLANO.md, seção 9.1). O usuário revisa ao acordar.
 
@@ -42,3 +42,9 @@
 | 17/12/2026 | W05 | Instalação do serviço só no Actions: `instalar-servico.ps1` recusa sem `GITHUB_ACTIONS=true` (teste unitário prova a recusa), `Program.cs` recusa rodar fora de serviço/Actions, e os testes de sistema só passam pelo `[FatoSistema]`. | Ordem do orquestrador: nunca instalar serviço no notebook. | Só convenção. | Parâmetro `-InstalarDeVerdade` (instalador final). |
 | 17/12/2026 | W05 | Serviço publicado autocontido (`--self-contained`) no runner. | Não depender do .NET instalado para a conta SYSTEM. | Dependente de framework. | Trocar no workflow. |
 | 17/12/2026 | W05 | Teste do taskkill exige volta em ≤ 5 s (medido: 1,5 s). | Plano 'volta em 5 s'. | — | — |
+| 17/12/2026 | W06 | Regras e textos da tela em ViewModels puros no núcleo; WPF só desenha. | Testar sem janela e no runner de unidade. | Lógica no code-behind. | Mover o código. |
+| 17/12/2026 | W06 | Cliente confere o PID do dono do cano contra o PID do serviço (`sc queryex`) antes de enviar; impostor = nada enviado + aviso. | Nota do revisor (pipe squatting). | Confiar no nome do cano. | `ClienteServico.Para`. |
+| 17/12/2026 | W06 | Janela com sessão ativa fecha para a bandeja; "Fechar este programa" na bandeja não afeta o bloqueio. | Não existe como parar a sessão; o app é só painel. | Fechar o app de vez. | `JanelaPrincipal.OnClosing`. |
+| 17/12/2026 | W06 | Prints da janela só no runner (serviço instalado lá, app DEV controlado por UI Automation); no notebook só PNG renderizado em memória de "serviço indisponível", sem mostrar janela. | Ordem do orquestrador: nada de controle de tela nem de serviço no notebook. | Print local. | — |
+| 17/12/2026 | W06 | Em build dev os atalhos fora dos limites (25/50/90/120 min vs 1–5 min) ficam desabilitados e o campo livre vale. | Limites do build dev. | Esconder atalhos. | `InicioViewModel`. |
+| 17/12/2026 | W06 | `capturar-tela.ps1` aceita `-Saida` absoluto (mesmo bug do `print-teste`); sem teste de regressão (exigiria print da tela do notebook). | Evitar captura de tela local. | — | — |
