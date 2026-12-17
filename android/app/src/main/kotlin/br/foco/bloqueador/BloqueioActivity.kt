@@ -15,12 +15,6 @@ import java.time.format.DateTimeFormatter
 
 /** Tela "Bloqueado até HH:MM" que cobre o app bloqueado (A03). Fecha sozinha quando a sessão acaba. */
 class BloqueioActivity : Activity() {
-    companion object {
-        /** Quando a tela de bloqueio apareceu pela última vez (System.currentTimeMillis). Os testes medem o atraso com isto. */
-        @Volatile var ultimaExibicaoMs: Long = 0L
-            private set
-    }
-
     private val ui = Handler(Looper.getMainLooper())
     private lateinit var titulo: TextView
 
@@ -40,6 +34,11 @@ class BloqueioActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+            ) { irParaInicio() }
+        }
         titulo = TextView(this).apply { textSize = 30f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; text = textoAte() }
         val subtitulo = TextView(this).apply {
             textSize = 16f; setTextColor(Color.LTGRAY); gravity = Gravity.CENTER
@@ -53,7 +52,7 @@ class BloqueioActivity : Activity() {
         })
     }
 
-    override fun onResume() { super.onResume(); ultimaExibicaoMs = System.currentTimeMillis(); ui.post(verificar) }
+    override fun onResume() { super.onResume(); ui.post(verificar) }
     override fun onPause() { ui.removeCallbacks(verificar); super.onPause() }
 
     @Deprecated("Voltar leva ao início, não ao app bloqueado")

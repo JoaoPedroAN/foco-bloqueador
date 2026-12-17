@@ -4,6 +4,7 @@ Uso: python3 resumo-testes.py <rotulo> <arquivo-de-saida> <glob-dos-xml> [<glob>
 Escreve o resumo no arquivo e na tela. Código de saída: 0 = tudo passou; 1 = falha ou zero testes.
 """
 import glob
+from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 
@@ -35,6 +36,7 @@ def main(argv):
     if falhas > 0:
         problemas.append(f"ERRO: {falhas} teste(s) falharam")
     texto = "\n".join([linha] + problemas + detalhes) + "\n"
+    Path(saida).parent.mkdir(parents=True, exist_ok=True)
     with open(saida, "w", encoding="utf-8") as arq:
         arq.write(texto)
     print(texto, end="")

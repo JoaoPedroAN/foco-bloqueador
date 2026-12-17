@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="descricao_acessibilidade">Durante a sessão de foco, fecha os apps da sua lista (por exemplo Instagram e YouTube) e mostra a tela de bloqueio. Só vê o nome do app que abriu; não lê o conteúdo das telas.</string>
+    <string name="descricao_acessibilidade">Durante a sessão de foco, cobre os apps da sua lista (por exemplo Instagram e YouTube) e mostra a tela de bloqueio. Só vê o nome do app que abriu; não lê o conteúdo das telas.</string>
 </resources>

@@ -4,7 +4,7 @@ import java.time.Instant
 
 sealed interface AcaoApp {
     data object Nada : AcaoApp
-    /** Fechar o app e mostrar "Bloqueado até [ate]". */
+    /** Cobrir o app e mostrar "Bloqueado até [ate]". */
     data class Bloquear(val ate: Instant?) : AcaoApp
 }
 
@@ -13,7 +13,13 @@ sealed interface AcaoApp {
  * Nunca bloqueia o próprio app nem as telas do sistema em [ignorados], mesmo que alguém as ponha na lista.
  */
 class DecisorDeApps(private val controle: ControleSessao, ignorados: Set<String>) {
-    private val ignorados = ignorados.mapNotNull { ItemLista.criar(TipoItem.PACOTE_ANDROID, it)?.valor }.toSet()
+    private val essenciais = setOf(
+        "com.android.settings", "com.android.systemui", "com.android.phone", "com.android.server.telecom",
+        "com.android.emergency", "com.android.dialer", "com.google.android.dialer", "com.samsung.android.dialer",
+        "com.android.incallui", "com.samsung.android.incallui", "com.android.permissioncontroller",
+        "com.google.android.permissioncontroller", "com.google.android.apps.safetyhub",
+    )
+    private val ignorados = (ignorados + essenciais).mapNotNull { ItemLista.criar(TipoItem.PACOTE_ANDROID, it)?.valor }.toSet()
 
     fun aoAbrirJanela(pacote: String?): AcaoApp {
         val p = ItemLista.criar(TipoItem.PACOTE_ANDROID, pacote)?.valor ?: return AcaoApp.Nada
