@@ -1,0 +1,110 @@
+{
+  "versao": 1,
+  "descricao": "Casos de teste do motor de sessão (W01). Compartilhado entre Windows (xUnit) e Android (JUnit). Cada caso é um roteiro de passos; o tempo real começa em inicioRealUtc e só muda pelos passos 'avancar' e 'reiniciar'. O relógio do sistema = tempo real + deslocamento. A rede (se disponível) devolve o tempo real. Perfis: producao (5 min a 12 h) e dev (1 a 5 min). Todos os valores esperados foram calculados à mão a partir das regras R1, R2, P1-P3 e da seção 3.4 do PLANO.",
+  "passos": {
+    "iniciar": "{minutos, aceita, motivo?} tenta iniciar; motivo = muito_curta | muito_longa",
+    "avancar": "{minutos} passa o tempo real (relógio monotônico e do sistema andam juntos)",
+    "relogioSistema": "{deslocamentoMinutos} muda só o relógio do sistema (valor absoluto em relação ao tempo real)",
+    "rede": "{disponivel} liga ou desliga a hora da rede",
+    "reiniciar": "{desligadoMinutos, rede} salva o estado, desliga por N minutos, liga de novo (contador monotônico zera) e restaura",
+    "verificar": "{semSessao?, restanteMinutos?, ativa?, fimUtc?}"
+  },
+  "inicioRealUtc": "2026-12-20T10:00:00Z",
+  "casos": [
+    { "nome": "inicio_valido_30_min", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 30, "aceita": true },
+      { "op": "verificar", "restanteMinutos": 30, "ativa": true, "fimUtc": "2026-12-20T10:30:00Z" } ] },
+    { "nome": "limite_minimo_5_min_aceito", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 5, "aceita": true },
+      { "op": "verificar", "restanteMinutos": 5, "ativa": true, "fimUtc": "2026-12-20T10:05:00Z" } ] },
+    { "nome": "limite_maximo_12_h_aceito", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 720, "aceita": true },
+      { "op": "verificar", "restanteMinutos": 720, "ativa": true, "fimUtc": "2026-12-20T22:00:00Z" } ] },
+    { "nome": "abaixo_do_minimo_4_min_recusada", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 4, "aceita": false, "motivo": "muito_curta" },
+      { "op": "verificar", "semSessao": true } ] },
+    { "nome": "acima_do_maximo_721_min_recusada", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 721, "aceita": false, "motivo": "muito_longa" },
+      { "op": "verificar", "semSessao": true } ] },
+    { "nome": "duracao_zero_ou_negativa_recusada", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 0, "aceita": false, "motivo": "muito_curta" },
+      { "op": "iniciar", "minutos": -10, "aceita": false, "motivo": "muito_curta" },
+      { "op": "verificar", "semSessao": true } ] },
+    { "nome": "tempo_restante_diminui", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 30, "aceita": true },
+      { "op": "avancar", "minutos": 10 },
+      { "op": "verificar", "restanteMinutos": 20, "ativa": true } ] },
+    { "nome": "termina_sozinha_no_horario", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 30, "aceita": true },
+      { "op": "avancar", "minutos": 29.5 },
+      { "op": "verificar", "restanteMinutos": 0.5, "ativa": true },
+      { "op": "avancar", "minutos": 0.5 },
+      { "op": "verificar", "restanteMinutos": 0, "ativa": false } ] },
+    { "nome": "depois_do_fim_nao_volta", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 5, "aceita": true },
+      { "op": "avancar", "minutos": 100 },
+      { "op": "verificar", "restanteMinutos": 0, "ativa": false } ] },
+    { "nome": "relogio_adiantado_nao_encerra", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 30, "aceita": true },
+      { "op": "relogioSistema", "deslocamentoMinutos": 120 },
+      { "op": "avancar", "minutos": 10 },
+      { "op": "verificar", "restanteMinutos": 20, "ativa": true } ] },
+    { "nome": "relogio_atrasado_nao_estende", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 30, "aceita": true },
+      { "op": "relogioSistema", "deslocamentoMinutos": -120 },
+      { "op": "avancar", "minutos": 10 },
+      { "op": "verificar", "restanteMinutos": 20, "ativa": true } ] },
+    { "nome": "reinicio_com_rede_desconta_tempo_desligado", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 60, "aceita": true },
+      { "op": "avancar", "minutos": 20 },
+      { "op": "reiniciar", "desligadoMinutos": 15, "rede": true },
+      { "op": "verificar", "restanteMinutos": 25, "ativa": true, "fimUtc": "2026-12-20T11:00:00Z" } ] },
+    { "nome": "reinicio_depois_do_fim_nao_volta", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 30, "aceita": true },
+      { "op": "avancar", "minutos": 10 },
+      { "op": "reiniciar", "desligadoMinutos": 30, "rede": true },
+      { "op": "verificar", "restanteMinutos": 0, "ativa": false } ] },
+    { "nome": "reinicio_com_rede_ignora_relogio_adiantado", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 60, "aceita": true },
+      { "op": "avancar", "minutos": 20 },
+      { "op": "relogioSistema", "deslocamentoMinutos": 180 },
+      { "op": "reiniciar", "desligadoMinutos": 15, "rede": true },
+      { "op": "verificar", "restanteMinutos": 25, "ativa": true } ] },
+    { "nome": "reinicio_sem_rede_relogio_certo", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 60, "aceita": true },
+      { "op": "avancar", "minutos": 20 },
+      { "op": "reiniciar", "desligadoMinutos": 15, "rede": false },
+      { "op": "verificar", "restanteMinutos": 25, "ativa": true } ] },
+    { "nome": "reinicio_sem_rede_relogio_atrasado_usa_ultimo_horario_salvo", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 60, "aceita": true },
+      { "op": "avancar", "minutos": 20 },
+      { "op": "relogioSistema", "deslocamentoMinutos": -180 },
+      { "op": "reiniciar", "desligadoMinutos": 15, "rede": false },
+      { "op": "verificar", "restanteMinutos": 40, "ativa": true } ] },
+    { "nome": "reinicio_sem_rede_relogio_adiantado_limite_conhecido", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 60, "aceita": true },
+      { "op": "avancar", "minutos": 20 },
+      { "op": "relogioSistema", "deslocamentoMinutos": 180 },
+      { "op": "reiniciar", "desligadoMinutos": 15, "rede": false },
+      { "op": "verificar", "restanteMinutos": 0, "ativa": false } ] },
+    { "nome": "dois_reinicios_seguidos", "perfil": "producao", "passos": [
+      { "op": "iniciar", "minutos": 60, "aceita": true },
+      { "op": "avancar", "minutos": 10 },
+      { "op": "reiniciar", "desligadoMinutos": 5, "rede": true },
+      { "op": "avancar", "minutos": 10 },
+      { "op": "reiniciar", "desligadoMinutos": 5, "rede": true },
+      { "op": "verificar", "restanteMinutos": 30, "ativa": true, "fimUtc": "2026-12-20T11:00:00Z" } ] },
+    { "nome": "dev_aceita_1_min", "perfil": "dev", "passos": [
+      { "op": "iniciar", "minutos": 1, "aceita": true },
+      { "op": "verificar", "restanteMinutos": 1, "ativa": true } ] },
+    { "nome": "dev_aceita_5_min", "perfil": "dev", "passos": [
+      { "op": "iniciar", "minutos": 5, "aceita": true },
+      { "op": "verificar", "restanteMinutos": 5, "ativa": true } ] },
+    { "nome": "dev_recusa_6_min", "perfil": "dev", "passos": [
+      { "op": "iniciar", "minutos": 6, "aceita": false, "motivo": "muito_longa" },
+      { "op": "verificar", "semSessao": true } ] },
+    { "nome": "dev_recusa_30_segundos", "perfil": "dev", "passos": [
+      { "op": "iniciar", "minutos": 0.5, "aceita": false, "motivo": "muito_curta" },
+      { "op": "verificar", "semSessao": true } ] }
+  ]
+}

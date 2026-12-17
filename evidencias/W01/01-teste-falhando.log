@@ -1,0 +1,20 @@
+﻿> dotnet test windows/Foco.sln
+  (16/12/2026 22:43:36)
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  Foco.Nucleo -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Sistema.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0\Foco.Sistema.Testes.dll
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Falsos\RelogiosFalsos.cs(6,39): error CS0246: O nome do tipo ou do namespace "IRelogioMonotonico" não pode ser encontrado (está faltando uma diretiva using ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Falsos\RelogiosFalsos.cs(14,36): error CS0246: O nome do tipo ou do namespace "IRelogioSistema" não pode ser encontrado (está faltando uma diretiva using ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Falsos\RelogiosFalsos.cs(20,33): error CS0246: O nome do tipo ou do namespace "IRelogioRede" não pode ser encontrado (está faltando uma diretiva using ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\RepositorioSessaoTestes.cs(11,20): error CS0246: O nome do tipo ou do namespace "EstadoSessao" não pode ser encontrado (está faltando uma diretiva using ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\SessaoTestes.cs(22,21): error CS0246: O nome do tipo ou do namespace "Relogios" não pode ser encontrado (está faltando uma diretiva using ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:01.11]     Foco.Sistema.Testes.GuardaTestes.Guarda_RecusaForaDoActions [SKIP]
+  Ignorado Foco.Sistema.Testes.GuardaTestes.Guarda_RecusaForaDoActions [1 ms]
+
+Aprovado!  – Com falha:     0, Aprovado:     7, Ignorado:     1, Total:     8, Duração: 141 ms - Foco.Sistema.Testes.dll (net10.0)
+
+[código de saída: 1]

@@ -1,0 +1,55 @@
+﻿> dotnet test windows/Foco.Nucleo.Testes --logger 'console;verbosity=normal' --filter 'FullyQualifiedName~Sessao|FullyQualifiedName~Repositorio|FullyQualifiedName~Limites'
+  (16/12/2026 22:48:27)
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  Foco.Nucleo -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Nucleo.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:00.01] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.39]   Discovering: Foco.Nucleo.Testes
+[xUnit.net 00:00:00.64]   Discovered:  Foco.Nucleo.Testes
+[xUnit.net 00:00:00.77]   Starting:    Foco.Nucleo.Testes
+  Aprovado Foco.Nucleo.Testes.SessaoRegrasTestes.Limites_Dev_1MinA5Min [34 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "duracao_zero_ou_negativa_recusada") [36 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "dev_recusa_6_min") [2 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "reinicio_depois_do_fim_nao_volta") [95 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "dev_recusa_30_segundos") [1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "relogio_atrasado_nao_estende") [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "reinicio_com_rede_desconta_tempo_desligado") [2 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoRegrasTestes.Estado_FazIdaEVoltaEmJson [102 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoRegrasTestes.Estado_GerarEstado_NaoDependeDoRelogioDoSistema [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "dois_reinicios_seguidos") [1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "inicio_valido_30_min") [1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "reinicio_sem_rede_relogio_atrasado_usa_ultimo_hora"···) [1 ms]
+  Aprovado Foco.Nucleo.Testes.RepositorioSessaoTestes.SalvarECarregar_Funciona [153 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "acima_do_maximo_721_min_recusada") [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "depois_do_fim_nao_volta") [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "limite_maximo_12_h_aceito") [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "tempo_restante_diminui") [1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "abaixo_do_minimo_4_min_recusada") [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "relogio_adiantado_nao_encerra") [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "dev_aceita_5_min") [1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "limite_minimo_5_min_aceito") [1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoRegrasTestes.Sessao_NaoTemMetodoParar [13 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "termina_sozinha_no_horario") [1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "dev_aceita_1_min") [3 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "reinicio_sem_rede_relogio_certo") [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "reinicio_sem_rede_relogio_adiantado_limite_conheci"···) [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.SessaoCasosCompartilhados(nome: "reinicio_com_rede_ignora_relogio_adiantado") [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoCasosCompartilhadosTestes.Especificacao_TemPeloMenos12Casos [3 ms]
+  Aprovado Foco.Nucleo.Testes.RepositorioSessaoTestes.QuedaNoMeioDaGravacao_MantemArquivoAnteriorValido [23 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoRegrasTestes.RelogiosReais_Funcionam [35 ms]
+[xUnit.net 00:00:01.21]   Finished:    Foco.Nucleo.Testes
+  Aprovado Foco.Nucleo.Testes.SessaoRegrasTestes.Limites_Producao_5MinA12h [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoRegrasTestes.Limites_Atual_SegueOBuild [< 1 ms]
+  Aprovado Foco.Nucleo.Testes.SessaoRegrasTestes.Restaurar_NuncaDevolveMaisQueADuracaoTotal [1 ms]
+  Aprovado Foco.Nucleo.Testes.RepositorioSessaoTestes.ArquivoCorrompido_NaoLiberaASessaoEmSilencio [26 ms]
+
+Execução de Teste Bem-sucedida.
+Total de testes: 34
+     Aprovados: 34
+Tempo total: 3,2721 Segundos
+
+[código de saída: 0]

@@ -33,16 +33,19 @@ Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app 
 Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confirmadas pelo usuário (espera de 24 h para afrouxar).
 
 ## Estado atual
-- **F00 construído (rodada 2: print com largura medida, regressão em `ferramentas/testes/`), aguardando revisão.** Solução `windows/Foco.sln` com `Foco.Nucleo` (`Versao.Atual == "0.1.0"`), `Foco.Nucleo.Testes`, `Foco.Servico`, `Foco.App` (esqueletos), `Foco.Sistema.Testes` (guarda `GuardaSistema` + atributo `[FatoSistema]`).
-- Repositório privado: https://github.com/JoaoPedroAN/foco-bloqueador (branch `master`). Workflow `.github/workflows/windows.yml`: job `unitarios` (build + testes sem Sistema) e job `sistema` (testes de sistema + captura da tela do runner).
-- Testes: 10 passam, 0 falham no Actions (9 unitários + 1 de sistema); no notebook 9 passam e 1 fica ignorado. No notebook, o teste de sistema aparece como "ignorado".
-- Captura de tela no runner Windows funciona (sessão interativa; PNG real da área de trabalho em `evidencias/F00/runner/tela-runner.png`).
-- Evidências em `evidencias/F00/` (01 falhando, 02 passando, 03 execução do Actions).
+- F00 aprovado (tag `F00-aprovado`). Repositório privado https://github.com/JoaoPedroAN/foco-bloqueador, workflow `windows.yml` (jobs `unitarios` e `sistema`).
+- **W01 construído (rodada 1), aguardando revisão.** Em `Foco.Nucleo`: `Sessao` (Iniciar/Restaurar/TempoRestante/Ativa/GerarEstado; sem operação de parar), `Limites` (produção 5 min–12 h; dev 1–5 min; `-p:Dev=true` define `DEV`), `Relogios` (+ interfaces `IRelogioMonotonico/Sistema/Rede`, versões reais, `RelogioRedeIndisponivel`), `EstadoSessao`, `RepositorioSessao` (gravação atômica; arquivo ilegível lança `SessaoCorrompidaException`).
+- Especificação compartilhada: `especificacao/casos-sessao.json` (22 casos, roteiros de passos; o Android usará o mesmo arquivo).
+- Testes: 44 no total (36 em `Foco.Nucleo.Testes`, 8 em `Foco.Sistema.Testes`, 1 deles só no Actions).
+- Demo para print: `dotnet run --project ferramentas/DemoSessao -- 7`.
+- Regras de tempo implementadas: com programa ligado, só o contador monotônico conta; após reinício, hora da rede, senão `max(sistema, último horário salvo)`. **Limite conhecido:** reiniciar sem internet com o relógio adiantado encerra a sessão (caso `reinicio_sem_rede_relogio_adiantado_limite_conhecido`; sem internet nenhum site abre mesmo, PLANO H6).
+- Ainda não existe: rede real (hora NTP/HTTP) e regra de "já existe sessão ativa" (entram no serviço, W05).
 
 ## Comandos de teste
 - Unitários (notebook ou Actions): `dotnet test windows/Foco.sln --filter "Categoria!=Sistema"`
 - Todos (no notebook o de sistema fica ignorado): `dotnet test windows/Foco.sln`
 - Sistema (só Actions): job `sistema` em `.github/workflows/windows.yml`
+- Build dev (limites 1–5 min): `dotnet test windows/Foco.Nucleo.Testes -p:Dev=true --filter "FullyQualifiedName~Limites"`
 - Print de saída de teste: `powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln" -Saida evidencias/<id>/02-teste-passando.png`
 - Baixar evidências do Actions: `gh run download <id> -n evidencias -D evidencias/<id-do-recurso>/runner`
 - Android (só Actions, `.github/workflows/android.yml`): `./gradlew testDevDebugUnitTest` e `connectedDevDebugAndroidTest` — *a confirmar em A00*
@@ -57,4 +60,4 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Windows Actions conta em dobro nos minutos grátis: rodar job de sistema só quando necessário.
 
 ## Próximos passos
-1. Revisar F00; depois W01 em diante no modo autônomo (PLANO 9.1).
+1. Revisar W01; depois W02 em diante no modo autônomo (PLANO 9.1).

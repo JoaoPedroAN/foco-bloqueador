@@ -21,6 +21,9 @@ jobs:
       - name: Testes unitários (tudo menos Sistema)
         shell: powershell
         run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln --configuration Release --no-build --filter 'Categoria!=Sistema'" -Saida evidencias-runner/unitarios.png
+      - name: Limites do build DEV (máximo de 5 min)
+        shell: powershell
+        run: dotnet test windows/Foco.Nucleo.Testes -p:Dev=true --filter "FullyQualifiedName~Limites" --logger "console;verbosity=normal"
       - uses: actions/upload-artifact@v5
         if: always()
         with:

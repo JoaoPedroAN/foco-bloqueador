@@ -1,0 +1,29 @@
+﻿> dotnet run --project ferramentas/DemoSessao -- 7
+  (16/12/2026 22:47:16)
+
+=== Demonstração do motor de sessão (W01) ===
+Limites de produção: 5 min a 12 h
+
+1) Durações recusadas:
+   iniciar 4 min -> RECUSADA (muito_curta)
+   iniciar 721 min -> RECUSADA (muito_longa)
+
+2) Iniciar 7 min:
+   aceita. Termina às 10:07:00 UTC. Restante 07:00. Ativa: True
+
+3) Passou 3,5 min -> restante 03:30
+4) Relógio do sistema ADIANTADO em 3 h -> restante continua 03:30 (ativa: True)
+   Relógio ATRASADO em 3 h           -> restante continua 03:30 (ativa: True)
+
+5) Tentativa de parar a sessão:
+   operações públicas de Sessao: Ativa, FimUtc, GerarEstado, Iniciar, InicioUtc, Restaurar, TempoRestante
+   Sessao.Parar() existe? não existe
+   Sessao.Cancelar() existe? não existe
+   Sessao.Encerrar() existe? não existe
+
+6) Reinício do computador (desligado 1 min, com internet):
+   ao ligar: restante 02:30 (o tempo desligado conta). Ativa: True
+
+7) Passou o resto do tempo -> restante 00:00. Ativa: False (terminou sozinha, sem ninguém pedir)
+
+[código de saída: 0]
