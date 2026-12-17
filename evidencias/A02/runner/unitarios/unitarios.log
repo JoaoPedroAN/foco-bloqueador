@@ -31,6 +31,7 @@ w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/build.gr
 > Task :app:processProdDebugNavigationResources
 > Task :app:parseProdDebugLocalResources
 > Task :app:generateProdDebugRFile
+
 > Task :app:compileDevDebugKotlin
 w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/ControleSessao.kt:80:27 Return in function with expression body and without explicit return type. Use block body '{...}' or add an explicit return type. This will become an error in language version 2.5. See https://youtrack.jetbrains.com/issue/KTLC-288.
 w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/ControleSessao.kt:87:27 Return in function with expression body and without explicit return type. Use block body '{...}' or add an explicit return type. This will become an error in language version 2.5. See https://youtrack.jetbrains.com/issue/KTLC-288.
@@ -42,8 +43,8 @@ w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main
 w: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/app/src/main/kotlin/br/foco/bloqueador/nucleo/Sessao.kt:74:48 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Instant'.
 
 > Task :app:compileDevDebugJavaWithJavac
-> Task :app:bundleDevDebugClassesToRuntimeJar
 > Task :app:bundleDevDebugClassesToCompileJar
+> Task :app:bundleDevDebugClassesToRuntimeJar
 > Task :app:compressDevDebugJavaRes
 > Task :app:javaPreCompileProdDebug
 > Task :app:compileProdDebugJavaWithJavac
@@ -120,10 +121,10 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:packageProdDebug
 > Task :app:createProdDebugApkListingFileRedirect
 > Task :app:assembleProdDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797512761005.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797513804851.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/foco-bloqueador/foco-bloqueador/android/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 4m 27s
+BUILD SUCCESSFUL in 3m 15s
 92 actionable tasks: 92 executed
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html

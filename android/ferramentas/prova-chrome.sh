@@ -18,7 +18,7 @@ dispensar() {
     alvo=$(python3 - "$SAIDA/ui-tmp.xml" <<'PY'
 import re, sys
 xml = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
-for nome in ("No thanks", "Use without an account", "Not now", "No, thanks"):
+for nome in ("Wait", "No thanks", "Use without an account", "Not now", "No, thanks"):
     m = re.search(r'text="' + re.escape(nome) + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
     if m:
         a, b, c, d = map(int, m.groups())
@@ -35,6 +35,8 @@ PY
 # Chrome sem telas de boas-vindas (o emulador google_apis permite adb root).
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 adb shell "echo '_ --no-first-run --disable-fre --no-default-browser-check --disable-signin-promo' > /data/local/tmp/chrome-command-line; chmod 755 /data/local/tmp/chrome-command-line"
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1   # sem janelas de "não está respondendo" por cima do Chrome
+sleep 20 # deixa o emulador respirar depois dos testes
 adb shell am set-debug-app --persistent "$CHROME" >/dev/null 2>&1
 adb shell pm clear "$CHROME" >/dev/null 2>&1
 adb shell pm grant "$CHROME" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1

@@ -1,4 +1,3 @@
-text="Chrome notifications make things easier"
-text="You’ll be able to easily manage media controls, Incognito sessions, downloads and more"
-text="No thanks"
-text="Continue"
+text="System UI isn't responding"
+text="Close app"
+text="Wait"

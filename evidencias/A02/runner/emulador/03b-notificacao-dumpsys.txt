@@ -1,0 +1,3 @@
+    NotificationRecord(0x0b60c047: pkg=br.foco.bloqueador.dev user=UserHandle{0} id=1 tag=null importance=2 key=0|br.foco.bloqueador.dev|1|null|10236: Notification(channel=foco_sessao shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 vis=PRIVATE))
+      icon=Icon(typ=RESOURCE pkg=br.foco.bloqueador.dev id=0x0108001f)
+                android.text=String (Sessão até 13:42)
