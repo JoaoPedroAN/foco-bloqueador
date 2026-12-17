@@ -1,0 +1,86 @@
+﻿using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text;
+
+namespace Foco.Servico;
+
+/// <summary>
+/// Named pipe do serviço. ACL: SYSTEM e administradores controlam; qualquer usuário local autenticado só LÊ e ESCREVE no cano
+/// (não cria instâncias nem muda a ACL); acesso pela rede é negado. O estado só é gravado pelo serviço.
+/// </summary>
+public sealed class ServidorPipe
+{
+    private const int MaxLinha = 2_000_000;
+    private readonly string _nome;
+    private readonly ProcessadorComandos _proc;
+    private readonly Action<string> _log;
+
+    public ServidorPipe(string nome, ProcessadorComandos proc, Action<string>? log = null)
+    {
+        (_nome, _proc, _log) = (nome, proc, log ?? (_ => { }));
+    }
+
+    private NamedPipeServerStream Criar()
+    {
+        var seg = new PipeSecurity();
+        void Regra(WellKnownSidType t, PipeAccessRights d, AccessControlType tipo) =>
+            seg.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(t, null), d, tipo));
+        // negação primeiro (ordem canônica das ACLs): nada vindo pela rede
+        Regra(WellKnownSidType.NetworkSid, PipeAccessRights.FullControl, AccessControlType.Deny);
+        Regra(WellKnownSidType.LocalSystemSid, PipeAccessRights.FullControl, AccessControlType.Allow);
+        Regra(WellKnownSidType.BuiltinAdministratorsSid, PipeAccessRights.FullControl, AccessControlType.Allow);
+        Regra(WellKnownSidType.AuthenticatedUserSid, PipeAccessRights.ReadWrite, AccessControlType.Allow);
+        // quem cria o cano (o SYSTEM no serviço; o usuário de teste nos testes) precisa poder criar as próximas instâncias
+        seg.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User!, PipeAccessRights.FullControl, AccessControlType.Allow));
+        return NamedPipeServerStreamAcl.Create(_nome, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
+            PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, seg);
+    }
+
+    public async Task ExecutarAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            var cano = Criar();
+            try { await cano.WaitForConnectionAsync(ct); }
+            catch { cano.Dispose(); throw; }
+            _ = Task.Run(() => AtenderAsync(cano, ct), CancellationToken.None);
+        }
+    }
+
+    private async Task AtenderAsync(NamedPipeServerStream cano, CancellationToken ct)
+    {
+        await using (cano)
+        {
+            try
+            {
+                using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                limite.CancelAfter(TimeSpan.FromSeconds(10));
+                var linha = await LerLinhaAsync(cano, limite.Token);
+                var resposta = linha is null ? "{\"ok\":false,\"erro\":\"entrada_invalida\"}" : _proc.Executar(linha);
+                var bytes = Encoding.UTF8.GetBytes(resposta + "\n");
+                await cano.WriteAsync(bytes, limite.Token);
+                await cano.FlushAsync(limite.Token);
+                if (OperatingSystem.IsWindows()) cano.WaitForPipeDrain();
+            }
+            catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException)
+            {
+                _log($"conexão do cano encerrada: {e.GetType().Name}");
+            }
+        }
+    }
+
+    private static async Task<string?> LerLinhaAsync(Stream s, CancellationToken ct)
+    {
+        var buf = new List<byte>();
+        var um = new byte[1];
+        while (buf.Count < MaxLinha)
+        {
+            var n = await s.ReadAsync(um, ct);
+            if (n == 0) break;
+            if (um[0] == (byte)'\n') return Encoding.UTF8.GetString(buf.ToArray()).TrimEnd('\r');
+            buf.Add(um[0]);
+        }
+        return buf.Count == 0 || buf.Count >= MaxLinha ? null : Encoding.UTF8.GetString(buf.ToArray());
+    }
+}

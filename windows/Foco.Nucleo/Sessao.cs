@@ -23,12 +23,15 @@ public sealed class Sessao
     private readonly IRelogioMonotonico _monotonico;
     private TimeSpan _restanteNaAncora;
     private TimeSpan _ancora;
-    private readonly DateTimeOffset _ultimoHorarioSalvo;
+    private DateTimeOffset _ultimoHorarioSalvo;
     private readonly long _duracaoSegundos;
 
-    public DateTimeOffset InicioUtc { get; }
+    public DateTimeOffset InicioUtc { get; private set; }
     /// <summary>Horário absoluto previsto de término.</summary>
-    public DateTimeOffset FimUtc { get; }
+    public DateTimeOffset FimUtc { get; private set; }
+
+    /// <summary>A sessão começou sem hora da rede: FimUtc veio do relógio do sistema (que pode estar errado). Ver <see cref="ReancorarFim"/>.</summary>
+    public bool IniciadaSemRede { get; private set; }
 
     /// <summary>
     /// Verdadeiro quando a sessão foi restaurada SEM hora da rede: o relógio do sistema foi ignorado e ela dura
@@ -37,9 +40,10 @@ public sealed class Sessao
     public bool Provisoria { get; private set; }
 
     private Sessao(IRelogioMonotonico monotonico, DateTimeOffset inicio, DateTimeOffset fim,
-        long duracaoSegundos, TimeSpan restanteNaAncora, DateTimeOffset ultimoHorario, bool provisoria = false)
+        long duracaoSegundos, TimeSpan restanteNaAncora, DateTimeOffset ultimoHorario, bool provisoria = false, bool iniciadaSemRede = false)
     {
         Provisoria = provisoria;
+        IniciadaSemRede = iniciadaSemRede;
         _monotonico = monotonico;
         _ancora = monotonico.Agora;
         InicioUtc = inicio;
@@ -49,16 +53,15 @@ public sealed class Sessao
         _ultimoHorarioSalvo = ultimoHorario;
     }
 
-    /// <summary>Hora em que mais se confia: a da rede; sem rede, o relógio do sistema.</summary>
-    private static DateTimeOffset HoraDeInicio(Relogios r) => r.Rede.ObterHoraUtc() ?? r.Sistema.AgoraUtc;
 
     public static ResultadoIniciar Iniciar(TimeSpan duracao, Relogios relogios, Limites limites)
     {
         if (duracao < limites.Minima) return new(null, MotivoRecusa.MuitoCurta);
         if (duracao > limites.Maxima) return new(null, MotivoRecusa.MuitoLonga);
-        var inicio = HoraDeInicio(relogios);
+        var horaRede = relogios.Rede.ObterHoraUtc();
+        var inicio = horaRede ?? relogios.Sistema.AgoraUtc;
         var sessao = new Sessao(relogios.Monotonico, inicio, inicio + duracao,
-            (long)duracao.TotalSeconds, duracao, inicio);
+            (long)duracao.TotalSeconds, duracao, inicio, iniciadaSemRede: horaRede is null);
         return new(sessao, null);
     }
 
@@ -71,10 +74,12 @@ public sealed class Sessao
     public static Sessao Restaurar(EstadoSessao estado, Relogios relogios)
     {
         var horaRede = relogios.Rede.ObterHoraUtc();
-        var provisoria = horaRede is null;
-        var agora = horaRede ?? estado.UltimoHorarioUtc;
+        // Sessão nascida sem rede: o FimUtc veio do relógio do sistema e não é confiável nem com rede agora;
+        // trata como provisória (vale o que faltava) até ReancorarFim refazer o fim com a hora da rede.
+        var confiavel = horaRede is not null && !estado.IniciadaSemRede;
+        var agora = confiavel ? horaRede!.Value : estado.UltimoHorarioUtc;
         return new Sessao(relogios.Monotonico, estado.InicioUtc, estado.FimUtc, estado.DuracaoSegundos,
-            RestanteEntre(estado.FimUtc, agora, estado.DuracaoSegundos), estado.UltimoHorarioUtc, provisoria);
+            RestanteEntre(estado.FimUtc, agora, estado.DuracaoSegundos), estado.UltimoHorarioUtc, !confiavel, estado.IniciadaSemRede);
     }
 
     private static TimeSpan RestanteEntre(DateTimeOffset fim, DateTimeOffset agora, long duracaoSegundos)
@@ -91,14 +96,37 @@ public sealed class Sessao
     /// </summary>
     public void Ressincronizar(Relogios relogios)
     {
-        if (!Provisoria) return;
+        if (!Provisoria && !IniciadaSemRede) return;
         var horaRede = relogios.Rede.ObterHoraUtc();
         if (horaRede is null) return;
+        if (IniciadaSemRede)
+        {
+            // O FimUtc não é confiável: o restante (monotônico) fica como está e só o fim absoluto é refeito.
+            ReancorarFim(relogios);
+            Provisoria = false;
+            return;
+        }
         var novo = RestanteEntre(FimUtc, horaRede.Value, _duracaoSegundos);
         var atual = TempoRestante;
         _restanteNaAncora = novo < atual ? novo : atual; // a rede nunca alonga a sessão: só a encurta
         _ancora = _monotonico.Agora;
         Provisoria = false;
+    }
+
+    /// <summary>
+    /// Sessão iniciada sem rede: quando a hora da rede aparece, refaz FimUtc = hora da rede + TempoRestante
+    /// (o tempo que falta, medido pelo contador monotônico, não muda). Devolve true se refez.
+    /// </summary>
+    public bool ReancorarFim(Relogios relogios)
+    {
+        if (!IniciadaSemRede) return false;
+        var horaRede = relogios.Rede.ObterHoraUtc();
+        if (horaRede is null) return false;
+        FimUtc = horaRede.Value + TempoRestante;
+        InicioUtc = FimUtc - TimeSpan.FromSeconds(_duracaoSegundos);
+        _ultimoHorarioSalvo = horaRede.Value;
+        IniciadaSemRede = false;
+        return true;
     }
 
     /// <summary>Tempo que falta (nunca negativo, nunca maior do que no instante da âncora).</summary>
@@ -120,7 +148,7 @@ public sealed class Sessao
     public EstadoSessao GerarEstado()
     {
         var estimado = FimUtc - TempoRestante;
-        return new EstadoSessao(InicioUtc, FimUtc, _duracaoSegundos, Max(_ultimoHorarioSalvo, estimado));
+        return new EstadoSessao(InicioUtc, FimUtc, _duracaoSegundos, Max(_ultimoHorarioSalvo, estimado), IniciadaSemRede);
     }
 
     private static DateTimeOffset Max(DateTimeOffset a, DateTimeOffset b) => a >= b ? a : b;

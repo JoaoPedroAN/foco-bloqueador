@@ -229,7 +229,7 @@ public class ServicoMotorTestes : IDisposable
         m.Tick();
         Assert.True(m.Status().Ativa); // sem a correção a sessão acabaria na hora, pois FimUtc < hora da rede
         Assert.InRange(m.Status().RestanteSegundos, 29 * 60, 30 * 60 + 1);
-        Assert.Equal(T0.AddMinutes(30), m.Status().FimUtc, TimeSpan.FromSeconds(6));
+        Assert.InRange((m.Status().FimUtc!.Value - T0.AddMinutes(30)).TotalSeconds, -6, 6);
     }
 }
 

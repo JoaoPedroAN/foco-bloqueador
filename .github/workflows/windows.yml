@@ -40,15 +40,18 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
-      - name: Testes de sistema (só rodam aqui; mexem no hosts do runner descartável)
+      - name: Publicar o serviço (build DEV, autocontido) para os testes de sistema
+        run: dotnet publish windows/Foco.Servico -c Release -r win-x64 --self-contained true -p:Dev=true -o servico-dev
+      - name: Testes de sistema (só rodam aqui; mexem no hosts e instalam o serviço no runner descartável)
         shell: powershell
         env:
           FOCO_EVIDENCIAS: ${{ github.workspace }}\evidencias-runner
+          FOCO_SERVICO_EXE: ${{ github.workspace }}\servico-dev\Foco.Servico.exe
         run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --logger 'console;verbosity=normal'" -Saida evidencias-runner/sistema.png
-      - name: Garantir que os 3 testes de sistema rodaram
+      - name: Garantir que os 10 testes de sistema rodaram
         shell: powershell
         run: |
-          if (-not (Select-String -Path evidencias-runner/sistema.log -Pattern 'Passed:\s+3\b' -Quiet)) { Write-Error 'Esperava 3 testes de sistema passando (guarda + 2 do hosts).'; exit 1 }
+          if (-not (Select-String -Path evidencias-runner/sistema.log -Pattern 'Passed:\s+10\b' -Quiet)) { Write-Error 'Esperava 10 testes de sistema passando (guarda + 2 do hosts + 7 do serviço).'; exit 1 }
       - name: Captura da tela do runner
         if: always()
         shell: powershell

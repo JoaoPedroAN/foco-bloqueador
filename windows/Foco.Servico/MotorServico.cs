@@ -1,0 +1,218 @@
+using Foco.Nucleo;
+
+namespace Foco.Servico;
+
+public sealed record StatusServico(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida);
+public sealed record RespostaIniciar(bool Aceita, string? Motivo, StatusServico Status);
+
+/// <summary>
+/// O cérebro do serviço (W05), sem nada de Windows em si: guarda a sessão e a lista em arquivos, aplica/remove o bloco do hosts
+/// e confere tudo a cada <see cref="Tick"/> (o serviço chama a cada 5 s). Nenhuma operação encerra a sessão: ela só acaba com o tempo.
+/// </summary>
+public sealed class MotorServico
+{
+    /// <summary>Com o sessao.json ilegível, o bloqueio dura no máximo isto depois da última gravação do arquivo.</summary>
+    public static readonly TimeSpan LimiteSessaoCorrompida = TimeSpan.FromHours(12);
+
+    private readonly object _trava = new();
+    private readonly string _pasta;
+    private readonly AplicadorHosts _hosts;
+    private readonly Relogios _rel;
+    private readonly Limites _limites;
+    private readonly Func<ListaBloqueio> _listaPadrao;
+    private readonly Action<string> _log;
+    private readonly Action? _atualizarRede;
+    private readonly RepositorioSessao _repoSessao;
+    private readonly RepositorioLista _repoLista;
+    private readonly ServicoLista _servicoLista = new();
+
+    private bool _carregada;
+    private Sessao? _sessao;
+    private DateTimeOffset? _corrompidaAte;
+    private ListaBloqueio? _lista;
+    private bool _fimRegistrado;
+
+    public MotorServico(string pastaDados, AplicadorHosts hosts, Relogios relogios, Limites limites,
+        Func<ListaBloqueio> listaPadrao, Action<string> log, Action? atualizarRede = null)
+    {
+        (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede) = (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede);
+        _repoSessao = new RepositorioSessao(CaminhoSessao);
+        _repoLista = new RepositorioLista(Path.Combine(pastaDados, "lista.json"));
+    }
+
+    private string CaminhoSessao => Path.Combine(_pasta, "sessao.json");
+    private DateTimeOffset Agora() => _rel.Rede.ObterHoraUtc() ?? _rel.Sistema.AgoraUtc;
+
+    private void Carregar()
+    {
+        if (_carregada) return;
+        _carregada = true;
+        try
+        {
+            var estado = _repoSessao.Carregar();
+            if (estado is not null)
+            {
+                _sessao = Sessao.Restaurar(estado, _rel);
+                _log($"sessao.json restaurado: faltam {_sessao.TempoRestante:hh\\:mm\\:ss}{(_sessao.Provisoria ? " (provisória, sem hora da rede)" : "")}.");
+            }
+        }
+        catch (SessaoCorrompidaException e)
+        {
+            var ultima = new DateTimeOffset(File.GetLastWriteTimeUtc(CaminhoSessao), TimeSpan.Zero);
+            _corrompidaAte = ultima + LimiteSessaoCorrompida;
+            _log($"sessao.json ilegível ({e.Message}); mantendo o bloqueio até {_corrompidaAte:u} (12 h depois da última gravação).");
+        }
+    }
+
+    private bool CorrompidaAtiva()
+    {
+        if (_corrompidaAte is null) return false;
+        if (Agora() < _corrompidaAte) return true;
+        return false;
+    }
+
+    private bool SessaoAtiva() => _sessao is { Ativa: true };
+    private bool BloqueioAtivo() => SessaoAtiva() || CorrompidaAtiva();
+
+    private StatusServico MontarStatus()
+    {
+        if (SessaoAtiva())
+            return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false);
+        if (CorrompidaAtiva())
+            return new(true, (_corrompidaAte!.Value - Agora()).TotalSeconds, _corrompidaAte, false, true);
+        return new(false, 0, _sessao?.FimUtc, false, false);
+    }
+
+    public StatusServico Status() { lock (_trava) { Carregar(); return MontarStatus(); } }
+
+    public RespostaIniciar IniciarSessao(TimeSpan duracao)
+    {
+        _atualizarRede?.Invoke(); // tenta ter a hora da rede antes de começar (fora da trava: pode demorar)
+        lock (_trava)
+        {
+            Carregar();
+            if (BloqueioAtivo()) return new(false, "ja_ativa", MontarStatus());
+            var r = Sessao.Iniciar(duracao, _rel, _limites);
+            if (!r.Aceita) return new(false, r.Motivo!.Value.ParaTexto(), MontarStatus());
+            if (_corrompidaAte is not null || File.Exists(CaminhoSessao) && SessaoCorrompidaNoDisco())
+            {
+                File.Move(CaminhoSessao, CaminhoSessao + ".corrompido", overwrite: true); // guarda o arquivo ruim, não apaga
+                _corrompidaAte = null;
+            }
+            _sessao = r.Sessao;
+            _fimRegistrado = false;
+            _repoSessao.Salvar(_sessao!.GerarEstado());
+            _log($"sessão iniciada: {duracao:hh\\:mm\\:ss}{(_sessao.IniciadaSemRede ? " (sem hora da rede)" : "")}.");
+            AplicarHosts();
+            return new(true, null, MontarStatus());
+        }
+    }
+
+    private bool SessaoCorrompidaNoDisco()
+    {
+        try { _repoSessao.Carregar(); return false; } catch (SessaoCorrompidaException) { return true; }
+    }
+
+    // ---- lista ----
+    public ListaBloqueio LerLista() { lock (_trava) return ListaAtual(); }
+
+    private ListaBloqueio ListaAtual()
+    {
+        if (_lista is not null) return _lista;
+        try { _lista = _repoLista.Carregar() ?? _listaPadrao(); }
+        catch (ListaCorrompidaException e)
+        {
+            var c = _repoLista.Caminho;
+            try { File.Move(c, c + ".corrompida", overwrite: true); } catch (IOException) { /* já movido */ }
+            _log($"lista.json ilegível ({e.Message}); usando a lista padrão e guardando o arquivo ruim em lista.json.corrompida.");
+            _lista = _listaPadrao();
+        }
+        return _lista;
+    }
+
+    public ResultadoLista AdicionarALista(ItemLista item)
+    {
+        lock (_trava)
+        {
+            Carregar();
+            var r = _servicoLista.Adicionar(ListaAtual(), item, _sessao);
+            if (!r.Aceita) return r;
+            _lista = r.Lista;
+            _repoLista.Salvar(_lista);
+            if (BloqueioAtivo()) AplicarHosts(); // vale na hora
+            return r;
+        }
+    }
+
+    public ResultadoLista SalvarLista(ListaBloqueio nova)
+    {
+        lock (_trava)
+        {
+            Carregar();
+            var atual = ListaAtual();
+            ResultadoLista r;
+            if (CorrompidaAtiva() && !SessaoAtiva())
+            {
+                var erros = nova.Validar();
+                var perdidos = atual.ItensAtivos().Except(nova.ItensAtivos()).ToList();
+                r = erros.Count > 0 ? new(false, atual, "Lista inválida: " + string.Join(" ", erros), [])
+                  : perdidos.Count > 0 ? new(false, atual, "Remoção travada: a sessão está sendo recuperada", perdidos)
+                  : new(true, nova, null, []);
+            }
+            else r = _servicoLista.Salvar(atual, nova, _sessao);
+            if (!r.Aceita) return r;
+            _lista = r.Lista;
+            _repoLista.Salvar(_lista);
+            if (BloqueioAtivo()) AplicarHosts();
+            return r;
+        }
+    }
+
+    // ---- ciclo ----
+    private void AplicarHosts() =>
+        _hosts.Aplicar(ListaAtual().ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor));
+
+    /// <summary>Uma volta de conferência (a cada 5 s): restaura/ressincroniza a sessão, reaplica ou remove o hosts, grava o estado.</summary>
+    public void Tick()
+    {
+        bool precisaRede;
+        lock (_trava)
+        {
+            Carregar();
+            precisaRede = _sessao is { Provisoria: true } or { IniciadaSemRede: true };
+        }
+        if (precisaRede) _atualizarRede?.Invoke();
+        lock (_trava)
+        {
+            if (_sessao is not null)
+            {
+                var estavaProvisoria = _sessao.Provisoria;
+                var estavaSemRede = _sessao.IniciadaSemRede;
+                _sessao.Ressincronizar(_rel);
+                _sessao.ReancorarFim(_rel);
+                if (estavaProvisoria && !_sessao.Provisoria) _log("sessão ressincronizada com a hora da rede.");
+                if (estavaSemRede && !_sessao.IniciadaSemRede) _log($"fim da sessão refeito com a hora da rede: {_sessao.FimUtc:u}.");
+            }
+            if (_corrompidaAte is not null && !CorrompidaAtiva() && !SessaoAtiva())
+            {
+                _log("prazo de 12 h do sessao.json ilegível acabou: bloqueio liberado.");
+                _corrompidaAte = null; // o arquivo ruim fica no disco até a próxima sessão guardá-lo como .corrompido
+            }
+            if (BloqueioAtivo())
+            {
+                AplicarHosts();
+                if (SessaoAtiva()) _repoSessao.Salvar(_sessao!.GerarEstado());
+            }
+            else
+            {
+                _hosts.Remover();
+                if (_sessao is not null && !_fimRegistrado)
+                {
+                    _fimRegistrado = true;
+                    _repoSessao.Salvar(_sessao.GerarEstado());
+                    _log("sessão terminou: bloqueio removido.");
+                }
+            }
+        }
+    }
+}
