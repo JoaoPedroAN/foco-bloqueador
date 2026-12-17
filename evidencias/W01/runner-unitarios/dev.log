@@ -1,0 +1,22 @@
+﻿> dotnet test windows/Foco.Nucleo.Testes -p:Dev=true --filter 'FullyQualifiedName~Limites_BuildDev' --logger 'console;verbosity=normal'
+  (17/12/2026 02:02:38)
+
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Foco.Nucleo -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Nucleo.Testes -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll
+Test run for D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Debug\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.14]   Discovering: Foco.Nucleo.Testes
+[xUnit.net 00:00:01.68]   Discovered:  Foco.Nucleo.Testes
+[xUnit.net 00:00:01.72]   Starting:    Foco.Nucleo.Testes
+[xUnit.net 00:00:01.84]   Finished:    Foco.Nucleo.Testes
+  Passed Foco.Nucleo.Testes.SessaoRegrasTestes.Limites_BuildDev_ProvaMaximoDe5Min [11 ms]
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 2.7390 Seconds
+
+[código de saída: 0]
