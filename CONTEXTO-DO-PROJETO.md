@@ -65,6 +65,7 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Android (só Actions, `.github/workflows/android.yml`): `./gradlew testDevDebugUnitTest` e `connectedDevDebugAndroidTest` — *a confirmar em A00*
 
 ## Pegadinhas conhecidas
+- **hosts no Windows:** com `0.0.0.0` (ou `::`) no hosts, o `getaddrinfo` (navegadores, .NET) falha com "sem dados" em vez de devolver `0.0.0.0`; o `Resolve-DnsName` devolve `0.0.0.0`. Ambos bloqueiam. Testes e provas aceitam as duas formas (log do diagnóstico em `evidencias/W03/diagnostico-hosts-runner.log`).
 - **`googlevideo.com` e o Google Drive:** o plano bloqueia `googlevideo.com` (YouTube inteiro, Q2), mas o vídeo do Drive pode usar esse domínio. Não foi possível conferir (precisa abrir um vídeo do Drive com a lista ativa); está em `PENDENCIAS.md`: verificar no W04 ou W09 (runner, Chrome headless, vídeo público do Drive); W11 só como última checagem.
 - Testes de sistema **nunca** rodam no notebook (guarda pela variável `GITHUB_ACTIONS`).
 - hosts não aceita curinga; navegador guarda DNS em cache (dar `ipconfig /flushdns` e contar com as políticas para abas abertas).

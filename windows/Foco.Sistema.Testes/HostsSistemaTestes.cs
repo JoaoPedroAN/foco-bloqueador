@@ -21,6 +21,17 @@ public class HostsSistemaTestes
         new(CaminhoHosts, Path.Combine(pastaBackup, "hosts.foco-original"), new MontadorHosts(MarcadoresHosts.Producao),
             AplicadorHosts.LimparCacheDns, permitirSistemaReal: true);
 
+    /// <summary>
+    /// Bloqueado = o Windows não entrega um endereço de verdade. Descoberto no runner (evidencias/W03/diagnostico-hosts-runner.log):
+    /// com "0.0.0.0" no hosts, o getaddrinfo (navegadores, .NET) falha com "sem dados" (SocketError.NoData) e o
+    /// Resolve-DnsName devolve 0.0.0.0. As duas formas impedem a conexão.
+    /// </summary>
+    private static bool EstaBloqueado(string host)
+    {
+        try { return Dns.GetHostAddresses(host).All(a => a.Equals(IPAddress.Any) || a.Equals(IPAddress.IPv6Any)); }
+        catch (System.Net.Sockets.SocketException e) when (e.SocketErrorCode is System.Net.Sockets.SocketError.NoData or System.Net.Sockets.SocketError.HostNotFound) { return true; }
+    }
+
     private static string? PastaEvidencias => Environment.GetEnvironmentVariable("FOCO_EVIDENCIAS");
 
     private static string RaizDoRepositorio()
@@ -72,9 +83,9 @@ public class HostsSistemaTestes
             Assert.NotEqual(hashOriginal, Hash());
 
             // getaddrinfo (o que os navegadores usam) obedece ao hosts:
-            Assert.Contains(IPAddress.Any, Dns.GetHostAddresses("instagram.com"));
-            Assert.Contains(IPAddress.Any, Dns.GetHostAddresses("www.instagram.com"));
-            Assert.All(Dns.GetHostAddresses("youtube.com").Where(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork), a => Assert.Equal(IPAddress.Any, a));
+            foreach (var h in new[] { "instagram.com", "www.instagram.com", "m.instagram.com", "youtube.com", "www.youtube.com", "t.me" })
+                Assert.True(EstaBloqueado(h), $"{h} deveria estar bloqueado");
+            Assert.False(EstaBloqueado("example.com"), "example.com não está na lista e tem de resolver");
 
             // evidências (só quando FOCO_EVIDENCIAS está definida: no workflow)
             Registrar("hosts-1-bloco-no-arquivo.png", "Get-Content $env:SystemRoot\\System32\\drivers\\etc\\hosts | Select-String -Pattern 'FOCO' -Context 0,6; (Get-Content $env:SystemRoot\\System32\\drivers\\etc\\hosts).Count");
@@ -104,9 +115,11 @@ public class HostsSistemaTestes
         Assert.DoesNotContain("FOCO-INICIO", File.ReadAllText(CaminhoHosts));
         Assert.Equal(hashOriginal, Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(pasta, "hosts.foco-original")))));
 
-        // instagram.com resolve de verdade de novo (ou, sem internet no runner, ao menos não vira 0.0.0.0)
-        try { Assert.DoesNotContain(IPAddress.Any, Dns.GetHostAddresses("instagram.com")); }
-        catch (System.Net.Sockets.SocketException) { /* sem DNS no runner: o importante é não ser 0.0.0.0 */ }
+        // instagram.com resolve de verdade de novo: endereços reais, nada de 0.0.0.0 nem "sem dados"
+        var enderecos = Dns.GetHostAddresses("instagram.com");
+        Assert.NotEmpty(enderecos);
+        Assert.DoesNotContain(IPAddress.Any, enderecos);
+        Assert.False(EstaBloqueado("www.instagram.com"));
 
         var resolve = Registrar("hosts-4-resolve-depois-do-fim.png", "Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,TTL,IPAddress");
         if (PastaEvidencias is not null && resolve.Contains("IPAddress")) Assert.DoesNotContain("0.0.0.0", resolve);

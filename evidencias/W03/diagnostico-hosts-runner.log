@@ -1,0 +1,87 @@
+=== A) so IPv4, 3 dominios com subdominios (21 linhas)
+  instagram.com              -> ERRO The requested name is valid, but no data of the requested type was found
+  www.instagram.com          -> ERRO The requested name is valid, but no data of the requested type was found
+  m.instagram.com            -> ERRO The requested name is valid, but no data of the requested type was found
+  api.instagram.com          -> ERRO The requested name is valid, but no data of the requested type was found
+  youtube.com                -> ERRO The requested name is valid, but no data of the requested type was found
+  www.youtube.com            -> ERRO The requested name is valid, but no data of the requested type was found
+  t.me                       -> ERRO The requested name is valid, but no data of the requested type was found
+  www.t.me                   -> ERRO The requested name is valid, but no data of the requested type was found
+=== B) IPv4 + IPv6 (::), 3 dominios (42 linhas)
+  instagram.com              -> ERRO The requested name is valid, but no data of the requested type was found
+  www.instagram.com          -> ERRO The requested name is valid, but no data of the requested type was found
+  m.instagram.com            -> ERRO The requested name is valid, but no data of the requested type was found
+  api.instagram.com          -> ERRO The requested name is valid, but no data of the requested type was found
+  youtube.com                -> ERRO The requested name is valid, but no data of the requested type was found
+  www.youtube.com            -> ERRO The requested name is valid, but no data of the requested type was found
+  t.me                       -> ERRO The requested name is valid, but no data of the requested type was found
+  www.t.me                   -> ERRO The requested name is valid, but no data of the requested type was found
+=== C) so www.instagram.com (IPv4) (1 linhas)
+  instagram.com              -> 57.144.252.34
+  www.instagram.com          -> ERRO The requested name is valid, but no data of the requested type was found
+  m.instagram.com            -> 57.144.196.34
+  api.instagram.com          -> 57.144.78.192
+  youtube.com                -> 192.179.18.190, 192.179.18.136, 192.179.18.91, 192.179.18.93
+  www.youtube.com            -> 142.251.156.4, 142.251.154.4, 142.251.151.4, 142.251.157.4, 142.251.153.4, 142.251.152.4, 142.251.150.4, 142.251.155.4
+  t.me                       -> 149.154.167.99
+  www.t.me                   -> 149.154.167.99
+=== D) so www.instagram.com (IPv4 + ::) (2 linhas)
+  instagram.com              -> 157.240.14.174
+  www.instagram.com          -> ERRO The requested name is valid, but no data of the requested type was found
+  m.instagram.com            -> 157.240.14.174
+  api.instagram.com          -> 157.240.14.63
+  youtube.com                -> 142.251.167.91, 142.251.167.190, 142.251.167.136, 142.251.167.93
+  www.youtube.com            -> 142.251.151.4, 142.251.152.4, 142.251.157.4, 142.251.150.4, 142.251.154.4, 142.251.156.4, 142.251.153.4, 142.251.155.4
+  t.me                       -> 149.154.167.99
+  www.t.me                   -> 149.154.167.99
+=== E) 127.0.0.1 e ::1 (42 linhas)
+  instagram.com              -> ::1, 127.0.0.1
+  www.instagram.com          -> ::1, 127.0.0.1
+  m.instagram.com            -> ::1, 127.0.0.1
+  api.instagram.com          -> ::1, 127.0.0.1
+  youtube.com                -> ::1, 127.0.0.1
+  www.youtube.com            -> ::1, 127.0.0.1
+  t.me                       -> ::1, 127.0.0.1
+  www.t.me                   -> ::1, 127.0.0.1
+=== F) so IPv4, com comentario de bloco (23 linhas)
+  instagram.com              -> ERRO The requested name is valid, but no data of the requested type was found
+  www.instagram.com          -> ERRO The requested name is valid, but no data of the requested type was found
+  m.instagram.com            -> ERRO The requested name is valid, but no data of the requested type was found
+  api.instagram.com          -> ERRO The requested name is valid, but no data of the requested type was found
+  youtube.com                -> ERRO The requested name is valid, but no data of the requested type was found
+  www.youtube.com            -> ERRO The requested name is valid, but no data of the requested type was found
+  t.me                       -> ERRO The requested name is valid, but no data of the requested type was found
+  www.t.me                   -> ERRO The requested name is valid, but no data of the requested type was found
+=== G) grande (~450 hosts) so IPv4 (441 linhas)
+  instagram.com              -> ERRO The requested name is valid, but no data of the requested type was found
+  www.instagram.com          -> ERRO The requested name is valid, but no data of the requested type was found
+  m.instagram.com            -> ERRO The requested name is valid, but no data of the requested type was found
+  api.instagram.com          -> ERRO The requested name is valid, but no data of the requested type was found
+  youtube.com                -> ERRO The requested name is valid, but no data of the requested type was found
+  www.youtube.com            -> ERRO The requested name is valid, but no data of the requested type was found
+  t.me                       -> ERRO The requested name is valid, but no data of the requested type was found
+  www.t.me                   -> ERRO The requested name is valid, but no data of the requested type was found
+=== H) grande (~450 hosts) IPv4 + :: (882 linhas)
+  instagram.com              -> ERRO The requested name is valid, but no data of the requested type was found
+  www.instagram.com          -> ERRO The requested name is valid, but no data of the requested type was found
+  m.instagram.com            -> ERRO The requested name is valid, but no data of the requested type was found
+  api.instagram.com          -> ERRO The requested name is valid, but no data of the requested type was found
+  youtube.com                -> ERRO The requested name is valid, but no data of the requested type was found
+  www.youtube.com            -> ERRO The requested name is valid, but no data of the requested type was found
+  t.me                       -> ERRO The requested name is valid, but no data of the requested type was found
+  www.t.me                   -> ERRO The requested name is valid, but no data of the requested type was found
+=== Resolve-DnsName (A) com o caso B
+
+Name          Type    TTL IPAddress
+----          ----    --- ---------
+instagram.com    A 602848 0.0.0.0  
+
+
+
+
+Name              Type    TTL IPAddress
+----              ----    --- ---------
+www.instagram.com    A 602848 0.0.0.0  
+
+
+
