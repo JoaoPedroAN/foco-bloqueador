@@ -22,22 +22,17 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: 9.9.3
       - name: Testes JVM (dev e prod) + build do APK dev
         run: |
           mkdir -p ../evidencias-runner
           set -o pipefail
           gradle --no-daemon --console=plain testDevDebugUnitTest testProdDebugUnitTest assembleDevDebug 2>&1 | tee ../evidencias-runner/unitarios.log
-      - name: Resumo dos testes JVM
+      - name: Resumo dos testes JVM (falha se houver teste vermelho ou zero testes)
         if: always()
-        run: |
-          python3 - <<'PY' | tee ../evidencias-runner/unitarios-resumo.txt
-          import glob, xml.etree.ElementTree as ET
-          t = f = e = s = 0
-          for p in glob.glob('app/build/test-results/*/*.xml'):
-              r = ET.parse(p).getroot()
-              t += int(r.get('tests')); f += int(r.get('failures')); e += int(r.get('errors')); s += int(r.get('skipped'))
-          print(f"JVM: {t} testes, {t-f-e-s} passaram, {f+e} falharam, {s} ignorados")
-          PY
+        shell: bash
+        run: python3 ferramentas/resumo-testes.py JVM ../evidencias-runner/unitarios-resumo.txt 'app/build/test-results/*/*.xml'
       - uses: actions/upload-artifact@v5
         if: always()
         with:
@@ -61,6 +56,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: 9.9.3
       - name: Liberar KVM (aceleração do emulador)
         working-directory: .
         run: |
@@ -87,17 +84,11 @@ jobs:
             adb shell am start -n br.foco.bloqueador.dev/br.foco.bloqueador.MainActivity
             sleep 6
             adb exec-out screencap -p > ../evidencias-runner/03-recurso-funcionando.png
-      - name: Resumo dos testes instrumentados
+            adb shell pm list packages > ../evidencias-runner/pacotes-instalados.txt
+      - name: Resumo dos testes instrumentados (falha se houver teste vermelho ou zero testes)
         if: always()
-        run: |
-          python3 - <<'PY' | tee ../evidencias-runner/instrumentados-resumo.txt
-          import glob, xml.etree.ElementTree as ET
-          t = f = e = s = 0
-          for p in glob.glob('app/build/outputs/androidTest-results/**/*.xml', recursive=True):
-              r = ET.parse(p).getroot()
-              t += int(r.get('tests')); f += int(r.get('failures')); e += int(r.get('errors')); s += int(r.get('skipped', 0))
-          print(f"Instrumentados: {t} testes, {t-f-e-s} passaram, {f+e} falharam, {s} ignorados")
-          PY
+        shell: bash
+        run: python3 ferramentas/resumo-testes.py Instrumentados ../evidencias-runner/instrumentados-resumo.txt 'app/build/outputs/androidTest-results/**/*.xml'
       - uses: actions/upload-artifact@v5
         if: always()
         with:

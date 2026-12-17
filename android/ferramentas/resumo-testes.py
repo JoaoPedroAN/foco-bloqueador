@@ -1,0 +1,40 @@
+"""Resume os XMLs de resultado do JUnit e SAI COM ERRO se houver falha ou se nenhum teste rodou.
+
+Uso: python3 resumo-testes.py <rotulo> <arquivo-de-saida> <glob-dos-xml> [<glob> ...]
+Escreve o resumo no arquivo e na tela. Código de saída: 0 = tudo passou; 1 = falha ou zero testes.
+"""
+import glob
+import sys
+import xml.etree.ElementTree as ET
+
+
+def resumir(padroes):
+    t = f = e = s = 0
+    for padrao in padroes:
+        for caminho in glob.glob(padrao, recursive=True):
+            raiz = ET.parse(caminho).getroot()
+            t += int(raiz.get("tests", 0))
+            f += int(raiz.get("failures", 0))
+            e += int(raiz.get("errors", 0))
+            s += int(raiz.get("skipped", 0))
+    return t, f + e, s
+
+
+def main(argv):
+    rotulo, saida, padroes = argv[1], argv[2], argv[3:]
+    total, falhas, ignorados = resumir(padroes)
+    linha = f"{rotulo}: {total} testes, {total - falhas - ignorados} passaram, {falhas} falharam, {ignorados} ignorados"
+    problemas = []
+    if total == 0:
+        problemas.append("ERRO: nenhum teste rodou (zero testes não é sucesso)")
+    if falhas > 0:
+        problemas.append(f"ERRO: {falhas} teste(s) falharam")
+    texto = "\n".join([linha] + problemas) + "\n"
+    with open(saida, "w", encoding="utf-8") as arq:
+        arq.write(texto)
+    print(texto, end="")
+    return 1 if problemas else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
