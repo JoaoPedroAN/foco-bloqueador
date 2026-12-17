@@ -19,6 +19,7 @@ Regras (decididas pelo usuário; não mudam sem perguntar):
 | R3 | A lista de bloqueios é editável pelo usuário fora da sessão. **Durante uma sessão ativa só é possível adicionar** itens (deixa mais rígido; aplicado na hora); remover ou desligar itens é recusado. (Ajuste confirmado em 16/12/2026, resposta Q4.) |
 | R4 | Fora da sessão, o computador e o celular funcionam normalmente, sem nenhum bloqueio. |
 | R5 | Bloqueios iniciais: Instagram, YouTube, sites pornográficos e redes sociais em geral (lista na seção 5). |
+| R6 | **Horários agendados** (pedido do usuário em 16/12/2026): além das sessões manuais, o usuário cadastra bloqueios recorrentes (ex.: "todo dia, 22h00–06h00", "seg–sex, 13h–15h"). Durante um horário agendado vale a mesma trava da sessão (sem parar). |
 
 Regras que eu (Opus) propus e que o **usuário confirmou em 16/12/2026** (P1–P4):
 
@@ -28,6 +29,17 @@ Regras que eu (Opus) propus e que o **usuário confirmou em 16/12/2026** (P1–P
 | P2 | O fim da sessão é um horário absoluto ("termina às 18h40"). Desligar o aparelho não pausa nem encerra a sessão; ao ligar de novo, se ainda não deu a hora, o bloqueio volta. | É o que o usuário espera de "tempo de estudo"; não dá para "esperar desligado" e voltar com o bloqueio pausado. |
 | P3 | Adiantar o relógio do sistema não encerra a sessão (ver 3.4). | Senão o burlar mais fácil seria mudar a hora. |
 | P4 | Antes de iniciar, o app mostra uma confirmação clara: "Não será possível parar até HH:MM. Confirmar?". | Evita sessões iniciadas por engano, já que não há volta. |
+
+Regras dos horários agendados (R6), **decididas pelo Opus em 16/12/2026** (o usuário pode mudar):
+
+| # | Regra | Motivo |
+|---|---|---|
+| H1 | Cada horário tem: dias da semana, hora de início, hora de fim (pode passar da meia-noite, ex.: 22h–06h), liga/desliga. Duração de cada janela: 5 min a 12 h (mesmo limite de P1). | Cobre "antes de dormir" e blocos de estudo fixos. |
+| H2 | Mudanças que **apertam** (criar horário, aumentar janela, ligar, incluir dia) valem na hora. | Só deixam mais rígido, como Q4. |
+| H3 | Mudanças que **afrouxam** (apagar, encurtar, desligar, tirar dia) são **recusadas durante uma janela ativa** e, fora dela, **só passam a valer 24 h depois** (aparece "Vale a partir de dd/mm HH:MM"; dá para cancelar a mudança pendente). | Sem isso, às 21h55 bastaria apagar o horário das 22h — a trava viraria enfeite. |
+| H4 | Sessão manual e horário agendado se somam: bloqueia enquanto qualquer um estiver ativo. Se uma sessão manual for iniciada dentro de uma janela, o fim é o mais tardio dos dois. | Nenhum encurta o outro. |
+| H5 | A lista de bloqueio é a mesma das sessões. | Simples; listas separadas por horário ficam para depois, se o usuário pedir. |
+| H6 | Hora avaliada no fuso do aparelho, com a mesma proteção de relógio de 3.4: se houver internet e a hora do sistema divergir mais de 5 min da hora da rede, vale a hora da rede. | Atrasar o relógio para "sair" da janela não funciona com internet; sem internet, não há site para abrir (só apps — limite honesto). |
 
 ---
 
@@ -230,7 +242,7 @@ Convenções que valem para todos:
   - Android: `adb exec-out screencap -p > evidencias/<id>/03-recurso-funcionando.png`.
 - **Commit** ao final de cada recurso: `"<id>: <resumo>"` em português.
 - "Pronto" de cada tarefa = critério escrito + todos os testes do projeto passando.
-- Os ids são fixos; a **ordem de entrega** é a desta seção: F00 → W01 → W02 → W03 → W05 → W06 (MVP) → W07 → W04 → W08 → W09 → W10 → W11 → A00 → A01 → … → A07.
+- Os ids são fixos; a **ordem de entrega** é: F00 → W01 → W02 → W03 → W05 → W06 (MVP) → **W12** → W07 → W04 → W08 → W09 → W10 → W11 → A00 → A01 → A02 → A03 → A04 → A05 → A06 → **A08** → A07.
 
 ### Fase 1 — Windows, versão mínima (MVP)
 
@@ -301,6 +313,16 @@ Ao fim da Fase 1: o usuário consegue iniciar uma sessão no notebook e Instagra
 **Marco MVP Windows:** commit + tag `mvp-windows`. O usuário só instala no notebook depois de W10/W11.
 
 ### Fase 2 — Windows, completar e endurecer
+
+#### W12 — Horários agendados (Windows)
+- **Objetivo:** o usuário cadastra horários recorrentes (R6, H1–H6); o serviço bloqueia sozinho no início de cada janela e libera no fim, mesmo sem a janela do app aberta e após reinício; mudanças que afrouxam são recusadas na janela ativa e, fora dela, só valem 24 h depois.
+- **Tarefas:**
+  1. `especificacao/casos-agenda.json` (≥ 15 casos: janela que cruza meia-noite, dias da semana, H2, H3 dentro/fora da janela, mudança pendente cancelada, soma com sessão manual H4, relógio divergente H6, troca de dia/semana). *Pronto:* revisado pelo Opus.
+  2. `Agenda` no núcleo (puro): "está bloqueado agora?", "próxima mudança de estado", aplicação das mudanças pendentes. *Pronto:* casos passam.
+  3. Serviço passa a perguntar ao núcleo "bloqueado agora?" (sessão OU agenda) a cada 5 s e no boot. Pipe ganha `ler-agenda`, `salvar-agenda` (com as regras H2/H3). *Pronto:* teste de sistema.
+  4. Tela "Horários" no app: lista, criar/editar com dias e horas, aviso "Vale a partir de …" para mudanças que afrouxam, próxima janela visível na tela inicial e na bandeja. *Pronto:* testes de ViewModel + print.
+- **Teste que prova:** unitários `AgendaCasosCompartilhadosTestes`, `Agenda_ApagarDuranteJanela_Recusado`, `Agenda_AfrouxarForaDaJanela_SoValeEm24h`; sistema (Actions, build DEV com relógio falso injetável) `Servico_JanelaAgendadaComeca_BloqueiaInstagram` e `Servico_JanelaAgendadaTermina_Libera`.
+- **Evidência:** 01/02 `print-teste.ps1` e página do Actions; 03 = print da tela "Horários" com um horário 22h–06h e PNG do runner com `Resolve-DnsName instagram.com` bloqueado durante a janela simulada.
 
 #### W07 — Bloqueio de apps no Windows
 - **Objetivo:** durante a sessão, processos da lista são encerrados em até 3 s após abrirem, com aviso "Bloqueado até HH:MM"; fora da sessão, nada é encerrado.
@@ -414,6 +436,16 @@ Ao fim da Fase 1: o usuário consegue iniciar uma sessão no notebook e Instagra
 - **Teste que prova:** `Onboarding_MostraPendencias`, `Inicio_ExigeConfirmacao`, `Tela_SemBotaoParar`, `Lista_SoAdicionarDuranteSessao`.
 - **Evidência:** screencaps de cada tela.
 
+#### A08 — Horários agendados (Android)
+- **Objetivo:** as mesmas regras R6/H1–H6 no celular, provadas pelo mesmo `especificacao/casos-agenda.json`; VPN e Acessibilidade ligam sozinhas no início da janela e desligam no fim, inclusive após reiniciar o celular.
+- **Tarefas:**
+  1. Portar `Agenda` (JVM). *Pronto:* casos compartilhados passam.
+  2. Agendamento por `AlarmManager` (alarme exato no início/fim de cada janela) + verificação no boot e a cada 15 min por `WorkManager` como rede de segurança. *Pronto:* teste instrumentado com relógio falso.
+  3. Tela "Horários" em Compose, igual ao Windows. *Pronto:* Compose UI Test + print.
+  4. Permissão de "alarmes exatos" no passo a passo da A06. *Pronto:* aparece no checklist.
+- **Teste que prova:** `AgendaCasosCompartilhadosTeste` (JVM), `Agenda_JanelaComeca_VpnLiga` e `Agenda_ApagarDuranteJanela_Recusado` (instrumentados).
+- **Evidência:** 01/02 Gradle (Actions); 03 = screencap da tela "Horários" e da tela de bloqueio durante a janela simulada.
+
 #### A07 — Instalação no celular real (roteiro guiado)
 - **Objetivo:** o usuário instala no próprio celular, faz uma sessão de 10 min e confirma os bloqueios e travas; diferenças do fabricante são registradas e viram ajustes.
 - **Tarefas:** `ROTEIRO-TESTE-CELULAR.md`; ajustes de textos/telas do fabricante dele.
@@ -501,7 +533,7 @@ O usuário vai deixar o trabalho rodando enquanto dorme e **não quer ser consul
 foco-bloqueador/
 ├── PLANO.md
 ├── CONTEXTO-DO-PROJETO.md
-├── especificacao/            casos-sessao.json, casos-lista.json (compartilhados)
+├── especificacao/            casos-sessao.json, casos-lista.json, casos-agenda.json (compartilhados)
 ├── listas/                   padrao.json
 ├── windows/
 │   ├── Foco.sln

@@ -28,7 +28,9 @@ Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app 
 | 16/12/2026 | **Modo autônomo** (PLANO 9.1): ninguém pergunta ao usuário; modelo decide tudo, inclusive após a 3ª rodada; decisões em `DECISOES-AUTONOMAS.md`, pendências em `PENDENCIAS.md`; para só em W11/A07 (aparelhos reais). | Usuário vai deixar rodando à noite. |
 | 16/12/2026 | Android: build, testes e emulador no GitHub Actions (Linux); nada instalado no notebook. | Rodar à noite sem aceitar licenças nem pedir administrador. |
 
-Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos.
+| 16/12/2026 | **Horários agendados** (R6) pedidos pelo usuário: recursos W12 (Windows) e A08 (Android). Regras H1–H6 decididas pelo Opus: apertar vale na hora; afrouxar é recusado na janela ativa e só vale 24 h depois; sessão e agenda se somam. | Bloquear antes de dormir sem depender de lembrar de iniciar sessão. |
+
+Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 são decisão do Opus; o usuário pode mudar.
 
 ## Estado atual
 - Só o plano existe. Nenhum código, nenhum teste.
