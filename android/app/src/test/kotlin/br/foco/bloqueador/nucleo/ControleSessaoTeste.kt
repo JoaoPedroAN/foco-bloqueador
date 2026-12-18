@@ -40,6 +40,29 @@ class ControleSessaoTeste {
         return controle().also { it.carregar() }
     }
 
+    @Test fun agendaPersisteESomaManualSemLiberarEdicao() {
+        val c = controle()
+        val local = t0.atZone(java.time.ZoneId.systemDefault())
+        val minuto = local.hour * 60 + local.minute
+        val regra = Horario(setOf(local.dayOfWeek.value), minuto, (minuto + 10) % 1440, true)
+        assertTrue(c.salvarAgenda(listOf(regra)))
+        val novo = reiniciar(Duration.ofMinutes(1), true)
+        assertTrue(novo.bloqueioAtivo)
+        assertFalse(novo.salvarAgenda(emptyList()))
+        assertNotNull(novo.editarLista { it })
+        assertTrue(novo.iniciar(Duration.ofMinutes(15)).aceita)
+        assertEquals(t0.plusSeconds(960), novo.fimUtc)
+        avancar(Duration.ofMinutes(10))
+        assertFalse(novo.janelaAtiva)
+        assertTrue(novo.bloqueioAtivo)
+        avancar(Duration.ofMinutes(5))
+        assertFalse(novo.bloqueioAtivo)
+        assertTrue(novo.salvarAgenda(emptyList()))
+        assertNotNull(reiniciar(Duration.ZERO, true).agenda().aplica)
+        avancar(Duration.ofHours(24))
+        assertTrue(novo.agenda().regras.isEmpty())
+    }
+
     @Test fun naoGravaSessaoComHorarioDiferenteDaConfirmacao() {
         val c = controle()
         val duracao = Duration.ofMinutes(5)

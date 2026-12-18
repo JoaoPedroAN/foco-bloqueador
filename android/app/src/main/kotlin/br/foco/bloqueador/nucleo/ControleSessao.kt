@@ -27,6 +27,11 @@ class ControleSessao(
         val LIMITE_SESSAO_CORROMPIDA: Duration = Duration.ofHours(12)
     }
 
+    @Volatile internal var instanteSimulado: Instant? = null
+    fun agenda(): Agenda = Agenda()
+    fun salvarAgenda(regras: List<Horario>?): Boolean = false
+    val janelaAtiva: Boolean get() = false
+
     private val arquivoSessao = File(pasta, "sessao.json")
     private val arquivoLista = File(pasta, "lista.json")
     private val repoSessao = RepositorioSessao(arquivoSessao)
