@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.HardwareRenderer
-import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RenderNode
 import android.media.ImageReader
@@ -16,9 +15,11 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -34,32 +35,42 @@ class BloqueioActivity : Activity() {
             if (preparacaoIniciada) return
             preparacaoIniciada = true
             val tema = ContextThemeWrapper(contexto, R.style.TemaBloqueio)
-            val fonte = Paint(criarTitulo(tema).paint).apply { color = Color.WHITE }
-            criarBotao(tema)
-            ZoneId.systemDefault()
+            val fundo = contexto.getColor(R.color.fundo_bloqueio)
+            val titulo = criarTitulo(tema).apply { text = "Bloqueado até 00:00" }
+            val botao = criarBotao(tema)
+            val raiz = LinearLayout(tema).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                addView(titulo)
+                addView(botao)
+                measure(
+                    View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(1280, View.MeasureSpec.EXACTLY),
+                )
+                layout(0, 0, 720, 1280)
+            }
+            val no = RenderNode("Foco").apply {
+                setPosition(0, 0, 720, 1280)
+                val canvas = beginRecording()
+                try {
+                    canvas.drawColor(fundo)
+                    raiz.draw(canvas)
+                } finally {
+                    endRecording()
+                }
+            }
+            FORMATO_HORA.format(Instant.EPOCH.atZone(ZoneId.systemDefault()))
             Thread({
                 try {
-                    prepararRenderizador(fonte)
+                    prepararRenderizador(no, 720, 1280)
                 } catch (e: RuntimeException) {
                     Log.w("FocoBloqueio", "O renderizador será inicializado pela janela", e)
                 }
             }, "foco-render").start()
         }
 
-        /** Inicializa a RenderThread e a rasterização do texto antes da primeira janela. */
-        private fun prepararRenderizador(fonte: Paint) {
-            val largura = 384
-            val altura = 80
-            val no = RenderNode("Foco").apply {
-                setPosition(0, 0, largura, altura)
-                val canvas = beginRecording()
-                try {
-                    canvas.drawColor(Color.BLACK)
-                    canvas.drawText("Bloqueado até 00:00", 0f, 56f, fonte)
-                } finally {
-                    endRecording()
-                }
-            }
+        /** Inicializa a RenderThread e a rasterização do texto e botão antes da primeira janela. */
+        private fun prepararRenderizador(no: RenderNode, largura: Int, altura: Int) {
             ImageReader.newInstance(largura, altura, PixelFormat.RGBA_8888, 1).use { destino ->
                 val renderer = HardwareRenderer()
                 try {
