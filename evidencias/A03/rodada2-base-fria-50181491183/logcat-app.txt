@@ -1,0 +1,10 @@
+--------- beginning of main
+12-17 23:30:46.805  5316  5316 I A03Alvo : aberturaNs=369632133814
+12-17 23:30:49.710  5316  5316 I A03Alvo : aberturaNs=372542555925
+12-17 23:30:49.957  5252  5252 I A03Prova: eventoMs=372595 decisaoMs=372790 decisaoNs=372790233858
+12-17 23:30:50.156  5252  5252 I A03Prova: bloqueioCreateNs=372988596103
+12-17 23:30:50.184  5252  5252 I A03Prova: bloqueioResumeNs=373017451414
+12-17 23:30:52.454  5252  5267 I A03Prova: pedidoNs=372470627880 aberturaNs=372542555925 quadroNs=373547392893 uiNs=373699199373 quadrosDescartados=0 atrasoMs=1004.836968 atrasoUiMs=1156.643448 limiteMs=1000 fim=23:31
+12-17 23:31:49.614  5316  5316 I A03Alvo : aberturaNs=432447221597
+12-17 23:31:55.580  5252  5591 I FocoVpn : iniciar(1 min): aceita=true motivo=null
+12-17 23:32:55.660  5252  5591 I FocoVpn : sessão terminou: desligando a VPN

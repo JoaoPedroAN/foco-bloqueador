@@ -1,0 +1,15 @@
+=== Espaço antes da limpeza ===
+Filesystem           1M-blocks   Used Available Use% Mounted on
+/dev/mapper/cow-root    73318M 56788M    16514M  78% /
+/dev/mapper/cow-root    73318M 56788M    16514M  78% /
+
+=== Espaço depois da limpeza (antes do emulador) ===
+Filesystem           1M-blocks   Used Available Use% Mounted on
+/dev/mapper/cow-root    73318M 41599M    31703M  57% /
+/dev/mapper/cow-root    73318M 41599M    31703M  57% /
+Espaço livre em /home/runner: 31703 MB
+
+=== Espaço após boot do AVD ===
+Filesystem           1M-blocks   Used Available Use% Mounted on
+/dev/mapper/cow-root    73318M 48853M    24449M  67% /
+/dev/mapper/cow-root    73318M 48853M    24449M  67% /

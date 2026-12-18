@@ -1,0 +1,32 @@
+--------- beginning of crash
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: FATAL EXCEPTION: [com.google.android.gms.chimera.container.intentoperation.GmsIntentOperationChimeraService-Executor] idle
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: Process: com.google.android.gms, PID: 1550
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: bgqj: 20: The connection to Google Play services was lost due to service disconnection.
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: 	at bgtk.a(:com.google.android.gms@261136038@26.11.36 (260800-892401869):105)
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: 	at bgur.h(:com.google.android.gms@261136038@26.11.36 (260800-892401869):59)
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: 	at bgur.onConnectionSuspended(:com.google.android.gms@261136038@26.11.36 (260800-892401869):15)
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: 	at bhpm.b(:com.google.android.gms@261136038@26.11.36 (260800-892401869):3)
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: 	at bhoj.handleMessage(:com.google.android.gms@261136038@26.11.36 (260800-892401869):202)
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: 	at android.os.Handler.dispatchMessageImpl(Handler.java:142)
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:125)
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: 	at cwwb.mr(:com.google.android.gms@261136038@26.11.36 (260800-892401869):1)
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: 	at cwwb.dispatchMessage(:com.google.android.gms@261136038@26.11.36 (260800-892401869):140)
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:296)
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:397)
+12-18 01:28:55.442  1550  2831 E AndroidRuntime: 	at android.os.HandlerThread.run(HandlerThread.java:139)
+--------- beginning of main
+12-18 01:33:03.011  5430  5430 I A03Alvo : aberturaNs=387635510186
+12-18 01:33:03.508  5361  5420 I A03Prova: renderPreparadoNs=388148995730 renderResultado=0
+12-18 01:33:06.384  5430  5430 I A03Alvo : aberturaNs=391024970069
+12-18 01:33:06.532  5361  5361 I A03Prova: eventoMs=391034 recebidoNs=391172413388 decisaoMs=391172 decisaoNs=391172726307
+12-18 01:33:06.699  5361  5361 I A03Prova: bloqueioCreateNs=391340247528
+12-18 01:33:06.722  5361  5361 I A03Prova: bloqueioResumeNs=391362869913
+12-18 01:33:08.443  5361  5374 I A03Prova: caso=frio pedidoNs=390985457133 aberturaNs=391024970069 quadroNs=391694732993 uiNs=391735876977 quadrosDescartados=0 atrasoMs=669.762924 atrasoUiMs=710.906908 limiteMs=1000 fim=01:34
+12-18 01:33:12.505  5430  5430 I A03Alvo : aberturaNs=397145533427
+12-18 01:33:12.813  5361  5361 I A03Prova: eventoMs=397163 recebidoNs=397453430649 decisaoMs=397453 decisaoNs=397453662066
+12-18 01:33:12.844  5361  5361 I A03Prova: bloqueioCreateNs=397484834479
+12-18 01:33:12.864  5361  5361 I A03Prova: bloqueioResumeNs=397504981935
+12-18 01:33:14.646  5361  5374 I A03Prova: caso=aquecido pedidoNs=397109358737 aberturaNs=397145533427 quadroNs=397650036789 uiNs=397875142962 quadrosDescartados=0 atrasoMs=504.503362 atrasoUiMs=729.609535 limiteMs=1000 fim=01:34
+12-18 01:34:06.614  5430  5430 I A03Alvo : aberturaNs=451254716730
+12-18 01:34:12.796  5361  5723 I FocoVpn : iniciar(1 min): aceita=true motivo=null
+12-18 01:35:12.884  5361  5723 I FocoVpn : sessão terminou: desligando a VPN

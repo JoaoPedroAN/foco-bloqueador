@@ -1,0 +1,15 @@
+--------- beginning of main
+12-18 01:15:51.097  4991  4991 I A03Alvo : aberturaNs=360611012621
+12-18 01:15:54.537  4991  4991 I A03Alvo : aberturaNs=364100052847
+12-18 01:15:54.634  4924  4924 I A03Prova: eventoMs=364116 recebidoNs=364196364141 decisaoMs=364196 decisaoNs=364196745650
+12-18 01:15:54.844  4924  4924 I A03Prova: bloqueioCreateNs=364407035655
+12-18 01:15:54.881  4924  4924 I A03Prova: bloqueioResumeNs=364442377165
+12-18 01:15:57.101  4924  4938 I A03Prova: caso=frio pedidoNs=364074618851 aberturaNs=364100052847 quadroNs=365126853114 uiNs=365327077954 quadrosDescartados=0 atrasoMs=1026.800267 atrasoUiMs=1227.025107 limiteMs=1000 fim=01:16
+12-18 01:16:00.460  4991  4991 I A03Alvo : aberturaNs=370022019489
+12-18 01:16:00.769  4924  4924 I A03Prova: eventoMs=370047 recebidoNs=370331842257 decisaoMs=370332 decisaoNs=370332048234
+12-18 01:16:00.870  4924  4924 I A03Prova: bloqueioCreateNs=370432896214
+12-18 01:16:00.877  4924  4924 I A03Prova: bloqueioResumeNs=370439974859
+12-18 01:16:02.496  4924  4938 I A03Prova: caso=aquecido pedidoNs=369971321541 aberturaNs=370022019489 quadroNs=370542045177 uiNs=370685935514 quadrosDescartados=0 atrasoMs=520.025688 atrasoUiMs=663.916025 limiteMs=1000 fim=01:16
+12-18 01:16:54.813  4991  4991 I A03Alvo : aberturaNs=424376096447
+12-18 01:16:59.956  4924  5340 I FocoVpn : iniciar(1 min): aceita=true motivo=null
+12-18 01:18:00.105  4924  5340 I FocoVpn : sessão terminou: desligando a VPN

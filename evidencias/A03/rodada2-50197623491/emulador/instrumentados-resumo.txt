@@ -1,0 +1,9 @@
+Instrumentados: 3 testes, 2 passaram, 1 falharam, 0 ignorados
+ERRO: 1 teste(s) falharam
+FALHOU br.foco.bloqueador.AcessibilidadeBloqueiaAppTeste.acessibilidade_AbrirAppAlvo_MostraTelaDeBloqueio: 
+java.lang.AssertionError: frio: atraso 1026.800267 ms (limite 1000 ms)
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at br.foco.bloqueador.AcessibilidadeBloqueiaAppTeste.provar(AcessibilidadeBloqueiaAppTeste.kt:116)
+	at br.foco.bloqueador.AcessibilidadeBloqueiaAppTeste.acessibilidade_AbrirAppAlvo_MostraTelaDeBloqueio(AcessibilidadeBloqueiaAppTeste.kt:53)
+
