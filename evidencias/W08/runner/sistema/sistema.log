@@ -1,0 +1,49 @@
+﻿> dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --logger 'console;verbosity=normal'
+  (18/12/2026 06:54:44)
+
+  Determining projects to restore...
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo\Foco.Nucleo.csproj (in 86 ms).
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Servico\Foco.Servico.csproj (in 135 ms).
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj (in 3.77 sec).
+  Foco.Nucleo -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Servico\bin\Debug\net10.0\Foco.Servico.dll
+  Foco.Sistema.Testes -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0-windows\Foco.Sistema.Testes.dll
+Test run for D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.23]   Discovering: Foco.Sistema.Testes
+[xUnit.net 00:00:02.79]   Discovered:  Foco.Sistema.Testes
+[xUnit.net 00:00:02.82]   Starting:    Foco.Sistema.Testes
+  Passed Foco.Sistema.Testes.GuardaTestes.Guarda_RecusaForaDoActions [5 ms]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_AdicaoDuranteSessao_BloqueiaNaHora [3 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_RecuperaManifestoLegadoAposSessaoEPreservaTerceiros [1 m 59 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_JanelaAgendadaComeca_BloqueiaInstagram [11 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_MortoComTaskkill_VoltaEm5s [6 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_Instalado_RodaComoLocalSystem_EReiniciaSozinho [937 ms]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ComandoParar_RecusadoPeloPipeDeVerdade [5 ms]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s [2 m 14 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_SessaoTermina_RemoveBloqueio [1 m 10 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_MantemPoliticasExternasEmTodoOCiclo [1 m 3 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ReiniciadoComSessaoAtiva_ReaplicaBloqueio [5 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_IniciaSessaoPeloPipe_BloqueiaInstagram [1 m]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_JanelaAgendadaTermina_Libera [1 m 10 s]
+  Passed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_ForaDaSessao_NaoEncerra [4 s]
+  Passed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_JanelaAgendada_EncerraNotepadEm3s [3 s]
+  Passed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_NotepadNaListaDev_EncerradoEm3s [1 m 1 s]
+  Passed Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Preexistentes_PreservaERestauraTiposEValoresExatos_EVerificaNavegadoresNoRunner [763 ms]
+  Passed Foco.Sistema.Testes.InterfaceSistemaTestes.Interface_IniciaSessaoPelaJanela_BloqueiaMostraContagemEAvisaSeOServicoCai [16 s]
+  Passed Foco.Sistema.Testes.HostsSistemaTestes.Hosts_InstagramResolveParaZero_EnquantoAtivo [4 s]
+  Passed Foco.Sistema.Testes.HostsSistemaTestes.Hosts_DepoisDoFim_ResolveNormal [1 s]
+  Passed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Fim_RemoveTodasAsProtecoes [1 m 7 s]
+  Passed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Trava_VigiaRecolocaServico [15 s]
+  Passed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Trava_HostsEditadoEhRevertido [1 m]
+  Passed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Trava_AdminNaoParaServico [1 m]
+  Passed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Trava_SafeBootAtivoApenasNaSessao [1 m 5 s]
+[xUnit.net 00:16:18.95]   Finished:    Foco.Sistema.Testes
+
+Test Run Successful.
+Total tests: 25
+     Passed: 25
+ Total time: 16.3787 Minutes
+
+[código de saída: 0]

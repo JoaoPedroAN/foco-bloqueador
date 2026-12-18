@@ -1,0 +1,11 @@
++0.557s: https://example.org/?foco=40e5c4b0fd53439499b81e65f1a7ff7b: net::ERR_ADDRESS_INVALID
++0.821s: https://example.org/?foco=59676fbb9a5f400c8fea84b25d376cc1: net::ERR_ADDRESS_INVALID
++1.014s: https://example.org/?foco=077129ca7b3e441682b40699a40c0942: net::ERR_ADDRESS_INVALID
++1.209s: https://example.org/?foco=90f5b603338642a4b27a7488079002bd: net::ERR_ADDRESS_INVALID
++1.442s: https://example.org/?foco=695f5c49743c478e973a139e7b206cd1: net::ERR_ADDRESS_INVALID
++1.706s: https://example.org/?foco=bc7164cf92c8493f985d6f8302da32c0: net::ERR_ADDRESS_INVALID
++1.942s: https://example.org/?foco=322f792ef4914b41be4d6eceb4583720: net::ERR_ADDRESS_INVALID
++2.150s: https://example.org/?foco=71d7b31df65d46e59b747ed5792ed99c: net::ERR_ADDRESS_INVALID
++2.353s: https://example.org/?foco=5c237989541b4f00b7771e959449b08c: net::ERR_ADDRESS_INVALID
++2.556s: https://example.org/?foco=2536524b875b4e54bdccb6a0850cd673: net::ERR_ADDRESS_INVALID
++3.773s: https://example.org/?foco=e917d03fac5b4adaa66fe72c689ac95b: HTTP 200 e documento com texto na URL solicitada

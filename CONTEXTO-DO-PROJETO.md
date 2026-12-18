@@ -1,7 +1,7 @@
 # Contexto do projeto — Foco Bloqueador
 
 > Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
-> Última atualização: 18/12/2026 (W07 aprovado na rodada 1, tag `W07-aprovado`; W04 isolada na rodada 3 por R4, encaminhada à revisão final).
+> Última atualização: 18/12/2026 (W08 rodada 1 concluída — Actions `50241222459` 100% verde com 25/25 testes de sistema e 463+1 unitários; aguardando revisão).
 
 ## O que é
 Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app Android. Durante uma sessão de estudo de duração escolhida por ele, bloqueia Instagram, YouTube, pornografia e redes sociais. Sem botão de parar; fora da sessão, nada bloqueado.
@@ -119,16 +119,25 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Testes locais (Release, sem Sistema nem CapturarTela):** **430 aprovados, 0 falhas** (`399` Núcleo + `23` App + `8` Sistema não-sistema) + `1` DEV (`Limites_BuildDev_ProvaMaximoDe5Min`).
 - **Actions [50186187094](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50186187094) (SHA `77f7318`):** `unitarios` verde (**431** = `400` Núcleo com `Ferramentas_CapturarTela` + `23` App + `8` Sistema não-sistema + `1` DEV) e `sistema` verde (**20** testes de sistema passando, 0 falhas).
 
+### W08 — Endurecimento da trava no Windows (rodada 1)
+- **Saneamento de transição da W04 (`ebcf1fb`, `da1c254`):** cenário do Firefox pré-aberto movido para `[Trait("Categoria", "HostsFirefoxExperimental")]` (`Servico_W04_HostsFirefoxPreAberto_BloqueiaELiberaEm15s`) e job manual `hosts_firefox_experimental` no workflow Windows; correção de retentativa no Chromium em respostas não-2xx (ex.: HTTP 504), levando a linha de base a 20/20 verdes no Actions [`50225928820`](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50225928820).
+- **Testes vermelhos antes (`93c6cdb`):** `evidencias/W08/01-teste-falhando.{log,png}`.
+- **`Foco.Nucleo`:** `ConfigServico.Dev.NomeServico` passou para `FocoServicoDev` (separado de `FocoServico` em produção, alinhado ao PLANO §3.3) e ganhou `NomeTarefaVigia` (`FocoVigia` / `FocoVigiaDev`); `MontadorEndurecimento` aplica SDDL protegida (`D:P`) concedendo `SERVICE_STOP`, `DELETE`, `WRITE_DAC`, `WRITE_OWNER` e `SERVICE_CHANGE_CONFIG` apenas a `SYSTEM` (`SY`), mantendo leitura/consulta/início para administradores e leitura/consulta para usuários, além de validar nomes permitidos.
+- **`Foco.Servico`:** `EndurecimentoHosts` (ACL protegida no `hosts` restringindo escrita apenas a `SYSTEM` e preservando `ReadAndExecute` para DNS/usuários/admins), `SistemaEndurecimentoWindows` (P/Invoke Win32 `QueryServiceObjectSecurity`/`SetServiceObjectSecurity` com `DACL_SECURITY_INFORMATION`, `FileSecurity`, `SafeBoot\Network\<NomeServico>` e `schtasks.exe` para a tarefa vigia `SYSTEM`), `AplicadorEndurecimento` (manifesto atômico `endurecimento-manifesto.json` gravado antes das mutações, quarentena `.corrompido` e retentativa em falha parcial) e `VigiaServico` (`Foco.Servico.exe --vigia`, acionado pela tarefa vigia em Boot/Logon/a cada 1 min, reinstalando/religando o serviço somente se houver sessão manual ou janela agendada ativa). Todas as operações reais possuem guarda recusando execução fora de `SYSTEM`/serviço ou `GITHUB_ACTIONS == "true"`.
+- **`MotorServico` e `Program.cs`:** sessão manual, janela agendada (soma H4) e o laço de 5 s aplicam e reaplicam hosts + endurecimento; fora de qualquer bloqueio (ou na recuperação de manifesto residual após reinício), `_hosts.Remover()` roda antes (como `SYSTEM`) e `_endurecimento.Reverter()` desfaz todas as 4 camadas sem resíduos (R4).
+- **Testes locais (Release, sem Sistema nem CapturarTela):** **462 aprovados, 0 falhas** (`431` Núcleo + `23` App + `8` Sistema não-sistema) + `1` DEV (`Limites_BuildDev_ProvaMaximoDe5Min`), registrados em `evidencias/W08/02-teste-passando.{log,png}`.
+- **Actions [`50241222459`](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50241222459) (SHA `891251e`):** `unitarios` verde (**463** = `432` Núcleo + `23` App + `8` Sistema não-sistema + `1` DEV) e `sistema` verde (**25/25** aprovados, 0 falhas, 0 ignorados). Evidências em `evidencias/W08/runner/` e `evidencias/W08/03-recurso-funcionando.{png,log}` (`sc.exe stop FocoServicoDev` → `Access is denied`, código `5`; `Add-Content` no `hosts` negado e alteração forçada como `SYSTEM` revertida em ≤ 10 s; `FocoVigiaDev` recolocou serviço removido como `SYSTEM` em `3,1 s`; `SafeBoot\Network\FocoServicoDev` ativo só na sessão; `Fim_RemoveTodasAsProtecoes` confirmou restauração exata de SDDL, ACL do hosts, remoção do SafeBoot e da tarefa vigia).
+
 ## Pendências para recursos futuros
 - (interface) persistir `Provisoria` no `EstadoSessao` só se a interface precisar; o W06 não precisou (o status do pipe informa `provisoria`).
 - (W10/W11) o `instalar-servico.ps1` usa `-InstalarDeVerdade` para o instalador definitivo (produção: pasta `ProgramData\Foco`, cano `foco-servico`, build sem `-p:Dev=true`).
 - Ainda não testado: reinício REAL do Windows (no runner só se simula com `sc stop`/`sc start` e `taskkill`); sessão e hosts continuam gravados em disco, mas o religar do boot só se prova no W11.
-- Qualquer administrador pode parar o serviço (`sc stop`) e apagar o bloco do hosts à mão: o serviço só reaplica quando volta. Endurecer (ACL do serviço, tarefa agendada de vigia) é assunto do W08/W11.
+- Qualquer administrador conseguia parar o serviço (`sc stop`) e editar o hosts à mão até W07; endurecido no W08 (SDDL do serviço, ACL do hosts, SafeBoot, laço de 5 s e tarefa vigia SYSTEM). O boot real do Windows e o Modo de Segurança com rede ficam para o roteiro W11.
 - Pipe squatting (resolvido no W06): o cliente confere o dono do cano (`GetNamedPipeServerProcessId` x `sc queryex`) antes de enviar; impostor gera `ServidorDoPipeInvalidoException`. ACL do cano testada (`ServidorPipe.CriarSeguranca`).
 - Log do serviço (`servico.log`) é UTF-8 sem BOM; ao ler no PowerShell 5.1 use `-Encoding UTF8` (nos prints os acentos saem trocados).
 
 ## Comandos de teste
-- Unitários locais sem ler a tela: `dotnet test windows/Foco.sln --filter "Categoria!=Sistema&Categoria!=PoliticasExperimental&FullyQualifiedName!~Ferramentas_CapturarTela"`
+- Unitários locais sem ler a tela: `dotnet test windows/Foco.sln --filter "Categoria!=Sistema&Categoria!=PoliticasExperimental&Categoria!=HostsFirefoxExperimental&FullyQualifiedName!~Ferramentas_CapturarTela"`
 - Somente agenda local: `dotnet test windows/Foco.sln --filter "Categoria!=Sistema&Categoria!=PoliticasExperimental&FullyQualifiedName!~Ferramentas_CapturarTela&FullyQualifiedName~Agenda"`
 - Sistema (só Actions): job `sistema` em `.github/workflows/windows.yml`
 - Build dev (limites 1–5 min): `$env:FOCO_ESPERA_DEV="true"; dotnet test windows/Foco.Nucleo.Testes -p:Dev=true --filter "FullyQualifiedName~Limites_BuildDev"`
@@ -158,5 +167,5 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Git:** tags de aprovação são leves e nunca substituídas; push só do `master` e das tags do recurso aprovado.
 
 ## Próximos passos
-1. Revisão independente final da W04 pelo orquestrador T3 conforme §9.1c. Ver a [resposta da rodada 3](revisoes/W04-resposta-rodada2.md).
+1. Revisão da rodada 1 do W08 pelo orquestrador/revisor (e revisão final pendente da W04, se aplicável); em seguida W09 (filtro DNS local).
 2. Instalação real no notebook continua só em W10/W11.

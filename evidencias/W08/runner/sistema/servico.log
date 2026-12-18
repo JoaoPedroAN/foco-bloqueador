@@ -1,0 +1,93 @@
+2026-12-18 06:38:28 serviço iniciado.
+2026-12-18 06:38:31 sessão iniciada: 00:01:00.
+2026-12-18 06:39:36 sessão manual terminou.
+2026-12-18 06:39:36 sessão iniciada: 00:01:00.
+2026-12-18 06:39:37 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 06:39:37 serviço iniciado.
+2026-12-18 06:39:37 sessao.json restaurado: faltam 00:00:59 (provisória, sem hora da rede).
+2026-12-18 06:39:38 sessão ressincronizada com a hora da rede.
+2026-12-18 06:40:33 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 06:40:33 sessão manual terminou.
+2026-12-18 06:40:34 Agenda salva: 1 horários. Prazo: .
+2026-12-18 06:40:39 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 06:40:39 serviço iniciado.
+2026-12-18 06:40:40 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 06:40:40 sessão ressincronizada com a hora da rede.
+2026-12-18 06:40:40 sessão manual terminou.
+2026-12-18 06:40:45 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 06:40:45 sessão iniciada: 00:01:00.
+2026-12-18 06:40:47 serviço iniciado.
+2026-12-18 06:40:47 sessao.json restaurado: faltam 00:00:59 (provisória, sem hora da rede).
+2026-12-18 06:40:48 sessão ressincronizada com a hora da rede.
+2026-12-18 06:41:48 sessão manual terminou.
+2026-12-18 06:42:01 sessão iniciada: 00:01:00.
+2026-12-18 06:43:04 sessão manual terminou.
+2026-12-18 06:43:10 sessão iniciada: 00:01:00.
+2026-12-18 06:44:15 sessão manual terminou.
+2026-12-18 06:44:16 Agenda salva: 1 horários. Prazo: .
+2026-12-18 06:44:16 sessão iniciada: 00:01:00.
+2026-12-18 06:44:23 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 06:44:24 serviço iniciado.
+2026-12-18 06:44:24 sessao.json restaurado: faltam 00:00:56 (provisória, sem hora da rede).
+2026-12-18 06:44:24 sessão ressincronizada com a hora da rede.
+2026-12-18 06:45:20 sessão manual terminou.
+2026-12-18 06:45:20 Agenda salva: 1 horários. Prazo: 2026-12-21 23:00:00Z.
+2026-12-18 06:45:20 sessão iniciada: 00:01:00.
+2026-12-18 06:45:22 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 06:45:23 serviço iniciado.
+2026-12-18 06:45:23 sessao.json restaurado: faltam 00:00:59 (provisória, sem hora da rede).
+2026-12-18 06:45:24 sessão ressincronizada com a hora da rede.
+2026-12-18 06:46:25 sessão manual terminou.
+2026-12-18 06:46:25 sessão iniciada: 00:01:00.
+2026-12-18 06:47:25 sessão manual terminou.
+2026-12-18 06:47:25 Agenda salva: 1 horários. Prazo: .
+2026-12-18 06:47:37 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 06:47:37 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 06:47:39 serviço iniciado.
+2026-12-18 06:47:39 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 06:47:40 sessão ressincronizada com a hora da rede.
+2026-12-18 06:47:40 sessão manual terminou.
+2026-12-18 06:47:44 Agenda salva: 1 horários. Prazo: .
+2026-12-18 06:47:46 notepad.exe encerrado (Encerrado suavemente.).
+2026-12-18 06:47:47 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 06:47:48 sessão iniciada: 00:01:00.
+2026-12-18 06:47:51 notepad.exe encerrado (Encerrado suavemente.).
+2026-12-18 06:47:53 conexão do cano falhou: IOException: Pipe is broken.
+2026-12-18 06:48:51 sessão manual terminou.
+2026-12-18 06:48:51 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 06:48:54 serviço iniciado.
+2026-12-18 06:48:54 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 06:48:58 sessão ressincronizada com a hora da rede.
+2026-12-18 06:48:58 sessão manual terminou.
+2026-12-18 06:49:01 sessão iniciada: 00:01:00.
+2026-12-18 06:49:05 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 06:49:11 serviço iniciado.
+2026-12-18 06:49:11 sessao.json restaurado: faltam 00:00:57 (provisória, sem hora da rede).
+2026-12-18 06:49:11 sessão ressincronizada com a hora da rede.
+2026-12-18 06:50:02 sessão manual terminou.
+2026-12-18 06:50:02 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 06:50:11 serviço iniciado.
+2026-12-18 06:50:11 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 06:50:12 sessão ressincronizada com a hora da rede.
+2026-12-18 06:50:12 sessão manual terminou.
+2026-12-18 06:50:12 sessão iniciada: 00:01:00.
+2026-12-18 06:51:17 sessão manual terminou.
+2026-12-18 06:51:17 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 06:51:17 serviço iniciado.
+2026-12-18 06:51:18 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 06:51:18 sessão ressincronizada com a hora da rede.
+2026-12-18 06:51:18 sessão manual terminou.
+2026-12-18 06:51:19 Agenda salva: 1 horários. Prazo: .
+2026-12-18 06:51:24 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 06:51:29 vigia: serviço FocoServicoDev reinstalado e religado.
+2026-12-18 06:51:29 serviço iniciado.
+2026-12-18 06:51:29 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 06:51:29 sessão ressincronizada com a hora da rede.
+2026-12-18 06:51:29 sessão manual terminou.
+2026-12-18 06:51:34 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 06:51:34 sessão iniciada: 00:01:00.
+2026-12-18 06:52:35 sessão manual terminou.
+2026-12-18 06:52:35 sessão iniciada: 00:01:00.
+2026-12-18 06:53:35 sessão manual terminou.
+2026-12-18 06:53:37 sessão iniciada: 00:01:00.
+2026-12-18 06:54:41 sessão manual terminou.

@@ -1,0 +1,9 @@
++0.622s: https://example.org/?foco=7e64adacbcf149ddb90d78e6e220e39b: Error: NS_ERROR_UNKNOWN_HOST
++0.958s: https://example.org/?foco=ebb84f8737114f74992f38b7d2c46f76: Error: NS_ERROR_UNKNOWN_HOST
++1.165s: https://example.org/?foco=374c783734d748d59fd40cd7b7c17ffa: Error: NS_ERROR_UNKNOWN_HOST
++1.389s: https://example.org/?foco=40b4941a81af4c1cb8eec7ba6b6f4f5f: Error: NS_ERROR_UNKNOWN_HOST
++1.575s: https://example.org/?foco=995304451c684f9aaa70df25d634e6e5: Error: NS_ERROR_UNKNOWN_HOST
++1.746s: https://example.org/?foco=98bb1deb61c54de9b494e6dd3eb6cd55: Error: NS_ERROR_UNKNOWN_HOST
++1.985s: https://example.org/?foco=2d0e774017404f09b9ae9596fe0875fb: Error: NS_ERROR_UNKNOWN_HOST
++3.560s: https://example.org/?foco=c5c7f97fec6a471dbcc9dbf6e6f82ba3: Error: NS_ERROR_UNKNOWN_HOST
++4.066s: https://example.org/?foco=c3edb7c0ac3f4223b61e312d010fd8c5: URL final=https://example.org/?foco=c3edb7c0ac3f4223b61e312d010fd8c5; HTTP 200; documento com texto=True
