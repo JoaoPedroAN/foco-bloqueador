@@ -7,6 +7,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import br.foco.bloqueador.nucleo.ItemLista
@@ -22,6 +24,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -46,6 +49,24 @@ class VpnReconexaoEBateriaTeste {
     private fun contarLog(trecho: String): Int =
         Shell.executar("logcat -d -s FocoVpn:I").lines().count { it.contains(trecho) }
 
+    private fun clicar(device: UiDevice, seletor: BySelector, esperaMs: Long = 10_000, mensagem: String) {
+        val prazo = System.currentTimeMillis() + esperaMs
+        var ultimoErro: Throwable? = null
+        while (System.currentTimeMillis() < prazo) {
+            val obj = device.wait(Until.findObject(seletor), 2_000)
+            if (obj != null) {
+                try {
+                    obj.click()
+                    return
+                } catch (e: StaleObjectException) {
+                    ultimoErro = e
+                }
+            }
+            Thread.sleep(200)
+        }
+        fail("$mensagem${ultimoErro?.let { " ($it)" } ?: ""}")
+    }
+
     @Test
     fun bateria_PedidoOficialConcedeIsencao() {
         val device = UiDevice.getInstance(inst)
@@ -53,20 +74,17 @@ class VpnReconexaoEBateriaTeste {
         assertTrue("isenção deve começar desativada", esperar(10) { !IsencaoDeBateria.concedida(ctx) })
 
         ActivityScenario.launch(OrientacaoVpnActivity::class.java).use {
-            var botao = device.wait(Until.findObject(By.text("Ignorar otimização da bateria")), 8_000)
-            if (botao == null) {
+            val seletorBotao = By.text("Ignorar otimização da bateria")
+            if (!device.wait(Until.hasObject(seletorBotao), 8_000)) {
                 device.swipe(360, 950, 360, 350, 10)
-                botao = device.wait(Until.findObject(By.text("Ignorar otimização da bateria")), 5_000)
             }
-            if (botao == null) Shell.foto("erro-bateria-botao")
-            assertNotNull("botão de isenção de bateria deve estar visível", botao)
-            botao!!.click()
+            clicar(device, seletorBotao, 8_000, "botão de isenção de bateria deve estar visível")
 
             val seletorPermitir = By.pkg("com.android.settings").text(Pattern.compile("Allow|Permitir", Pattern.CASE_INSENSITIVE))
-            val permitir = device.wait(Until.findObject(seletorPermitir), 10_000)
+            val abriu = device.wait(Until.hasObject(seletorPermitir), 10_000)
             Shell.foto("a05-bateria-dialogo")
-            assertNotNull("diálogo oficial ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS deve abrir", permitir)
-            (device.findObject(seletorPermitir) ?: permitir!!).click()
+            assertTrue("diálogo oficial ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS deve abrir", abriu)
+            clicar(device, seletorPermitir, 8_000, "botão Allow do diálogo de bateria deve responder")
 
             val concedidaNaTela = device.wait(
                 Until.hasObject(By.pkg(ctx.packageName).text("Isenção de otimização da bateria: ativa")),
@@ -136,19 +154,17 @@ class VpnReconexaoEBateriaTeste {
             }
 
             ActivityScenario.launch(OrientacaoVpnActivity::class.java).use {
-                var btnReconectar = device.wait(Until.findObject(By.text("Reconectar VPN durante a sessão")), 8_000)
-                if (btnReconectar == null) {
+                val seletorReconectar = By.text("Reconectar VPN durante a sessão")
+                if (!device.wait(Until.hasObject(seletorReconectar), 8_000)) {
                     device.swipe(360, 950, 360, 350, 10)
-                    btnReconectar = device.wait(Until.findObject(By.text("Reconectar VPN durante a sessão")), 5_000)
                 }
-                assertNotNull("botão Reconectar VPN deve aparecer na orientação", btnReconectar)
-                btnReconectar!!.click()
+                clicar(device, seletorReconectar, 8_000, "botão Reconectar VPN deve aparecer na orientação")
 
                 val seletorOk = By.pkg("com.android.vpndialogs").text(Pattern.compile("OK|Allow|Permitir", Pattern.CASE_INSENSITIVE))
-                val okConsentimento = device.wait(Until.findObject(seletorOk), 10_000)
+                val abriu = device.wait(Until.hasObject(seletorOk), 10_000)
                 Shell.foto("a05-vpn-consentimento-apos-revogacao")
-                assertNotNull("diálogo oficial de consentimento de VPN deve abrir", okConsentimento)
-                (device.findObject(seletorOk) ?: okConsentimento!!).click()
+                assertTrue("diálogo oficial de consentimento de VPN deve abrir", abriu)
+                clicar(device, seletorOk, 8_000, "botão OK do diálogo de VPN deve responder")
 
                 assertTrue("após consentimento oficial, túnel deve reconectar", esperar(25) {
                     Shell.executar("ip -4 addr show").contains("10.77.0.2/") && resolve("instagram.com") == null
@@ -170,15 +186,13 @@ class VpnReconexaoEBateriaTeste {
 
     private fun desconectarPeloSistema(device: UiDevice) {
         ctx.startActivity(Intent(Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        val entrada = device.wait(Until.findObject(By.text("Foco Dev")), 10_000)
-        assertNotNull("Foco Dev deve aparecer nas configurações de VPN", entrada)
-        entrada!!.click()
-        val desconectar = device.wait(
-            Until.findObject(By.text(Pattern.compile("Disconnect|Desconectar", Pattern.CASE_INSENSITIVE))),
+        clicar(device, By.pkg("com.android.settings").text("Foco Dev"), 10_000, "Foco Dev deve aparecer nas configurações de VPN")
+        clicar(
+            device,
+            By.pkg("com.android.settings").text(Pattern.compile("Disconnect|Desconectar", Pattern.CASE_INSENSITIVE)),
             8_000,
+            "botão Disconnect deve aparecer no diálogo da VPN",
         )
-        assertNotNull("botão Disconnect deve aparecer no diálogo da VPN", desconectar)
-        desconectar!!.click()
         device.pressHome()
     }
 }
