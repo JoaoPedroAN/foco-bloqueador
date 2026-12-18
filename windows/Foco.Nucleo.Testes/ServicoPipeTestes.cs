@@ -106,6 +106,7 @@ public class ServicoPipeTestes : IDisposable
     public void Configuracao_ProducaoEDev_TemNomesEPastasSeparados()
     {
         Assert.Equal("FocoServico", ConfigServico.Producao.NomeServico);
+        Assert.Equal("FocoServicoDev", ConfigServico.Dev.NomeServico);
         Assert.NotEqual(ConfigServico.Producao.NomePipe, ConfigServico.Dev.NomePipe);
         Assert.NotEqual(ConfigServico.Producao.PastaDados, ConfigServico.Dev.PastaDados);
         Assert.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), ConfigServico.Producao.PastaDados);

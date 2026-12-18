@@ -24,6 +24,7 @@ public sealed class MotorServico
     private readonly Action? _atualizarRede;
     private readonly MonitorProcessos? _monitorProcessos;
     private readonly AplicadorPoliticas? _politicas;
+    private readonly AplicadorEndurecimento? _endurecimento;
     private readonly RepositorioSessao _repoSessao;
     private readonly RepositorioLista _repoLista;
     private readonly ServicoLista _servicoLista = new();
@@ -40,10 +41,10 @@ public sealed class MotorServico
 
     public MotorServico(string pastaDados, AplicadorHosts hosts, Relogios relogios, Limites limites,
         Func<ListaBloqueio> listaPadrao, Action<string> log, Action? atualizarRede = null, MonitorProcessos? monitorProcessos = null,
-        AplicadorPoliticas? politicas = null)
+        AplicadorPoliticas? politicas = null, AplicadorEndurecimento? endurecimento = null)
     {
-        (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede, _monitorProcessos, _politicas) =
-            (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede, monitorProcessos, politicas);
+        (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede, _monitorProcessos, _politicas, _endurecimento) =
+            (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede, monitorProcessos, politicas, endurecimento);
         _agenda = new(pastaDados, relogios, log);
         _repoSessao = new RepositorioSessao(CaminhoSessao);
         _repoLista = new RepositorioLista(Path.Combine(pastaDados, "lista.json"));
@@ -225,6 +226,11 @@ public sealed class MotorServico
     {
         var dominios = ListaAtual().ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray();
         _hosts.Aplicar(dominios);
+        if (_endurecimento is not null)
+        {
+            try { _endurecimento.Aplicar(); }
+            catch (Exception e) { _log($"falha ao aplicar endurecimento: {e.Message}"); }
+        }
     }
 
     /// <summary>Uma volta de conferência (a cada 5 s): restaura/ressincroniza a sessão, reaplica ou remove o hosts, grava o estado.</summary>
@@ -263,6 +269,8 @@ public sealed class MotorServico
             else
             {
                 _hosts.Remover();
+                try { _endurecimento?.Reverter(); }
+                catch (Exception e) { _log($"falha ao reverter endurecimento: {e.Message}"); }
                 // W04 está isolada. Só o manifesto de instalações anteriores autoriza a recuperação.
                 try { _politicas?.Reverter(); }
                 catch (Exception e) { _log($"falha ao reverter políticas de navegador: {e.Message}"); }

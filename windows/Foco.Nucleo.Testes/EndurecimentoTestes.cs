@@ -316,6 +316,108 @@ public class EndurecimentoTestes : IDisposable
         Assert.True(acoes.Iniciado);
     }
 
+    [Fact]
+    public void W08_AplicadorEndurecimento_ManifestoCorrompido_VaiParaQuarentenaESegueLimpezaSegura()
+    {
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)")
+        {
+            SafeBootAtivo = true,
+            TarefaVigiaAtiva = true
+        };
+        var manifesto = Path.Combine(_pasta, "endurecimento-manifesto.json");
+        File.WriteAllText(manifesto, "{ json invalido");
+
+        var aplicador = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        var rev = aplicador.Reverter();
+
+        Assert.True(rev.Alterou);
+        Assert.Equal(0, rev.Erros);
+        Assert.False(File.Exists(manifesto));
+        Assert.True(File.Exists(manifesto + ".corrompido"));
+        Assert.False(falso.SafeBootAtivo);
+        Assert.False(falso.TarefaVigiaAtiva);
+    }
+
+    [Fact]
+    public void W08_MotorServico_TickReaplicaHostsEEndurecimentoSeAdulteradosDuranteSessao()
+    {
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)");
+        var manifesto = Path.Combine(_pasta, "endurecimento-manifesto.json");
+        var end = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        var motor = new MotorServico(
+            _pasta,
+            new AplicadorHosts(_hosts, Path.Combine(_pasta, "bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
+            new Relogios(_mono, _sistema, _rede),
+            Limites.Dev,
+            () => ListaPadrao.Carregar(true),
+            _log.Add,
+            endurecimento: end);
+
+        Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(3)).Aceita);
+
+        // Simula alteração forçada como SYSTEM no hosts e em todas as camadas de endurecimento
+        File.WriteAllBytes(_hosts, System.Text.Encoding.Latin1.GetBytes(HostsOriginal));
+        falso.SddlServico = SddlServicoOriginalExemplo;
+        falso.HostsEndurecido = false;
+        falso.SafeBootAtivo = false;
+        falso.TarefaVigiaAtiva = false;
+
+        _mono.Avancar(TimeSpan.FromSeconds(5));
+        motor.Tick();
+
+        Assert.Contains("0.0.0.0", System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(_hosts)));
+        Assert.True(MontadorEndurecimento.EhSddlServicoEndurecido(falso.SddlServico));
+        Assert.True(falso.HostsEndurecido);
+        Assert.True(falso.SafeBootAtivo);
+        Assert.True(falso.TarefaVigiaAtiva);
+    }
+
+    [Fact]
+    public void W08_MotorServico_FalhaNoEndurecimento_NaoImpedeBloqueioDeHosts()
+    {
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)")
+        {
+            FalharAoAplicarSddlServico = true
+        };
+        var manifesto = Path.Combine(_pasta, "endurecimento-manifesto.json");
+        var end = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        var motor = new MotorServico(
+            _pasta,
+            new AplicadorHosts(_hosts, Path.Combine(_pasta, "bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
+            new Relogios(_mono, _sistema, _rede),
+            Limites.Dev,
+            () => ListaPadrao.Carregar(true),
+            _log.Add,
+            endurecimento: end);
+
+        var r = motor.IniciarSessao(TimeSpan.FromMinutes(3));
+        Assert.True(r.Aceita);
+        Assert.True(motor.Status().Ativa);
+        Assert.Contains("0.0.0.0", System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(_hosts)));
+        Assert.True(falso.HostsEndurecido);
+        Assert.True(falso.SafeBootAtivo);
+        Assert.True(falso.TarefaVigiaAtiva);
+    }
+
+    [Fact]
+    public void W08_VigiaServico_AgendaAtivaEServicoParado_ReligaSemReinstalar()
+    {
+        var acoes = new AcoesVigiaFalsas { ServicoExiste = true, ServicoRodando = false };
+        var cfg = ConfigServico.Dev with { PastaDados = _pasta };
+        var rel = new Relogios(_mono, _sistema, _rede);
+        var agoraLocal = _rede.Hora!.Value.ToLocalTime();
+        var agenda = new Agenda([new Horario([1, 2, 3, 4, 5, 6, 7],
+            agoraLocal.AddMinutes(-5).ToString("HH:mm"),
+            agoraLocal.AddMinutes(25).ToString("HH:mm"), true)]);
+        new RepositorioAgenda(Path.Combine(_pasta, "agenda.json")).Salvar(new RegistroAgenda(agenda, _rede.Hora.Value, false));
+
+        var r = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes, rel, Limites.Dev, permitirSistemaReal: true);
+        Assert.True(r.BloqueioAtivo);
+        Assert.True(r.Agiu);
+        Assert.False(acoes.Reinstalado);
+        Assert.True(acoes.Iniciado);
+    }
+
     private sealed class SistemaEndurecimentoFalso(string sddlServicoInicial, string sddlHostsInicial) : ISistemaEndurecimento
     {
         public string SddlServico { get; set; } = sddlServicoInicial;
@@ -325,11 +427,14 @@ public class EndurecimentoTestes : IDisposable
         public string? NomeSafeBoot { get; private set; }
         public bool TarefaVigiaAtiva { get; set; }
         public string? NomeTarefaVigia { get; private set; }
+        public bool FalharAoAplicarSddlServico { get; set; }
         public bool FalharAoRestaurarSddlServico { get; set; }
 
         public string ObterSddlServico(string nomeServico) => SddlServico;
         public void AplicarSddlServico(string nomeServico, string sddl)
         {
+            if (FalharAoAplicarSddlServico && MontadorEndurecimento.EhSddlServicoEndurecido(sddl))
+                throw new InvalidOperationException("Falha simulada ao endurecer SDDL do serviço.");
             if (FalharAoRestaurarSddlServico && !MontadorEndurecimento.EhSddlServicoEndurecido(sddl))
                 throw new InvalidOperationException("Falha simulada ao restaurar SDDL do serviço.");
             SddlServico = sddl;

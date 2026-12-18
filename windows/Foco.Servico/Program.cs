@@ -6,6 +6,8 @@ using Microsoft.Extensions.Hosting.WindowsServices;
 
 if (args.Length == 3 && args[0] is "--fechar-editor-seguro" or "--fechar-janela-suave")
     return SistemaProcessosWindows.ExecutarAuxiliarJanela(args);
+if (args.Length == 1 && args[0] == "--vigia")
+    return VigiaServico.Executar(ConfigServico.Atual).CodigoSaida;
 
 var cfg = ConfigServico.Atual;
 
@@ -32,8 +34,15 @@ builder.Services.AddSingleton(sp =>
         new RegistroWindowsPoliticas(permitirSistemaReal: true), AplicadorPoliticas.LocalizarDiretoriosFirefoxInstalados,
         log.Escrever, permitirSistemaReal: true);
     var monitor = new MonitorProcessos(new SistemaProcessosWindows());
+    var exeServico = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Foco.Servico.exe");
+    var endurecimento = new AplicadorEndurecimento(
+        Path.Combine(cfg.PastaDados, "endurecimento-manifesto.json"),
+        cfg,
+        exeServico,
+        new SistemaEndurecimentoWindows(permitirSistemaReal: true),
+        log.Escrever);
     return new MotorServico(cfg.PastaDados, hosts, new Relogios(mono, new RelogioSistemaReal(), rede),
-        Limites.Atual, () => ListaPadrao.Atual, log.Escrever, Atualizar, monitor, politicas);
+        Limites.Atual, () => ListaPadrao.Atual, log.Escrever, Atualizar, monitor, politicas, endurecimento);
 });
 builder.Services.AddSingleton(sp => new ProcessadorComandos(sp.GetRequiredService<MotorServico>(), sp.GetRequiredService<LogArquivo>().Escrever));
 builder.Services.AddSingleton(sp => new ServidorPipe(cfg.NomePipe, sp.GetRequiredService<ProcessadorComandos>(), sp.GetRequiredService<LogArquivo>().Escrever));

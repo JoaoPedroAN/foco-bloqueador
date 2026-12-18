@@ -74,6 +74,51 @@ public static class ProvasDoRunner
         return File.Exists(log) ? File.ReadAllText(log) : "";
     }
 
+    /// <summary>
+    /// Executa um script PowerShell como NT AUTHORITY\SYSTEM via tarefa agendada pontual no runner descartável.
+    /// Permite simular medidas extremas (ex.: editar hosts ou parar serviço protegido) e garantir limpeza no finally.
+    /// </summary>
+    public static (int Codigo, string Saida) ExecutarComoSystem(string scriptPowerShell)
+    {
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true")
+            throw new InvalidOperationException("Recusado: ExecutarComoSystem só pode rodar no GitHub Actions.");
+        var id = "FocoSys-" + Guid.NewGuid().ToString("N")[..10];
+        var pasta = Path.Combine(Path.GetTempPath(), id);
+        Directory.CreateDirectory(pasta);
+        var ps1 = Path.Combine(pasta, "acao.ps1");
+        var log = Path.Combine(pasta, "acao.log");
+        var codigoArq = Path.Combine(pasta, "acao.exit");
+        var corpo = $$"""
+            $ErrorActionPreference = 'Continue'
+            try {
+              {{scriptPowerShell}}
+              $code = if ($null -ne $LASTEXITCODE) { $LASTEXITCODE } else { 0 }
+            } catch {
+              $_ | Out-String | Add-Content -LiteralPath '{{log}}'
+              $code = 1
+            }
+            Set-Content -LiteralPath '{{codigoArq}}' -Value $code
+            """;
+        File.WriteAllText(ps1, corpo, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        try
+        {
+            var tr = $"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{ps1}\"";
+            var criar = Executar("schtasks.exe", $"/Create /TN \"{id}\" /TR \"{tr.Replace("\"", "\\\"")}\" /SC ONCE /ST 00:00 /RU SYSTEM /RL HIGHEST /F");
+            if (criar.Codigo != 0) return (criar.Codigo, criar.Saida);
+            var rodar = Executar("schtasks.exe", $"/Run /TN \"{id}\"");
+            if (rodar.Codigo != 0) return (rodar.Codigo, rodar.Saida);
+            EsperarAte(() => File.Exists(codigoArq), TimeSpan.FromSeconds(45), 200);
+            var exit = File.Exists(codigoArq) && int.TryParse(File.ReadAllText(codigoArq).Trim(), out var c) ? c : 1;
+            var saida = File.Exists(log) ? File.ReadAllText(log) : "";
+            return (exit, saida);
+        }
+        finally
+        {
+            Executar("schtasks.exe", $"/Delete /TN \"{id}\" /F");
+            try { Directory.Delete(pasta, true); } catch { }
+        }
+    }
+
     public static async Task<JsonElement> Pipe(string nomePipe, object pedido, int segundos = 5)
     {
         var json = await ClientePipe.EnviarAsync(nomePipe, JsonSerializer.Serialize(pedido), TimeSpan.FromSeconds(segundos));

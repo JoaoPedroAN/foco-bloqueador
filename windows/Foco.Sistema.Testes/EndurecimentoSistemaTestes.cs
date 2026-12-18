@@ -45,49 +45,6 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
     private static bool TarefaVigiaExiste() =>
         Executar("schtasks.exe", $"/Query /TN \"{NomeTarefaVigia}\"").Codigo == 0;
 
-    /// <summary>
-    /// Executa um comando PowerShell como NT AUTHORITY\SYSTEM via tarefa agendada pontual no runner descartável.
-    /// Usado para simular alterações forçadas de teste e para garantir limpeza no try/finally mesmo com travas ativas.
-    /// </summary>
-    private static (int Codigo, string Saida) ExecutarComoSystem(string scriptPowerShell)
-    {
-        var id = "FocoW08Sys-" + Guid.NewGuid().ToString("N")[..10];
-        var pasta = Path.Combine(Path.GetTempPath(), id);
-        Directory.CreateDirectory(pasta);
-        var ps1 = Path.Combine(pasta, "acao.ps1");
-        var log = Path.Combine(pasta, "acao.log");
-        var codigoArq = Path.Combine(pasta, "acao.exit");
-        var corpo = $$"""
-            $ErrorActionPreference = 'Continue'
-            try {
-              {{scriptPowerShell}}
-              $code = if ($null -ne $LASTEXITCODE) { $LASTEXITCODE } else { 0 }
-            } catch {
-              $_ | Out-String | Add-Content -LiteralPath '{{log}}'
-              $code = 1
-            }
-            Set-Content -LiteralPath '{{codigoArq}}' -Value $code
-            """;
-        File.WriteAllText(ps1, corpo, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-        try
-        {
-            var tr = $"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{ps1}\"";
-            var criar = Executar("schtasks.exe", $"/Create /TN \"{id}\" /TR \"{tr.Replace("\"", "\\\"")}\" /SC ONCE /ST 00:00 /RU SYSTEM /RL HIGHEST /F");
-            if (criar.Codigo != 0) return (criar.Codigo, criar.Saida);
-            var rodar = Executar("schtasks.exe", $"/Run /TN \"{id}\"");
-            if (rodar.Codigo != 0) return (rodar.Codigo, rodar.Saida);
-            EsperarAte(() => File.Exists(codigoArq), TimeSpan.FromSeconds(45), 200);
-            var exit = File.Exists(codigoArq) && int.TryParse(File.ReadAllText(codigoArq).Trim(), out var c) ? c : 1;
-            var saida = File.Exists(log) ? File.ReadAllText(log) : "";
-            return (exit, saida);
-        }
-        finally
-        {
-            Executar("schtasks.exe", $"/Delete /TN \"{id}\" /F");
-            try { Directory.Delete(pasta, true); } catch { }
-        }
-    }
-
     private async Task GarantirServicoLimpoNoFim()
     {
         try

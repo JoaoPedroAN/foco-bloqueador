@@ -13,7 +13,7 @@ namespace Foco.Sistema.Testes;
 /// </summary>
 public sealed class ServicoFixture : IDisposable
 {
-    public const string Nome = "FocoServico";
+    public static readonly string Nome = ConfigServico.Dev.NomeServico;
     public string? Exe { get; } = Environment.GetEnvironmentVariable("FOCO_SERVICO_EXE");
     public string HashOriginal { get; }
     public bool Instalado { get; private set; }
@@ -79,6 +79,7 @@ public sealed class ServicoFixture : IDisposable
         EsperarAte(() => !Status().GetAwaiter().GetResult().GetProperty("ativa").GetBoolean(), TimeSpan.FromSeconds(100), 2000);
         EsperarAte(() => HashHosts() == HashOriginal, TimeSpan.FromSeconds(15));
         EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "politicas-manifesto.json")), TimeSpan.FromSeconds(15));
+        EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "endurecimento-manifesto.json")), TimeSpan.FromSeconds(15));
         CopiarLogDoServico("servico.log");
         var script = Path.Combine(RaizDoRepositorio(), "ferramentas", "instalar-servico.ps1");
         Executar("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Exe x -Nome {Nome} -Desinstalar");
@@ -120,12 +121,12 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
             Assert.False((await _s.Enviar(new { cmd = "salvar-agenda", horarios = Array.Empty<Horario>() })).GetProperty("ok").GetBoolean());
             if (reiniciar)
             {
-                Assert.Equal(0, Executar("sc.exe", "stop FocoServico").Codigo);
+                Assert.Equal(0, ExecutarComoSystem($"sc.exe stop {ServicoFixture.Nome} | Out-Null").Codigo);
                 Assert.True(EsperarAte(() => _s.Estado() == "STOPPED", TimeSpan.FromSeconds(20)));
-                Assert.Equal(0, Executar("sc.exe", "start FocoServico").Codigo);
+                Assert.Equal(0, Executar("sc.exe", $"start {ServicoFixture.Nome}").Codigo);
                 Assert.True((await _s.Status()).GetProperty("soAgenda").GetBoolean());
                 var log = Registrar("03b-agenda-bloqueada.png",
-                    $"Get-Service FocoServico; Get-Content '{arquivo}'; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
+                    $"Get-Service {ServicoFixture.Nome}; Get-Content '{arquivo}'; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
                 Assert.Contains("0.0.0.0", log);
             }
             Hora(480);
@@ -152,7 +153,7 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
     public void Servico_Instalado_RodaComoLocalSystem_EReiniciaSozinho()
     {
         var cim = Registrar("servico-1-localsystem.png",
-            "Get-CimInstance Win32_Service | Where-Object Name -eq FocoServico | Format-List Name,State,StartMode,StartName,PathName; sc.exe qfailure FocoServico");
+            $"Get-CimInstance Win32_Service | Where-Object Name -eq {ServicoFixture.Nome} | Format-List Name,State,StartMode,StartName,PathName; sc.exe qfailure {ServicoFixture.Nome}");
         Assert.Contains("LocalSystem", cim);
         Assert.Contains("Auto", cim);
         Assert.Equal(3, Regex.Matches(cim, "RESTART", RegexOptions.IgnoreCase).Count);
@@ -169,7 +170,7 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
         Assert.True(EsperarAte(() => EstaBloqueado("instagram.com") && EstaBloqueado("www.youtube.com"), TimeSpan.FromSeconds(10)));
         Assert.False(EstaBloqueado("example.com"));
         Registrar("servico-2-bloqueando.png",
-            "Get-Service FocoServico | Format-Table Name,Status,StartType; (Get-CimInstance Win32_Service | Where-Object Name -eq FocoServico).StartName; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; Resolve-DnsName example.com -Type A | Format-Table Name,Type,IPAddress");
+            $"Get-Service {ServicoFixture.Nome} | Format-Table Name,Status,StartType; (Get-CimInstance Win32_Service | Where-Object Name -eq {ServicoFixture.Nome}).StartName; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; Resolve-DnsName example.com -Type A | Format-Table Name,Type,IPAddress");
     }
 
     [FatoSistema, Trait("Categoria", "Sistema")]
@@ -210,7 +211,7 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
         Assert.True(s.GetProperty("ativa").GetBoolean(), "a sessão tem de sobreviver à morte do serviço");
         Assert.True(EsperarAte(() => EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(10)));
         Registrar("servico-4-morto-e-voltou.png",
-            $"'PID antes: {pidAntes}'; 'voltou em {volta.TotalSeconds:F1} s'; Get-CimInstance Win32_Service | Where-Object Name -eq FocoServico | Format-List State,ProcessId,StartName; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
+            $"'PID antes: {pidAntes}'; 'voltou em {volta.TotalSeconds:F1} s'; Get-CimInstance Win32_Service | Where-Object Name -eq {ServicoFixture.Nome} | Format-List State,ProcessId,StartName; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
     }
 
     [FatoSistema, Trait("Categoria", "Sistema")]
@@ -218,18 +219,21 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
     {
         await _s.UsarListaDeProducao();
         await _s.GarantirSessao();
-        // "reinício": para o serviço; com ele parado alguém limpa o hosts; ao religar o bloqueio tem de voltar
-        Assert.Equal(0, Executar("sc.exe", "stop FocoServico").Codigo);
+        // "reinício": para o serviço e limpa o hosts via SYSTEM (W08 protege ambos contra admin comum); ao religar o bloqueio tem de voltar
+        Assert.Equal(0, ExecutarComoSystem($"sc.exe stop {ServicoFixture.Nome} | Out-Null").Codigo);
         Assert.True(EsperarAte(() => _s.Estado() == "STOPPED", TimeSpan.FromSeconds(20)));
-        var texto = File.ReadAllText(CaminhoHosts, System.Text.Encoding.Latin1);
-        var limpo = Regex.Replace(texto, @"# FOCO-DEV-INICIO.*?# FOCO-DEV-FIM\r?\n?", "", RegexOptions.Singleline);
-        File.WriteAllText(CaminhoHosts, limpo, System.Text.Encoding.Latin1);
-        Executar("ipconfig.exe", "/flushdns");
+        var (codHosts, saidaHosts) = ExecutarComoSystem(
+            "$p = \"$env:SystemRoot\\System32\\drivers\\etc\\hosts\"; " +
+            "$t = [IO.File]::ReadAllText($p, [Text.Encoding]::Latin1); " +
+            "$limpo = [regex]::Replace($t, '# FOCO-DEV-INICIO.*?# FOCO-DEV-FIM\\r?\\n?', '', 'Singleline'); " +
+            "[IO.File]::WriteAllText($p, $limpo, [Text.Encoding]::Latin1); " +
+            "ipconfig.exe /flushdns | Out-Null");
+        Assert.True(codHosts == 0, saidaHosts);
         Assert.False(EstaBloqueado("instagram.com"), "com o serviço parado e o hosts limpo, o site deveria abrir");
-        Assert.Equal(0, Executar("sc.exe", "start FocoServico").Codigo);
+        Assert.Equal(0, Executar("sc.exe", $"start {ServicoFixture.Nome}").Codigo);
         Assert.True(EsperarAte(() => EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(15)), "o bloqueio deveria voltar em até 15 s");
         Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
-        Registrar("servico-5-reiniciado-reaplicou.png", "Get-Service FocoServico | Format-Table Name,Status; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
+        Registrar("servico-5-reiniciado-reaplicou.png", $"Get-Service {ServicoFixture.Nome} | Format-Table Name,Status; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
     }
 
     [FatoSistema, Trait("Categoria", "Sistema")]

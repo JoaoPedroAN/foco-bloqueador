@@ -193,7 +193,7 @@ public partial class ServicoSistemaTestes
 
     private void PararServicoW04()
     {
-        Assert.Equal(0, Executar("sc.exe", $"stop {ServicoFixture.Nome}").Codigo);
+        Assert.Equal(0, ExecutarComoSystem($"sc.exe stop {ServicoFixture.Nome} | Out-Null").Codigo);
         Assert.True(EsperarAte(() => _s.Estado() == "STOPPED", TimeSpan.FromSeconds(20)));
     }
 
