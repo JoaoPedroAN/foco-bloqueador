@@ -144,7 +144,8 @@ public partial class ServicoSistemaTestes
         {
             while (ate - tempo.Elapsed is { Ticks: > 0 } saldo)
             {
-                using var limite = new CancellationTokenSource(saldo);
+                var limiteTentativa = saldo < TimeSpan.FromSeconds(5) ? saldo : TimeSpan.FromSeconds(5);
+                using var limite = new CancellationTokenSource(limiteTentativa);
                 try
                 {
                     var resultado = await navegador.Navegar(NovaUrl(alvo), limite.Token);
@@ -156,8 +157,8 @@ public partial class ServicoSistemaTestes
                 }
                 catch (OperationCanceledException) when (limite.IsCancellationRequested)
                 {
-                    log.Add($"+{(tempo.Elapsed - fim).TotalSeconds:F3}s: prazo esgotado durante a navegação");
-                    break;
+                    log.Add($"+{(tempo.Elapsed - fim).TotalSeconds:F3}s: tentativa esgotada");
+                    if (tempo.Elapsed >= ate) break;
                 }
             }
             Assert.Fail($"{navegador.Nome} não liberou {alvo} na mesma aba em até 15 s. {string.Join(Environment.NewLine, log)}");
@@ -177,7 +178,9 @@ public partial class ServicoSistemaTestes
     private static NavegadorW04 Chromium(string nome, CdpSessao cdp) => new(nome,
         async (url, ct) =>
         {
+            cdp.FalhasRede.Clear();
             cdp.DocumentosHttpOk.Clear();
+            cdp.DocumentosHttpStatus.Clear();
             var resposta = await cdp.EnviarAsync("Page.navigate", new { url }, ct);
             if (resposta.GetProperty("result").TryGetProperty("errorText", out var erro))
             {
@@ -189,9 +192,24 @@ public partial class ServicoSistemaTestes
             while (true)
             {
                 var pagina = await cdp.LerPaginaAsync(ct);
-                if (pagina.Url == url && !string.IsNullOrWhiteSpace(pagina.Texto)
-                    && cdp.DocumentosHttpOk.Contains(url))
-                    return new(true, $"{url}: HTTP 2xx e documento com texto na URL solicitada");
+                if (cdp.DocumentosHttpStatus.TryGetValue(url, out var status))
+                {
+                    if (status is >= 200 and < 300)
+                    {
+                        if (pagina.Url == url && !string.IsNullOrWhiteSpace(pagina.Texto))
+                            return new(true, $"{url}: HTTP {status} e documento com texto na URL solicitada");
+                    }
+                    else
+                    {
+                        return new(false, $"{url}: HTTP {status}");
+                    }
+                }
+                if (cdp.FalhasRede.Count > 0)
+                {
+                    var motivos = string.Join(", ", cdp.FalhasRede);
+                    return new(false, $"{url}: {motivos}",
+                        cdp.FalhasRede.Any(m => m is "net::ERR_ADDRESS_INVALID" or "net::ERR_NAME_NOT_RESOLVED" or "net::ERR_CONNECTION_REFUSED"));
+                }
                 await Task.Delay(50, ct);
             }
         },

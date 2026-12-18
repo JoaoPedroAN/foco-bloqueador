@@ -46,6 +46,7 @@ public class PoliticasSistemaTestes
         private int _seq;
         public List<string> FalhasRede { get; } = [];
         public HashSet<string> DocumentosHttpOk { get; } = [];
+        public Dictionary<string, int> DocumentosHttpStatus { get; } = [];
 
         private CdpSessao(Process proc, string perfil) => (_proc, _perfil) = (proc, perfil);
 
@@ -121,9 +122,13 @@ public class PoliticasSistemaTestes
                         && resposta.GetProperty("type").GetString() == "Document")
                     {
                         var http = resposta.GetProperty("response");
-                        if (http.GetProperty("status").GetDouble() is >= 200 and < 300
-                            && http.GetProperty("url").GetString() is { } url)
-                            DocumentosHttpOk.Add(url);
+                        if (http.GetProperty("url").GetString() is { } url)
+                        {
+                            var status = (int)http.GetProperty("status").GetDouble();
+                            DocumentosHttpStatus[url] = status;
+                            if (status is >= 200 and < 300)
+                                DocumentosHttpOk.Add(url);
+                        }
                     }
                     continue;
                 }
@@ -155,6 +160,7 @@ public class PoliticasSistemaTestes
         {
             FalhasRede.Clear();
             DocumentosHttpOk.Clear();
+            DocumentosHttpStatus.Clear();
             var resposta = await EnviarAsync("Page.navigate", new { url });
             if (resposta.TryGetProperty("result", out var resultado) && resultado.TryGetProperty("errorText", out var erro))
                 FalhasRede.Add(erro.GetString() ?? "");
@@ -166,6 +172,7 @@ public class PoliticasSistemaTestes
         {
             FalhasRede.Clear();
             DocumentosHttpOk.Clear();
+            DocumentosHttpStatus.Clear();
             await EnviarAsync("Page.reload", new { ignoreCache = true });
             await Task.Delay(esperaMs);
             await LerPaginaAsync();
