@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import br.foco.bloqueador.nucleo.AcaoApp
+import br.foco.bloqueador.nucleo.DecisorDeConfiguracoes
 import br.foco.bloqueador.nucleo.DecisorDeApps
 import br.foco.bloqueador.nucleo.DecisorDeUrl
 import br.foco.bloqueador.nucleo.Navegadores
@@ -32,6 +33,8 @@ class FocoAcessibilidade : AccessibilityService() {
             agoraMs = { SystemClock.uptimeMillis() },
         )
     }
+
+    private val leitorConfiguracoes = lazy { LeitorConfiguracoes(this, { controle.bloqueioAtivo }, ::janelaAplicativaAtiva) }
 
     private data class JanelaNavegador(val pacote: String, val id: Int, val idsDaBarra: List<String>)
 
@@ -73,6 +76,15 @@ class FocoAcessibilidade : AccessibilityService() {
                 cancelarLeitura()
                 decisorDeUrl.aoMudarJanela(pacote)
             }
+        }
+        if (DecisorDeConfiguracoes.reconhecePacote(pacote)) {
+            if (controle.bloqueioAtivo) leitorConfiguracoes.value.receber(evento, pacote) {
+                if (controle.bloqueioAtivo) {
+                    if (BuildConfig.EH_DEV) Log.i("A05Prova", "tela de Configurações bloqueada")
+                    abrirTelaDeBloqueio()
+                }
+            }
+            return
         }
         val idsDaBarra = Navegadores.idsDaBarra(pacote)
         if (idsDaBarra.isEmpty() || !controle.bloqueioAtivo) return
@@ -136,11 +148,13 @@ class FocoAcessibilidade : AccessibilityService() {
 
     override fun onInterrupt() {
         cancelarLeitura()
+        if (leitorConfiguracoes.isInitialized()) leitorConfiguracoes.value.cancelar()
         decisorDeUrl.aoMudarJanela(null)
     }
 
     override fun onDestroy() {
         cancelarLeitura()
+        if (leitorConfiguracoes.isInitialized()) leitorConfiguracoes.value.cancelar()
         super.onDestroy()
     }
 }

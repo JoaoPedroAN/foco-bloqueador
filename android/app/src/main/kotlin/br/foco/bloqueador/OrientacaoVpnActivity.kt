@@ -1,0 +1,88 @@
+package br.foco.bloqueador
+
+import android.content.Intent
+import android.net.VpnService
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+class OrientacaoVpnActivity : ComponentActivity() {
+    private var adminAtivo by mutableStateOf(false)
+    private var bateriaIsenta by mutableStateOf(false)
+    private var sessaoAtiva by mutableStateOf(false)
+    private val consentimento = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK && ControleGlobal.obter(this).bloqueioAtivo) FocoVpnService.iniciar(this, 0)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        adminAtivo = FocoAdminReceiver.ativo(this)
+        bateriaIsenta = IsencaoDeBateria.concedida(this)
+        sessaoAtiva = ControleGlobal.obter(this).bloqueioAtivo
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme {
+                Surface {
+                    Column(
+                        modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text("VPN sempre ativa", style = MaterialTheme.typography.headlineMedium)
+                        Text("Antes de iniciar uma sessão, abra as configurações de VPN. Toque na engrenagem ao lado de ${getString(R.string.app_name)} e ative VPN sempre ativa.")
+                        Text("Na mesma tela, Bloquear conexões sem VPN impede conexões que ficam fora do túnel. Essa opção restringe a internet com a VPN local de DNS, inclusive fora da sessão. Mantenha-a desligada se precisar usar a internet normalmente.")
+                        Button(onClick = { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }) {
+                            Text("Abrir configurações de VPN")
+                        }
+                        if (sessaoAtiva) {
+                            TextButton(onClick = ::restaurarVpn) { Text("Reconectar VPN durante a sessão") }
+                        }
+                        if (!adminAtivo) {
+                            TextButton(onClick = { startActivity(FocoAdminReceiver.pedido(this)) }) {
+                                Text("Ativar proteção contra desinstalação")
+                            }
+                        }
+                        if (adminAtivo && !sessaoAtiva) {
+                            TextButton(onClick = {
+                                FocoAdminReceiver.removerForaDaSessao(this@OrientacaoVpnActivity)
+                                adminAtivo = false
+                            }) { Text("Desativar proteção contra desinstalação") }
+                        }
+                        if (!bateriaIsenta) {
+                            TextButton(onClick = { startActivity(IsencaoDeBateria.pedido(this)) }) {
+                                Text("Ignorar otimização da bateria")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun restaurarVpn() {
+        if (!ControleGlobal.obter(this).bloqueioAtivo) return
+        val pedido = VpnService.prepare(this)
+        if (pedido == null) FocoVpnService.iniciar(this, 0) else consentimento.launch(pedido)
+    }
+}

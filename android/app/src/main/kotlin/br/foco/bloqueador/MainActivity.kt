@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         tratarPedidoDeDesenvolvimento(intent)
+        if (BuildConfig.EH_DEV && intent?.getBooleanExtra("orientar_vpn", false) == true) abrirOrientacao()
     }
 
     /**
@@ -47,6 +49,9 @@ class MainActivity : ComponentActivity() {
      */
     private fun tratarPedidoDeDesenvolvimento(i: Intent?) {
         if (!BuildConfig.EH_DEV) return
+        if (i?.getBooleanExtra("remover_admin_dev", false) == true) {
+            FocoAdminReceiver.removerForaDaSessao(this)
+        }
         val minutos = i?.getIntExtra("sessao_min", 0) ?: 0
         if (minutos <= 0) return
         val extras = i?.getStringExtra("bloquear_extra")?.split(',')?.mapNotNull { ItemLista.criar(TipoItem.DOMINIO, it) }.orEmpty() +
@@ -60,13 +65,18 @@ class MainActivity : ComponentActivity() {
         if (precisa == null) FocoVpnService.iniciar(this, minutos) else consentimentoVpn.launch(precisa)
     }
 
+    private fun abrirOrientacao() {
+        startActivity(Intent(this, OrientacaoVpnActivity::class.java))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tratarPedidoDeDesenvolvimento(intent)
+        if (BuildConfig.EH_DEV && intent?.getBooleanExtra("orientar_vpn", false) == true) abrirOrientacao()
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    TelaInicial()
+                    TelaInicial { abrirOrientacao() }
                 }
             }
         }
@@ -74,7 +84,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @androidx.compose.runtime.Composable
-fun TelaInicial() {
+fun TelaInicial(abrirOrientacao: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -85,6 +95,7 @@ fun TelaInicial() {
             if (BuildConfig.EH_DEV) "Versão de desenvolvimento" else "Bloqueador de distrações",
             style = MaterialTheme.typography.bodyLarge,
         )
+        TextButton(onClick = abrirOrientacao) { Text("VPN sempre ativa") }
         if (BuildConfig.EH_DEV) {
             // Demonstração do motor do A01 (só no build dev): sessão e lista de verdade, sem botão de parar.
             val linhas = androidx.compose.runtime.remember {

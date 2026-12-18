@@ -49,7 +49,10 @@ vpn() {
   adb shell dumpsys activity services "$pacote" | grep -F 'isForeground=true' >/dev/null &&
     adb shell ip -4 addr show | grep -F '10.77.0.2/' >/dev/null
 }
-sem_vpn() { ! vpn; }
+sem_vpn() {
+  ! adb shell dumpsys activity services "$pacote" | grep -F 'isForeground=true' >/dev/null &&
+    ! adb shell ip -4 addr show | grep -F '10.77.0.2/' >/dev/null
+}
 admin_ativo() { adb shell dumpsys device_policy | grep -E "admin=.*${pacote}.*FocoAdminReceiver|ComponentInfo\\{${pacote}/.*FocoAdminReceiver" >/dev/null; }
 boot_concluido() { [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; }
 texto_visivel() {
@@ -106,10 +109,12 @@ adb shell settings put global private_dns_mode off
 
 abrir_info
 aguardar 12 atividade '.BloqueioActivity'
+aguardar 10 texto_visivel 'Bloqueado até'
 capturar a05-info-depois
 echo 'Trava_AbrirInfoDoApp_Fechada PASSOU'
 abrir_acessibilidade
 aguardar 12 atividade '.BloqueioActivity'
+aguardar 10 texto_visivel 'Bloqueado até'
 capturar a05-acessibilidade-depois
 echo 'Trava_AbrirAcessibilidade_Fechada PASSOU'
 
@@ -134,6 +139,7 @@ adb logcat -d -s FocoBoot:I FocoVpn:I FocoSessao:I > "$saida/a05-reboot-logcat.t
 grep -F 'sessão ativa restaurada no boot' "$saida/a05-reboot-logcat.txt"
 adb shell am start -W -n br.foco.alvo/.AlvoActivity >/dev/null
 aguardar 12 atividade '.BloqueioActivity'
+aguardar 10 texto_visivel 'Bloqueado até'
 bloqueio=$(date +%s%3N)
 capturar a05-reboot-bloqueio
 printf 'Trava_RebootReaplica PASSOU reboot_ms=%s boot_ate_vpn_ms=%s boot_ate_bloqueio_verificado_ms=%s\n' \
@@ -145,7 +151,8 @@ capturar a05-info-fim
 configuracao_livre abrir_acessibilidade "$acess"
 capturar a05-acessibilidade-fim
 echo 'Fim_TudoLiberado PASSOU'
-adb shell dpm remove-active-admin --user 0 "$admin"
-if admin_ativo; then echo 'Admin ainda ativo no cleanup'; exit 1; fi
+adb shell am start -W -n "$componente.MainActivity" --ez remover_admin_dev true >/dev/null
+sem_admin() { ! admin_ativo; }
+aguardar 15 sem_admin
 adb uninstall "$pacote" | grep -Fx Success
 echo 'Cleanup: desinstalação sem administrador PASSOU'

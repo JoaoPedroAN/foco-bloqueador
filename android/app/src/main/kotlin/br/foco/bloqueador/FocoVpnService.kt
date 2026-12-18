@@ -3,11 +3,14 @@ package br.foco.bloqueador
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.VpnService
+import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import br.foco.bloqueador.nucleo.ControleSessao
@@ -23,6 +26,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * VPN local de DNS (PLANO A02). Só o IP do DNS virtual entra na interface virtual; as consultas de domínios da lista
@@ -50,22 +54,23 @@ class FocoVpnService : VpnService() {
     }
 
     @Volatile private var rodando = false
-    private var controle: ControleSessao? = null
-    private var tun: ParcelFileDescriptor? = null
-    private var saida: FileOutputStream? = null
+    @Volatile private var controle: ControleSessao? = null
     private var principal: ExecutorService? = null
-    private var pool: ExecutorService? = null
+    private var tunel: Tunel? = null
+    private val revogada = AtomicBoolean()
+    private val reconectar = AtomicBoolean()
     private val resolvedor = ResolvedorDns(DNS_VIRTUAL)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        garantirCanal()
-        iniciarPrimeiroPlano("Foco: preparando a sessão…")
         if (rodando) {
             // Pedido novo com o serviço já rodando (ex.: segunda tentativa de iniciar): a regra "já existe sessão ativa" decide.
             val minutos = intent?.getIntExtra(EXTRA_MINUTOS, 0) ?: 0
             if (minutos > 0) principal?.execute { controle?.iniciar(Duration.ofMinutes(minutos.toLong())) }
+            if (minutos == 0) reconectar.set(true)
             return START_STICKY
         }
+        garantirCanal()
+        iniciarPrimeiroPlano("Foco: preparando a sessão…")
         rodando = true
         val minutos = intent?.getIntExtra(EXTRA_MINUTOS, 0) ?: 0
         principal = Executors.newSingleThreadExecutor { r -> Thread(r, "foco-sessao") }
@@ -81,14 +86,30 @@ class FocoVpnService : VpnService() {
                 val r = c.iniciar(Duration.ofMinutes(minutos.toLong()))
                 Log.i(TAG, "iniciar($minutos min): aceita=${r.aceita} motivo=${r.motivo}")
             }
-            if (!c.bloqueioAtivo) return
-            abrirVpn()
-            lacoDeConsultas()
             var ultimaNotificacao = ""
+            var proximaTentativa = 0L
             while (rodando && c.bloqueioAtivo) {
                 c.tick()
-                val texto = "Sessão até " + DateTimeFormatter.ofPattern("HH:mm").format(c.fimUtc!!.atZone(ZoneId.systemDefault()))
-                if (texto != ultimaNotificacao) { ultimaNotificacao = texto; iniciarPrimeiroPlano(texto) }
+                if (!c.bloqueioAtivo) break
+                if (revogada.getAndSet(false)) {
+                    fecharTunel()
+                    c.gravarAgora()
+                    proximaTentativa = 0L
+                }
+                val agora = SystemClock.elapsedRealtime()
+                val tentarAgora = reconectar.getAndSet(false)
+                if (tunel == null && (tentarAgora || agora >= proximaTentativa)) {
+                    proximaTentativa = agora + 5_000L
+                    if (prepare(this) == null) {
+                        runCatching { abrirVpn() }.onFailure { Log.w(TAG, "falha ao tentar religar a VPN", it) }
+                    }
+                }
+                val hora = c.fimUtc?.atZone(ZoneId.systemDefault())?.let({ DateTimeFormatter.ofPattern("HH:mm").format(it) })
+                val texto = if (tunel != null) "Sessão até $hora" else "Sessão até $hora · toque para reconectar a VPN"
+                if (texto != ultimaNotificacao) {
+                    ultimaNotificacao = texto
+                    iniciarPrimeiroPlano(texto)
+                }
                 Thread.sleep(1000)
             }
             Log.i(TAG, "sessão terminou: desligando a VPN")
@@ -109,38 +130,66 @@ class FocoVpnService : VpnService() {
             .addRoute(DNS_VIRTUAL.joinToString("."), 32) // só o DNS virtual passa por aqui
             .setMtu(1500)
             .setBlocking(true)
-        tun = b.establish() ?: error("O consentimento de VPN não foi dado (VpnService.prepare).")
-        saida = FileOutputStream(tun!!.fileDescriptor)
-        pool = Executors.newFixedThreadPool(8) { r -> Thread(r, "foco-dns").apply { isDaemon = true } }
+        val descritor = b.establish() ?: return
+        val novo = Tunel(descritor)
+        tunel = novo
+        lacoDeConsultas(novo)
+        Log.i(TAG, "túnel DNS ativo")
     }
 
-    private fun lacoDeConsultas() {
-        val entrada = FileInputStream(tun!!.fileDescriptor)
+    private class Tunel(val descritor: ParcelFileDescriptor) {
+        private val saida = FileOutputStream(descritor.fileDescriptor)
+        val pool: ExecutorService = Executors.newFixedThreadPool(8) { r ->
+            Thread(r, "foco-dns").apply { isDaemon = true }
+        }
+        @Volatile var aberto = true
+            private set
+
+        @Synchronized fun escrever(pacote: ByteArray) {
+            if (aberto) saida.write(pacote)
+        }
+
+        fun fechar() {
+            aberto = false
+            runCatching { descritor.close() }
+            pool.shutdownNow()
+        }
+    }
+
+    private fun lacoDeConsultas(tun: Tunel) {
+        val entrada = FileInputStream(tun.descritor.fileDescriptor)
         Thread({
             val buf = ByteArray(32767)
             try {
-                while (rodando) {
+                while (rodando && tun.aberto) {
                     val n = entrada.read(buf)
-                    if (n <= 0) continue
+                    if (n < 0) break
+                    if (n == 0) continue
                     val pacote = buf.copyOf(n)
                     val lista = controle!!.lista()
                     when (val d = resolvedor.decidir(pacote, n, lista)) {
-                        is Decisao.Responder -> escrever(d.pacote)
-                        is Decisao.Encaminhar -> pool?.execute {
+                        is Decisao.Responder -> escrever(tun, d.pacote)
+                        is Decisao.Encaminhar -> tun.pool.execute {
                             val resp = repassar(d.consulta.dados)
-                            if (resp != null) escrever(resolvedor.embrulharResposta(d.consulta, resp))
+                            if (resp != null) escrever(tun, resolvedor.embrulharResposta(d.consulta, resp))
                         }
                         Decisao.Ignorar -> {}
                     }
                 }
             } catch (e: Exception) {
-                if (rodando) Log.w(TAG, "laço de consultas terminou: ${e.message}")
+                if (rodando && tun.aberto) Log.w(TAG, "laço de consultas terminou: ${e.message}")
             }
         }, "foco-tun").apply { isDaemon = true }.start()
     }
 
-    @Synchronized private fun escrever(pacote: ByteArray) {
-        try { saida?.write(pacote) } catch (e: Exception) { Log.w(TAG, "falha ao escrever na VPN: ${e.message}") }
+    private fun escrever(tun: Tunel, pacote: ByteArray) {
+        runCatching { tun.escrever(pacote) }
+            .onFailure { Log.w(TAG, "falha ao escrever na VPN", it) }
+    }
+
+    private fun fecharTunel() {
+        tunel?.fechar()
+        tunel = null
     }
 
     /** Repasse ao DNS de verdade, por um socket que NÃO passa pela VPN (protect). */
@@ -166,9 +215,7 @@ class FocoVpnService : VpnService() {
     private fun encerrar() {
         rodando = false
         runCatching { controle?.gravarAgora() }
-        runCatching { tun?.close() }
-        tun = null
-        pool?.shutdownNow()
+        fecharTunel()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -181,16 +228,14 @@ class FocoVpnService : VpnService() {
     override fun onDestroy() {
         runCatching { controle?.gravarAgora() }
         rodando = false
-        runCatching { tun?.close() }
         principal?.shutdownNow()
         super.onDestroy()
     }
 
-    /** Se o usuário revogar a VPN pelas Configurações. (O bloqueio dessa tela é do A05.) */
     override fun onRevoke() {
+        // O framework pode chamar em outra thread. O executor encerra a interface antiga e tenta religar.
         Log.w(TAG, "VPN revogada pelo sistema/usuário")
-        runCatching { controle?.gravarAgora() }
-        super.onRevoke()
+        revogada.set(true)
     }
 
     private fun garantirCanal() {
@@ -204,6 +249,9 @@ class FocoVpnService : VpnService() {
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setContentTitle("Foco")
             .setContentText(texto)
+            .setContentIntent(PendingIntent.getActivity(
+                this, 0, Intent(this, OrientacaoVpnActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            ))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -211,6 +259,10 @@ class FocoVpnService : VpnService() {
             .build()
 
     private fun iniciarPrimeiroPlano(texto: String) {
-        startForeground(ID_NOTIFICACAO, notificacao(texto), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(ID_NOTIFICACAO, notificacao(texto), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(ID_NOTIFICACAO, notificacao(texto))
+        }
     }
 }

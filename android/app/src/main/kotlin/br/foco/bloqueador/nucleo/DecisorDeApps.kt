@@ -34,7 +34,7 @@ class DecisorDeApps(
     fun aoAbrirJanela(pacote: String?): AcaoApp {
         val p = ItemLista.criar(TipoItem.PACOTE_ANDROID, pacote)?.valor ?: return AcaoApp.Nada
         if (p != ultimoBloqueioPacote && p != proprioNormalizado) ultimoBloqueioPacote = null
-        if (p in ignorados) return AcaoApp.Nada
+        if (p in ignorados || DecisorDeConfiguracoes.reconhecePacote(p)) return AcaoApp.Nada
         if (!controle.bloqueioAtivo) {
             ultimoBloqueioPacote = null
             return AcaoApp.Nada
