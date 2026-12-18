@@ -1,0 +1,20 @@
+Executável: firefox.exe
+recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+{
+  "policies": {
+    "DNSOverHTTPS": {
+      "Enabled": false,
+      "Locked": true
+    },
+    "WebsiteFilter": {
+      "Block": [
+        "*://*.example.com/*"
+      ]
+    }
+  }
+}
+com-politica: {"type":"error","id":3,"error":"unknown error","message":"Error: NS_ERROR_BLOCKED_BY_POLICY","stacktrace":"#onNavigationCommitted@chrome://remote/content/shared/Navigate.sys.mjs:411:28\nemit@resource://gre/modules/EventEmitter.sys.mjs:156:19\n#forwardEvent@chrome://remote/content/shared/listeners/NavigationListener.sys.mjs:91:10\nemit@resource://gre/modules/EventEmitter.sys.mjs:156:19\n#onNavigationEvent@chrome://remote/content/shared/NavigationManager.sys.mjs:1038:10\nemit@resource://gre/modules/EventEmitter.sys.mjs:156:19\nnotifyNavigationCommitted@chrome://remote/content/shared/NavigationManager.sys.mjs:386:10\nnotifyNavigationCommitted@chrome://remote/content/shared/NavigationManager.sys.mjs:936:29\nreceiveMessage@chrome://remote/content/shared/js-process-actors/WebDriverDocumentInsertedParent.sys.mjs:25:16\n"}
+recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+apos-reverter-mesma-instancia: {"type":"error","id":4,"error":"unknown error","message":"Error: NS_ERROR_BLOCKED_BY_POLICY","stacktrace":"#onNavigationCommitted@chrome://remote/content/shared/Navigate.sys.mjs:411:28\nemit@resource://gre/modules/EventEmitter.sys.mjs:156:19\n#forwardEvent@chrome://remote/content/shared/listeners/NavigationListener.sys.mjs:91:10\nemit@resource://gre/modules/EventEmitter.sys.mjs:156:19\n#onNavigationEvent@chrome://remote/content/shared/NavigationManager.sys.mjs:1038:10\nemit@resource://gre/modules/EventEmitter.sys.mjs:156:19\nnotifyNavigationCommitted@chrome://remote/content/shared/NavigationManager.sys.mjs:386:10\nnotifyNavigationCommitted@chrome://remote/content/shared/NavigationManager.sys.mjs:936:29\nreceiveMessage@chrome://remote/content/shared/js-process-actors/WebDriverDocumentInsertedParent.sys.mjs:25:16\n"}
+apos-reverter-nova-instancia: {"type":"success","id":3,"result":{"navigation":"9bdd1ab7-7900-48d2-b4cc-55cac64e6c60","url":"https://example.com/?etapa=apos-reverter-nova-instancia"}}
+apos-reverter-nova-instancia: documento carregado em https://example.com/?etapa=apos-reverter-nova-instancia

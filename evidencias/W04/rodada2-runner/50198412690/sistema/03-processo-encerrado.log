@@ -1,0 +1,28 @@
+﻿> 'tempo encerramento notepad.exe: 0.39 s'; 'aviso: Bloqueado até 01:19'; 'app livre vivo: True'; Get-Content C:\ProgramData\FocoDev\servico.log -Encoding UTF8 -Tail 20
+  (18/12/2026 01:18:19)
+
+tempo encerramento notepad.exe: 0.39 s
+aviso: Bloqueado até 01:19
+app livre vivo: True
+2026-12-18 01:16:36 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:17:37 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:17:37 sessão manual terminou.
+2026-12-18 01:17:37 Agenda salva: 1 horários. Prazo: .
+2026-12-18 01:17:42 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:17:47 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:17:49 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 01:17:49 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 01:17:52 serviço iniciado.
+2026-12-18 01:17:52 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 01:17:52 sessão ressincronizada com a hora da rede.
+2026-12-18 01:17:52 sessão manual terminou.
+2026-12-18 01:17:57 Agenda salva: 1 horários. Prazo: .
+2026-12-18 01:17:57 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:17:58 notepad.exe encerrado (Encerrado suavemente.).
+2026-12-18 01:18:05 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 01:18:07 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:18:09 sessão iniciada: 00:01:00.
+2026-12-18 01:18:09 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:18:14 notepad.exe encerrado (Encerrado suavemente.).
+
+[código de saída: 0]

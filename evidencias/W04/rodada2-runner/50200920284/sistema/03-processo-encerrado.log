@@ -1,0 +1,28 @@
+﻿> 'tempo encerramento notepad.exe: 0.33 s'; 'aviso: Bloqueado até 01:36'; 'app livre vivo: True'; Get-Content C:\ProgramData\FocoDev\servico.log -Encoding UTF8 -Tail 20
+  (18/12/2026 01:35:33)
+
+tempo encerramento notepad.exe: 0.33 s
+aviso: Bloqueado até 01:36
+app livre vivo: True
+2026-12-18 01:33:59 sessão manual terminou.
+2026-12-18 01:34:04 sessão iniciada: 00:01:00.
+2026-12-18 01:34:04 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:35:05 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:35:05 sessão manual terminou.
+2026-12-18 01:35:05 Agenda salva: 1 horários. Prazo: .
+2026-12-18 01:35:10 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:35:15 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:35:16 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 01:35:17 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 01:35:20 serviço iniciado.
+2026-12-18 01:35:20 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 01:35:20 sessão ressincronizada com a hora da rede.
+2026-12-18 01:35:20 sessão manual terminou.
+2026-12-18 01:35:24 Agenda salva: 1 horários. Prazo: .
+2026-12-18 01:35:25 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:35:25 notepad.exe encerrado (Encerrado suavemente.).
+2026-12-18 01:35:27 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 01:35:27 sessão iniciada: 00:01:00.
+2026-12-18 01:35:31 notepad.exe encerrado (Encerrado suavemente.).
+
+[código de saída: 0]

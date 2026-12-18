@@ -1,0 +1,7 @@
+﻿> 'politicas revertidas pelo servico sem residuos'; 'manifesto existe: ' + (Test-Path 'C:\ProgramData\FocoDev\politicas-manifesto.json')
+  (18/12/2026 01:32:54)
+
+politicas revertidas pelo servico sem residuos
+manifesto existe: False
+
+[código de saída: 0]

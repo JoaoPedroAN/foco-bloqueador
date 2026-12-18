@@ -1,0 +1,76 @@
+2026-12-18 01:28:23 serviço iniciado.
+2026-12-18 01:28:27 sessão iniciada: 00:01:00.
+2026-12-18 01:28:27 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:28:27 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:29:28 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:29:28 sessão manual terminou.
+2026-12-18 01:29:29 Agenda salva: 1 horários. Prazo: .
+2026-12-18 01:29:34 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:29:34 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 01:29:34 serviço iniciado.
+2026-12-18 01:29:34 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 01:29:38 sessão ressincronizada com a hora da rede.
+2026-12-18 01:29:38 sessão manual terminou.
+2026-12-18 01:29:43 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:29:43 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 01:29:43 sessão iniciada: 00:01:00.
+2026-12-18 01:29:44 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:29:45 serviço iniciado.
+2026-12-18 01:29:45 sessao.json restaurado: faltam 00:00:59 (provisória, sem hora da rede).
+2026-12-18 01:29:49 sessão ressincronizada com a hora da rede.
+2026-12-18 01:30:46 sessão manual terminou.
+2026-12-18 01:30:46 sessão iniciada: 00:01:00.
+2026-12-18 01:31:50 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:31:50 sessão manual terminou.
+2026-12-18 01:31:52 sessão iniciada: 00:01:00.
+2026-12-18 01:31:52 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:31:52 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:31:52 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 01:31:52 serviço iniciado.
+2026-12-18 01:31:52 sessao.json restaurado: faltam 00:00:59 (provisória, sem hora da rede).
+2026-12-18 01:31:53 sessão ressincronizada com a hora da rede.
+2026-12-18 01:31:53 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:32:53 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:32:53 sessão manual terminou.
+2026-12-18 01:32:54 sessão iniciada: 00:01:00.
+2026-12-18 01:32:54 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:32:55 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 01:32:55 serviço iniciado.
+2026-12-18 01:32:55 sessao.json restaurado: faltam 00:00:59 (provisória, sem hora da rede).
+2026-12-18 01:32:59 sessão ressincronizada com a hora da rede.
+2026-12-18 01:33:59 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:33:59 sessão manual terminou.
+2026-12-18 01:34:04 sessão iniciada: 00:01:00.
+2026-12-18 01:34:04 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:35:05 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:35:05 sessão manual terminou.
+2026-12-18 01:35:05 Agenda salva: 1 horários. Prazo: .
+2026-12-18 01:35:10 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:35:15 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:35:16 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 01:35:17 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 01:35:20 serviço iniciado.
+2026-12-18 01:35:20 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 01:35:20 sessão ressincronizada com a hora da rede.
+2026-12-18 01:35:20 sessão manual terminou.
+2026-12-18 01:35:24 Agenda salva: 1 horários. Prazo: .
+2026-12-18 01:35:25 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:35:25 notepad.exe encerrado (Encerrado suavemente.).
+2026-12-18 01:35:27 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 01:35:27 sessão iniciada: 00:01:00.
+2026-12-18 01:35:31 notepad.exe encerrado (Encerrado suavemente.).
+2026-12-18 01:36:30 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:36:30 sessão manual terminou.
+2026-12-18 01:36:31 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 01:39:16 serviço iniciado.
+2026-12-18 01:39:16 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 01:39:17 sessão ressincronizada com a hora da rede.
+2026-12-18 01:39:17 sessão manual terminou.
+2026-12-18 01:39:20 sessão iniciada: 00:01:00.
+2026-12-18 01:39:20 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:39:25 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 01:39:30 serviço iniciado.
+2026-12-18 01:39:31 sessao.json restaurado: faltam 00:00:57 (provisória, sem hora da rede).
+2026-12-18 01:39:31 sessão ressincronizada com a hora da rede.
+2026-12-18 01:40:21 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:40:21 sessão manual terminou.

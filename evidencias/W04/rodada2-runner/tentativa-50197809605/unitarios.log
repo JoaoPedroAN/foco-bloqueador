@@ -1,0 +1,27 @@
+﻿> dotnet test windows/Foco.sln --configuration Release --no-build --filter 'Categoria!=Sistema'
+  (18/12/2026 01:04:37)
+
+Test run for D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+Test run for D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     8, Skipped:     0, Total:     8, Duration: 356 ms - Foco.Sistema.Testes.dll (net10.0)
+Test run for D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.App.Testes\bin\Release\net10.0-windows\Foco.App.Testes.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:11.89]     Foco.Nucleo.Testes.RelogioRedeHttpTestes.SemAtualizar_DevolveNull_ComDuasFontes_UsaAMediana [FAIL]
+  Failed Foco.Nucleo.Testes.RelogioRedeHttpTestes.SemAtualizar_DevolveNull_ComDuasFontes_UsaAMediana [8 s]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 2026-12-20T10:00:01.0000000+00:00
+Actual:   2026-12-20T10:00:02.0000000+00:00
+  Stack Trace:
+     at Foco.Nucleo.Testes.RelogioRedeHttpTestes.SemAtualizar_DevolveNull_ComDuasFontes_UsaAMediana() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo.Testes\ServicoMotorTestes.cs:line 378
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Failed!  - Failed:     1, Passed:   406, Skipped:     0, Total:   407, Duration: 14 s - Foco.Nucleo.Testes.dll (net10.0)
+
+Passed!  - Failed:     0, Passed:    23, Skipped:     0, Total:    23, Duration: 8 s - Foco.App.Testes.dll (net10.0)
+
+[código de saída: 1]

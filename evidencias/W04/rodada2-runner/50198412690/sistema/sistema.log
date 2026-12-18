@@ -1,0 +1,97 @@
+﻿> dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --logger 'console;verbosity=normal'
+  (18/12/2026 01:21:30)
+
+  Determining projects to restore...
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Servico\Foco.Servico.csproj (in 964 ms).
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo\Foco.Nucleo.csproj (in 79 ms).
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj (in 6.04 sec).
+  Foco.Nucleo -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Servico\bin\Debug\net10.0\Foco.Servico.dll
+  Foco.Sistema.Testes -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0-windows\Foco.Sistema.Testes.dll
+Test run for D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.26]   Discovering: Foco.Sistema.Testes
+[xUnit.net 00:00:02.37]   Discovered:  Foco.Sistema.Testes
+[xUnit.net 00:00:02.42]   Starting:    Foco.Sistema.Testes
+  Passed Foco.Sistema.Testes.GuardaTestes.Guarda_RecusaForaDoActions [6 ms]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_AdicaoDuranteSessao_BloqueiaNaHora [4 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_JanelaAgendadaComeca_BloqueiaInstagram [1 m 14 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_MortoComTaskkill_VoltaEm5s [10 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_Instalado_RodaComoLocalSystem_EReiniciaSozinho [1 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ComandoParar_RecusadoPeloPipeDeVerdade [7 ms]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_SessaoTermina_RemoveBloqueio [1 m 56 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_SessaoEAdicaoR3EReinicio_AplicaERevertePoliticasSemResiduos [1 m 6 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ReiniciadoComSessaoAtiva_ReaplicaBloqueio [6 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_IniciaSessaoPeloPipe_BloqueiaInstagram [1 m 5 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_JanelaAgendadaTermina_Libera [1 m 10 s]
+  Passed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_ForaDaSessao_NaoEncerra [4 s]
+  Passed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_JanelaAgendada_EncerraNotepadEm3s [9 s]
+  Passed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_NotepadNaListaDev_EncerradoEm3s [1 m 4 s]
+  Passed Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Preexistentes_PreservaERestauraTiposEValoresExatos_EVerificaNavegadoresNoRunner [1 s]
+[xUnit.net 00:08:44.98]     Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Firefox_LePoliciesJsonRealNoInicioEBloqueiaAteReiniciar [FAIL]
+[xUnit.net 00:08:44.98]       Assert.Contains() Failure: Sub-string not found
+[xUnit.net 00:08:44.98]       String:    "This domain is for use in documentation e"···
+[xUnit.net 00:08:44.98]       Not found: "Example Domain"
+[xUnit.net 00:08:44.98]       Stack Trace:
+[xUnit.net 00:08:45.02]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs(312,0): at Foco.Sistema.Testes.PoliticasSistemaTestes.ConferirFirefoxAsync(FirefoxBidi firefox, String etapa, Boolean bloqueado, List`1 diagnostico)
+[xUnit.net 00:08:45.02]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs(285,0): at Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Firefox_LePoliciesJsonRealNoInicioEBloqueiaAteReiniciar()
+[xUnit.net 00:08:45.02]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs(285,0): at Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Firefox_LePoliciesJsonRealNoInicioEBloqueiaAteReiniciar()
+[xUnit.net 00:08:45.02]         --- End of stack trace from previous location ---
+  Failed Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Firefox_LePoliciesJsonRealNoInicioEBloqueiaAteReiniciar [14 s]
+  Error Message:
+   Assert.Contains() Failure: Sub-string not found
+String:    "This domain is for use in documentation e"···
+Not found: "Example Domain"
+  Stack Trace:
+     at Foco.Sistema.Testes.PoliticasSistemaTestes.ConferirFirefoxAsync(FirefoxBidi firefox, String etapa, Boolean bloqueado, List`1 diagnostico) in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs:line 312
+   at Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Firefox_LePoliciesJsonRealNoInicioEBloqueiaAteReiniciar() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs:line 285
+   at Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Firefox_LePoliciesJsonRealNoInicioEBloqueiaAteReiniciar() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs:line 285
+--- End of stack trace from previous location ---
+  Passed Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Drive_PendenciaW02_VerificaAcessoDriveComBloqueio [28 s]
+[xUnit.net 00:09:20.25]     Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Edge_URLBlocklist_BloqueiaELiberaNaMesmaInstancia [FAIL]
+[xUnit.net 00:09:20.25]       Assert.Contains() Failure: Sub-string not found
+[xUnit.net 00:09:20.25]       String:    "This domain is for use in documentation e"···
+[xUnit.net 00:09:20.25]       Not found: "Example Domain"
+[xUnit.net 00:09:20.25]       Stack Trace:
+[xUnit.net 00:09:20.25]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs(201,0): at Foco.Sistema.Testes.PoliticasSistemaTestes.VerificarChromiumAsync(String exe, String navegador, String capturaBloqueio, String capturaReversao)
+[xUnit.net 00:09:20.25]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs(252,0): at Foco.Sistema.Testes.PoliticasSistemaTestes.VerificarChromiumAsync(String exe, String navegador, String capturaBloqueio, String capturaReversao)
+[xUnit.net 00:09:20.25]         --- End of stack trace from previous location ---
+  Failed Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Edge_URLBlocklist_BloqueiaELiberaNaMesmaInstancia [6 s]
+  Error Message:
+   Assert.Contains() Failure: Sub-string not found
+String:    "This domain is for use in documentation e"···
+Not found: "Example Domain"
+  Stack Trace:
+     at Foco.Sistema.Testes.PoliticasSistemaTestes.VerificarChromiumAsync(String exe, String navegador, String capturaBloqueio, String capturaReversao) in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs:line 201
+   at Foco.Sistema.Testes.PoliticasSistemaTestes.VerificarChromiumAsync(String exe, String navegador, String capturaBloqueio, String capturaReversao) in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs:line 252
+--- End of stack trace from previous location ---
+[xUnit.net 00:09:25.96]     Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Chrome_URLBlocklist_BloqueiaComErroDePolitica_EAbasAbertas [FAIL]
+[xUnit.net 00:09:25.96]       Assert.Contains() Failure: Sub-string not found
+[xUnit.net 00:09:25.96]       String:    "This domain is for use in documentation e"···
+[xUnit.net 00:09:25.96]       Not found: "Example Domain"
+[xUnit.net 00:09:25.96]       Stack Trace:
+[xUnit.net 00:09:25.96]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs(201,0): at Foco.Sistema.Testes.PoliticasSistemaTestes.VerificarChromiumAsync(String exe, String navegador, String capturaBloqueio, String capturaReversao)
+[xUnit.net 00:09:25.96]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs(252,0): at Foco.Sistema.Testes.PoliticasSistemaTestes.VerificarChromiumAsync(String exe, String navegador, String capturaBloqueio, String capturaReversao)
+[xUnit.net 00:09:25.96]         --- End of stack trace from previous location ---
+  Failed Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Chrome_URLBlocklist_BloqueiaComErroDePolitica_EAbasAbertas [5 s]
+  Error Message:
+   Assert.Contains() Failure: Sub-string not found
+String:    "This domain is for use in documentation e"···
+Not found: "Example Domain"
+  Stack Trace:
+     at Foco.Sistema.Testes.PoliticasSistemaTestes.VerificarChromiumAsync(String exe, String navegador, String capturaBloqueio, String capturaReversao) in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs:line 201
+   at Foco.Sistema.Testes.PoliticasSistemaTestes.VerificarChromiumAsync(String exe, String navegador, String capturaBloqueio, String capturaReversao) in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\PoliticasSistemaTestes.cs:line 252
+--- End of stack trace from previous location ---
+  Passed Foco.Sistema.Testes.InterfaceSistemaTestes.Interface_IniciaSessaoPelaJanela_BloqueiaMostraContagemEAvisaSeOServicoCai [20 s]
+  Passed Foco.Sistema.Testes.HostsSistemaTestes.Hosts_InstagramResolveParaZero_EnquantoAtivo [5 s]
+[xUnit.net 00:10:43.29]   Finished:    Foco.Sistema.Testes
+  Passed Foco.Sistema.Testes.HostsSistemaTestes.Hosts_DepoisDoFim_ResolveNormal [2 s]
+
+Test Run Failed.
+Total tests: 22
+     Passed: 19
+     Failed: 3
+ Total time: 10.7759 Minutes
+
+[código de saída: 1]

@@ -1,0 +1,17 @@
+﻿> Get-Service FocoServico | Format-Table Name,Status; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress
+  (18/12/2026 01:15:33)
+
+
+Name         Status
+----         ------
+FocoServico Running
+
+
+
+Name          Type IPAddress
+----          ---- ---------
+instagram.com    A 0.0.0.0  
+
+
+
+[código de saída: 0]

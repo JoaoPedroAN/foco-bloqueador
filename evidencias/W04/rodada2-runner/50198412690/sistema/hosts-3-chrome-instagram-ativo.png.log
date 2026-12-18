@@ -1,0 +1,2 @@
+exe=C:\Program Files\Google\Chrome\Application\chrome.exe código=0
+[4304:4436:1218/012126.068:ERROR:components\headless\command_handler\headless_command_handler.cc:403] Page load failed: net::ERR_ADDRESS_INVALID

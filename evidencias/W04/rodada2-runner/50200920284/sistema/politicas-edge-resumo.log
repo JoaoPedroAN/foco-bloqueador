@@ -1,0 +1,77 @@
+Executável: msedge.exe
+recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+Aba ociosa permaneceu renderizada: True
+Navegação na aba aberta (1): []
+Navegação na aba aberta (2): []
+Navegação na aba aberta (3): [net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+Reversão (0.8s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (1.6s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (2.3s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (3.1s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (3.8s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (4.6s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (5.3s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (6.1s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (6.8s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (7.5s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (8.3s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (9.1s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (9.8s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (10.6s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (11.3s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (12.0s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (12.8s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (13.5s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Reversão (14.3s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+voltouDinamico: False (14.3s)
+recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+Substituição por domínio reservado: bloqueio antes da mudança=True; erros da reaplicação=0.
+recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+Substituição por domínio reservado: erros da mudança=0.
+Substituição por domínio reservado (0.8s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (1.6s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (2.3s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (3.1s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (3.8s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (4.6s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (5.3s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (6.1s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (6.8s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (7.5s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (8.3s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (9.0s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (10.2s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (10.9s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (11.7s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (12.4s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (13.2s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (13.9s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado (14.6s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Substituição por domínio reservado: acesso em até 15 s=False; controle de bloqueio válido=True.
+recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+Limpeza de valores mantendo a subchave: bloqueio antes da mudança=True; erros da reaplicação=0.
+recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+Limpeza de valores mantendo a subchave: erros da mudança=0.
+Limpeza de valores mantendo a subchave (0.8s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (1.6s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (2.3s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (3.1s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (3.8s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (4.5s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (5.3s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (6.0s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (6.8s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (7.5s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (8.3s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (9.0s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (9.7s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (10.5s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (12.0s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (12.7s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (13.5s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave (14.2s): HTTP 2xx=False; falhas=[net::ERR_BLOCKED_BY_ADMINISTRATOR, net::ERR_BLOCKED_BY_ADMINISTRATOR]
+Limpeza de valores mantendo a subchave: acesso em até 15 s=False; controle de bloqueio válido=True.
+recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+Diagnóstico: reversão final, erros=0.
+voltouNovaInstancia: True

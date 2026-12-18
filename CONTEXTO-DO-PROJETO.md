@@ -1,7 +1,7 @@
 # Contexto do projeto — Foco Bloqueador
 
 > Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
-> Última atualização: 18/12/2026 (W07 aprovado na rodada 1, tag `W07-aprovado`; W04 rodada 1 implementada e validada no Actions `50186187094`, aguardando revisão independente).
+> Última atualização: 18/12/2026 (W07 aprovado na rodada 1, tag `W07-aprovado`; W04 rodada 2 com R4 pendente e proposta de bloqueio para produção).
 
 ## O que é
 Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app Android. Durante uma sessão de estudo de duração escolhida por ele, bloqueia Instagram, YouTube, pornografia e redes sociais. Sem botão de parar; fora da sessão, nada bloqueado.
@@ -90,7 +90,16 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Actions [50174706920](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50174706920) (SHA `1001faf`):** `unitarios` verde (`417` = `386` Núcleo com `Ferramentas_CapturarTela` + `23` App + `8` Sistema não-sistema + 1 DEV) e `sistema` verde (`16` testes de sistema passando, 0 falhas): `notepad.exe` vazio encerrado em **0,99 s** (≤ 3 s) na sessão manual e na janela agendada, aviso `"Bloqueado até 22:47"` visível em `evidencias/W07/runner/03-notificacao-runner.png`, app livre (`ping.exe`) intacto e nada encerrado fora do bloqueio.
 - **Ressalvas leves da revisão (não bloqueantes):** os 4 itens leves apontados em `revisoes/W07-rodada1.md` (PWAs sob `wwahost.exe`/`msedge*`, cooldown de `--fechar-editor-seguro`, defesa em profundidade no auxiliar e recusa de protegido no pipe) estão registrados em `PENDENCIAS.md`.
 
-### W04 — Políticas de navegador no Windows (rodada 1 em revisão)
+### W04 — Políticas de navegador no Windows (rodada 2)
+
+- A revisão da rodada 1 reprovou a liberação na instância aberta do Chromium e pediu cobertura real de Edge e Firefox. Ver [parecer da rodada 1](revisoes/W04-rodada1.md) e [resposta da rodada 2](revisoes/W04-resposta-rodada1.md).
+- A rodada 2 solicita recarga das políticas de computador após mutações em Aplicar/Reverter, publica o manifesto inicial por arquivo temporário e persiste a criação de cada grupo de chaves imediatamente. Se a gravação falhar, tenta desfazer as chaves recém-criadas que continuem vazias. Também recusa sobrescrever tipos de Registro sem suporte a restauração e rejeita entradas inválidas em WebsiteFilter.Block.
+- A sequência teste-primeiro está nos logs em evidencias/W04. A validação local da rodada 2 passou **437** testes Release e **1** DEV, com sistema e captura excluídos.
+- Abas ociosas mantêm o DOM carregado. O teste de Chromium exige o erro de política ao navegar ou recarregar na mesma aba. O limite do Firefox para instâncias abertas e a prova do Brave em W11 foram encaminhados ao revisor conforme o §9.1 do plano.
+- **Actions [50200920284](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50200920284)**, SHA `d27166d`. Unitários **438 + 1 DEV** aprovados. Sistema **20/22**. Chrome e Edge bloquearam por política na aba aberta, mantendo o bloqueio após a reversão (Chrome 14,2 s e Edge 14,3 s medidos) e nos controles de atualização/limpeza. Firefox leu o policies.json real e liberou ao iniciar um novo processo. Brave segue para W11.
+- **R4 é bloqueante.** Proposta ao revisor (§9.1) de manter W04 fora da produção até comprovar liberação automática. Os testes estritos continuam expondo as duas falhas. As duas notificações oficiais retornaram sucesso, e os logs registram cada navegação. Evidências em `evidencias/W04/rodada2-runner/50200920284/`.
+
+- **Histórico da rodada 1**
 - Testes vermelhos antes em `15b3b93` (`evidencias/W04/01-teste-falhando.{log,png}`), implementação inicial em `59e1005`, regressão vermelha antes da correção em `d497edb` (`01b-regressao-falhando.{log,png}`) e correções em `bb9b651` + `77f7318` (`02-teste-passando.{log,png}`).
 - `Foco.Nucleo/MontadorPoliticas.cs` (puro): gera e reverte regras de `DnsOverHttpsMode="off"` + `URLBlocklist` para Chrome, Edge e Brave (`HKLM\SOFTWARE\Policies\...`) e `DNSOverHTTPS` (`Enabled: false, Locked: true`) + `WebsiteFilter.Block` (`*://*.dominio/*`, limite de 1.000 padrões) para `policies.json` do Firefox (e Registro HKLM se `SOFTWARE\Policies\Mozilla\Firefox` já existir). Preserva políticas prévias, tipos/valores distintos, exceções e alterações externas sem enfraquecer restrições existentes.
 - `Foco.Servico/AplicadorPoliticas.cs`: `RegistroWindowsPoliticas` (guarda contra rodar fora do serviço/Actions; limpeza segura de chaves-pai vazias do fornecedor) + manifesto atômico `politicas-manifesto.json` + isolamento por navegador contra falha parcial + integração em `MotorServico` (sessão manual, agenda, sobreposição H4, adição R3, reinício e reaplicação a cada `Tick`) sem encerrar navegadores do usuário.
@@ -141,5 +150,5 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Git:** tags de aprovação são leves e nunca substituídas; push só do `master` e das tags do recurso aprovado.
 
 ## Próximos passos
-1. Revisão independente da rodada 1 da W04 pelo orquestrador T3, comparando com `W07-aprovado`. Nenhuma aprovação, tag ou avanço para W08 nesta rodada.
+1. Revisão independente da rodada 2 da W04 pelo orquestrador T3, comparando com `W07-aprovado` e avaliando as propostas do §9.1.
 2. Instalação real no notebook continua só em W10/W11.

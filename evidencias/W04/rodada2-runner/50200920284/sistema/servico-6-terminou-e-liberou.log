@@ -1,0 +1,28 @@
+﻿> Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; 'hash agora : ' + (Get-FileHash $env:SystemRoot\System32\drivers\etc\hosts -Algorithm SHA256).Hash; 'hash antes  : FD6922E29283CB0F56D6DD8B008883F5DD0A07900B8019D32990A4BE44C6B26C'; Get-Content C:\ProgramData\FocoDev\servico.log -Encoding UTF8 -Tail 15
+  (18/12/2026 01:31:51)
+
+
+Name          Type IPAddress    
+----          ---- ---------    
+instagram.com    A 57.144.220.34
+
+
+hash agora : FD6922E29283CB0F56D6DD8B008883F5DD0A07900B8019D32990A4BE44C6B26C
+hash antes  : FD6922E29283CB0F56D6DD8B008883F5DD0A07900B8019D32990A4BE44C6B26C
+2026-12-18 01:29:34 serviço iniciado.
+2026-12-18 01:29:34 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 01:29:38 sessão ressincronizada com a hora da rede.
+2026-12-18 01:29:38 sessão manual terminou.
+2026-12-18 01:29:43 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:29:43 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 01:29:43 sessão iniciada: 00:01:00.
+2026-12-18 01:29:44 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:29:45 serviço iniciado.
+2026-12-18 01:29:45 sessao.json restaurado: faltam 00:00:59 (provisória, sem hora da rede).
+2026-12-18 01:29:49 sessão ressincronizada com a hora da rede.
+2026-12-18 01:30:46 sessão manual terminou.
+2026-12-18 01:30:46 sessão iniciada: 00:01:00.
+2026-12-18 01:31:50 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 01:31:50 sessão manual terminou.
+
+[código de saída: 0]
