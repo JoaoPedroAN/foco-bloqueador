@@ -1,0 +1,85 @@
+dotnet test windows/Foco.Nucleo.Testes -c Release --no-restore --filter FullyQualifiedName~W09_R2_AplicadorDnsRede_
+  Foco.Nucleo -> <checkout>\windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> <checkout>\windows\Foco.Servico\bin\Release\net10.0\Foco.Servico.dll
+  Foco.Nucleo.Testes -> <checkout>\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll
+Execução de teste para <checkout>\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.18]   Discovering: Foco.Nucleo.Testes
+[xUnit.net 00:00:00.44]   Discovered:  Foco.Nucleo.Testes
+[xUnit.net 00:00:00.50]   Starting:    Foco.Nucleo.Testes
+[xUnit.net 00:00:00.68]     Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_RestauracaoParcialPreservaManifestoERepete [FAIL]
+[xUnit.net 00:00:00.68]       Assert.True() Failure
+[xUnit.net 00:00:00.68]       Expected: True
+[xUnit.net 00:00:00.68]       Actual:   False
+[xUnit.net 00:00:00.68]       Stack Trace:
+[xUnit.net 00:00:00.68]         <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs(499,0): at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_RestauracaoParcialPreservaManifestoERepete()
+[xUnit.net 00:00:00.68]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:00.68]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:00.72]     Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_PreservaDnsLoopbackPreexistente(aplicarSessao: True) [FAIL]
+[xUnit.net 00:00:00.72]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:00.72]       Expected: False
+[xUnit.net 00:00:00.72]       Actual:   True
+[xUnit.net 00:00:00.72]       Stack Trace:
+[xUnit.net 00:00:00.72]         <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs(449,0): at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_PreservaDnsLoopbackPreexistente(Boolean aplicarSessao)
+[xUnit.net 00:00:00.72]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:00.72]            at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+[xUnit.net 00:00:00.73]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:00.73]     Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_PreservaDnsLoopbackPreexistente(aplicarSessao: False) [FAIL]
+[xUnit.net 00:00:00.73]       Expected: False
+[xUnit.net 00:00:00.73]       Actual:   True
+[xUnit.net 00:00:00.73]       Stack Trace:
+[xUnit.net 00:00:00.73]         <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs(449,0): at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_PreservaDnsLoopbackPreexistente(Boolean aplicarSessao)
+[xUnit.net 00:00:00.73]            at InvokeStub_FiltroDnsTestes.W09_R2_AplicadorDnsRede_PreservaDnsLoopbackPreexistente(Object, Span`1)
+[xUnit.net 00:00:00.73]            at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:00.76]     Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_RestauraPlacaReconectadaPeloGuid [FAIL]
+[xUnit.net 00:00:00.76]       Assert.True() Failure
+[xUnit.net 00:00:00.76]       Expected: True
+[xUnit.net 00:00:00.76]       Actual:   False
+[xUnit.net 00:00:00.76]       Stack Trace:
+[xUnit.net 00:00:00.76]         <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs(475,0): at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_RestauraPlacaReconectadaPeloGuid()
+[xUnit.net 00:00:00.76]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:00.76]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:00.77]   Finished:    Foco.Nucleo.Testes
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_RestauracaoParcialPreservaManifestoERepete [116 ms]
+  Mensagem de erro:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_RestauracaoParcialPreservaManifestoERepete() in <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 499
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_PreservaDnsLoopbackPreexistente(aplicarSessao: True) [46 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values differ
+Expected: False
+Actual:   True
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_PreservaDnsLoopbackPreexistente(Boolean aplicarSessao) in <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 449
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_PreservaDnsLoopbackPreexistente(aplicarSessao: False) [4 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values differ
+Expected: False
+Actual:   True
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_PreservaDnsLoopbackPreexistente(Boolean aplicarSessao) in <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 449
+   at InvokeStub_FiltroDnsTestes.W09_R2_AplicadorDnsRede_PreservaDnsLoopbackPreexistente(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_RestauraPlacaReconectadaPeloGuid [34 ms]
+  Mensagem de erro:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AplicadorDnsRede_RestauraPlacaReconectadaPeloGuid() in <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 475
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Falha na Execução de Teste.
+Total de testes: 4
+     Com falha: 4
+Tempo total: 2,5131 Segundos
+[código de saída: 1]

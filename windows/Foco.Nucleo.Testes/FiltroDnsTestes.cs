@@ -422,6 +422,90 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.False(falso.FirewallAtivo(cfg.NomeGrupoFirewall));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void W09_R2_AplicadorDnsRede_PreservaDnsLoopbackPreexistente(bool aplicarSessao)
+    {
+        var original = new ConfiguracaoDnsInterface(
+            10, "{GUID-1}", "Ethernet", true, false, ["127.0.0.2", "192.0.2.53"], true, false, ["::1"]);
+        var rede = new SistemaDnsRedeFalso([original]);
+        var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados-dev") };
+        var aplicador = new AplicadorDnsRede(
+            Path.Combine(cfg.PastaDados, "dns-manifesto.json"),
+            cfg,
+            @"C:\Foco\Foco.Servico.exe",
+            rede,
+            _ => { },
+            Path.Combine(_pasta, "coord", "dns-coordenacao.json"));
+
+        if (aplicarSessao)
+            aplicador.Aplicar();
+
+        var resultado = aplicador.Reverter();
+
+        var atual = rede.ObterInterface(original.Indice);
+        Assert.Equal(0, resultado.Erros);
+        Assert.Equal(original.Ipv4Dhcp, atual.Ipv4Dhcp);
+        Assert.Equal(original.ServidoresIpv4, atual.ServidoresIpv4);
+        Assert.Equal(original.Ipv6Dhcp, atual.Ipv6Dhcp);
+        Assert.Equal(original.ServidoresIpv6, atual.ServidoresIpv6);
+        Assert.False(rede.FirewallAtivo(cfg.NomeGrupoFirewall));
+    }
+
+    [Fact]
+    public void W09_R2_AplicadorDnsRede_RestauraPlacaReconectadaPeloGuid()
+    {
+        var original = new ConfiguracaoDnsInterface(
+            10, "{GUID-1}", "Ethernet", true, false, ["192.0.2.53"], false, true, []);
+        var rede = new SistemaDnsRedeFalso([original]);
+        var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados-dev") };
+        var manifesto = Path.Combine(cfg.PastaDados, "dns-manifesto.json");
+        var aplicador = new AplicadorDnsRede(
+            manifesto, cfg, @"C:\Foco\Foco.Servico.exe", rede, _ => { },
+            Path.Combine(_pasta, "coord", "dns-coordenacao.json"));
+        aplicador.Aplicar();
+        var desconectada = rede.RetirarInterface(10);
+        var outra = new ConfiguracaoDnsInterface(
+            10, "{GUID-2}", "Wi-Fi", true, false, ["192.0.2.54"], false, true, []);
+        rede.InserirInterface(outra);
+
+        aplicador.Reverter();
+
+        Assert.True(File.Exists(manifesto));
+        Assert.Equal(outra.ServidoresIpv4, rede.ObterInterface(10).ServidoresIpv4);
+        rede.InserirInterface(desconectada with { Indice = 11 });
+
+        Assert.Equal(0, aplicador.Reverter().Erros);
+        Assert.Equal(original.ServidoresIpv4, rede.ObterInterface(11).ServidoresIpv4);
+        Assert.Equal(outra.ServidoresIpv4, rede.ObterInterface(10).ServidoresIpv4);
+        Assert.False(File.Exists(manifesto));
+    }
+
+    [Fact]
+    public void W09_R2_AplicadorDnsRede_RestauracaoParcialPreservaManifestoERepete()
+    {
+        var original = new ConfiguracaoDnsInterface(
+            10, "{GUID-1}", "Ethernet", true, false, ["192.0.2.53", "192.0.2.54"], true, false, ["2001:db8::53"]);
+        var rede = new SistemaDnsRedeFalso([original]);
+        var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados-dev") };
+        var manifesto = Path.Combine(cfg.PastaDados, "dns-manifesto.json");
+        var aplicador = new AplicadorDnsRede(
+            manifesto, cfg, @"C:\Foco\Foco.Servico.exe", rede, _ => { },
+            Path.Combine(_pasta, "coord", "dns-coordenacao.json"));
+        aplicador.Aplicar();
+        rede.SimularRestauracaoParcial = true;
+
+        Assert.True(aplicador.Reverter().Erros > 0);
+        Assert.True(File.Exists(manifesto));
+
+        rede.SimularRestauracaoParcial = false;
+        Assert.Equal(0, aplicador.Reverter().Erros);
+        Assert.Equal(original.ServidoresIpv4, rede.ObterInterface(10).ServidoresIpv4);
+        Assert.Equal(original.ServidoresIpv6, rede.ObterInterface(10).ServidoresIpv6);
+        Assert.False(File.Exists(manifesto));
+    }
+
     [Fact]
     public void W09_MotorServico_FalhaNoFiltroDns_RestauraDnsEFirewall_EReiniciaQuandoCaiNaSessao()
     {
@@ -712,7 +796,21 @@ public sealed class FiltroDnsTestes : IDisposable
             };
         }
 
-        public void RestaurarDnsInterface(ConfiguracaoDnsInterface iface) => _ifaces[iface.Indice] = iface;
+        public bool SimularRestauracaoParcial { get; set; }
+
+        public ConfiguracaoDnsInterface RetirarInterface(int indice)
+        {
+            var iface = _ifaces[indice];
+            _ifaces.Remove(indice);
+            return iface;
+        }
+
+        public void InserirInterface(ConfiguracaoDnsInterface iface) => _ifaces.Add(iface.Indice, iface);
+
+        public void RestaurarDnsInterface(ConfiguracaoDnsInterface iface) =>
+            _ifaces[iface.Indice] = SimularRestauracaoParcial
+                ? iface with { ServidoresIpv4 = [iface.ServidoresIpv4[0]], ServidoresIpv6 = ["::1"] }
+                : iface;
         public void LimparCacheDns() { }
         public bool RegrasFirewallAtivas(string nomeGrupo, string exeServico) => FirewallAtivo(nomeGrupo);
         public void GarantirRegrasFirewall(string nomeGrupo, string exeServico) => _firewall[nomeGrupo] = true;
