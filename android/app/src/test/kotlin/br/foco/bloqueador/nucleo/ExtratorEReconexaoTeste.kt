@@ -93,6 +93,27 @@ class ExtratorEReconexaoTeste {
         assertFalse(extrator.telaSensivel({ false }, settings, "com.android.settings.spa.SpaActivity", null, raizFocoSpa))
     }
 
+    @Test fun ignoraBarraXmlVaziaEBloqueiaSpaComToolbarXmlECorpoCompose() {
+        val barraVazia = NoFalso(
+            filhosLista = listOf(
+                NoFalso(viewId = "collapsing_toolbar"),
+                NoFalso(texto = "App info", ehCabecalho = true),
+                NoFalso(texto = "Foco (dev)"),
+                NoFalso(texto = "Force stop", clicavel = true),
+            ),
+        )
+        assertTrue(extrator.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, barraVazia))
+
+        val hibrida = NoFalso(
+            filhosLista = listOf(
+                NoFalso(viewId = "action_bar", filhosLista = listOf(NoFalso(viewId = "action_bar_title", texto = "App info"))),
+                NoFalso(texto = "Foco (dev)"),
+                NoFalso(texto = "Force stop", clicavel = true),
+            ),
+        )
+        assertTrue(extrator.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, hibrida))
+    }
+
     @Test fun naoLeArvoreDeConfiguracoesForaDaSessao() {
         var leituras = 0
         val raiz = NoFalso(

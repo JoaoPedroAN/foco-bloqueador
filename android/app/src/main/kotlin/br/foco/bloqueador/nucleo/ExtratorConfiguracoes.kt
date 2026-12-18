@@ -86,20 +86,21 @@ class ExtratorConfiguracoes(private val decisor: DecisorDeConfiguracoes) {
             if (item.ehRaiz || naBarra) {
                 no.paneTitle?.trim()?.takeIf { it.isNotEmpty() }?.let(titulos::add)
             }
-            if ((naBarra && !emInterativo && !emColecao) || id in TITULOS) {
+            val ehTextoDeBarraXml = (naBarra && !emInterativo && !emColecao) || id in TITULOS
+            if (ehTextoDeBarraXml && texto != null) {
                 temTituloXml = true
-                texto?.let(titulos::add)
-            } else if (tituloCompose == null && id.isEmpty() && !emColecao && !emInterativo && texto != null) {
+                titulos.add(texto)
+            } else if (!ehTextoDeBarraXml && tituloCompose == null && id.isEmpty() && !emColecao && !emInterativo && texto != null) {
                 tituloCompose = texto
                 noTituloCompose = no
             }
 
             if (texto != null && id in IDENTIDADE) {
                 identidades.add(texto)
-            } else if (no !== noTituloCompose && noTituloCompose != null && !encerrouCabecalhoCompose) {
+            } else if (no !== noTituloCompose && (temTituloXml || noTituloCompose != null) && !encerrouCabecalhoCompose) {
                 if (emColecao || emInterativo) {
                     if (identidadesCompose.isNotEmpty()) encerrouCabecalhoCompose = true
-                } else if (id.isEmpty() && texto != null && identidadesCompose.size < MAX_CABECALHO_COMPOSE) {
+                } else if (!naBarra && id.isEmpty() && texto != null && identidadesCompose.size < MAX_CABECALHO_COMPOSE) {
                     identidadesCompose.add(texto)
                 }
             }
@@ -119,6 +120,8 @@ class ExtratorConfiguracoes(private val decisor: DecisorDeConfiguracoes) {
 
         if (!temTituloXml) {
             tituloCompose?.let(titulos::add)
+        }
+        if (identidades.isEmpty()) {
             identidades.addAll(identidadesCompose)
         }
 
