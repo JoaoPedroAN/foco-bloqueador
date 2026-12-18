@@ -22,7 +22,11 @@ $log = [IO.Path]::ChangeExtension($saidaCompleta, '.log')
 
 Push-Location $PastaDeTrabalho
 try {
-    $linhas = & powershell -NoProfile -Command "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $Comando" 2>&1 | ForEach-Object { "$_" }
+    $linhas = & powershell -NoProfile -Command "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $Comando" 2>&1 | ForEach-Object {
+        $s = "$_"
+        Write-Host $s
+        $s
+    }
     $codigo = $LASTEXITCODE
 } finally { Pop-Location }
 if ($null -eq $codigo) { $codigo = 0 }

@@ -45,7 +45,7 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
     {
         try
         {
-            while ((await _s.Status()).GetProperty("ativa").GetBoolean()) await Task.Delay(1000);
+            await _s.EsperarSemBloqueioAsync();
             EsperarAte(() => !File.Exists(CaminhoManifestoDns), TimeSpan.FromSeconds(15));
         }
         catch
@@ -174,7 +174,7 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             }, TimeSpan.FromSeconds(15)), "Placas ativas deveriam apontar DNS para 127.0.0.1 durante a sessão.");
 
             // Aguarda término da sessão DEV (1 min)
-            while ((await _s.Status()).GetProperty("ativa").GetBoolean()) await Task.Delay(1000);
+            await _s.EsperarSemBloqueioAsync();
 
             Assert.True(EsperarAte(() => !new SistemaDnsRedeWindows().AlgumaRegraFirewallPresente(GrupoFirewall) && !File.Exists(CaminhoManifestoDns), TimeSpan.FromSeconds(15)),
                 "Regras de firewall e manifesto DNS devem sumir fora da sessão (R4).");

@@ -115,7 +115,7 @@ public partial class ServicoSistemaTestes
             Hora(60);
             try
             {
-                while ((await _s.Status()).GetProperty("ativa").GetBoolean()) await Task.Delay(1000);
+                await _s.EsperarSemBloqueioAsync();
                 Assert.True((await _s.Enviar(new { cmd = "salvar-agenda", horarios = Array.Empty<Horario>() }))
                     .GetProperty("ok").GetBoolean());
                 Hora(60 + 1440);
@@ -181,7 +181,7 @@ public partial class ServicoSistemaTestes
         finally
         {
             if (_s.Estado() == "STOPPED") Executar("sc.exe", $"start {ServicoFixture.Nome}");
-            while ((await _s.Status()).GetProperty("ativa").GetBoolean()) await Task.Delay(1000);
+            await _s.EsperarSemBloqueioAsync();
             if (File.Exists(Manifesto)) Assert.Equal(0, aplicador.Reverter().Erros);
             registro.RemoverValor(lista, terceiro);
             if (anterior is null) registro.RemoverValor(chrome, "DnsOverHttpsMode");

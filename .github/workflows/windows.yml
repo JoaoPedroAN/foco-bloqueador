@@ -44,6 +44,7 @@ jobs:
   sistema:
     runs-on: windows-latest
     needs: unitarios
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
@@ -59,7 +60,7 @@ jobs:
           FOCO_EVIDENCIAS: ${{ github.workspace }}\evidencias-runner
           FOCO_SERVICO_EXE: ${{ github.workspace }}\servico-dev\Foco.Servico.exe
           FOCO_APP_EXE: ${{ github.workspace }}\app-dev\Foco.App.exe
-        run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --logger 'console;verbosity=normal'" -Saida evidencias-runner/sistema.png
+        run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --blame-hang --blame-hang-timeout 3m --logger 'console;verbosity=normal'" -Saida evidencias-runner/sistema.png
       - name: Garantir 32 testes de sistema aprovados, sem falhas nem ignorados
         shell: powershell
         run: |
@@ -92,6 +93,18 @@ jobs:
         if: always()
         shell: powershell
         run: ./ferramentas/capturar-tela.ps1 -Saida evidencias-runner/tela-runner.png
+      - name: Limpeza de emergência de DNS/firewall e coleta de log do serviço (garante upload se algo falhar)
+        if: always()
+        shell: powershell
+        run: |
+          Get-NetFirewallRule -Group 'FocoBloqueadorDev' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
+          Get-DnsClientServerAddress -ErrorAction SilentlyContinue | Where-Object { $_.ServerAddresses -contains '127.0.0.1' -or $_.ServerAddresses -contains '::1' } | ForEach-Object {
+            Set-DnsClientServerAddress -InterfaceIndex $_.InterfaceIndex -ResetServerAddresses -ErrorAction SilentlyContinue
+          }
+          if (Test-Path 'C:\ProgramData\FocoDev\servico.log') {
+            New-Item -ItemType Directory -Force -Path evidencias-runner | Out-Null
+            Copy-Item 'C:\ProgramData\FocoDev\servico.log' 'evidencias-runner/servico-dev.log' -Force -ErrorAction SilentlyContinue
+          }
       - uses: actions/upload-artifact@v5
         if: always()
         with:

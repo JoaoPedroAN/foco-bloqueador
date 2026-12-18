@@ -57,7 +57,7 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
                     $"}} else {{ sc.exe start {NomeServico} | Out-Null }}");
                 EsperarAte(() => _s.Estado() == "RUNNING", TimeSpan.FromSeconds(30));
             }
-            while ((await _s.Status()).GetProperty("ativa").GetBoolean()) await Task.Delay(1000);
+            await _s.EsperarSemBloqueioAsync();
             EsperarAte(() => !File.Exists(CaminhoManifesto), TimeSpan.FromSeconds(15));
         }
         catch
@@ -109,7 +109,7 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
             Assert.Equal(pidAntes, _s.Pid());
             Assert.True(EstaBloqueado("instagram.com"));
 
-            Registrar("03-recurso-funcionando.png",
+            Registrar("w08-admin-negado.png",
                 $"sc.exe stop {NomeServico}; Write-Output ('codigo sc stop: ' + $LASTEXITCODE); " +
                 $"sc.exe delete {NomeServico}; Write-Output ('codigo sc delete: ' + $LASTEXITCODE); " +
                 $"sc.exe sdset {NomeServico} 'D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)'; Write-Output ('codigo sc sdset: ' + $LASTEXITCODE); " +

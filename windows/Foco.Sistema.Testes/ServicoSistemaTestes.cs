@@ -36,7 +36,8 @@ public sealed class ServicoFixture : IDisposable
     public async Task<JsonElement> Enviar(object pedido)
     {
         Exception? ultimo = null;
-        for (var i = 0; i < 40; i++)
+        var sw = Stopwatch.StartNew();
+        for (var i = 0; i < 40 && sw.Elapsed < TimeSpan.FromSeconds(90); i++)
         {
             try { return await ProvasDoRunner.Pipe(Pipe, pedido); }
             catch (Exception e) when (e is IOException or TimeoutException or OperationCanceledException) { ultimo = e; await Task.Delay(500); }
@@ -52,12 +53,26 @@ public sealed class ServicoFixture : IDisposable
 
     public async Task<JsonElement> Status() => (await Enviar(new { cmd = "status" })).GetProperty("status");
 
+    public async Task EsperarSemBloqueioAsync(TimeSpan? limite = null)
+    {
+        var max = limite ?? TimeSpan.FromSeconds(110);
+        var sw = Stopwatch.StartNew();
+        while (true)
+        {
+            var st = await Status();
+            if (!st.GetProperty("ativa").GetBoolean()) return;
+            if (sw.Elapsed >= max)
+                throw new TimeoutException($"Bloqueio não encerrou em {max.TotalSeconds:F0} s (status={st}).");
+            await Task.Delay(1000);
+        }
+    }
+
     /// <summary>Usa a sessão em curso se ainda tiver 30 s ou mais; senão espera acabar e começa uma de 1 min (limite do build DEV).</summary>
     public async Task GarantirSessao()
     {
         var s = await Status();
         if (s.GetProperty("ativa").GetBoolean() && s.GetProperty("restanteSegundos").GetDouble() >= 30) return;
-        while ((await Status()).GetProperty("ativa").GetBoolean()) await Task.Delay(2000);
+        await EsperarSemBloqueioAsync();
         var r = await Enviar(new { cmd = "iniciar-sessao", segundos = 60 });
         Assert.True(r.GetProperty("ok").GetBoolean(), r.ToString());
     }
@@ -65,7 +80,7 @@ public sealed class ServicoFixture : IDisposable
     /// <summary>Lista de produção (instagram, youtube, t.me...) no lugar da lista de dev do build DEV; só vale fora de sessão.</summary>
     public async Task UsarListaDeProducao()
     {
-        while ((await Status()).GetProperty("ativa").GetBoolean()) await Task.Delay(2000);
+        await EsperarSemBloqueioAsync();
         var lista = JsonDocument.Parse(ListaPadrao.Carregar(dev: false).ParaJson()).RootElement;
         var r = await Enviar(new { cmd = "salvar-lista", lista });
         Assert.True(r.GetProperty("ok").GetBoolean(), r.ToString());
