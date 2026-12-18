@@ -506,8 +506,52 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.False(File.Exists(manifesto));
     }
 
-    [Fact]
-    public void W09_R2_MotorServico_FalhaNoFimMantemDnsSemFiltroAteRestaurar()
+    [Theory]
+    [InlineData("aplicar")]
+    [InlineData("residual")]
+    [InlineData("ausente")]
+    public void W09_R3_Recuperacao(string falha)
+    {
+        var placa = new ConfiguracaoDnsInterface(10, "{A}", "A", true, false, ["192.0.2.53"], false, true, []);
+        var rede = new SistemaDnsRedeFalso([placa, placa with { Indice = 11, IdInterface = "{B}" }]);
+        var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados") };
+        AplicadorDnsRede Novo() => new(Path.Combine(cfg.PastaDados, "dns.json"), cfg,
+            @"C:\Foco\Foco.Servico.exe", rede, caminhoCoordenacao: Path.Combine(_pasta, "coord.json"));
+        var dns = Novo();
+        if (falha == "aplicar")
+        {
+            rede.IgnorarLoopback = true;
+            Assert.True(dns.Aplicar().Erros > 0);
+            Assert.False(rede.FirewallAtivo(cfg.NomeGrupoFirewall));
+            rede.IgnorarLoopback = false;
+        }
+        Assert.Equal(0, dns.Aplicar().Erros);
+        if (falha == "residual")
+        {
+            rede.IgnorarRemocao = true;
+            Assert.True(dns.Reverter().Erros > 0);
+            Assert.True(PlanejadorRedeDns.EstaApontandoParaFiltroLocal(rede.ObterInterface(10)));
+            rede.IgnorarRemocao = false;
+        }
+        if (falha == "ausente")
+        {
+            var b = rede.RetirarInterface(11);
+            Assert.True(dns.Reverter().Erros > 0);
+            Assert.Equal(placa.ServidoresIpv4, rede.RetirarInterface(10).ServidoresIpv4);
+            placa = placa with { ServidoresIpv4 = ["192.0.2.99"] };
+            rede.InserirInterface(placa);
+            rede.InserirInterface(b);
+        }
+        Assert.Equal(0, Novo().Reverter().Erros);
+        Assert.False(dns.TemPendenciasDeLimpeza());
+        Assert.Equal(placa.ServidoresIpv4, rede.ObterInterface(10).ServidoresIpv4);
+        Assert.Equal("192.0.2.53", Assert.Single(rede.ObterInterface(11).ServidoresIpv4));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void W09_R2_MotorServico_FalhaNoFimMantemDnsSemFiltroAteRestaurar(bool excecao)
     {
         var hosts = Path.Combine(_pasta, "hosts");
         File.WriteAllText(hosts, "127.0.0.1 localhost\r\n");
@@ -534,7 +578,10 @@ public sealed class FiltroDnsTestes : IDisposable
         var duracao = TimeSpan.FromMinutes(30);
         motor.IniciarSessao(duracao);
         Assert.True(servidor.EstaAtivo);
-        rede.SimularRestauracaoParcial = true;
+        servidor.SimularQueda();
+        using var bloqueio = excecao ? File.Open(Path.Combine(cfg.PastaDados, "dns-manifesto.json"),
+            FileMode.Open, FileAccess.Read, FileShare.None) : null;
+        rede.SimularRestauracaoParcial = !excecao;
         var avancar = duracao + TimeSpan.FromSeconds(1);
         monotono.Avancar(avancar);
         sistema.AgoraUtc += avancar;
@@ -548,6 +595,7 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.Equal(AcaoFiltroDns.RepassarUpstream, servidor.RegrasAtuais!.Decidir("instagram.com").Acao);
         Assert.False(servidor.RegrasAtuais.UsarCategoriaPornografia);
 
+        bloqueio?.Dispose();
         rede.SimularRestauracaoParcial = false;
         motor.Tick();
         Assert.False(dns.TemPendenciasDeLimpeza());
@@ -924,8 +972,10 @@ public sealed class FiltroDnsTestes : IDisposable
         public bool FirewallAtivo(string grupo) => _firewall.TryGetValue(grupo, out var v) && v;
         public IReadOnlyList<ConfiguracaoDnsInterface> ObterInterfacesAtivas() => _ifaces.Values.ToList();
 
+        public bool IgnorarLoopback, IgnorarRemocao;
         public void AplicarDnsLoopback(ConfiguracaoDnsInterface iface)
         {
+            if (IgnorarLoopback) return;
             var atual = _ifaces[iface.Indice];
             _ifaces[iface.Indice] = atual with
             {
@@ -954,7 +1004,7 @@ public sealed class FiltroDnsTestes : IDisposable
         public void LimparCacheDns() { }
         public bool RegrasFirewallAtivas(string nomeGrupo, string exeServico) => FirewallAtivo(nomeGrupo);
         public void GarantirRegrasFirewall(string nomeGrupo, string exeServico) => _firewall[nomeGrupo] = true;
-        public void RemoverRegrasFirewall(string nomeGrupo) => _firewall[nomeGrupo] = false;
+        public void RemoverRegrasFirewall(string nomeGrupo) { if (!IgnorarRemocao) _firewall[nomeGrupo] = false; }
         public bool AlgumaRegraFirewallPresente(string nomeGrupo) => FirewallAtivo(nomeGrupo);
     }
 
