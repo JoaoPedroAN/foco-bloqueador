@@ -59,7 +59,7 @@ public sealed class ClienteServico : IClienteServico, IClienteAgenda
 
     public async Task<RespostaIniciarRemota> IniciarSessaoAsync(int segundos)
     {
-        var r = await EnviarAsync(new { cmd = "iniciar-sessao", segundos });
+        var r = await EnviarAsync(new { cmd = "iniciar-sessao", segundos }, TimeSpan.FromSeconds(15));
         return new(r["ok"]?.GetValue<bool>() ?? false, r["erro"]?.GetValue<string>(), r["status"] is null ? null : LerStatus(r["status"]));
     }
 

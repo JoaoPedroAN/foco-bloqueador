@@ -59,7 +59,7 @@ public sealed class ServidorPipe
             try
             {
                 using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                limite.CancelAfter(TimeSpan.FromSeconds(10));
+                limite.CancelAfter(TimeSpan.FromSeconds(25));
                 var linha = await LerLinhaAsync(cano, limite.Token);
                 var resposta = linha is null ? "{\"ok\":false,\"erro\":\"entrada_invalida\"}" : _proc.Executar(linha);
                 var bytes = Encoding.UTF8.GetBytes(resposta + "\n");

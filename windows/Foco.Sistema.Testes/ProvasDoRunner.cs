@@ -135,7 +135,7 @@ public static class ProvasDoRunner
         Assert.Equal(0, r.Codigo);
     }
 
-    public static async Task<JsonElement> Pipe(string nomePipe, object pedido, int segundos = 5)
+    public static async Task<JsonElement> Pipe(string nomePipe, object pedido, int segundos = 20)
     {
         var json = await ClientePipe.EnviarAsync(nomePipe, JsonSerializer.Serialize(pedido), TimeSpan.FromSeconds(segundos));
         return JsonDocument.Parse(json).RootElement.Clone();
