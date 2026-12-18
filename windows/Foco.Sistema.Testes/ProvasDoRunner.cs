@@ -125,7 +125,11 @@ public static class ProvasDoRunner
     /// </summary>
     public static void PararServicoSemVigiaComoSystem(string nomeServico, string nomeTarefaVigia)
     {
-        var r = ExecutarComoSystem($"schtasks.exe /Delete /TN \"{nomeTarefaVigia}\" /F 2>$null; sc.exe stop {nomeServico} | Out-Null");
+        var r = ExecutarComoSystem(
+            $"schtasks.exe /End /TN \"{nomeTarefaVigia}\" 2>$null; " +
+            $"schtasks.exe /Delete /TN \"{nomeTarefaVigia}\" /F 2>$null; " +
+            $"Get-CimInstance Win32_Process -Filter \"Name='Foco.Servico.exe'\" | Where-Object {{ $_.CommandLine -like '*--vigia*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}; " +
+            $"sc.exe stop {nomeServico} | Out-Null");
         Assert.Equal(0, r.Codigo);
     }
 
