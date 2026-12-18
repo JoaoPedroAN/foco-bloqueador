@@ -1,7 +1,7 @@
 # Contexto do projeto — Foco Bloqueador
 
 > Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
-> Última atualização: 18/12/2026 (W08 rodada 3 concluída — Actions `50267254810` 100% verde com 28/28 testes de sistema e 505+1 unitários; aguardando revisão).
+> Última atualização: 18/12/2026 (W09 rodada 1 reprovada, rodada 2 em execução; W08 rodada 3 bloqueada na revisão independente).
 
 ## O que é
 Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app Android. Durante uma sessão de estudo de duração escolhida por ele, bloqueia Instagram, YouTube, pornografia e redes sociais. Sem botão de parar; fora da sessão, nada bloqueado.
@@ -144,6 +144,14 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Testes locais (Release, sem Sistema nem CapturarTela):** **504 aprovados, 0 falhas** (`473` Núcleo + `23` App + `8` Sistema não-sistema) + `1` DEV (`Limites_BuildDev_ProvaMaximoDe5Min`), em `evidencias/W08/rodada3-02-teste-passando.{log,png}` e `evidencias/W08/rodada3-02b-dev.{log,png}`.
 - **Actions [`50267254810`](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50267254810) (SHA `ece305f`):** `unitarios` verde (**505** = `474` Núcleo com `Ferramentas_CapturarTela` + `23` App + `8` Sistema não-sistema + 1 DEV) e `sistema` verde (**28/28** aprovados, 0 falhas, 0 ignorados, incluindo `Trava_AposRecuperacaoPeloScm_NovoPidReaplicaDaclDoProcesso` e código `5` explícito em `sc delete`). Evidências em `evidencias/W08/rodada3-runner/` e resposta ponto a ponto em `revisoes/W08-resposta-rodada2.md`.
 
+
+### W09 — Filtro DNS local e busca segura (rodada 1)
+
+- **Implementação** em `0c74615`; limites de espera e coleta no runner em `26b89bd`. O filtro atende consultas na porta 53 em loopback, aplica as regras da lista e usa Cloudflare for Families com a categoria de pornografia ativa. A atualização da lista StevenBlack ocorre fora do bloqueio e grava a lista na pasta de dados do serviço.
+- **Teste antes da implementação** em `61a8482`. O [log anonimizado](evidencias/W09/01-teste-falhando.log) mostra falha de compilação por ausência dos tipos de DNS. Os [testes locais registrados](evidencias/W09/02-teste-passando.log) somaram 523 aprovações com o filtro indicado no log; a [prova DEV](evidencias/W09/02b-dev.log) passou à parte.
+- **Validação do serviço** no [Actions 50326076354](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50326076354), SHA `26b89bd`. Os unitários passaram (524 + 1 DEV) e o sistema terminou com 11/32 aprovações. O [parecer independente da rodada 1](revisoes/W09-rodada1.md) reprovou o recurso por R4. [Evidências da W09](evidencias/W09/README.md).
+- **Pontos para a revisão** incluem cobertura de HTTPS 443 para DoH de terceiros, recuperação em interfaces com DNS local preexistente e a comprovação do hash da lista baixada. O parecer independente da W08 [bloqueou a entrega pelo §9.1c](revisoes/W08-rodada3.md). O executável desta execução de W09 ainda instancia o endurecimento da W08, que também está exercitado no mesmo job de sistema.
+
 ## Pendências para recursos futuros
 - (interface) persistir `Provisoria` no `EstadoSessao` só se a interface precisar; o W06 não precisou (o status do pipe informa `provisoria`).
 - (W10/W11) o `instalar-servico.ps1` usa `-InstalarDeVerdade` para o instalador definitivo (produção: pasta `ProgramData\Foco`, cano `foco-servico`, build sem `-p:Dev=true`).
@@ -178,10 +186,10 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 
 ## Fluxo vigente (T3) e limites
 - **Orquestrador:** T3 Code, em threads. A implementação roda num subagente e a revisão numa thread separada (revisor diferente de quem construiu); cada rodada termina em commit e a revisão compara `git diff <tag-anterior>..HEAD`. Máximo de 3 rodadas; sem aprovação, vale o PLANO 9.1 (aceitar com pendência, simplificar ou bloquear).
-- **Continuam valendo:** testes de sistema só no Actions; nada de serviço de produção nem instalação no notebook; nada de push para repositório público; sem force push; parar em W11/A07 (aparelhos reais); decisões fora do plano em `DECISOES-AUTONOMAS.md` e pendências em `PENDENCIAS.md`.
+- **Continuam valendo:** testes de sistema só no Actions; nada de serviço de produção nem instalação no notebook; push público apenas dentro da autorização registrada em `DECISOES-AUTONOMAS.md`; sem force push; parar em W11/A07 (aparelhos reais); decisões fora do plano em `DECISOES-AUTONOMAS.md` e pendências em `PENDENCIAS.md`.
 - **Custo:** Windows conta em dobro; mudanças só de documentação usam `[skip ci]` no commit para não disparar o workflow. Revisão externa por outras IAs continua opcional (`AGENTS.md`).
 - **Git:** tags de aprovação são leves e nunca substituídas; push só do `master` e das tags do recurso aprovado.
 
 ## Próximos passos
-1. Revisão da rodada 3 do W08 pelo orquestrador/revisor; em seguida W09 (filtro DNS local).
-2. Instalação real no notebook continua só em W10/W11.
+1. Concluir as correções e validar a rodada 2 da W09 antes da revisão independente.
+2. Manter a instalação em aparelho real para W11.

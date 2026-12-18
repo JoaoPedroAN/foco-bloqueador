@@ -1,0 +1,42 @@
+Run público 50326076354 | SHA 26b89bd | runner efêmero Windows
+Unitários 524 + teste DEV 1 | Sistema 11 passaram, 21 falharam, 32 total
+
+  Passed Foco.Sistema.Testes.GuardaTestes.Guarda_RecusaForaDoActions [5 ms]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_AdicaoDuranteSessao_BloqueiaNaHora [4 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_RecuperaManifestoLegadoAposSessaoEPreservaTerceiros [1 m 57 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_JanelaAgendadaComeca_BloqueiaInstagram [11 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_MortoComTaskkill_VoltaEm5s [6 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_Instalado_RodaComoLocalSystem_EReiniciaSozinho [1 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ComandoParar_RecusadoPeloPipeDeVerdade [5 ms]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s [2 m 18 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_SessaoTermina_RemoveBloqueio [1 m 3 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_MantemPoliticasExternasEmTodoOCiclo [1 m 1 s]
+  Failed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ReiniciadoComSessaoAtiva_ReaplicaBloqueio [1 s]
+  Failed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_IniciaSessaoPeloPipe_BloqueiaInstagram [1 m 42 s]
+  Failed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_JanelaAgendadaTermina_Libera [1 m 42 s]
+  Failed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_ForaDaSessao_NaoEncerra [1 ms]
+  Failed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_JanelaAgendada_EncerraNotepadEm3s [1 ms]
+  Failed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_NotepadNaListaDev_EncerradoEm3s [1 ms]
+  Passed Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Preexistentes_PreservaERestauraTiposEValoresExatos_EVerificaNavegadoresNoRunner [888 ms]
+  Failed Foco.Sistema.Testes.InterfaceSistemaTestes.Interface_IniciaSessaoPelaJanela_BloqueiaMostraContagemEAvisaSeOServicoCai [1 ms]
+  Failed Foco.Sistema.Testes.HostsSistemaTestes.Hosts_InstagramResolveParaZero_EnquantoAtivo [72 ms]
+  Failed Foco.Sistema.Testes.HostsSistemaTestes.Hosts_DepoisDoFim_ResolveNormal [2 ms]
+  Failed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Fim_RemoveTodasAsProtecoes [1 ms]
+  Failed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Trava_VigiaRecolocaServico [1 ms]
+  Failed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Trava_HostsEditadoEhRevertido [1 ms]
+  Failed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Trava_AdminNaoParaServico [1 ms]
+  Failed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Fim_RestauraSddlPersonalizadoAposServicoRecriado [1 ms]
+  Failed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Trava_SafeBootAtivoApenasNaSessao [1 ms]
+  Failed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Vigia_QuandoBloqueioExpiraComServicoParado_LimpaTodasCamadasERemoveTarefa [1 ms]
+  Failed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Trava_AposRecuperacaoPeloScm_NovoPidReaplicaDaclDoProcesso [1 ms]
+  Failed Foco.Sistema.Testes.DnsSistemaTestes.Dns_FimRestauraConfiguracaoOriginal [1 ms]
+  Failed Foco.Sistema.Testes.DnsSistemaTestes.Dns_GoogleForcaSafeSearch [1 ms]
+  Failed Foco.Sistema.Testes.DnsSistemaTestes.Dns_DominioDaListaPorno_Bloqueado [1 ms]
+  Failed Foco.Sistema.Testes.DnsSistemaTestes.Dns_ServidorExternoBloqueadoPeloFirewall [1 ms]
+
+Problemas observados no log do teste e do serviço, sem caminhos ou dados do runner:
+System.Net.Sockets.SocketException: No such host is known.
+System.InvalidOperationException: pipe do serviço não respondeu.
+[SC] CreateService FAILED 1073: The specified service already exists.
+System.UnauthorizedAccessException: Access to the path is denied.
+dns-rede: falha ao aplicar firewall FocoBloqueadorDev: Value does not fall within the expected range.
