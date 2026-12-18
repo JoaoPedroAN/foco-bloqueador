@@ -128,6 +128,42 @@ class ExtratorEReconexaoTeste {
         assertTrue(extrator.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, lazyColumnFoco))
     }
 
+    @Test fun textoSecundarioAntesDeBotoesNaoSubstituiNomeNoCabecalho() {
+        listOf(false, true).forEach { emColecao ->
+            val raiz = NoFalso(filhosLista = listOf(
+                NoFalso(texto = "App info", ehCabecalho = true),
+                NoFalso(ehColecao = emColecao, filhosLista = listOf(
+                    NoFalso(texto = "Chrome"),
+                    NoFalso(texto = "Foco (dev)"),
+                    NoFalso(texto = "br.foco.bloqueador.dev"),
+                    NoFalso(texto = "Force stop", clicavel = true),
+                )),
+            ))
+            assertFalse(extrator.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, raiz))
+        }
+    }
+
+    @Test fun dialogoSemIdentidadeAposPerdaDaRaizNaoHerdaraIdentidadeDoFoco() {
+        val appInfoFoco = NoFalso(filhosLista = listOf(NoFalso(texto = "App info"), NoFalso(texto = "Foco (dev)")))
+        val dialogo = NoFalso(filhosLista = listOf(NoFalso(viewId = "alertTitle", texto = "Force stop?")))
+        assertTrue(extrator.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, appInfoFoco))
+        assertFalse(extrator.telaSensivel({ true }, settings, null, null) { null })
+        assertFalse(extrator.telaSensivel({ true }, settings, "android.app.AlertDialog", "Force stop?", dialogo))
+    }
+
+    @Test fun dnsEstritoImpedeTunelSemEncerrarSessaoEPermiteRetomarEmModoAutomatico() {
+        val estado = EstadoReconexaoVpn()
+        estado.aoAbrirTunel()
+        val restrito = estado.avaliar(true, 1_000L, true, dnsEstrito = true)
+        assertTrue(restrito.fecharTunel)
+        assertFalse(restrito.tentarReligar)
+        assertFalse(restrito.encerrar)
+        assertTrue(estado.textoNotificacao("14:30").contains("DNS particular"))
+        estado.aoFecharTunel()
+        assertFalse(estado.avaliar(true, 2_000L, true, dnsEstrito = true).tentarReligar)
+        assertTrue(estado.avaliar(true, 3_000L, true, dnsEstrito = false).tentarReligar)
+    }
+
     @Test fun naoLeArvoreDeConfiguracoesForaDaSessao() {
         var leituras = 0
         val raiz = NoFalso(

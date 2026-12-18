@@ -336,20 +336,23 @@ printf 'P2 antes example.com: %s\nP2 antes instagram.com: %s\n' "$antes_controle
 [[ "$antes_controle" == *'PING example.com ('* ]]
 [[ "$antes" == *'PING instagram.com ('* ]]
 
-adb shell am start -W --activity-clear-top --activity-single-top -n "$componente.MainActivity" --ei sessao_min 5 --es bloquear_extra instagram.com --es bloquear_pacote br.foco.alvo >/dev/null
-aguardar 25 vpn
-sleep 2
+adb shell am start -W --activity-clear-top --activity-single-top -n "$componente.MainActivity" --ei sessao_min 5 >/dev/null
+aguardar 15 bash -c "adb logcat -d -s FocoVpn:I | grep -F 'motivo=dns_particular_estrito'"
+sem_vpn
+aguardar 10 texto_visivel 'DNS particular estrito ativo'
+controle_sem_tunel=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 3 example.com'" 2>&1 || true)
+[[ "$controle_sem_tunel" == *'PING example.com ('* ]]
+echo 'P2_InicioRecusadoComDnsEstrito_ERedeLivre PASSOU'
 
-# Em modo estrito (hostname=dns.google), o Android marca o túnel DNS-only como PrivateDnsBroken e impede resolução geral.
-estrito_controle=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 3 example.com'" 2>&1 || true)
-estrito_alvo=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 3 instagram.com'" 2>&1 || true)
-adb shell dumpsys connectivity > "$saida/a05-dns-estrito-durante.txt"
-printf 'P2 estrito (hostname=dns.google) example.com: %s\nP2 estrito instagram.com: %s\n' "$estrito_controle" "$estrito_alvo"
-grep -F 'PrivateDnsBroken' "$saida/a05-dns-estrito-durante.txt"
-
-# No modo suportado (Automático/opportunistic), example.com resolve e instagram.com falha simultaneamente na mesma sessão.
 adb shell settings put global private_dns_mode opportunistic
 aguardar 15 bash -c "! adb shell dumpsys connectivity | grep -F 'PrivateDnsBroken'"
+adb shell am start -W --activity-clear-top --activity-single-top -n "$componente.MainActivity" --ei sessao_min 5 --es bloquear_extra instagram.com --es bloquear_pacote br.foco.alvo >/dev/null
+aguardar 25 vpn
+
+adb shell am start -W --activity-clear-top --activity-single-top -n "$componente.MainActivity" --ei sessao_min 1 >/dev/null
+aguardar 5 bash -c "adb logcat -d -s FocoVpn:I | grep -F 'iniciar(1 min): aceita=false motivo=ja_ativa'"
+echo 'InicioDuplicado_RecusadoSemFila PASSOU'
+
 controle_durante=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 3 example.com'" 2>&1 || true)
 durante=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 3 instagram.com'" 2>&1 || true)
 printf '%s\n' "$controle_durante" > "$saida/a05-dns-controle.txt"
@@ -367,7 +370,7 @@ if [[ "$resultado_dns" != nao_resolveu ]]; then
   echo "FALHA P2: instagram.com teve resultado $resultado_dns" >&2
   exit 1
 fi
-echo 'P2_DnsParticularEstrito PASSOU'
+echo 'P2_DnsAutomatico_FiltragemSeletiva PASSOU'
 
 # Item 2 (DURANTE a sessão): todas as 8 páginas da seção 3.2 bloqueadas.
 configuracao_bloqueada abrir_info
