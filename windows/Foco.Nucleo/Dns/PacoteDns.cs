@@ -61,7 +61,8 @@ public sealed record PacoteDns(
     public bool EhRespostaValidaPara(ushort idEsperado, string qnameEsperado, TipoRegistroDns qtypeEsperado) =>
         EhResposta
         && Id == idEsperado
-        && Perguntas.Count > 0
+        && Perguntas.Count == 1
+        && Perguntas[0].Classe == 1
         && string.Equals(Perguntas[0].Nome, qnameEsperado.Trim().TrimEnd('.').ToLowerInvariant(), StringComparison.Ordinal)
         && Perguntas[0].Tipo == qtypeEsperado;
 

@@ -26,3 +26,4 @@ Verde local após f355915 e 2aa93c0. Compilação da solução sem erros. Passar
 
 Com portas efêmeras em loopback e sem internet, enviar uma pergunta IN. A cópia encaminhada deve ter identificador aleatório distinto. Ignorar datagramas de outra porta ou com ID divergente até receber o correto dentro do prazo original. Exigir pergunta única, nome, tipo e classe IN. Ao cliente devolver seu ID sem modificar sua consulta. Em truncamento repetir por TCP, em expiração seguir o tratamento de falha existente. Respostas rejeitadas não podem alimentar o cache.
 Vermelho sobre ce8ec94. Cinco falhas W09_Encaminhamento. Porta errada retornou código 3, ID divergente retornou nulo, no controle o ID externo continuou 123 e as duas perguntas inválidas foram aceitas.
+Verde depois de 7d0d70f. Regressão local isolada 513 Núcleo, 24 App e 8 unidades de Sistema. Inclui UDP truncado com nova consulta TCP.

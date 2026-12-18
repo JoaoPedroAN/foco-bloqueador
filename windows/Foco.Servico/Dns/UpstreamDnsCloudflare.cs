@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.Http.Headers;
@@ -48,10 +49,20 @@ public sealed class UpstreamDnsCloudflare : IUpstreamDns, IDisposable
 
     public async Task<byte[]?> ConsultarAsync(byte[] consultaDns, bool modoFamilia, CancellationToken ct)
     {
-        if (!PacoteDns.TentarLer(consultaDns, out var req) || req is null || req.Perguntas.Count == 0)
+        if (!PacoteDns.TentarLer(consultaDns, out var req) || req is null || req.EhResposta || req.Perguntas.Count != 1 || req.Perguntas[0].Classe != 1)
             return null;
 
-        var idOriginal = req.Id;
+        var idExterno = (ushort)RandomNumberGenerator.GetInt32(65536);
+        while (idExterno == req.Id) idExterno = (ushort)RandomNumberGenerator.GetInt32(65536);
+        var externa = consultaDns.ToArray();
+        BinaryPrimitives.WriteUInt16BigEndian(externa, idExterno);
+
+        byte[] ParaCliente(byte[] resposta)
+        {
+            BinaryPrimitives.WriteUInt16BigEndian(resposta, req.Id);
+            return resposta;
+        }
+
         var q = req.Perguntas[0];
 
         if (_upstreamsUdpTcp is null)
@@ -59,16 +70,16 @@ public sealed class UpstreamDnsCloudflare : IUpstreamDns, IDisposable
             var urls = modoFamilia ? EndpointsFamilia : EndpointsPadrao;
             foreach (var url in urls)
             {
-                var resp = await ConsultarDohAsync(url, consultaDns, idOriginal, q.Nome, q.Tipo, ct);
-                if (resp is not null) return resp;
+                var resp = await ConsultarDohAsync(url, externa, idExterno, q.Nome, q.Tipo, ct);
+                if (resp is not null) return ParaCliente(resp);
             }
         }
 
         var endpoints = _upstreamsUdpTcp ?? (modoFamilia ? IpsFamilia : IpsPadrao).Select(ip => new IPEndPoint(ip, 53)).ToArray();
         foreach (var ep in endpoints)
         {
-            var resp = await ConsultarUdpOuTcpAsync(ep, consultaDns, idOriginal, q.Nome, q.Tipo, ct);
-            if (resp is not null) return resp;
+            var resp = await ConsultarUdpOuTcpAsync(ep, externa, idExterno, q.Nome, q.Tipo, ct);
+            if (resp is not null) return ParaCliente(resp);
         }
 
         return null;
@@ -119,11 +130,15 @@ public sealed class UpstreamDnsCloudflare : IUpstreamDns, IDisposable
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cts.CancelAfter(_timeout);
             using var udp = new UdpClient(ep.AddressFamily);
-            await udp.SendAsync(consultaDns, ep, cts.Token);
-            var rec = await udp.ReceiveAsync(cts.Token);
-            if (PacoteDns.TentarLer(rec.Buffer, out var p) && p is not null
-                && p.EhRespostaValidaPara(idEsperado, nomeEsperado, tipoEsperado))
+            udp.Connect(ep);
+            await udp.SendAsync(consultaDns, cts.Token);
+            while (true)
             {
+                cts.Token.ThrowIfCancellationRequested();
+                var rec = await udp.ReceiveAsync(cts.Token);
+                if (!rec.RemoteEndPoint.Equals(ep) || !PacoteDns.TentarLer(rec.Buffer, out var p)
+                    || p is null || !p.EhRespostaValidaPara(idEsperado, nomeEsperado, tipoEsperado))
+                    continue;
                 if (!p.Truncado) return rec.Buffer;
                 return await ConsultarTcpAsync(ep, consultaDns, idEsperado, nomeEsperado, tipoEsperado, cts.Token);
             }
@@ -138,8 +153,8 @@ public sealed class UpstreamDnsCloudflare : IUpstreamDns, IDisposable
                 return await ConsultarTcpAsync(ep, consultaDns, idEsperado, nomeEsperado, tipoEsperado, ctsTcp.Token);
             }
             catch (Exception) when (!ct.IsCancellationRequested) { }
+            return null;
         }
-        return null;
     }
 
     private static async Task<byte[]?> ConsultarTcpAsync(
