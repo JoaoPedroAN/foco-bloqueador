@@ -210,6 +210,46 @@ public class EndurecimentoTestes : IDisposable
     }
 
     [Fact]
+    public async Task W08_Recuperacao_DoisLeitoresDoMesmoManifestoNaoGravamJuntos()
+    {
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:(A;;FA;;;SY)");
+        var caminho = Path.Combine(_pasta, "m.json");
+        AplicadorEndurecimento Novo() => new(caminho, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso)
+            { TimeoutTravaCoordenacao = TimeSpan.FromMilliseconds(150) };
+        var a = Novo();
+        var b = Novo();
+        Assert.Equal(0, a.Aplicar().Erros);
+        using var liberar = new ManualResetEventSlim();
+        var iniciou = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var escritas = 0;
+        falso.AntesDeGravarServico = () =>
+        {
+            if (Interlocked.Increment(ref escritas) != 1) return;
+            iniciou.SetResult();
+            liberar.Wait(TimeSpan.FromSeconds(10));
+        };
+        var primeiro = Task.Run(() => a.Reverter());
+        try
+        {
+            await iniciou.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var segundo = b.Reverter();
+            Assert.Equal(1, Volatile.Read(ref escritas));
+            Assert.True(segundo.Erros > 0);
+            Assert.True(File.Exists(caminho));
+            Assert.True(File.Exists(Path.Combine(_pasta, "m.backup.json")));
+        }
+        finally
+        {
+            liberar.Set();
+            await primeiro;
+        }
+        Assert.Equal(0, (await primeiro).Erros);
+        Assert.Equal(0, b.Reverter().Erros);
+        Assert.Equal(SddlServicoOriginalExemplo, falso.SddlServico);
+        Assert.False(b.TemPendenciasDeLimpeza());
+    }
+
+    [Fact]
     public void W08_Recuperacao_CondicoesPersistem()
     {
         const string servico = "O:SYD:(XA;;RP;;;BA;(@User.Department == \"TI\"))(A;;GA;;;SY)";
@@ -1277,6 +1317,7 @@ public class EndurecimentoTestes : IDisposable
         public bool FalharAoRemoverSafeBoot { get; set; }
         public string? SddlServicoParcialNaReversao { get; set; }
         public string? SddlHostsParcialNaReversao { get; set; }
+        public Action? AntesDeGravarServico { get; set; }
         public Action? AoAplicarAclHosts { get; set; }
         public int ChamadasAplicarAclHosts { get; private set; }
         public List<string> ServicosMutados { get; } = [];
@@ -1286,6 +1327,7 @@ public class EndurecimentoTestes : IDisposable
         public string ObterSddlServico(string nomeServico) => SddlServico;
         public void AplicarSddlServico(string nomeServico, string sddl)
         {
+            AntesDeGravarServico?.Invoke();
             ServicosMutados.Add(nomeServico);
             if (FalharAoAplicarSddlServico && MontadorEndurecimento.EhSddlServicoEndurecido(sddl))
                 throw new InvalidOperationException("Falha simulada ao endurecer SDDL do serviço.");
