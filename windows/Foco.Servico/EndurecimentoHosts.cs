@@ -106,76 +106,8 @@ public static class EndurecimentoHosts
         return true;
     }
 
-    /// <summary>Valida sintaxe e semântica de um SDDL de DACL do arquivo hosts (presença de D: e ao menos 1 regra de acesso válida).</summary>
-    public static bool EhSddlValido(string? sddl) =>
-        TentarAnalisarFileSecurity(sddl, out _);
+    public static bool EhSddlValido(string? sddl) => MontadorEndurecimento.EhSddlServicoValido(sddl);
 
-    /// <summary>Compara dois SDDLs do arquivo hosts por proteção da DACL e direitos efetivos equivalentes por (Tipo, SID).</summary>
-    public static bool SddlEquivalente(string? sddlAtual, string? sddlEsperado)
-    {
-        if (!TentarAnalisarFileSecurity(sddlAtual, out var fsAtual)
-            || !TentarAnalisarFileSecurity(sddlEsperado, out var fsEsperado))
-            return false;
-
-        if (fsAtual.AreAccessRulesProtected != fsEsperado.AreAccessRulesProtected)
-            return false;
-
-        var mapaAtual = ExtrairMapaDireitos(fsAtual);
-        var mapaEsperado = ExtrairMapaDireitos(fsEsperado);
-        if (mapaAtual.Count != mapaEsperado.Count) return false;
-
-        foreach (var (chave, esperado) in mapaEsperado)
-        {
-            if (!mapaAtual.TryGetValue(chave, out var atual) || atual != esperado)
-                return false;
-        }
-
-        return true;
-    }
-
-    private static bool TentarAnalisarFileSecurity(string? sddl, out FileSecurity fs)
-    {
-        fs = null!;
-        if (string.IsNullOrWhiteSpace(sddl)) return false;
-        var texto = sddl.Trim();
-        if (!MontadorEndurecimento.EhEstruturaSddlValida(texto)) return false;
-
-        try
-        {
-            var seg = new FileSecurity();
-            seg.SetSecurityDescriptorSddlForm(texto, AccessControlSections.Access);
-            if (seg.GetAccessRules(true, true, typeof(SecurityIdentifier)).Count == 0)
-                return false;
-            fs = seg;
-            return true;
-        }
-        catch (Exception e) when (e is ArgumentException or FormatException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
-        {
-            return false;
-        }
-    }
-
-    private static Dictionary<(AccessControlType Tipo, SecurityIdentifier Sid), uint> ExtrairMapaDireitos(FileSecurity seg)
-    {
-        var mapa = new Dictionary<(AccessControlType Tipo, SecurityIdentifier Sid), uint>();
-        foreach (FileSystemAccessRule r in seg.GetAccessRules(true, true, typeof(SecurityIdentifier)))
-        {
-            if (r.IdentityReference is not SecurityIdentifier sid) continue;
-            var raw = unchecked((uint)r.FileSystemRights);
-            var norm = ExpandirDireitosArquivo(raw) & 0x0FFFFFFFu;
-            var chave = (r.AccessControlType, sid);
-            mapa[chave] = mapa.GetValueOrDefault(chave) | norm;
-        }
-        return mapa;
-    }
-
-    private static uint ExpandirDireitosArquivo(uint raw)
-    {
-        var m = raw;
-        if ((raw & 0x10000000u) != 0) m |= (uint)FileSystemRights.FullControl;
-        if ((raw & 0x80000000u) != 0) m |= (uint)(FileSystemRights.Read | FileSystemRights.Synchronize);
-        if ((raw & 0x40000000u) != 0) m |= (uint)(FileSystemRights.Write | FileSystemRights.Synchronize);
-        if ((raw & 0x20000000u) != 0) m |= (uint)(FileSystemRights.ReadAndExecute | FileSystemRights.Synchronize);
-        return m;
-    }
+    public static bool SddlEquivalente(string? sddlAtual, string? sddlEsperado) =>
+        MontadorEndurecimento.SddlServicoEquivalente(sddlAtual, sddlEsperado);
 }

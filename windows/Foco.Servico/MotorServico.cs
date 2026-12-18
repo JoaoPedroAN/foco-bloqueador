@@ -414,10 +414,11 @@ public sealed class MotorServico
             }
             else
             {
-                try { _hosts.Remover(); }
+                var hostsRestaurado = false;
+                try { _hosts.Remover(); hostsRestaurado = true; }
                 catch (Exception e) { _log($"falha ao remover bloco do hosts: {e.Message}"); }
                 var dnsRestaurado = RestaurarDnsDepoisDaSessao();
-                try { _endurecimento?.Reverter(podeRemoverTarefaVigia: dnsRestaurado); }
+                try { _endurecimento?.Reverter(podeRemoverTarefaVigia: dnsRestaurado && hostsRestaurado); }
                 catch (Exception e) { _log($"falha ao reverter endurecimento: {e.Message}"); }
                 // W04 está isolada. Só o manifesto de instalações anteriores autoriza a recuperação.
                 try { _politicas?.Reverter(); }

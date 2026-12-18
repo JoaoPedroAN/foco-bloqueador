@@ -805,8 +805,12 @@ public class EndurecimentoTestes : IDisposable
             Assert.Equal(SddlServicoOriginalExemplo, falso.SddlServico);
             Assert.False(falso.HostsEndurecido);
             Assert.False(falso.SafeBootAtivo);
-            Assert.False(falso.TarefaVigiaAtiva);
+            // O arquivo ainda está indisponível. A limpeza só se confirma no próximo ciclo.
+            Assert.True(falso.TarefaVigiaAtiva);
         }
+        motor.Tick();
+        Assert.False(falso.TarefaVigiaAtiva);
+        Assert.False(File.Exists(manifesto));
     }
 
     [Fact]

@@ -9,3 +9,4 @@ Antes da implementação, em memória e arquivos temporários apenas.
 
 Essas simulações não autorizam instalação nem demonstram restauração no Windows real.
 Vermelho sobre 406d03b com filtro Recuperacao_. Cinco falhas W08 e dois controles verdes. A condição foi substituída pelo padrão, as duas divergências passaram indevidamente, o callback executou duas vezes e a tarefa foi retirada apesar do arquivo inacessível.
+Após e97368d, os cinco novos casos passaram. A regressão anterior esperava remoção da tarefa antes da confirmação de limpeza. O teste agora exige limpeza das permissões imediatamente e retirada da tarefa assim que o hosts voltar a ser acessível. Regressão local isolada com 508 Núcleo, 24 App e 8 unidades de Sistema, zero falhas. Produção permanece suspensa.

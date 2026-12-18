@@ -584,6 +584,8 @@ public sealed class AplicadorEndurecimento
             if (!MontadorEndurecimento.EhSddlServicoEndurecido(sddlAtual))
             {
                 var orig = manifesto.SddlServicoOriginal ?? backup?.SddlServicoOriginal ?? sddlAtual;
+                if (!MontadorEndurecimento.EhSddlServicoValido(orig))
+                    throw new InvalidDataException("SDDL original do serviço não recuperável.");
                 backup = GarantirBackupOriginal(backup, sddlServico: orig, sddlHosts: null);
                 if (manifesto.SddlServicoOriginal != orig)
                 {
@@ -636,6 +638,8 @@ public sealed class AplicadorEndurecimento
                 if (!jaEndurecido)
                 {
                     orig ??= _sistema.ObterSddlHosts();
+                    if (!EndurecimentoHosts.EhSddlValido(orig))
+                        throw new InvalidDataException("ACL original do hosts não recuperável.");
                     backup = GarantirBackupOriginal(backup, sddlServico: null, sddlHosts: orig);
                     if (manifesto.SddlHostsOriginal != orig)
                     {
@@ -1128,14 +1132,15 @@ public sealed class AplicadorEndurecimento
         var sw = Stopwatch.StartNew();
         while (true)
         {
+            FileStream trava;
             try
             {
-                using var trava = new FileStream(caminhoTrava, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-                return func();
+                trava = new FileStream(caminhoTrava, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
             }
             catch (IOException) when (sw.Elapsed < TimeoutTravaCoordenacao)
             {
                 Thread.Sleep(25);
+                continue;
             }
             catch (IOException e)
             {
@@ -1143,6 +1148,7 @@ public sealed class AplicadorEndurecimento
                     $"Tempo esgotado ({TimeoutTravaCoordenacao.TotalSeconds:F1} s) ao aguardar trava exclusiva de coordenação da ACL do hosts: {e.Message}",
                     e);
             }
+            using (trava) return func();
         }
     }
 

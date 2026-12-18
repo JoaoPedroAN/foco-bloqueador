@@ -1,3 +1,4 @@
+using System.Security.AccessControl;
 using System.Globalization;
 
 namespace Foco.Nucleo;
@@ -156,38 +157,42 @@ public static class MontadorEndurecimento
     public static bool EhEstruturaSddlValida(string? sddl) =>
         TentarAnalisarEstruturaSddl(sddl, validarDireitosServico: false, out _);
 
-    /// <summary>
-    /// Valida a sintaxe e a semântica de um SDDL de serviço (seções únicas, DACL obrigatória com ao menos 1 ACE,
-    /// flags válidas, SIDs válidos, máscaras de direitos reconhecidas e nenhum texto residual fora de ACEs).
-    /// </summary>
-    public static bool EhSddlServicoValido(string? sddl) =>
-        TentarAnalisarSddl(sddl, out _);
+    // Para recuperação, conservar todas as ACEs, inclusive condicionais. O parser
+    // simplificado do detector de endurecimento não serve para validar originais.
+    public static bool EhSddlServicoValido(string? sddl) => LerOriginal(sddl) is not null;
 
-    /// <summary>
-    /// Compara dois SDDLs de serviço por equivalência semântica real (Owner quando especificado no alvo,
-    /// proteção da DACL e conjunto efetivo de direitos por (Tipo, SID) após expandir máscaras genéricas).
-    /// </summary>
+    private static RawSecurityDescriptor? LerOriginal(string? sddl)
+    {
+        if (!OperatingSystem.IsWindows() || string.IsNullOrWhiteSpace(sddl)) return null;
+        var texto = sddl.Trim();
+        if (!texto.EndsWith(')')) return null;
+        try
+        {
+            var sd = new RawSecurityDescriptor(texto);
+            return sd.DiscretionaryAcl is { Count: > 0 } ? sd : null;
+        }
+        catch (Exception e) when (e is ArgumentException or FormatException or System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
+
     public static bool SddlServicoEquivalente(string? sddlAtual, string? sddlEsperado)
     {
-        if (!TentarAnalisarSddl(sddlAtual, out var atual) || !TentarAnalisarSddl(sddlEsperado, out var esperado))
-            return false;
-
-        if (!string.IsNullOrEmpty(esperado.OwnerSid)
-            && !string.Equals(atual.OwnerSid, esperado.OwnerSid, StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        if (atual.DaclProtegida != esperado.DaclProtegida)
-            return false;
-
-        if (atual.MascarasDacl.Count != esperado.MascarasDacl.Count)
-            return false;
-
-        foreach (var (chave, maskEsperada) in esperado.MascarasDacl)
-        {
-            if (!atual.MascarasDacl.TryGetValue(chave, out var maskAtual) || maskAtual != maskEsperada)
-                return false;
-        }
-
+        if (!OperatingSystem.IsWindows()) return false;
+        var atual = LerOriginal(sddlAtual);
+        var esperado = LerOriginal(sddlEsperado);
+        if (atual is null || esperado is null) return false;
+        if (esperado.Owner is not null && !esperado.Owner.Equals(atual.Owner)) return false;
+        if (esperado.Group is not null && !esperado.Group.Equals(atual.Group)) return false;
+        const ControlFlags flags = ControlFlags.DiscretionaryAclProtected
+            | ControlFlags.DiscretionaryAclAutoInherited | ControlFlags.DiscretionaryAclAutoInheritRequired;
+        if ((atual.ControlFlags & flags) != (esperado.ControlFlags & flags)) return false;
+        var a = atual.DiscretionaryAcl!;
+        var b = esperado.DiscretionaryAcl!;
+        if (a.Count != b.Count) return false;
+        for (var i = 0; i < a.Count; i++)
+            if (!a[i].Equals(b[i])) return false;
         return true;
     }
 
