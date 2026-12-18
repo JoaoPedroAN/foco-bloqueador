@@ -1,0 +1,10 @@
+﻿> 'drive.google.com antes: ok=True (url=https://accounts.google.com/v3/signin/identifier?continue=https://drive.google.com/&emr=1&followup=https://drive.google.com/&osid=1&passive=1209600&service=wise&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S386958404:1797551885711964)'; 'drive.google.com com lista ativa: ok=True'; 'youtube.com bloqueado: True'; 'r1---sn-test.googlevideo.com bloqueado: True'; 'limitacao de prova: nenhum video publico de aula sem login/dados pessoais disponivel no runner para medir reproducao real; pendencia W02 mantida para W09/W11 sem alterar lista padrao.'
+  (17/12/2026 23:58:36)
+
+drive.google.com antes: ok=True (url=https://accounts.google.com/v3/signin/identifier?continue=https://drive.google.com/&emr=1&followup=https://drive.google.com/&osid=1&passive=1209600&service=wise&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S386958404:1797551885711964)
+drive.google.com com lista ativa: ok=True
+youtube.com bloqueado: True
+r1---sn-test.googlevideo.com bloqueado: True
+limitacao de prova: nenhum video publico de aula sem login/dados pessoais disponivel no runner para medir reproducao real; pendencia W02 mantida para W09/W11 sem alterar lista padrao.
+
+[código de saída: 0]

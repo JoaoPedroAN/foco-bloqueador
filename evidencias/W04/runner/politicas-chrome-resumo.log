@@ -1,0 +1,11 @@
+﻿> 'exe: C:\Program Files\Google\Chrome\Application\chrome.exe'; 'aba parada antes de reload permaneceu renderizada: True'; 'falhas rede no reload: net::ERR_BLOCKED_BY_ADMINISTRATOR'; 'voltou dinamico sem reload manual: False (16.4 s)'; 'voltou apos reload policy: True'; 'voltou nova instancia: True'
+  (17/12/2026 23:59:20)
+
+exe: C:\Program Files\Google\Chrome\Application\chrome.exe
+aba parada antes de reload permaneceu renderizada: True
+falhas rede no reload: net::ERR_BLOCKED_BY_ADMINISTRATOR
+voltou dinamico sem reload manual: False (16.4 s)
+voltou apos reload policy: True
+voltou nova instancia: True
+
+[código de saída: 0]

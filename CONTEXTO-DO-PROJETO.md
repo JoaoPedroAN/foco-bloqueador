@@ -1,7 +1,7 @@
 # Contexto do projeto — Foco Bloqueador
 
 > Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
-> Última atualização: 17/12/2026 (W12 aprovado na rodada 2; W07 rodada 1 implementada e validada no Actions `50174706920`, aguardando revisão independente).
+> Última atualização: 18/12/2026 (W07 aprovado na rodada 1, tag `W07-aprovado`; W04 rodada 1 implementada e validada no Actions `50186187094`, aguardando revisão independente).
 
 ## O que é
 Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app Android. Durante uma sessão de estudo de duração escolhida por ele, bloqueia Instagram, YouTube, pornografia e redes sociais. Sem botão de parar; fora da sessão, nada bloqueado.
@@ -80,7 +80,7 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Arquivo antigo integral em vigor fica em quarentena. Se só a pendência for inválida, o serviço preserva a agenda válida. Uma falha de conexão deixa de aparecer após reconectar. O ciclo da agenda usa a hora em cache enquanto válida.
 - [Actions 50161866942](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50161866942) passou em `c15a5a9` com 361 unitários, 1 teste DEV adicional e 13 de sistema. Aprovado na rodada 2 (`f5a1007`).
 
-### W07 — Bloqueio de apps no Windows (rodada 1 em revisão)
+### W07 — Bloqueio de apps no Windows, aprovado na rodada 1 (tag `W07-aprovado` em `3698e71`, parecer `revisoes/W07-rodada1.md`)
 - Testes vermelhos antes em `0b26d83` (`evidencias/W07/01-teste-falhando.{log,png}`), implementação em `cabdf21`, regressão antes da correção em `e2266bb` (`01b-regressao-falhando.{log,png}`) e correção final em `1001faf`.
 - `Foco.Nucleo`: `ItemLista` passou a aceitar também `store:<PackageFamilyName>` em `ProcessoWindows` (preservando os casos compartilhados de `casos-lista.json`), `ListaBloqueio` ganhou `BloqueiaPacoteStore` e `SemProcesso`, `ProcessosProtegidos` + `AnalisadorEditor` isolam todas as 8 categorias protegidas (Foco, sistema, segurança, administração, acessibilidade, outros usuários, hosts compartilhados e navegadores) e proteção contra perda de dados em editores com documentos abertos; `MonitorProcessos` toma decisões puras testáveis com identificação exata, R3/R4 e revalidação de sessão e identidade antes de agir.
 - `Foco.Servico`: `SistemaProcessosWindows` consulta handles (`QueryFullProcessImageNameW`, `GetPackageFamilyName`, `GetProcessTimes`, SID e linha de comando via `NtQueryInformationProcess`), revalida identidade no handle antes de encerrar e usa auxiliar `--fechar-editor-seguro` na sessão do usuário para verificar janelas e enviar `WM_CLOSE` sem nunca forçar editores. `Trabalhador` monitora processos a cada 1 s em laço separado do `Tick` (5 s / HTTP). `ProcessadorComandos` expõe `ultimoBloqueioApp` no `status` (nenhum comando arbitrário de processo aceito).
@@ -88,6 +88,19 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Store (Instagram/TikTok):** verificação somente leitura no runner (`Get-AppxPackage`, sem aceitar termos/licenças) não encontrou pacotes; identificadores registrados como **não confirmados** (não inventados em `listas/padrao.json`; pendente em `PENDENCIAS.md` para W11).
 - **Testes locais (Release, sem Sistema nem CapturarTela):** **416 aprovados, 0 falhas** (`385` Núcleo + `23` App + `8` Sistema não-sistema) + `Limites_BuildDev` + PNGs em memória (`evidencias/W07/interface/03-aviso-bloqueio.png`).
 - **Actions [50174706920](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50174706920) (SHA `1001faf`):** `unitarios` verde (`417` = `386` Núcleo com `Ferramentas_CapturarTela` + `23` App + `8` Sistema não-sistema + 1 DEV) e `sistema` verde (`16` testes de sistema passando, 0 falhas): `notepad.exe` vazio encerrado em **0,99 s** (≤ 3 s) na sessão manual e na janela agendada, aviso `"Bloqueado até 22:47"` visível em `evidencias/W07/runner/03-notificacao-runner.png`, app livre (`ping.exe`) intacto e nada encerrado fora do bloqueio.
+- **Ressalvas leves da revisão (não bloqueantes):** os 4 itens leves apontados em `revisoes/W07-rodada1.md` (PWAs sob `wwahost.exe`/`msedge*`, cooldown de `--fechar-editor-seguro`, defesa em profundidade no auxiliar e recusa de protegido no pipe) estão registrados em `PENDENCIAS.md`.
+
+### W04 — Políticas de navegador no Windows (rodada 1 em revisão)
+- Testes vermelhos antes em `15b3b93` (`evidencias/W04/01-teste-falhando.{log,png}`), implementação inicial em `59e1005`, regressão vermelha antes da correção em `d497edb` (`01b-regressao-falhando.{log,png}`) e correções em `bb9b651` + `77f7318` (`02-teste-passando.{log,png}`).
+- `Foco.Nucleo/MontadorPoliticas.cs` (puro): gera e reverte regras de `DnsOverHttpsMode="off"` + `URLBlocklist` para Chrome, Edge e Brave (`HKLM\SOFTWARE\Policies\...`) e `DNSOverHTTPS` (`Enabled: false, Locked: true`) + `WebsiteFilter.Block` (`*://*.dominio/*`, limite de 1.000 padrões) para `policies.json` do Firefox (e Registro HKLM se `SOFTWARE\Policies\Mozilla\Firefox` já existir). Preserva políticas prévias, tipos/valores distintos, exceções e alterações externas sem enfraquecer restrições existentes.
+- `Foco.Servico/AplicadorPoliticas.cs`: `RegistroWindowsPoliticas` (guarda contra rodar fora do serviço/Actions; limpeza segura de chaves-pai vazias do fornecedor) + manifesto atômico `politicas-manifesto.json` + isolamento por navegador contra falha parcial + integração em `MotorServico` (sessão manual, agenda, sobreposição H4, adição R3, reinício e reaplicação a cada `Tick`) sem encerrar navegadores do usuário.
+- **Comportamento e limitações observadas por navegador:**
+  - **Chrome (`evidencias/W04/runner/03-chrome-bloqueado-politica.png`, `03b-chrome-politicas-ativas.png`, `politicas-chrome-resumo.log`):** ao aplicar com o navegador aberto, uma aba parada já carregada permanece renderizada até navegação/reload; ao recarregar ou abrir navegação, bloqueia com `net::ERR_BLOCKED_BY_ADMINISTRATOR` (`"This page is blocked"`, distinto de `ERR_ADDRESS_INVALID` do hosts). Ao reverter, uma nova instância abre imediatamente (`voltouNovaInstancia: True`), enquanto a instância já aberta não limpou `URLBlocklist` em 16,4 s sem `Reload policies` em `chrome://policy` (`voltouDinamico: False`, `voltouAposReloadPolitica: True`).
+  - **Edge e Brave:** seguem o mesmo mecanismo Chromium (`URLBlocklist` + `DnsOverHttpsMode` em HKLM; no runner `Edge=SIM`, `Brave=NAO`).
+  - **Firefox (`Firefox=SIM` no runner):** `policies.json` em `C:\Program Files\Mozilla Firefox\distribution\policies.json` é aplicado/removido sem resíduos; o Firefox lê `policies.json` na inicialização (sem hot-reload em instâncias abertas) e prioriza o Registro caso `HKLM\SOFTWARE\Policies\Mozilla\Firefox` exista.
+- **Pendência W02 (`googlevideo.com`):** no runner (`politicas-w02-drive-diagnostico.log`), `drive.google.com` seguiu liberado (redireciona a `accounts.google.com` sem login), enquanto `youtube.com` e `r1---sn-test.googlevideo.com` foram bloqueados por `URLBlocklist`. Limitação de prova (nenhum vídeo público de aula sem login/dados pessoais no runner) ≠ falha funcional; pendência mantida em `PENDENCIAS.md` para W09/W11 sem alterar `listas/padrao.json`.
+- **Testes locais (Release, sem Sistema nem CapturarTela):** **430 aprovados, 0 falhas** (`399` Núcleo + `23` App + `8` Sistema não-sistema) + `1` DEV (`Limites_BuildDev_ProvaMaximoDe5Min`).
+- **Actions [50186187094](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50186187094) (SHA `77f7318`):** `unitarios` verde (**431** = `400` Núcleo com `Ferramentas_CapturarTela` + `23` App + `8` Sistema não-sistema + `1` DEV) e `sistema` verde (**20** testes de sistema passando, 0 falhas).
 
 ## Pendências para recursos futuros
 - (interface) persistir `Provisoria` no `EstadoSessao` só se a interface precisar; o W06 não precisou (o status do pipe informa `provisoria`).
@@ -128,5 +141,5 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Git:** tags de aprovação são leves e nunca substituídas; push só do `master` e das tags do recurso aprovado.
 
 ## Próximos passos
-1. Revisão independente da rodada 1 da W07 pelo orquestrador T3, comparando com `W12-aprovado`. Nenhuma aprovação, tag ou avanço para W04 nesta rodada.
+1. Revisão independente da rodada 1 da W04 pelo orquestrador T3, comparando com `W07-aprovado`. Nenhuma aprovação, tag ou avanço para W08 nesta rodada.
 2. Instalação real no notebook continua só em W10/W11.

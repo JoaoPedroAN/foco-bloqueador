@@ -1,0 +1,17 @@
+﻿> Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; Get-Process Foco.App | Format-Table Name,Id,MainWindowTitle
+  (17/12/2026 23:59:31)
+
+
+Name          Type IPAddress
+----          ---- ---------
+instagram.com    A 0.0.0.0  
+
+
+
+Name        Id MainWindowTitle
+----        -- ---------------
+Foco.App 10092 Foco (DEV)     
+
+
+
+[código de saída: 0]
