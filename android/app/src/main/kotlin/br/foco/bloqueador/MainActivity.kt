@@ -1,26 +1,25 @@
 package br.foco.bloqueador
 
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.ActivityNotFoundException
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import java.time.Instant
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import br.foco.bloqueador.nucleo.Demonstracao
 import br.foco.bloqueador.nucleo.ListaPadrao
-import br.foco.bloqueador.nucleo.Limites
-import br.foco.bloqueador.nucleo.Relogios
-import br.foco.bloqueador.nucleo.RelogioMonotonicoAndroid
-import br.foco.bloqueador.nucleo.RelogioRedeIndisponivel
-import br.foco.bloqueador.nucleo.RelogioSistemaReal
 import java.time.ZoneId
 import android.content.Intent
 import android.net.VpnService
@@ -32,9 +31,15 @@ import java.io.File
 
 class MainActivity : ComponentActivity() {
     private var minutosPendentes = 0
+    private var painel by mutableStateOf(EstadoPainel())
+    private val controle by lazy { ControleGlobal.obter(this) }
+    private var erroPermissao: String? = null
 
     private val consentimentoVpn = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (it.resultCode == RESULT_OK && minutosPendentes > 0) FocoVpnService.iniciar(this, minutosPendentes)
+        val minutos = minutosPendentes
+        minutosPendentes = 0
+        if (it.resultCode == RESULT_OK && minutos > 0) FocoVpnService.iniciar(this, minutos)
+        atualizarPainel()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -70,6 +75,77 @@ class MainActivity : ComponentActivity() {
         if (precisa == null) FocoVpnService.iniciar(this, minutos) else consentimentoVpn.launch(precisa)
     }
 
+    override fun onResume() {
+        super.onResume()
+        atualizarPainel()
+    }
+
+    private fun atualizarPainel() {
+        val acessibilidade = getSystemService(AccessibilityManager::class.java)
+            .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            .any { it.resolveInfo.serviceInfo.packageName == packageName }
+        val permissoes = linkedMapOf<PermissaoPainel, Boolean?>(
+            PermissaoPainel.VPN to (VpnService.prepare(this) == null),
+            PermissaoPainel.ACESSIBILIDADE to acessibilidade,
+            PermissaoPainel.ADMIN to FocoAdminReceiver.ativo(this),
+            PermissaoPainel.BATERIA to IsencaoDeBateria.concedida(this),
+        )
+        if (Build.VERSION.SDK_INT >= 33) {
+            permissoes[PermissaoPainel.RESTRITAS] = true.takeIf { acessibilidade }
+        }
+        val impedimento = when {
+            !BuildConfig.EH_DEV -> "Início indisponível enquanto a proteção Android aguarda validação."
+            FocoVpnService.usaDnsParticularEstrito(this) -> "Altere o DNS particular para Automático ou Desativado antes da sessão."
+            !acessibilidade -> "Ative a Acessibilidade do Foco antes da sessão."
+            else -> null
+        }
+        painel = EstadoPainel(
+            permissoes = permissoes,
+            lista = controle.lista(),
+            segundosRestantes = controle.tempoRestante()?.seconds,
+            inicioDisponivel = impedimento == null,
+            inicioIndisponivelMotivo = impedimento,
+            detalhes = erroPermissao,
+        )
+    }
+
+    private fun conferirPermissao(permissao: PermissaoPainel) {
+        erroPermissao = null
+        val pedido = when (permissao) {
+            PermissaoPainel.VPN -> VpnService.prepare(this)
+            PermissaoPainel.ACESSIBILIDADE -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            PermissaoPainel.ADMIN -> FocoAdminReceiver.pedido(this)
+            PermissaoPainel.BATERIA -> IsencaoDeBateria.pedido(this)
+            PermissaoPainel.RESTRITAS -> {
+                erroPermissao = "Em Informações do app, toque no menu de três pontos e em Permitir configurações restritas, se o Android oferecer a opção."
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+            }
+        }
+        try {
+            if (permissao == PermissaoPainel.VPN && pedido != null) {
+                minutosPendentes = 0
+                consentimentoVpn.launch(pedido)
+            } else if (pedido != null) {
+                startActivity(pedido)
+            }
+        } catch (_: ActivityNotFoundException) {
+            erroPermissao = "Esta opção precisa ser aberta diretamente nas Configurações do Android."
+        }
+        atualizarPainel()
+    }
+
+    private fun confirmarSessao(minutos: Int) {
+        atualizarPainel()
+        if (!BuildConfig.EH_DEV || !painel.inicioDisponivel || painel.segundosRestantes != null) return
+        val pedido = VpnService.prepare(this)
+        if (pedido == null) {
+            FocoVpnService.iniciar(this, minutos)
+        } else {
+            minutosPendentes = minutos
+            consentimentoVpn.launch(pedido)
+        }
+    }
+
     private fun abrirOrientacao() {
         startActivity(Intent(this, OrientacaoVpnActivity::class.java))
     }
@@ -81,36 +157,36 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    TelaInicial { abrirOrientacao() }
+                    LaunchedEffect(Unit) {
+                        while (true) {
+                            delay(1_000)
+                            val restante = controle.tempoRestante()?.seconds
+                            if (painel.segundosRestantes != restante) painel = painel.copy(segundosRestantes = restante)
+                        }
+                    }
+                    PainelFoco(
+                        estado = painel,
+                        agora = Instant::now,
+                        fuso = ZoneId.systemDefault(),
+                        aoAbrirPermissao = ::conferirPermissao,
+                        aoConfirmar = ::confirmarSessao,
+                        aoAdicionar = { item -> controle.adicionarItem(item).also { atualizarPainel() } },
+                        aoAlterarGrupo = { id, ativa ->
+                            controle.editarLista { it.comGrupoAtivo(id, ativa) }.also { atualizarPainel() }
+                        },
+                        aoRemover = { id, item ->
+                            controle.editarLista { atual ->
+                                br.foco.bloqueador.nucleo.ListaBloqueio(atual.versao, atual.grupos.map { grupo ->
+                                    if (grupo.id != id) grupo
+                                    else if (item.tipo == TipoItem.DOMINIO) grupo.copy(dominios = grupo.dominios - item.valor)
+                                    else grupo.copy(pacotesAndroid = grupo.pacotesAndroid - item.valor)
+                                })
+                            }.also { atualizarPainel() }
+                        },
+                        abrirOrientacaoVpn = ::abrirOrientacao,
+                    )
                 }
             }
-        }
-    }
-}
-
-@androidx.compose.runtime.Composable
-fun TelaInicial(abrirOrientacao: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(Fundacao.TITULO, style = MaterialTheme.typography.displayLarge)
-        Text(
-            if (BuildConfig.EH_DEV) "Versão de desenvolvimento" else "Bloqueador de distrações",
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        TextButton(onClick = abrirOrientacao) { Text("VPN sempre ativa") }
-        if (BuildConfig.EH_DEV) {
-            // Demonstração do motor do A01 (só no build dev): sessão e lista de verdade, sem botão de parar.
-            val linhas = androidx.compose.runtime.remember {
-                Demonstracao.executar(
-                    Relogios(RelogioMonotonicoAndroid(), RelogioSistemaReal(), RelogioRedeIndisponivel()),
-                    ListaPadrao.atual, Limites.atual, ZoneId.systemDefault(),
-                )
-            }
-            Text("Demonstração do motor (A01)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 32.dp))
-            linhas.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp)) }
         }
     }
 }

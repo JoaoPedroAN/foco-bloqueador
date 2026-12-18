@@ -1,10 +1,12 @@
 package br.foco.bloqueador
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -62,7 +64,7 @@ class PainelFocoTeste {
     @Test fun Inicio_ExigeConfirmacao() {
         var pedido: Int? = null
         montar(aoConfirmar = { pedido = it })
-        regra.onNodeWithText("Duração em minutos").performScrollTo().performTextInput("5")
+        regra.onNodeWithTag("duracao").performScrollTo().performTextInput("5")
         regra.onNodeWithText("Revisar sessão").performScrollTo().performClick()
         regra.onNodeWithText("Não será possível parar até 17:05. Confirmar?").assertIsDisplayed()
         regra.runOnIdle { assertNull(pedido) }
@@ -85,7 +87,7 @@ class PainelFocoTeste {
         var adicionado: ItemLista? = null
         montar(estado.copy(segundosRestantes = 42), aoAdicionar = { adicionado = it; null })
         regra.onNodeWithText("Remover example.org").performScrollTo().assertIsNotEnabled()
-        regra.onNodeWithText("Domínio ou pacote Android").performScrollTo().performTextInput("Example.com")
+        regra.onNodeWithTag("item").performScrollTo().performTextInput("Example.com")
         regra.onNodeWithText("Adicionar").performScrollTo().performClick()
         regra.runOnIdle { assertEquals(ItemLista(TipoItem.DOMINIO, "example.com"), adicionado) }
         Shell.foto("a06-04-lista")

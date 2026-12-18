@@ -101,6 +101,33 @@ class ControleSessao(
         }
     }
 
+    fun tempoRestante(): Duration? = synchronized(trava) {
+        if (!bloqueioAtivo) return null
+        sessao?.tempoRestante ?: Duration.between(agora(), corrompidaAte!!)
+    }
+
+    fun adicionarItem(item: ItemLista): String? = synchronized(trava) {
+        persistirAlteracao(ServicoLista().adicionar(lista(), item, sessao))
+    }
+
+    fun editarLista(alteracao: (ListaBloqueio) -> ListaBloqueio): String? = synchronized(trava) {
+        if (bloqueioAtivo) return "Durante a sessão, você pode apenas adicionar itens."
+        val atual = lista()
+        persistirAlteracao(ServicoLista().salvar(atual, alteracao(atual), sessao))
+    }
+
+    private fun persistirAlteracao(resultado: ResultadoLista): String? {
+        if (!resultado.aceita) return resultado.mensagem
+        return try {
+            repoLista.salvar(resultado.lista)
+            listaCache = resultado.lista
+            listaModificada = arquivoLista.lastModified()
+            null
+        } catch (_: java.io.IOException) {
+            "Não foi possível salvar a lista. Tente novamente."
+        }
+    }
+
     /** A lista em vigor: lista.json (relida quando o arquivo muda, para "adicionar vale na hora") ou a padrão. */
     fun lista(): ListaBloqueio = synchronized(trava) {
         val m = if (arquivoLista.exists()) arquivoLista.lastModified() else -2L
