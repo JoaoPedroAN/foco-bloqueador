@@ -19,6 +19,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +57,8 @@ internal data class EstadoPainel(
     val inicioDisponivel: Boolean = true,
     val inicioIndisponivelMotivo: String? = null,
     val detalhes: String? = null,
+    val horaLocal: Boolean = false,
+    val minutosParaRevisar: Int? = null,
 )
 
 internal fun impedimentoInicioPainel(
@@ -63,13 +66,11 @@ internal fun impedimentoInicioPainel(
     dnsEstrito: Boolean,
     acessibilidade: Boolean,
     vpnConferida: Boolean,
-    horaDisponivel: Boolean,
 ): String? = when {
     !dev -> "Início indisponível enquanto a proteção Android aguarda validação."
     dnsEstrito -> "Altere o DNS particular para Automático ou Desativado antes da sessão."
     !acessibilidade -> "Ative a Acessibilidade do Foco antes da sessão."
     !vpnConferida -> "Confira e autorize a VPN antes de confirmar o início."
-    !horaDisponivel -> "Aguardando a hora de rede para confirmar o fim da sessão."
     else -> null
 }
 
@@ -84,6 +85,7 @@ internal fun PainelFoco(
     aoAlterarGrupo: (String, Boolean) -> String?,
     aoRemover: (String, ItemLista) -> String?,
     abrirOrientacaoVpn: (() -> Unit)? = null,
+    aoExibirRevisao: () -> Unit = {},
 ) {
     val ativa = estado.segundosRestantes != null
     val limites = Limites.atual
@@ -99,6 +101,17 @@ internal fun PainelFoco(
     var pacote by rememberSaveable { mutableStateOf(false) }
     var mensagem by rememberSaveable { mutableStateOf<String?>(null) }
     val minutos = duracao.toIntOrNull()?.takeIf { it.toLong() in minima..maxima }
+    LaunchedEffect(estado.minutosParaRevisar, ativa) {
+        if (ativa) {
+            minutosConfirmar = null
+        } else {
+            estado.minutosParaRevisar?.let {
+                fimConfirmar = calcularMinutoFim(it)
+                minutosConfirmar = it
+                aoExibirRevisao()
+            }
+        }
+    }
 
     Column(
         Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
@@ -152,7 +165,7 @@ internal fun PainelFoco(
             }
             TextButton(onClick = {
                 if (permissao == PermissaoPainel.VPN) orientarVpn = true else aoAbrirPermissao(permissao)
-            }, enabled = !ativa && concedida != true) {
+            }, enabled = !ativa && (permissao == PermissaoPainel.VPN || concedida != true)) {
                 val cor = when (concedida) {
                     true -> Color(0xFF166534)
                     false -> MaterialTheme.colorScheme.error
@@ -244,6 +257,7 @@ internal fun PainelFoco(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Não será possível parar até $hora. Confirmar?")
+                    if (estado.horaLocal) Text("Horário estimado pelo relógio do aparelho. A duração usa o relógio interno e não muda ao acertar a hora.")
                     if (estado.permissoes[PermissaoPainel.ADMIN] == false) Text("Sem proteção adicional contra desinstalação.")
                     if (estado.permissoes[PermissaoPainel.BATERIA] == false) Text("O Android pode limitar o serviço em segundo plano.")
                     estado.inicioIndisponivelMotivo?.let { Text(it) }

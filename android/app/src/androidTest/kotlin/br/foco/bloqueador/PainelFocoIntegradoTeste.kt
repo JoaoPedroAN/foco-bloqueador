@@ -53,24 +53,33 @@ class PainelFocoIntegradoTeste {
             regra.onNodeWithText("VPN: verificar se necessário").performScrollTo().performClick()
             regra.onNodeWithText("Continuar para VPN").performClick()
             regra.waitUntil(30_000) {
-                controle.horaParaConfirmar() != null &&
-                    regra.onAllNodesWithText("VPN: concluído").fetchSemanticsNodes().isNotEmpty()
+                regra.onAllNodesWithText("VPN: concluído").fetchSemanticsNodes().isNotEmpty()
             }
             assertFalse(controle.bloqueioAtivo)
             regra.activityRule.scenario.recreate()
 
+            regra.onNodeWithText("VPN: verificar se necessário").performScrollTo().performClick()
+            regra.onNodeWithText("Continuar para VPN").performClick()
+            regra.waitUntil(10_000) {
+                regra.onAllNodesWithText("VPN: concluído").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertFalse(controle.bloqueioAtivo)
             regra.onNodeWithText("1 min").performScrollTo().performClick()
             regra.onNodeWithText("Revisar sessão").performScrollTo().performClick()
             assertFalse(controle.bloqueioAtivo)
             fun aviso() = regra.onNodeWithText("Não será possível parar até", substring = true)
                 .fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
-            var mensagemConfirmada = aviso()
-            regra.onNodeWithText("Confirmar").performClick()
-            // Se a leitura atravessou a virada do minuto, o painel solicita nova confirmação.
-            if (regra.onAllNodesWithText("Confirmar").fetchSemanticsNodes().isNotEmpty()) {
+            var mensagemConfirmada = ""
+            for (tentativa in 1..3) {
                 mensagemConfirmada = aviso()
                 regra.onNodeWithText("Confirmar").performClick()
+                regra.waitUntil(10_000) {
+                    controle.bloqueioAtivo ||
+                        regra.onAllNodesWithText("Confirmar").fetchSemanticsNodes().isNotEmpty()
+                }
+                if (controle.bloqueioAtivo) break
             }
+            assertTrue("início não aceito em três tentativas", controle.bloqueioAtivo)
             regra.waitUntil(25_000) {
                 controle.bloqueioAtivo && Shell.executar("ip -4 addr show").contains("10.77.0.2/")
             }
@@ -79,10 +88,12 @@ class PainelFocoIntegradoTeste {
             }
             val fim = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(controle.fimUtc)
             assertTrue(mensagemConfirmada.contains("até $fim."))
-            val primeiraContagem = regra.onNodeWithTag("contagem").fetchSemanticsNode().config[SemanticsProperties.Text]
-            regra.waitUntil(5_000) {
-                regra.onNodeWithTag("contagem").fetchSemanticsNode().config[SemanticsProperties.Text] != primeiraContagem
-            }
+            fun segundos() = regra.onNodeWithTag("contagem").fetchSemanticsNode()
+                .config[SemanticsProperties.Text].single().text.split(":")
+                .fold(0) { total, parte -> total * 60 + parte.toInt() }
+            val primeiraContagem = segundos()
+            regra.waitUntil(5_000) { segundos() < primeiraContagem }
+            regra.onNodeWithTag("contagem").performScrollTo()
             Shell.foto("a06-05-sessao-real-dev")
             regra.onNodeWithTag("item").performScrollTo().performTextInput("a06-example.org")
             regra.onNodeWithText("Adicionar").performScrollTo().performClick()

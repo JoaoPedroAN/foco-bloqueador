@@ -12,7 +12,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
-import java.time.Instant
+import android.os.Handler
+import android.os.Looper
+import android.os.ResultReceiver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
@@ -87,6 +89,11 @@ class MainActivity : ComponentActivity() {
         atualizarPainel()
     }
 
+    override fun onStop() {
+        super.onStop()
+        vpnConferida = null
+    }
+
     private fun atualizarPainel() {
         val acessibilidade = getSystemService(AccessibilityManager::class.java)
             .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
@@ -108,6 +115,7 @@ class MainActivity : ComponentActivity() {
             inicioDisponivel = impedimento == null,
             inicioIndisponivelMotivo = impedimento,
             detalhes = erroPermissao,
+            horaLocal = controle.usaHoraLocal(),
         )
     }
 
@@ -116,7 +124,6 @@ class MainActivity : ComponentActivity() {
         dnsEstrito = FocoVpnService.usaDnsParticularEstrito(this),
         acessibilidade = acessibilidade,
         vpnConferida = vpnConferida == true,
-        horaDisponivel = controle.horaParaConfirmar() != null,
     )
 
     private fun conferirPermissao(permissao: PermissaoPainel) {
@@ -152,12 +159,25 @@ class MainActivity : ComponentActivity() {
             atualizarPainel()
             return
         }
-        FocoVpnService.iniciar(this, minutos, minutoConfirmado)
+        FocoVpnService.iniciar(this, minutos, minutoConfirmado, object : ResultReceiver(Handler(Looper.getMainLooper())) {
+            override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
+                if (isDestroyed) return
+                val motivo = resultData?.getString(FocoVpnService.MOTIVO_INICIO)
+                erroPermissao = when (motivo) {
+                    null -> null
+                    "fim_confirmado_mudou" -> "O horário de término mudou. Confira o novo horário."
+                    "ja_ativa" -> "Já existe uma sessão em andamento."
+                    "dns_particular_estrito" -> "Ajuste o DNS particular para iniciar uma sessão."
+                    else -> "O Foco não conseguiu iniciar a sessão."
+                }
+                atualizarPainel()
+                if (motivo == "fim_confirmado_mudou") painel = painel.copy(minutosParaRevisar = minutos)
+            }
+        })
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        vpnConferida?.let { outState.putBoolean("vpn_conferida", it) }
         outState.putInt("minutos_pendentes_dev", minutosPendentesDev)
     }
 
@@ -170,7 +190,6 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             tratarPedidoDeDesenvolvimento(intent)
         } else {
-            if (savedInstanceState.containsKey("vpn_conferida")) vpnConferida = savedInstanceState.getBoolean("vpn_conferida")
             minutosPendentesDev = savedInstanceState.getInt("minutos_pendentes_dev")
         }
         if (BuildConfig.EH_DEV && intent?.getBooleanExtra("orientar_vpn", false) == true) abrirOrientacao()
@@ -182,18 +201,22 @@ class MainActivity : ComponentActivity() {
                             delay(1_000)
                             val restante = controle.tempoRestante()?.seconds
                             val impedimento = impedimentoInicio(painel.permissoes[PermissaoPainel.ACESSIBILIDADE] == true)
-                            if (painel.segundosRestantes != restante || painel.inicioIndisponivelMotivo != impedimento) {
+                            val horaLocal = controle.usaHoraLocal()
+                            if (painel.segundosRestantes != restante || painel.inicioIndisponivelMotivo != impedimento ||
+                                painel.horaLocal != horaLocal
+                            ) {
                                 painel = painel.copy(
                                     segundosRestantes = restante,
                                     inicioDisponivel = impedimento == null,
                                     inicioIndisponivelMotivo = impedimento,
+                                    horaLocal = horaLocal,
                                 )
                             }
                         }
                     }
                     PainelFoco(
                         estado = painel,
-                        agora = { controle.horaParaConfirmar() ?: Instant.now() },
+                        agora = controle::horaParaConfirmar,
                         fuso = ZoneId.systemDefault(),
                         aoAbrirPermissao = ::conferirPermissao,
                         aoConfirmar = ::confirmarSessao,
@@ -211,6 +234,7 @@ class MainActivity : ComponentActivity() {
                             }.also { atualizarPainel() }
                         },
                         abrirOrientacaoVpn = ::abrirOrientacao,
+                        aoExibirRevisao = { painel = painel.copy(minutosParaRevisar = null) },
                     )
                 }
             }

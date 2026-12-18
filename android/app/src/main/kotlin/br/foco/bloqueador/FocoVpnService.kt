@@ -9,6 +9,8 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
+import android.os.Bundle
+import android.os.ResultReceiver
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.Settings
@@ -41,6 +43,8 @@ class FocoVpnService : VpnService() {
         private const val TAG = "FocoVpn"
         const val ACAO_INICIAR = "br.foco.bloqueador.INICIAR"
         const val EXTRA_MINUTOS = "minutos"
+        private const val EXTRA_RESPOSTA_INICIO = "resposta_inicio"
+        internal const val MOTIVO_INICIO = "motivo_inicio"
         private const val EXTRA_MINUTO_CONFIRMADO = "minuto_confirmado"
         private const val CANAL = "foco_sessao"
         private const val ID_NOTIFICACAO = 1
@@ -52,9 +56,15 @@ class FocoVpnService : VpnService() {
             Settings.Global.getString(contexto.contentResolver, "private_dns_mode") == "hostname"
 
         /** Inicia uma sessão de [minutos] (ou só restaura a que estiver gravada, se [minutos] for 0). */
-        fun iniciar(contexto: Context, minutos: Int, minutoConfirmado: Long? = null) {
+        fun iniciar(
+            contexto: Context,
+            minutos: Int,
+            minutoConfirmado: Long? = null,
+            resposta: ResultReceiver? = null,
+        ) {
             val i = Intent(contexto, FocoVpnService::class.java).setAction(ACAO_INICIAR).putExtra(EXTRA_MINUTOS, minutos)
             minutoConfirmado?.let { i.putExtra(EXTRA_MINUTO_CONFIRMADO, it) }
+            resposta?.let { i.putExtra(EXTRA_RESPOSTA_INICIO, it) }
             contexto.startForegroundService(i)
         }
     }
@@ -66,10 +76,15 @@ class FocoVpnService : VpnService() {
     private val estadoVpn = EstadoReconexaoVpn()
     private val resolvedor = ResolvedorDns(DNS_VIRTUAL)
 
+    @Suppress("DEPRECATION")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val resposta = intent?.getParcelableExtra<ResultReceiver>(EXTRA_RESPOSTA_INICIO)
         if (rodando) {
             val minutos = intent?.getIntExtra(EXTRA_MINUTOS, 0) ?: 0
-            if (minutos > 0) Log.i(TAG, "iniciar($minutos min): aceita=false motivo=ja_ativa")
+            if (minutos > 0) {
+                Log.i(TAG, "iniciar($minutos min): aceita=false motivo=ja_ativa")
+                responderInicio(resposta, "ja_ativa")
+            }
             if (minutos == 0) estadoVpn.aoSolicitarReconexao()
             return START_STICKY
         }
@@ -87,30 +102,24 @@ class FocoVpnService : VpnService() {
         principal = Executors.newSingleThreadExecutor { r -> Thread(r, "foco-sessao") }
         val minutoConfirmado = intent?.getLongExtra(EXTRA_MINUTO_CONFIRMADO, Long.MIN_VALUE)
             ?.takeUnless { it == Long.MIN_VALUE }
-        principal!!.execute { executar(minutos, minutoConfirmado) }
+        principal!!.execute { executar(minutos, minutoConfirmado, resposta) }
         return START_STICKY // se o sistema matar o serviço, ele volta e restaura a sessão do arquivo
     }
 
-    private fun executar(minutos: Int, minutoConfirmado: Long?) {
+    private fun executar(minutos: Int, minutoConfirmado: Long?, resposta: ResultReceiver?) {
         try {
             val c = ControleGlobal.obter(this)
             controle = c
+            if (minutos > 0 && c.bloqueioAtivo) responderInicio(resposta, "ja_ativa")
             if (minutos > 0 && !c.bloqueioAtivo) {
                 if (usaDnsParticularEstrito(this)) {
                     Log.i(TAG, "iniciar($minutos min): aceita=false motivo=dns_particular_estrito")
+                    responderInicio(resposta, "dns_particular_estrito")
                     return
                 }
                 val r = c.iniciar(Duration.ofMinutes(minutos.toLong()), minutoConfirmado)
                 Log.i(TAG, "iniciar($minutos min): aceita=${r.aceita} motivo=${r.motivo}")
-                if (!r.aceita && minutoConfirmado != null) {
-                    android.os.Handler(android.os.Looper.getMainLooper()).post {
-                        android.widget.Toast.makeText(
-                            this,
-                            "Confirme novamente o horário antes de iniciar a sessão.",
-                            android.widget.Toast.LENGTH_LONG,
-                        ).show()
-                    }
-                }
+                responderInicio(resposta, r.motivo)
             }
             var ultimaNotificacao = ""
             while (rodando && c.bloqueioAtivo) {
@@ -143,6 +152,10 @@ class FocoVpnService : VpnService() {
         } finally {
             encerrar()
         }
+    }
+
+    private fun responderInicio(resposta: ResultReceiver?, motivo: String?) {
+        resposta?.send(if (motivo == null) 0 else 1, Bundle().apply { putString(MOTIVO_INICIO, motivo) })
     }
 
     private fun abrirVpn() {
