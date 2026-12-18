@@ -142,6 +142,29 @@ class VpnReconexaoEBateriaTeste {
             val fimOriginal = controle.fimUtc
             assertNotNull(fimOriginal)
 
+            for (falha in listOf("EOF", "IOException")) {
+                val antes = contarLog("túnel DNS ativo")
+                val interrupcoes = contarLog("leitor DNS interrompido")
+                try {
+                    LeituraTunel.proxima.set {
+                        if (falha == "EOF") -1 else throw java.io.IOException("falha de teste")
+                    }
+                    assertTrue("recuperar $falha", esperar(25) {
+                        if (LeituraTunel.proxima.get() != null) {
+                            Shell.executar("ping -c 1 -W 1 prova-${System.nanoTime()}.invalid")
+                        }
+                        contarLog("leitor DNS interrompido") > interrupcoes &&
+                            contarLog("túnel DNS ativo") > antes
+                    })
+                    assertEquals(fimOriginal, controle.fimUtc)
+                    assertNotNull(resolve("example.com"))
+                    assertNull(resolve("instagram.com"))
+                    android.util.Log.i("A05Prova", "$falha recuperado com DNS seletivo e fim preservado")
+                } finally {
+                    LeituraTunel.proxima.set(null)
+                }
+            }
+
             // 1) Revogação com consentimento concedido: preserva sessão e reconecta sozinha.
             val revogacoesAntes1 = contarLog("VPN revogada")
             val tuneisAntes1 = contarLog("túnel DNS ativo")

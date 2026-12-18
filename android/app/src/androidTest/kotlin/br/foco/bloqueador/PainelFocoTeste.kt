@@ -2,6 +2,8 @@ package br.foco.bloqueador
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performSemanticsAction
@@ -46,6 +48,7 @@ class PainelFocoTeste {
     private fun montar(
         dados: EstadoPainel = estado,
         agora: () -> Instant = { Instant.parse("2026-12-18T17:00:00Z") },
+        prever: (Instant, Int) -> Instant = { inicio, min -> inicio.plusSeconds(min * 60L) },
         aoConfirmar: (Int) -> Unit = {},
         aoAdicionar: (ItemLista) -> String? = { null },
     ) {
@@ -54,6 +57,7 @@ class PainelFocoTeste {
                 PainelFoco(
                     estado = dados,
                     agora = agora,
+                    preverFim = prever,
                     fuso = ZoneOffset.UTC,
                     aoAbrirPermissao = {},
                     aoConfirmar = { minutos, _ -> aoConfirmar(minutos) },
@@ -74,6 +78,24 @@ class PainelFocoTeste {
         regra.onNodeWithText("Configurações restritas: verificar se necessário").performScrollTo().assertIsDisplayed()
         regra.onNodeWithText("Se o Android impedir a ativação", substring = true).performScrollTo().assertIsDisplayed()
         Shell.foto("a06-01-permissoes")
+    }
+
+    @Test fun uniaoAtravessaMeiaNoiteEReconfirma() {
+        var fim = Instant.parse("2026-12-19T01:15:00Z")
+        var pedido: Int? = null
+        montar(agora = { Instant.parse("2026-12-18T23:58:00Z") },
+            prever = { _, _ -> fim }, aoConfirmar = { pedido = it })
+        regra.onNodeWithTag("duracao").performScrollTo().performTextInput("5")
+        regra.onNodeWithText("Revisar sessão").performScrollTo().performClick()
+        regra.onNodeWithText("Não será possível parar até 01:15. Confirmar?").assertIsDisplayed()
+        regra.onNodeWithText("Término em 19/12/2026").assertIsDisplayed()
+        Shell.foto("a06-uniao")
+        regra.runOnIdle { fim = fim.plusSeconds(900) }
+        regra.onNodeWithText("Confirmar").performClick()
+        regra.runOnIdle { assertNull(pedido) }
+        regra.onNodeWithText("Não será possível parar até 01:30. Confirmar?").assertIsDisplayed()
+        regra.onNodeWithText("Confirmar").performClick()
+        regra.runOnIdle { assertEquals(5, pedido) }
     }
 
     @Test fun Inicio_ExigeConfirmacao() {
@@ -127,6 +149,24 @@ class PainelFocoTeste {
         regra.onNodeWithText("00:00:42").assertIsDisplayed()
         regra.onAllNodesWithText("Parar").assertCountEquals(0)
         Shell.foto("a06-03-sessao")
+    }
+
+    @Test fun adicionarPorToqueComTecladoAberto() {
+        var adicionado: ItemLista? = null
+        montar(estado.copy(segundosRestantes = 42), aoAdicionar = { adicionado = it; null })
+        val campo = regra.onNodeWithTag("item").performScrollTo()
+        campo.performTouchInput { click() }
+        campo.performTextInput("Example.com")
+        fun teclado() = Shell.executar("dumpsys input_method").contains("mInputShown=true") ||
+            Shell.executar("dumpsys window").lineSequence().any {
+                it.contains("type=ime ") && it.contains("visible=true")
+            }
+        regra.waitUntil(8_000) { teclado() }
+        val botao = regra.onNodeWithText("Adicionar").performScrollTo().assertIsDisplayed()
+        Shell.foto("a06-toque-teclado")
+        org.junit.Assert.assertTrue(teclado())
+        botao.performTouchInput { click() }
+        regra.runOnIdle { assertEquals(ItemLista(TipoItem.DOMINIO, "example.com"), adicionado) }
     }
 
     @Test fun Lista_SoAdicionarDuranteSessao() {

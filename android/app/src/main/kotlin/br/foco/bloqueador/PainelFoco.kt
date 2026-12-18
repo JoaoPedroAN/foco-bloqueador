@@ -88,6 +88,7 @@ internal fun PainelFoco(
     aoRemover: (String, ItemLista) -> String?,
     abrirOrientacaoVpn: (() -> Unit)? = null,
     abrirHorarios: (() -> Unit)? = null,
+    preverFim: (Instant, Int) -> Instant = { inicio, minutos -> inicio.plusSeconds(minutos * 60L) },
     aoExibirRevisao: () -> Unit = {},
 ) {
     val ativa = estado.segundosRestantes != null
@@ -99,7 +100,7 @@ internal fun PainelFoco(
     var fimConfirmar by remember { mutableStateOf<Long?>(null) }
     var orientarVpn by rememberSaveable { mutableStateOf(false) }
     val formatoHora = DateTimeFormatter.ofPattern("HH:mm").withZone(fuso)
-    fun calcularMinutoFim(minutos: Int): Long = Math.floorDiv(agora().plusSeconds(minutos * 60L).epochSecond, 60L)
+    fun calcularMinutoFim(minutos: Int): Long = Math.floorDiv(preverFim(agora(), minutos).epochSecond, 60L)
     var entrada by rememberSaveable { mutableStateOf("") }
     var pacote by rememberSaveable { mutableStateOf(false) }
     var mensagem by rememberSaveable { mutableStateOf<String?>(null) }
@@ -262,7 +263,14 @@ internal fun PainelFoco(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Não será possível parar até $hora. Confirmar?")
-                    if (estado.somenteAgenda) Text("O horário agendado também continua valendo até seu próprio fim.")
+                    val fim = Instant.ofEpochSecond(minutoApresentado * 60L).atZone(fuso)
+                    val inicio = agora()
+                    if (fim.toLocalDate() != inicio.atZone(fuso).toLocalDate()) {
+                        Text("Término em " + fim.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")))
+                    }
+                    if (estado.somenteAgenda || minutoApresentado > inicio.epochSecond / 60 + confirmar) {
+                        Text("O término inclui os horários agendados que se unem à sessão.")
+                    }
                     if (estado.horaLocal) Text("Horário estimado pelo relógio do aparelho. A duração usa o relógio interno e não muda ao acertar a hora.")
                     if (estado.permissoes[PermissaoPainel.ADMIN] == false) Text("Sem proteção adicional contra desinstalação.")
                     if (estado.permissoes[PermissaoPainel.BATERIA] == false) Text("O Android pode limitar o serviço em segundo plano.")

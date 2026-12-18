@@ -113,6 +113,13 @@ class ControleSessao(
 
     fun horaParaConfirmar(): Instant = agora()
 
+    fun preverFim(inicio: Instant, minutos: Int): Instant = synchronized(trava) {
+        fimComAgenda(inicio, inicio.plusSeconds(minutos * 60L))
+    }
+
+    private fun fimComAgenda(inicio: Instant, manual: Instant): Instant =
+        agenda().consultar(inicio, zona, manual).second ?: manual
+
     fun usaHoraLocal(): Boolean = relogios.rede.obterHoraUtc() == null
 
     fun iniciar(duracao: Duration, minutoConfirmado: Long? = null): RespostaIniciar = synchronized(trava) {
@@ -120,7 +127,7 @@ class ControleSessao(
         val r = Sessao.iniciar(duracao, relogios, limites)
         val nova = r.sessao ?: return RespostaIniciar(false, r.motivo!!.paraTexto())
         if (minutoConfirmado != null) {
-            if (Math.floorDiv(nova.fimUtc.epochSecond, 60L) != minutoConfirmado) {
+            if (Math.floorDiv(fimComAgenda(nova.inicioUtc, nova.fimUtc).epochSecond, 60L) != minutoConfirmado) {
                 return RespostaIniciar(false, "fim_confirmado_mudou")
             }
         }

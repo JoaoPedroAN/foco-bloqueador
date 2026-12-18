@@ -16,7 +16,7 @@ class AgendaCasosCompartilhadosTeste(private val caso: JSONObject) {
         fun casos(): List<JSONObject> {
             val json = File(System.getProperty("foco.especificacao"), "casos-agenda.json").readText()
             val casos = JSONObject(json).getJSONArray("casos")
-            require(casos.length() >= 15)
+            require(casos.length() >= 31)
             return List(casos.length(), casos::getJSONObject)
         }
     }

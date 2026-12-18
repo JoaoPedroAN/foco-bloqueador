@@ -12,6 +12,8 @@ internal inline fun lerConsultas(
         }
     } catch (e: Exception) {
         if (ativo()) erro(e)
+    } finally {
+        if (ativo()) interrompido()
     }
 }
 
@@ -23,6 +25,7 @@ internal fun solicitarJanela(ativa: Boolean, tentativa: Int, erro: (Exception) -
         iniciar()
     } catch (e: Exception) {
         erro(e)
+        return if (tentativa < 2) ResultadoAgenda.REPETIR else ResultadoAgenda.FALHA
     }
     return ResultadoAgenda.SOLICITADA
 }

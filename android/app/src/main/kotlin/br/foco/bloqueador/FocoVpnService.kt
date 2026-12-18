@@ -131,6 +131,11 @@ class FocoVpnService : VpnService() {
             var ultimaNotificacao = ""
             while (rodando && c.bloqueioAtivo) {
                 c.tick()
+                // Só o executor da sessão troca o túnel. Um leitor antigo só marca a própria instância.
+                if (tunel?.leitorTerminou == true) {
+                    Log.w(TAG, "leitor DNS interrompido, liberando interface")
+                    fecharTunel()
+                }
                 val passo = estadoVpn.avaliar(
                     c.bloqueioAtivo,
                     SystemClock.elapsedRealtime(),
@@ -173,12 +178,21 @@ class FocoVpnService : VpnService() {
             .addRoute(DNS_VIRTUAL.joinToString("."), 32) // só o DNS virtual passa por aqui
             .setMtu(1500)
             .setBlocking(true)
+        fun permitido() = rodando && controle?.bloqueioAtivo == true &&
+            prepare(this) == null && !usaDnsParticularEstrito(this)
+        if (!permitido()) return
         val descritor = b.establish() ?: return
-        val novo = Tunel(descritor)
-        tunel = novo
-        estadoVpn.aoAbrirTunel()
-        lacoDeConsultas(novo)
-        Log.i(TAG, "túnel DNS ativo")
+        try {
+            if (!permitido()) return descritor.close()
+            val novo = Tunel(descritor)
+            tunel = novo
+            lacoDeConsultas(novo)
+            estadoVpn.aoAbrirTunel()
+            Log.i(TAG, "túnel DNS ativo")
+        } catch (e: Exception) {
+            if (tunel == null) descritor.close() else fecharTunel()
+            throw e
+        }
     }
 
     private class Tunel(val descritor: ParcelFileDescriptor) {
@@ -186,6 +200,7 @@ class FocoVpnService : VpnService() {
         val pool: ExecutorService = Executors.newFixedThreadPool(8) { r ->
             Thread(r, "foco-dns").apply { isDaemon = true }
         }
+        @Volatile var leitorTerminou = false
         @Volatile var aberto = true
             private set
 
@@ -193,7 +208,8 @@ class FocoVpnService : VpnService() {
             if (aberto) saida.write(pacote)
         }
 
-        fun fechar() {
+        @Synchronized fun fechar() {
+            if (!aberto) return
             aberto = false
             runCatching { descritor.close() }
             pool.shutdownNow()
@@ -204,7 +220,7 @@ class FocoVpnService : VpnService() {
         val entrada = FileInputStream(tun.descritor.fileDescriptor)
         Thread({
             val buf = ByteArray(32767)
-            lerConsultas({ rodando && tun.aberto }, { entrada.read(buf) }, { n ->
+            lerConsultas({ rodando && tun.aberto }, { LeituraTunel.ler(entrada, buf) }, { n ->
                     val pacote = buf.copyOf(n)
                     val lista = controle!!.lista()
                     when (val d = resolvedor.decidir(pacote, n, lista)) {
@@ -215,8 +231,7 @@ class FocoVpnService : VpnService() {
                         }
                         Decisao.Ignorar -> {}
                     }
-            }, { Log.w(TAG, "laço de consultas terminou: ${it.message}") }, {})
-
+            }, { Log.w(TAG, "laço de consultas terminou: ${it.message}") }, { tun.leitorTerminou = true })
         }, "foco-tun").apply { isDaemon = true }.start()
     }
 

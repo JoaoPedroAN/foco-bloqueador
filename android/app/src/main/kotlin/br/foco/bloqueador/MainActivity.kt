@@ -228,6 +228,7 @@ class MainActivity : ComponentActivity() {
                         abrirHorarios = if (BuildConfig.EH_DEV) ({ horarios = true }) else null,
                         estado = painel,
                         agora = controle::horaParaConfirmar,
+                        preverFim = controle::preverFim,
                         fuso = ZoneId.systemDefault(),
                         aoAbrirPermissao = ::conferirPermissao,
                         aoConfirmar = ::confirmarSessao,

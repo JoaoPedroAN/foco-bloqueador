@@ -68,6 +68,47 @@ class ControleSessaoTeste {
         assertTrue(c.iniciar(Duration.ofMinutes(25), t0.epochSecond / 60 + 70).aceita)
     }
 
+    @Test fun fimExatoDaJanelaNaoEstendeManual() {
+        val c = controle()
+        assertTrue(c.salvarAgenda(listOf(janela(-60, 0))))
+        assertTrue(c.iniciar(Duration.ofMinutes(25), t0.epochSecond / 60 + 25).aceita)
+        assertEquals(t0.plusSeconds(1500), c.fimUtc)
+    }
+
+    @Test fun fusoERedeMudamConsultaSemRegravarAgenda() {
+        val original = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+            val c = controle()
+            sistema.agoraUtc = t0.minusSeconds(7200)
+            assertTrue(c.salvarAgenda(listOf(janela(-5, 60))))
+            assertTrue(c.janelaAtiva)
+            rede.hora = null
+            assertFalse(c.janelaAtiva)
+            rede.hora = t0
+            assertTrue(c.janelaAtiva)
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Tokyo"))
+            assertFalse(c.janelaAtiva)
+            assertFalse(controle().janelaAtiva)
+        } finally {
+            java.util.TimeZone.setDefault(original)
+        }
+    }
+
+    @Test fun transicoesSazonaisUsamResolucaoLocalDoJava() {
+        val zona = java.time.ZoneId.of("America/New_York")
+        val domingo = setOf(7)
+        val primavera = Agenda(listOf(Horario(domingo, 150, 240, true)))
+        // 02:30 inexistente avança para 03:30.
+        assertEquals(false to Instant.parse("2026-03-08T07:30:00Z"),
+            primavera.consultar(Instant.parse("2026-03-08T07:00:00Z"), zona))
+        val outono = Agenda(listOf(Horario(domingo, 90, 120, true)))
+        for (hora in listOf("05:45", "06:45")) {
+            assertEquals(true to Instant.parse("2026-11-01T07:00:00Z"),
+                outono.consultar(Instant.parse("2026-11-01T${hora}:00Z"), zona))
+        }
+    }
+
     @Test fun agendaNaoAtivaQuandoDesabilitada() {
         val c = ControleSessao(pasta, Relogios(mono, sistema, rede), Limites.Producao,
             { listaBase }, {}, agendaHabilitada = false)

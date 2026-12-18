@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -23,6 +24,34 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PainelFocoIntegradoTeste {
     @get:Rule val regra = createAndroidComposeRule<MainActivity>()
+
+    @Test fun recusaDoDialogoOficialNaoIniciaSessao() {
+        val ctx = regra.activity.applicationContext
+        val pacote = ctx.packageName
+        val op = Regex("ACTIVATE_VPN: (allow|ignore|deny|default)")
+            .find(Shell.executar("appops get $pacote ACTIVATE_VPN"))?.groupValues?.get(1) ?: "default"
+        val device = androidx.test.uiautomator.UiDevice.getInstance(
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation())
+        try {
+            Shell.executar("appops set $pacote ACTIVATE_VPN default")
+            regra.activityRule.scenario.recreate()
+            regra.onNodeWithText("VPN: verificar se necessário").performScrollTo().performClick()
+            regra.onNodeWithText("Continuar para VPN").performClick()
+            val cancelar = device.wait(androidx.test.uiautomator.Until.findObject(
+                androidx.test.uiautomator.By.pkg("com.android.vpndialogs").text("Cancel")), 10_000)
+            requireNotNull(cancelar)
+            assertEquals("com.android.vpndialogs", cancelar.applicationPackage)
+            Shell.foto("a06-recusar-vpn")
+            cancelar.click()
+            regra.waitUntil(10_000) {
+                regra.onAllNodesWithText("VPN: pendente").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertFalse(ControleGlobal.obter(ctx).bloqueioAtivo)
+            assertTrue(android.net.VpnService.prepare(ctx) != null)
+        } finally {
+            Shell.executar("appops set $pacote ACTIVATE_VPN $op")
+        }
+    }
 
     @Test fun confirmacaoDevIniciaSessaoRealQueExpira() {
         val contexto = regra.activity.applicationContext

@@ -24,10 +24,15 @@ adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 resultado=0
+adb shell settings put secure show_ime_with_hard_keyboard 1
 gradle --console=plain connectedDevDebugAndroidTest 2>&1 | tee "$saida/instrumentados.log" || resultado=$?
-adb logcat -d -s A03Alvo:I A03Prova:I A04Prova:I A05Prova:I FocoVpn:V FocoSessao:I FocoBoot:I AndroidRuntime:E | tee "$saida/logcat-app.txt"
+adb logcat -d -s A03Alvo:I A03Prova:I A04Prova:I A05Prova:I FocoVpn:V FocoAgenda:I FocoSessao:I FocoBoot:I AndroidRuntime:E | tee "$saida/logcat-app.txt"
 adb pull /data/local/tmp/a03/. "$saida/"
-if (( resultado )); then exit "$resultado"; fi
+if (( resultado )); then
+  # Preservar a reprovação instrumentada e coletar também a prova externa.
+  bash ferramentas/prova-a05.sh "$saida" || echo "A05 externa também falhou"
+  exit "$resultado"
+fi
 for caso in frio aquecido; do
   grep -q "caso=$caso .*atrasoMs=" "$saida/logcat-app.txt"
 done

@@ -373,9 +373,19 @@ fi
 echo 'P2_DnsAutomatico_FiltragemSeletiva PASSOU'
 
 # Item 2 (DURANTE a sessão): todas as 8 páginas da seção 3.2 bloqueadas.
-configuracao_bloqueada abrir_info
-capturar a05-info-depois
-echo 'Trava_AbrirInfoDoApp_Fechada PASSOU'
+falha_info=0
+adb shell input keyevent KEYCODE_HOME >/dev/null
+abrir_info
+if aguardar 12 atividade '.BloqueioActivity' && aguardar 10 texto_visivel 'Bloqueado até'; then
+  capturar a05-info-depois
+  echo 'Trava_AbrirInfoDoApp_Fechada PASSOU'
+else
+  falha_info=1
+  echo 'Trava_AbrirInfoDoApp_Fechada FALHOU'
+  capturar a05-info-falha
+  ui_dump > "$saida/a05-info-falha.xml"
+  adb shell input keyevent KEYCODE_HOME
+fi
 # Uma alteração externa à interface protegida testa a degradação e a retomada da VPN.
 adb shell settings put global private_dns_mode hostname
 aguardar 15 bash -c "! adb shell ip -4 addr show | grep -F '10.77.0.2/'"
@@ -497,3 +507,4 @@ echo 'Fim_TudoLiberado PASSOU'
 
 adb uninstall "$pacote" | grep -Fx Success
 echo 'Cleanup: desinstalação sem administrador PASSOU'
+exit "$falha_info"
