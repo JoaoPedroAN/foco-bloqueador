@@ -65,39 +65,41 @@ texto_visivel() {
   local padrao="$1"
   local xml
   xml=$(ui_dump) || return 1
-  python3 - "$padrao" <<<"$xml" <<'PY'
+  [[ -n "$xml" ]] || return 1
+  python3 -c '
 import re, sys, xml.etree.ElementTree as ET
 padrao = re.compile(sys.argv[1], re.I)
 root = ET.fromstring(sys.stdin.read())
-for n in root.iter('node'):
-    for k in ('text', 'content-desc'):
-        v = n.attrib.get(k, '')
+for n in root.iter("node"):
+    for k in ("text", "content-desc"):
+        v = n.attrib.get(k, "")
         if v and padrao.search(v):
             sys.exit(0)
 sys.exit(1)
-PY
+' "$padrao" <<<"$xml"
 }
 
 coordenadas_texto() {
   local padrao="$1"
   local xml
   xml=$(ui_dump) || return 1
-  python3 - "$padrao" <<<"$xml" <<'PY'
+  [[ -n "$xml" ]] || return 1
+  python3 -c '
 import re, sys, xml.etree.ElementTree as ET
 padrao = re.compile(sys.argv[1], re.I)
-m_bounds = re.compile(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]')
+m_bounds = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
 root = ET.fromstring(sys.stdin.read())
-for n in root.iter('node'):
-    for k in ('text', 'content-desc'):
-        v = n.attrib.get(k, '')
+for n in root.iter("node"):
+    for k in ("text", "content-desc"):
+        v = n.attrib.get(k, "")
         if v and padrao.search(v):
-            m = m_bounds.match(n.attrib.get('bounds', ''))
+            m = m_bounds.match(n.attrib.get("bounds", ""))
             if m:
                 x1, y1, x2, y2 = map(int, m.groups())
                 print((x1 + x2) // 2, (y1 + y2) // 2)
                 sys.exit(0)
 sys.exit(1)
-PY
+' "$padrao" <<<"$xml"
 }
 
 tocar_texto() {
@@ -134,33 +136,32 @@ tocar_engrenagem_vpn() {
   local xml coords=""
   local limite=$((SECONDS + 15))
   until
-    xml=$(ui_dump) &&
-    coords=$(python3 - <<<"$xml" <<'PY'
+    xml=$(ui_dump) && [[ -n "$xml" ]] &&
+    coords=$(python3 -c '
 import re, sys, xml.etree.ElementTree as ET
-m_bounds = re.compile(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]')
+m_bounds = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
 root = ET.fromstring(sys.stdin.read())
 alvo_y = None
-for n in root.iter('node'):
-    if n.attrib.get('text') == 'Foco Dev':
-        m = m_bounds.match(n.attrib.get('bounds', ''))
+for n in root.iter("node"):
+    if n.attrib.get("text") == "Foco Dev":
+        m = m_bounds.match(n.attrib.get("bounds", ""))
         if m:
             alvo_y = (int(m.group(2)) + int(m.group(4))) // 2
             break
 if alvo_y is None:
     sys.exit(1)
-for n in root.iter('node'):
-    rid = n.attrib.get('resource-id', '')
-    desc = n.attrib.get('content-desc', '')
-    if 'settings_button' in rid or (n.attrib.get('clickable') == 'true' and re.search(r'Settings|Configura', desc, re.I)):
-        m = m_bounds.match(n.attrib.get('bounds', ''))
+for n in root.iter("node"):
+    rid = n.attrib.get("resource-id", "")
+    desc = n.attrib.get("content-desc", "")
+    if "settings_button" in rid or (n.attrib.get("clickable") == "true" and re.search(r"Settings|Configura", desc, re.I)):
+        m = m_bounds.match(n.attrib.get("bounds", ""))
         if m:
             y = (int(m.group(2)) + int(m.group(4))) // 2
             if abs(y - alvo_y) <= 80:
                 print((int(m.group(1)) + int(m.group(3))) // 2, y)
                 sys.exit(0)
 sys.exit(1)
-PY
-); do
+' <<<"$xml"); do
     if (( SECONDS >= limite )); then echo "Engrenagem de Foco Dev não encontrada" >&2; return 1; fi
     sleep 1
   done
@@ -173,27 +174,28 @@ estado_switch_linha() {
   local titulo="$1"
   local xml
   xml=$(ui_dump) || return 1
-  python3 - "$titulo" <<<"$xml" <<'PY'
+  [[ -n "$xml" ]] || return 1
+  python3 -c '
 import re, sys, xml.etree.ElementTree as ET
 padrao = re.compile(sys.argv[1], re.I)
-m_bounds = re.compile(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]')
+m_bounds = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
 root = ET.fromstring(sys.stdin.read())
-for n in root.iter('node'):
-    if padrao.search(n.attrib.get('text', '')):
-        m = m_bounds.match(n.attrib.get('bounds', ''))
+for n in root.iter("node"):
+    if padrao.search(n.attrib.get("text", "")):
+        m = m_bounds.match(n.attrib.get("bounds", ""))
         if not m:
             continue
         alvo_y = (int(m.group(2)) + int(m.group(4))) // 2
-        for s in root.iter('node'):
-            if s.attrib.get('checkable') == 'true' or 'Switch' in s.attrib.get('class', ''):
-                ms = m_bounds.match(s.attrib.get('bounds', ''))
+        for s in root.iter("node"):
+            if s.attrib.get("checkable") == "true" or "Switch" in s.attrib.get("class", ""):
+                ms = m_bounds.match(s.attrib.get("bounds", ""))
                 if ms:
                     sy = (int(ms.group(2)) + int(ms.group(4))) // 2
                     if abs(sy - alvo_y) <= 120:
-                        print(s.attrib.get('checked', 'false'), (int(ms.group(1)) + int(ms.group(3))) // 2, sy)
+                        print(s.attrib.get("checked", "false"), (int(ms.group(1)) + int(ms.group(3))) // 2, sy)
                         sys.exit(0)
 sys.exit(1)
-PY
+' "$titulo" <<<"$xml"
 }
 
 configurar_vpn_orientada() {
