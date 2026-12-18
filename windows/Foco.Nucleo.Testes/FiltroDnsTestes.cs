@@ -1,0 +1,685 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Foco.Nucleo;
+using Foco.Nucleo.Dns;
+using Foco.Nucleo.Testes.Falsos;
+using Foco.Servico;
+using Foco.Servico.Dns;
+
+namespace Foco.Nucleo.Testes;
+
+/// <summary>
+/// W09: testes unitários do filtro DNS local (parser/montador de pacotes, UDP/TCP, cache, lista pornô StevenBlack + SHA-256,
+/// busca segura, essenciais, manifesto/backup de placas e firewall, falha segura R4, R3/H4, vigia, atualização de listas e guardas).
+/// Nunca toca em placas reais, firewall real ou porta 53 real no notebook.
+/// </summary>
+public sealed class FiltroDnsTestes : IDisposable
+{
+    private static readonly DateTimeOffset T0 = new(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
+    private readonly string _pasta = Path.Combine(Path.GetTempPath(), "foco-w09-" + Guid.NewGuid().ToString("N"));
+
+    public FiltroDnsTestes() => Directory.CreateDirectory(_pasta);
+    public void Dispose() { try { Directory.Delete(_pasta, true); } catch { } }
+
+    private static byte[] MontarRespostaSimulada(
+        ushort id,
+        string qname,
+        TipoRegistroDns qtype,
+        ushort rcode = 0,
+        bool tc = false,
+        params (string Nome, TipoRegistroDns Tipo, uint Ttl, byte[] Dados)[] respostas)
+    {
+        using var ms = new MemoryStream();
+        using var bw = new BinaryWriter(ms);
+        void U16(ushort v) { bw.Write((byte)(v >> 8)); bw.Write((byte)(v & 0xFF)); }
+        void U32(uint v) { bw.Write((byte)(v >> 24)); bw.Write((byte)((v >> 16) & 0xFF)); bw.Write((byte)((v >> 8) & 0xFF)); bw.Write((byte)(v & 0xFF)); }
+        void Nome(string d)
+        {
+            foreach (var r in d.TrimEnd('.').Split('.', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var b = Encoding.ASCII.GetBytes(r);
+                bw.Write((byte)b.Length);
+                bw.Write(b);
+            }
+            bw.Write((byte)0);
+        }
+
+        ushort flags = (ushort)(0x8180 | (tc ? 0x0200 : 0) | (rcode & 0x0F));
+        U16(id);
+        U16(flags);
+        U16(1);
+        U16((ushort)respostas.Length);
+        U16(0);
+        U16(0);
+        Nome(qname);
+        U16((ushort)qtype);
+        U16(1);
+        foreach (var (nome, tipo, ttl, dados) in respostas)
+        {
+            Nome(nome);
+            U16((ushort)tipo);
+            U16(1);
+            U32(ttl);
+            U16((ushort)dados.Length);
+            bw.Write(dados);
+        }
+        return ms.ToArray();
+    }
+
+    private static byte[] NomeWire(string d)
+    {
+        using var ms = new MemoryStream();
+        foreach (var r in d.TrimEnd('.').Split('.', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var b = Encoding.ASCII.GetBytes(r);
+            ms.WriteByte((byte)b.Length);
+            ms.Write(b);
+        }
+        ms.WriteByte(0);
+        return ms.ToArray();
+    }
+
+    [Fact]
+    public void W09_PacoteDns_LeEMontaConsultasERespostas_A_AAAA_CNAME_NXDOMAIN_CasoInsensivel()
+    {
+        var consultaA = PacoteDns.CriarConsulta(0x4A2B, "Sub.InStAgRaM.CoM", TipoRegistroDns.A);
+        Assert.True(PacoteDns.TentarLer(consultaA, out var pA));
+        Assert.Equal((ushort)0x4A2B, pA!.Id);
+        Assert.False(pA.EhResposta);
+        Assert.Single(pA.Perguntas);
+        Assert.Equal("sub.instagram.com", pA.Perguntas[0].Nome);
+        Assert.Equal(TipoRegistroDns.A, pA.Perguntas[0].Tipo);
+
+        var respBloqA = PacoteDns.CriarRespostaBloqueio(consultaA, ttl: 2);
+        Assert.True(PacoteDns.TentarLer(respBloqA, out var rA));
+        Assert.True(rA!.EhResposta);
+        Assert.Equal((ushort)0x4A2B, rA.Id);
+        Assert.Equal((ushort)0, rA.CodigoResposta);
+        Assert.Single(rA.Respostas);
+        Assert.Equal(TipoRegistroDns.A, rA.Respostas[0].Tipo);
+        Assert.Equal(IPAddress.Any, rA.Respostas[0].Endereco);
+
+        var consultaAAAA = PacoteDns.CriarConsulta(0x1122, "WWW.YouTube.COM", TipoRegistroDns.AAAA);
+        var respBloqAAAA = PacoteDns.CriarRespostaBloqueio(consultaAAAA, ttl: 2);
+        Assert.True(PacoteDns.TentarLer(respBloqAAAA, out var rAAAA));
+        Assert.Single(rAAAA!.Respostas);
+        Assert.Equal(TipoRegistroDns.AAAA, rAAAA.Respostas[0].Tipo);
+        Assert.Equal(IPAddress.IPv6Any, rAAAA.Respostas[0].Endereco);
+
+        var nx = MontarRespostaSimulada(0x9988, "nao-existe.example.com", TipoRegistroDns.A, rcode: 3);
+        Assert.True(PacoteDns.TentarLer(nx, out var pNx));
+        Assert.Equal((ushort)3, pNx!.CodigoResposta);
+
+        var upstreamSafe = MontarRespostaSimulada(
+            0x3344,
+            "forcesafesearch.google.com",
+            TipoRegistroDns.A,
+            respostas:
+            [
+                ("forcesafesearch.google.com", TipoRegistroDns.CNAME, 120, NomeWire("forcesafesearch.l.google.com")),
+                ("forcesafesearch.l.google.com", TipoRegistroDns.A, 60, [216, 239, 38, 120])
+            ]);
+        Assert.True(PacoteDns.TentarLer(upstreamSafe, out var pSafe));
+        Assert.Equal(2, pSafe!.Respostas.Count);
+        Assert.Equal("forcesafesearch.l.google.com", pSafe.Respostas[0].AlvoDominio);
+        Assert.Equal(IPAddress.Parse("216.239.38.120"), pSafe.Respostas[1].Endereco);
+
+        var consultaGoogle = PacoteDns.CriarConsulta(0x5566, "www.google.com", TipoRegistroDns.A);
+        var respRedirect = PacoteDns.CriarRespostaRedirecionamento(consultaGoogle, "forcesafesearch.google.com", pSafe.Respostas, ttlCname: 2);
+        Assert.True(PacoteDns.TentarLer(respRedirect, out var pRed));
+        Assert.Equal((ushort)0x5566, pRed!.Id);
+        Assert.Equal(3, pRed.Respostas.Count);
+        Assert.Equal(TipoRegistroDns.CNAME, pRed.Respostas[0].Tipo);
+        Assert.Equal("forcesafesearch.google.com", pRed.Respostas[0].AlvoDominio);
+        Assert.Equal(IPAddress.Parse("216.239.38.120"), pRed.Respostas[2].Endereco);
+    }
+
+    [Fact]
+    public void W09_PacoteDns_TcpEnquadramentoETruncamentoUdp()
+    {
+        var consulta = PacoteDns.CriarConsulta(0x1234, "exemplo.com", TipoRegistroDns.TXT);
+        var enq = PacoteDns.EnquadrarTcp(consulta);
+        Assert.Equal(consulta.Length + 2, enq.Length);
+        Assert.Equal((ushort)consulta.Length, PacoteDns.LerTamanhoTcp(enq.AsSpan(0, 2)));
+
+        var grande = MontarRespostaSimulada(
+            0x1234,
+            "grande.example.com",
+            TipoRegistroDns.TXT,
+            respostas: Enumerable.Range(0, 15).Select(i => ("grande.example.com", TipoRegistroDns.TXT, 60u, new byte[40])).ToArray());
+        Assert.True(grande.Length > 512);
+        var truncada = PacoteDns.TruncarParaUdpSeNecessario(grande, 512);
+        Assert.True(truncada.Length <= 512);
+        Assert.True(PacoteDns.TentarLer(truncada, out var pTrunc));
+        Assert.True(pTrunc!.Truncado);
+        Assert.Empty(pTrunc.Respostas);
+    }
+
+    [Fact]
+    public void W09_PacoteDns_ProtegeContraPonteiroCiclicoOuMalformado()
+    {
+        // Cabeçalho com 1 pergunta cujo QNAME tem ponteiro apontando para si mesmo (offset 12 = 0xC0 0x0C)
+        var ciclico = new byte[] { 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0, 0xC0, 0x0C, 0x00, 0x01, 0x00, 0x01 };
+        Assert.False(PacoteDns.TentarLer(ciclico, out _));
+        Assert.False(PacoteDns.TentarLer([0x01, 0x02], out _));
+    }
+
+    [Fact]
+    public void W09_ListaPornoStevenBlack_AnalisaFormatoHostsEConfereSha256()
+    {
+        var conteudo = string.Join("\n",
+        [
+            "# Title: StevenBlack/hosts with the porn extension",
+            "# License: MIT",
+            "127.0.0.1 localhost",
+            "::1 localhost",
+            "0.0.0.0 0.0.0.0",
+            "0.0.0.0 Adult-Example.com # inline comment",
+            "0.0.0.0 sub.bad-adult.org",
+            "127.0.0.1 another-porn.net",
+            "0.0.0.0 drive.google.com", // essencial nunca pode entrar
+            "0.0.0.0 pubmed.ncbi.nlm.nih.gov" // essencial nunca pode entrar
+        ]);
+        var bytes = Encoding.UTF8.GetBytes(conteudo);
+        var sha = ListaPornoStevenBlack.CalcularSha256(bytes);
+
+        var r = ListaPornoStevenBlack.Analisar(bytes, sha256Esperado: sha);
+        Assert.True(r.Valida, r.Erro);
+        Assert.Equal(sha, r.Sha256);
+        Assert.Contains("adult-example.com", r.Dominios);
+        Assert.Contains("sub.bad-adult.org", r.Dominios);
+        Assert.Contains("another-porn.net", r.Dominios);
+        Assert.DoesNotContain("localhost", r.Dominios);
+        Assert.DoesNotContain("drive.google.com", r.Dominios);
+        Assert.DoesNotContain("pubmed.ncbi.nlm.nih.gov", r.Dominios);
+    }
+
+    [Fact]
+    public void W09_ListaPornoStevenBlack_RejeitaHashIncorretoOuFormatoInvalido()
+    {
+        var bytes = Encoding.UTF8.GetBytes("0.0.0.0 adult-example.com\n");
+        var errado = ListaPornoStevenBlack.Analisar(bytes, sha256Esperado: new string('0', 64));
+        Assert.False(errado.Valida);
+        Assert.Contains("SHA-256", errado.Erro!, StringComparison.OrdinalIgnoreCase);
+
+        var html = Encoding.UTF8.GetBytes("<!DOCTYPE html><html><body>404 Not Found</body></html>");
+        var rHtml = ListaPornoStevenBlack.Analisar(html);
+        Assert.False(rHtml.Valida);
+    }
+
+    [Fact]
+    public void W09_RegrasFiltroDns_BloqueiaListaPornoEssenciaisEBuscaSegura()
+    {
+        var padrao = ListaPadrao.Carregar(dev: false);
+        var listaPorno = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "porno-teste.com", "drive.google.com" };
+        var regras = new RegrasFiltroDns(padrao, listaPorno, padrao);
+
+        Assert.Equal(AcaoFiltroDns.Bloquear, regras.Decidir("instagram.com").Acao);
+        Assert.Equal(AcaoFiltroDns.Bloquear, regras.Decidir("deep.sub.instagram.com").Acao);
+        Assert.Equal(AcaoFiltroDns.Bloquear, regras.Decidir("porno-teste.com").Acao);
+        Assert.Equal(AcaoFiltroDns.Bloquear, regras.Decidir("sub.porno-teste.com").Acao);
+
+        // Busca segura
+        var g = regras.Decidir("WWW.Google.Com");
+        Assert.Equal(AcaoFiltroDns.RedirecionarBuscaSegura, g.Acao);
+        Assert.Equal("forcesafesearch.google.com", g.DestinoRedirecionamento);
+        var b = regras.Decidir("www.bing.com");
+        Assert.Equal(AcaoFiltroDns.RedirecionarBuscaSegura, b.Acao);
+        Assert.Equal("strict.bing.com", b.DestinoRedirecionamento);
+
+        // Essenciais nunca bloqueados
+        foreach (var essencial in new[] { "drive.google.com", "docs.google.com", "lh3.googleusercontent.com", "googleusercontent.com", "google.com", "gmail.com", "whatsapp.com", "web.whatsapp.com", "pubmed.ncbi.nlm.nih.gov" })
+        {
+            var d = regras.Decidir(essencial);
+            Assert.Equal(AcaoFiltroDns.RepassarUpstream, d.Acao);
+            Assert.True(d.ModoFamilia);
+        }
+
+        // Pornografia desligada -> desliga lista pornô, categoria família e busca segura
+        var semPorno = padrao.ComGrupoAtivo("pornografia", false);
+        var regrasSemPorno = new RegrasFiltroDns(semPorno, listaPorno, padrao);
+        Assert.Equal(AcaoFiltroDns.RepassarUpstream, regrasSemPorno.Decidir("porno-teste.com").Acao);
+        var gSem = regrasSemPorno.Decidir("www.google.com");
+        Assert.Equal(AcaoFiltroDns.RepassarUpstream, gSem.Acao);
+        Assert.False(gSem.ModoFamilia);
+    }
+
+    [Fact]
+    public void W09_RegrasFiltroDns_ConflitoDeRedirecionamento_PreferePadraoOuMaisAntigo_ENuncaDestinoInseguro()
+    {
+        var padrao = ListaPadrao.Carregar(dev: false);
+        var listaComConflito = new ListaBloqueio
+        {
+            Grupos =
+            [
+                .. padrao.Grupos,
+                new GrupoBloqueio
+                {
+                    Id = "personalizados",
+                    Nome = "Adicionados",
+                    Ativo = true,
+                    Redirecionamentos =
+                    [
+                        new("www.google.com", "google.com"),
+                        new("www.bing.com", "evil-bing.com")
+                    ]
+                }
+            ]
+        };
+
+        var regras = new RegrasFiltroDns(listaComConflito, null, padrao);
+        Assert.Equal("forcesafesearch.google.com", regras.Decidir("www.google.com").DestinoRedirecionamento);
+        Assert.Equal("strict.bing.com", regras.Decidir("www.bing.com").DestinoRedirecionamento);
+
+        // Validar() e ServicoLista.Adicionar() recusam redirecionamento duplicado para o mesmo 'de'
+        Assert.NotEmpty(listaComConflito.Validar());
+        var sessao = Sessao.Iniciar(TimeSpan.FromMinutes(30),
+            new Relogios(new MonotonicoFalso(TimeSpan.FromHours(1)), new SistemaFalso { AgoraUtc = T0 }, new RedeFalsa { Hora = T0 }),
+            Limites.Producao).Sessao!;
+        var resAdd = new ServicoLista().Adicionar(padrao, ItemLista.Criar(TipoItem.Redirecionamento, "www.google.com=>google.com")!, sessao);
+        Assert.False(resAdd.Aceita);
+    }
+
+    [Fact]
+    public void W09_CacheDns_RespeitaTtlEReescreveId()
+    {
+        var mono = new MonotonicoFalso(TimeSpan.FromMinutes(1));
+        var cache = new CacheDns(mono);
+        var resp = MontarRespostaSimulada(0x1111, "example.com", TipoRegistroDns.A,
+            respostas: [("example.com", TipoRegistroDns.A, 10, [93, 184, 216, 34])]);
+
+        cache.Armazenar("example.com", TipoRegistroDns.A, modoFamilia: true, resp, ttlSegundos: 10);
+        Assert.True(cache.TentarObter("example.com", TipoRegistroDns.A, modoFamilia: true, novoId: 0xABCD, out var hit));
+        Assert.True(PacoteDns.TentarLer(hit, out var pHit));
+        Assert.Equal((ushort)0xABCD, pHit!.Id);
+        Assert.Equal(IPAddress.Parse("93.184.216.34"), pHit.Respostas[0].Endereco);
+
+        // Modo diferente não acerta cache
+        Assert.False(cache.TentarObter("example.com", TipoRegistroDns.A, modoFamilia: false, novoId: 0xABCD, out _));
+
+        // Após expirar TTL (10 s), expira
+        mono.Avancar(TimeSpan.FromSeconds(11));
+        Assert.False(cache.TentarObter("example.com", TipoRegistroDns.A, modoFamilia: true, novoId: 0xABCD, out _));
+    }
+
+    [Fact]
+    public async Task W09_ServidorDnsLocal_LoopbackEfemero_UdpETcp_BloqueioSafeSearchCacheER3()
+    {
+        var padrao = ListaPadrao.Carregar(dev: false);
+        var porno = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "porno-local.test" };
+        var regras = new RegrasFiltroDns(padrao, porno, padrao);
+        var mono = new MonotonicoFalso(TimeSpan.FromMinutes(1));
+
+        int chamadasUpstream = 0;
+        var upstream = new UpstreamFalso((nome, tipo, familia) =>
+        {
+            Interlocked.Increment(ref chamadasUpstream);
+            if (nome == "forcesafesearch.google.com" && tipo == TipoRegistroDns.A)
+                return MontarRespostaSimulada(1, nome, tipo, respostas: [(nome, TipoRegistroDns.A, 120, [216, 239, 38, 120])]);
+            if (nome == "example.com" && tipo == TipoRegistroDns.A)
+                return MontarRespostaSimulada(1, nome, tipo, respostas: [(nome, TipoRegistroDns.A, 30, [93, 184, 216, 34])]);
+            return MontarRespostaSimulada(1, nome, tipo, rcode: 3);
+        });
+
+        await using var srv = new ServidorDnsLocal(0, regras, upstream, new CacheDns(mono), _ => { });
+        srv.GarantirIniciado();
+        Assert.True(srv.EstaAtivo);
+        var porta = srv.PortaUdp;
+        Assert.True(porta > 0);
+
+        // 1. UDP: domínio da lista pornô retorna 0.0.0.0
+        var respPorno = await ConsultarUdpAsync(porta, "porno-local.test", TipoRegistroDns.A);
+        Assert.Equal(IPAddress.Any, respPorno.Respostas[0].Endereco);
+
+        // 2. TCP: domínio da lista ativa (instagram.com) retorna 0.0.0.0
+        var respInstaTcp = await ConsultarTcpAsync(porta, "www.instagram.com", TipoRegistroDns.A);
+        Assert.Equal(IPAddress.Any, respInstaTcp.Respostas[0].Endereco);
+
+        // 3. UDP: www.google.com retorna CNAME forcesafesearch.google.com + IP 216.239.38.120
+        var respSafe = await ConsultarUdpAsync(porta, "www.google.com", TipoRegistroDns.A);
+        Assert.Equal(TipoRegistroDns.CNAME, respSafe.Respostas[0].Tipo);
+        Assert.Equal("forcesafesearch.google.com", respSafe.Respostas[0].AlvoDominio);
+        Assert.Equal(IPAddress.Parse("216.239.38.120"), respSafe.Respostas[1].Endereco);
+
+        // 4. Cache: example.com 2x só chama upstream 1x
+        var antes = chamadasUpstream;
+        var ex1 = await ConsultarUdpAsync(porta, "example.com", TipoRegistroDns.A);
+        var ex2 = await ConsultarTcpAsync(porta, "example.com", TipoRegistroDns.A);
+        Assert.Equal(IPAddress.Parse("93.184.216.34"), ex1.Respostas[0].Endereco);
+        Assert.Equal(IPAddress.Parse("93.184.216.34"), ex2.Respostas[0].Endereco);
+        Assert.Equal(antes + 1, chamadasUpstream);
+
+        // 5. R3: atualizar regras passa a bloquear imediatamente na próxima consulta (e limpa cache)
+        var listaComExample = padrao.ComItem(ItemLista.Criar(TipoItem.Dominio, "example.com")!);
+        srv.AtualizarRegras(new RegrasFiltroDns(listaComExample, porno, padrao));
+        var exBloq = await ConsultarUdpAsync(porta, "example.com", TipoRegistroDns.A);
+        Assert.Equal(IPAddress.Any, exBloq.Respostas[0].Endereco);
+    }
+
+    [Fact]
+    public void W09_AplicadorDnsRede_AplicaERestauraDhcpEEstatico_ComManifestoEBackup()
+    {
+        var falso = new SistemaDnsRedeFalso(
+        [
+            new(10, "{GUID-1}", "Wi-Fi", true, true, [], true, true, []),
+            new(11, "{GUID-2}", "Ethernet", true, false, ["8.8.8.8", "8.8.4.4"], true, false, ["2001:4860:4860::8888"])
+        ]);
+        var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados-dev") };
+        var aplicador = new AplicadorDnsRede(
+            Path.Combine(cfg.PastaDados, "dns-manifesto.json"),
+            cfg,
+            @"C:\Foco\Foco.Servico.exe",
+            falso,
+            _ => { },
+            Path.Combine(_pasta, "coord", "dns-coordenacao.json"));
+
+        aplicador.Aplicar();
+        Assert.True(File.Exists(Path.Combine(cfg.PastaDados, "dns-manifesto.json")));
+        Assert.True(File.Exists(Path.Combine(cfg.PastaDados, "dns-manifesto.backup.json")));
+        Assert.True(falso.FirewallAtivo(cfg.NomeGrupoFirewall));
+        Assert.Equal(["127.0.0.1"], falso.ObterInterface(10).ServidoresIpv4);
+        Assert.Equal(["127.0.0.1"], falso.ObterInterface(11).ServidoresIpv4);
+
+        // Reverter restaura exatamente DHCP na 10 e estático na 11, e remove grupo de firewall
+        var rev = aplicador.Reverter();
+        Assert.Equal(0, rev.Erros);
+        Assert.True(rev.Alterou);
+        Assert.True(falso.ObterInterface(10).Ipv4Dhcp);
+        Assert.Empty(falso.ObterInterface(10).ServidoresIpv4);
+        Assert.False(falso.ObterInterface(11).Ipv4Dhcp);
+        Assert.Equal(["8.8.8.8", "8.8.4.4"], falso.ObterInterface(11).ServidoresIpv4);
+        Assert.Equal(["2001:4860:4860::8888"], falso.ObterInterface(11).ServidoresIpv6);
+        Assert.False(falso.FirewallAtivo(cfg.NomeGrupoFirewall));
+        Assert.False(File.Exists(Path.Combine(cfg.PastaDados, "dns-manifesto.json")));
+        Assert.False(File.Exists(Path.Combine(cfg.PastaDados, "dns-manifesto.backup.json")));
+    }
+
+    [Fact]
+    public void W09_AplicadorDnsRede_FalhaSeguraSemManifestoRestauraLoopbackParaDhcp()
+    {
+        var falso = new SistemaDnsRedeFalso(
+        [
+            new(10, "{GUID-1}", "Wi-Fi", true, false, ["127.0.0.1"], true, false, ["::1"])
+        ]);
+        falso.GarantirRegrasFirewall(ConfigServico.Dev.NomeGrupoFirewall, @"C:\Foco\Foco.Servico.exe");
+
+        var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados-dev") };
+        var aplicador = new AplicadorDnsRede(
+            Path.Combine(cfg.PastaDados, "dns-manifesto.json"),
+            cfg,
+            @"C:\Foco\Foco.Servico.exe",
+            falso,
+            _ => { },
+            Path.Combine(_pasta, "coord", "dns-coordenacao.json"));
+
+        var rev = aplicador.Reverter();
+        Assert.Equal(0, rev.Erros);
+        Assert.True(falso.ObterInterface(10).Ipv4Dhcp);
+        Assert.True(falso.ObterInterface(10).Ipv6Dhcp);
+        Assert.False(falso.FirewallAtivo(cfg.NomeGrupoFirewall));
+    }
+
+    [Fact]
+    public void W09_MotorServico_FalhaNoFiltroDns_RestauraDnsEFirewall_EReiniciaQuandoCaiNaSessao()
+    {
+        var hosts = Path.Combine(_pasta, "hosts");
+        File.WriteAllText(hosts, "127.0.0.1 localhost\r\n");
+        var falsoRede = new SistemaDnsRedeFalso([new(10, "{GUID-1}", "Wi-Fi", true, true, [], false, false, [])]);
+        var cfg = ConfigServico.Dev with { PastaDados = _pasta };
+        var dnsRede = new AplicadorDnsRede(Path.Combine(_pasta, "dns-manifesto.json"), cfg, @"C:\Foco\Foco.Servico.exe", falsoRede, _ => { });
+        var srvDnsFalso = new ServidorDnsLocalFalso { FalharAoIniciar = false };
+
+        var motor = new MotorServico(
+            _pasta,
+            new AplicadorHosts(hosts, Path.Combine(_pasta, "hosts.bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
+            new Relogios(new MonotonicoFalso(TimeSpan.FromHours(1)), new SistemaFalso { AgoraUtc = T0 }, new RedeFalsa { Hora = T0 }),
+            Limites.Producao,
+            () => ListaPadrao.Carregar(dev: false),
+            _ => { },
+            servidorDns: srvDnsFalso,
+            dnsRede: dnsRede);
+
+        motor.IniciarSessao(TimeSpan.FromMinutes(30));
+        Assert.True(srvDnsFalso.EstaAtivo);
+        Assert.Equal(["127.0.0.1"], falsoRede.ObterInterface(10).ServidoresIpv4);
+        Assert.True(falsoRede.FirewallAtivo(cfg.NomeGrupoFirewall));
+
+        // Simula queda do filtro DNS durante sessão ativa -> Tick reinicia automaticamente
+        srvDnsFalso.SimularQueda();
+        Assert.False(srvDnsFalso.EstaAtivo);
+        motor.Tick();
+        Assert.True(srvDnsFalso.EstaAtivo);
+        Assert.Equal(["127.0.0.1"], falsoRede.ObterInterface(10).ServidoresIpv4);
+
+        // Simula impossibilidade de religar o filtro DNS -> falha segura restaura DNS original e remove firewall (R4)
+        srvDnsFalso.SimularQueda();
+        srvDnsFalso.FalharAoIniciar = true;
+        motor.Tick();
+        Assert.False(srvDnsFalso.EstaAtivo);
+        Assert.True(falsoRede.ObterInterface(10).Ipv4Dhcp);
+        Assert.False(falsoRede.FirewallAtivo(cfg.NomeGrupoFirewall));
+    }
+
+    [Fact]
+    public void W09_VigiaServico_BloqueioExpiraComServicoParado_LimpaDnsEFirewall_R4()
+    {
+        var pastaDados = Path.Combine(_pasta, "dados");
+        Directory.CreateDirectory(pastaDados);
+        var hosts = Path.Combine(_pasta, "hosts");
+        File.WriteAllText(hosts, "127.0.0.1 localhost\r\n");
+
+        // Sessão já expirada no disco
+        var mono = new MonotonicoFalso(TimeSpan.FromHours(1));
+        var rel = new Relogios(mono, new SistemaFalso { AgoraUtc = T0 }, new RedeFalsa { Hora = T0 });
+        var sessao = Sessao.Iniciar(TimeSpan.FromMinutes(10), rel, Limites.Producao).Sessao!;
+        new RepositorioSessao(Path.Combine(pastaDados, "sessao.json")).Salvar(sessao.GerarEstado());
+        var relExpirado = new Relogios(new MonotonicoFalso(TimeSpan.FromHours(2)), new SistemaFalso { AgoraUtc = T0.AddMinutes(20) }, new RedeFalsa { Hora = T0.AddMinutes(20) });
+
+        var cfg = ConfigServico.Dev with { PastaDados = pastaDados };
+        var falsoDns = new SistemaDnsRedeFalso([new(10, "{GUID-1}", "Wi-Fi", true, true, [], false, false, [])]);
+        var dnsRede = new AplicadorDnsRede(Path.Combine(pastaDados, "dns-manifesto.json"), cfg, @"C:\Foco\Foco.Servico.exe", falsoDns, _ => { });
+        dnsRede.Aplicar();
+        Assert.Equal(["127.0.0.1"], falsoDns.ObterInterface(10).ServidoresIpv4);
+        Assert.True(falsoDns.FirewallAtivo(cfg.NomeGrupoFirewall));
+
+        var res = VigiaServico.Executar(
+            cfg,
+            @"C:\Foco\Foco.Servico.exe",
+            new AcoesVigiaFalsa { Existe = true, Rodando = false },
+            new SistemaEndurecimentoFalso(),
+            new AplicadorHosts(hosts, Path.Combine(pastaDados, "hosts.bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
+            relExpirado,
+            Path.Combine(_pasta, "hosts-coord.json"),
+            dnsRede);
+
+        Assert.False(res.BloqueioAtivo);
+        Assert.True(falsoDns.ObterInterface(10).Ipv4Dhcp);
+        Assert.False(falsoDns.FirewallAtivo(cfg.NomeGrupoFirewall));
+    }
+
+    [Fact]
+    public async Task W09_AtualizarListas_RecusadoDuranteSessao_AceitoForaComArquivoLocal_SemTocarHosts()
+    {
+        var hosts = Path.Combine(_pasta, "hosts");
+        const string hostsOriginal = "127.0.0.1 localhost\r\n";
+        File.WriteAllText(hosts, hostsOriginal);
+
+        var origemPorno = Path.Combine(_pasta, "origem-stevenblack.txt");
+        var conteudoPorno = "# StevenBlack porn sample\n0.0.0.0 teste-adulto-w09.example\n";
+        File.WriteAllBytes(origemPorno, Encoding.UTF8.GetBytes(conteudoPorno));
+        var shaEsperado = ListaPornoStevenBlack.CalcularSha256(File.ReadAllBytes(origemPorno));
+
+        var cfg = ConfigServico.Dev with { PastaDados = _pasta };
+        var atualizador = new AtualizadorListasExternas(cfg.PastaListasExternas, _ => File.ReadAllBytesAsync(origemPorno), _ => { });
+        var srvDnsFalso = new ServidorDnsLocalFalso();
+
+        var motor = new MotorServico(
+            _pasta,
+            new AplicadorHosts(hosts, Path.Combine(_pasta, "hosts.bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
+            new Relogios(new MonotonicoFalso(TimeSpan.FromHours(1)), new SistemaFalso { AgoraUtc = T0 }, new RedeFalsa { Hora = T0 }),
+            Limites.Producao,
+            () => ListaPadrao.Carregar(dev: false),
+            _ => { },
+            servidorDns: srvDnsFalso,
+            atualizadorListas: atualizador);
+
+        var proc = new ProcessadorComandos(motor);
+
+        // Fora da sessão: aceita, grava na pasta de dados e não mexe no arquivo hosts
+        var resFora = JsonDocument.Parse(proc.Executar(JsonSerializer.Serialize(new { cmd = "atualizar-listas", sha256 = shaEsperado }))).RootElement;
+        Assert.True(resFora.GetProperty("ok").GetBoolean(), resFora.ToString());
+        Assert.True(File.Exists(cfg.ArquivoListaPorno));
+        Assert.Equal(hostsOriginal, File.ReadAllText(hosts));
+
+        // Durante a sessão: recusado via pipe
+        motor.IniciarSessao(TimeSpan.FromMinutes(30));
+        var resDurante = JsonDocument.Parse(proc.Executar("{\"cmd\":\"atualizar-listas\"}")).RootElement;
+        Assert.False(resDurante.GetProperty("ok").GetBoolean());
+        Assert.Contains("bloqueio", resDurante.GetProperty("erro").GetString()!, StringComparison.OrdinalIgnoreCase);
+
+        // A lista carregada pelo filtro DNS local bloqueia o domínio pornô sem colocá-lo no arquivo hosts
+        Assert.Equal(AcaoFiltroDns.Bloquear, srvDnsFalso.RegrasAtuais!.Decidir("teste-adulto-w09.example").Acao);
+        Assert.DoesNotContain("teste-adulto-w09.example", File.ReadAllText(hosts));
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public void W09_GuardasSeguranca_RecusaSistemaRealEPorta53ForaDoServicoEActions()
+    {
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true") return;
+        Assert.Throws<InvalidOperationException>(() => new SistemaDnsRedeWindows());
+        Assert.Throws<InvalidOperationException>(() =>
+        {
+            using var srv = new ServidorDnsLocal(53, new RegrasFiltroDns(ListaPadrao.Carregar(false), null), new UpstreamFalso((_, _, _) => null), new CacheDns(new MonotonicoFalso(TimeSpan.Zero)), _ => { });
+            srv.GarantirIniciado();
+        });
+    }
+
+    [Fact]
+    public void W09_IsolamentoDevVsProd_GrupoFirewallEPastaListasSeparados()
+    {
+        Assert.Equal("FocoBloqueador", ConfigServico.Producao.NomeGrupoFirewall);
+        Assert.Equal("FocoBloqueadorDev", ConfigServico.Dev.NomeGrupoFirewall);
+        Assert.NotEqual(ConfigServico.Producao.PastaListasExternas, ConfigServico.Dev.PastaListasExternas);
+    }
+
+    private static async Task<PacoteDns> ConsultarUdpAsync(int porta, string dominio, TipoRegistroDns tipo)
+    {
+        using var udp = new UdpClient();
+        var consulta = PacoteDns.CriarConsulta(0x2233, dominio, tipo);
+        await udp.SendAsync(consulta, new IPEndPoint(IPAddress.Loopback, porta));
+        var r = await udp.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(PacoteDns.TentarLer(r.Buffer, out var pacote));
+        return pacote!;
+    }
+
+    private static async Task<PacoteDns> ConsultarTcpAsync(int porta, string dominio, TipoRegistroDns tipo)
+    {
+        using var tcp = new TcpClient();
+        await tcp.ConnectAsync(IPAddress.Loopback, porta).WaitAsync(TimeSpan.FromSeconds(5));
+        using var stream = tcp.GetStream();
+        var enq = PacoteDns.EnquadrarTcp(PacoteDns.CriarConsulta(0x4455, dominio, tipo));
+        await stream.WriteAsync(enq);
+        var lenBuf = new byte[2];
+        await stream.ReadExactlyAsync(lenBuf);
+        var len = PacoteDns.LerTamanhoTcp(lenBuf);
+        var respBuf = new byte[len];
+        await stream.ReadExactlyAsync(respBuf);
+        Assert.True(PacoteDns.TentarLer(respBuf, out var pacote));
+        return pacote!;
+    }
+
+    private sealed class UpstreamFalso(Func<string, TipoRegistroDns, bool, byte[]?> responder) : IUpstreamDns
+    {
+        public Task<byte[]?> ConsultarAsync(byte[] consultaDns, bool modoFamilia, CancellationToken ct)
+        {
+            if (!PacoteDns.TentarLer(consultaDns, out var p) || p!.Perguntas.Count == 0)
+                return Task.FromResult<byte[]?>(null);
+            var q = p.Perguntas[0];
+            var r = responder(q.Nome, q.Tipo, modoFamilia);
+            if (r is not null) r = PacoteDns.AlterarIdETtl(r, p.Id);
+            return Task.FromResult(r);
+        }
+    }
+
+    private sealed class ServidorDnsLocalFalso : IServidorDnsLocal
+    {
+        public bool FalharAoIniciar { get; set; }
+        public bool EstaAtivo { get; private set; }
+        public RegrasFiltroDns? RegrasAtuais { get; private set; }
+        public void AtualizarRegras(RegrasFiltroDns regras) => RegrasAtuais = regras;
+        public void GarantirIniciado()
+        {
+            if (FalharAoIniciar) throw new SocketException((int)SocketError.AddressAlreadyInUse);
+            EstaAtivo = true;
+        }
+        public void Parar() => EstaAtivo = false;
+        public void SimularQueda() => EstaAtivo = false;
+        public ValueTask DisposeAsync() { EstaAtivo = false; return ValueTask.CompletedTask; }
+    }
+
+    private sealed class SistemaDnsRedeFalso : ISistemaDnsRede
+    {
+        private readonly Dictionary<int, ConfiguracaoDnsInterface> _ifaces;
+        private readonly Dictionary<string, bool> _firewall = new(StringComparer.OrdinalIgnoreCase);
+
+        public SistemaDnsRedeFalso(IEnumerable<ConfiguracaoDnsInterface> iniciais) =>
+            _ifaces = iniciais.ToDictionary(i => i.Indice);
+
+        public ConfiguracaoDnsInterface ObterInterface(int indice) => _ifaces[indice];
+        public bool FirewallAtivo(string grupo) => _firewall.TryGetValue(grupo, out var v) && v;
+        public IReadOnlyList<ConfiguracaoDnsInterface> ObterInterfacesAtivas() => _ifaces.Values.ToList();
+
+        public void AplicarDnsLoopback(ConfiguracaoDnsInterface iface)
+        {
+            var atual = _ifaces[iface.Indice];
+            _ifaces[iface.Indice] = atual with
+            {
+                Ipv4Dhcp = !atual.Ipv4Suportado,
+                ServidoresIpv4 = atual.Ipv4Suportado ? ["127.0.0.1"] : [],
+                Ipv6Dhcp = !atual.Ipv6Suportado,
+                ServidoresIpv6 = atual.Ipv6Suportado ? ["::1"] : []
+            };
+        }
+
+        public void RestaurarDnsInterface(ConfiguracaoDnsInterface iface) => _ifaces[iface.Indice] = iface;
+        public void LimparCacheDns() { }
+        public bool RegrasFirewallAtivas(string nomeGrupo, string exeServico) => FirewallAtivo(nomeGrupo);
+        public void GarantirRegrasFirewall(string nomeGrupo, string exeServico) => _firewall[nomeGrupo] = true;
+        public void RemoverRegrasFirewall(string nomeGrupo) => _firewall[nomeGrupo] = false;
+        public bool AlgumaRegraFirewallPresente(string nomeGrupo) => FirewallAtivo(nomeGrupo);
+    }
+
+    private sealed class AcoesVigiaFalsa : IAcoesVigia
+    {
+        public bool Existe { get; set; }
+        public bool Rodando { get; set; }
+        public bool ExisteServico(string nomeServico) => Existe;
+        public bool ServicoEstaRodando(string nomeServico) => Rodando;
+        public void InstalarServico(string nomeServico, string caminhoExe) => Existe = true;
+        public void IniciarServico(string nomeServico) => Rodando = true;
+    }
+
+    private sealed class SistemaEndurecimentoFalso : ISistemaEndurecimento
+    {
+        public bool ServicoExiste(string nomeServico) => true;
+        public string ObterSddlServico(string nomeServico) => "O:SYD:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)";
+        public void AplicarSddlServico(string nomeServico, string sddl) { }
+        public void AplicarDaclProcessoAtual(bool endurecer) { }
+        public string ObterSddlHosts() => "D:AI";
+        public bool EstaHostsComAclEndurecida() => false;
+        public void AplicarAclHostsEndurecida() { }
+        public void AplicarSddlHosts(string sddl) { }
+        public bool SafeBootExiste(string nomeServico) => false;
+        public bool SafeBootPresenteOuParcial(string nomeServico) => false;
+        public void GarantirSafeBoot(string nomeServico) { }
+        public void RemoverSafeBoot(string nomeServico) { }
+        public bool TarefaVigiaExiste(string nomeTarefa, string caminhoExe) => false;
+        public bool TarefaVigiaPresenteOuParcial(string nomeTarefa) => false;
+        public void GarantirTarefaVigia(string nomeTarefa, string nomeServico, string caminhoExe) { }
+        public void RemoverTarefaVigia(string nomeTarefa) { }
+    }
+}
