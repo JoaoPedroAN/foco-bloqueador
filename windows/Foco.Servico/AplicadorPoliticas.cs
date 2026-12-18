@@ -628,8 +628,34 @@ public sealed class AplicadorPoliticas
         var criadas = _registro.GarantirChave(caminho);
         if (criadas.Count == 0) return;
         alterou = true;
+        var entradaExistia = manifesto.Registros.ContainsKey(regMan.CaminhoBase);
         RegistrarNovasChaves(regMan, criadas);
-        PersistirRegistro(manifesto, regMan);
+        try
+        {
+            PersistirRegistro(manifesto, regMan);
+        }
+        catch
+        {
+            // Ainda não gravamos valores nesta chave. Desfaz apenas as chaves novas vazias
+            // se a gravação do manifesto falhar, preservando chaves ocupadas por terceiros.
+            for (var i = criadas.Count - 1; i >= 0; i--)
+            {
+                var criada = criadas[i];
+                try
+                {
+                    if (_registro.TentarRemoverChaveSeVazia(criada))
+                        regMan.ChavesCriadas.RemoveAll(c => string.Equals(c, criada, StringComparison.OrdinalIgnoreCase));
+                }
+                catch (Exception e)
+                {
+                    _log($"falha ao desfazer a criação de {criada}: {e.Message}");
+                }
+            }
+
+            if (!entradaExistia && regMan.ChavesCriadas.Count == 0)
+                manifesto.Registros.Remove(regMan.CaminhoBase);
+            throw;
+        }
     }
 
     private void PersistirRegistro(ManifestoPoliticasData manifesto, ManifestoChaveRegistro regMan)

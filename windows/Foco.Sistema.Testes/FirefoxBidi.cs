@@ -22,7 +22,9 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
 
         var destino = Directory.CreateDirectory(Path.Combine(pasta, $"perfil-{Guid.NewGuid():N}")).FullName;
         var inicio = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true };
-        foreach (var arg in new[] { "-headless", "-no-remote", "-profile", destino, $"--remote-debugging-port={porta}", "about:blank" })
+        string[] args = ["-headless", "-wait-for-browser", "-no-remote", "-profile", destino,
+            $"--remote-debugging-port={porta}", "about:blank"];
+        foreach (var arg in args)
             inicio.ArgumentList.Add(arg);
 
         var processo = Process.Start(inicio) ?? throw new InvalidOperationException("Firefox não iniciou.");
