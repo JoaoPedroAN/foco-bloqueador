@@ -7,6 +7,16 @@ if [[ "${GITHUB_ACTIONS:-}" != "true" ]]; then
 fi
 saida="$1"
 mkdir -p "$saida"
+# Suprime a configuração inicial do Chrome no emulador, como na prova manual do A02.
+adb root >/dev/null
+sleep 3
+adb wait-for-device
+adb shell "echo '_ --no-first-run --disable-fre --no-default-browser-check --disable-signin-promo' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line"
+adb shell am set-debug-app --persistent com.android.chrome
+adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS
+adb unroot >/dev/null
+sleep 3
+adb wait-for-device
 adb shell mkdir -p /data/local/tmp/a03
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 adb shell settings put secure anr_show_background 0 >/dev/null 2>&1 || true
@@ -15,11 +25,14 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 resultado=0
 gradle --console=plain connectedDevDebugAndroidTest 2>&1 | tee "$saida/instrumentados.log" || resultado=$?
-adb logcat -d -s A03Alvo:I A03Prova:I FocoVpn:I FocoSessao:I AndroidRuntime:E | tee "$saida/logcat-app.txt"
+adb logcat -d -s A03Alvo:I A03Prova:I A04Prova:I FocoVpn:I FocoSessao:I AndroidRuntime:E | tee "$saida/logcat-app.txt"
 adb pull /data/local/tmp/a03/. "$saida/"
 if (( resultado )); then exit "$resultado"; fi
 for caso in frio aquecido; do
   grep -q "caso=$caso .*atrasoMs=" "$saida/logcat-app.txt"
+done
+for nome in a04-03a-chrome-site-livre a04-03-recurso-funcionando a04-03b-chrome-depois-do-fim; do
+  test -s "$saida/$nome.png"
 done
 for nome in 03a-app-antes-da-sessao 03-recurso-funcionando-frio 03-recurso-funcionando-aquecido 03b-notificacao-sessao 03c-app-fora-da-lista-abre 03d-app-depois-do-fim; do
   test -s "$saida/$nome.png"
