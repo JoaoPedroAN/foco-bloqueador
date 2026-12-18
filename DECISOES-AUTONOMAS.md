@@ -86,3 +86,19 @@
 | 18/12/2026 | Windows / Android | Publicar commits anonimizados nas branches públicas autorizadas `master` e `android`. | O usuário confirmou expressamente a exceção ao §9.1(5) para esta execução. | Manter alterações apenas nos checkouts locais. | Para trabalhos fora da autorização, seguir a restrição do plano. |
 | 18/12/2026 | W09 r2 | Fixar o arquivo StevenBlack na revisão `a32cbe1` com SHA-256 verificado e promover um único arquivo somente se o bloqueio seguir inativo. | A revisão imutável permite verificar o download e toda leitura com o mesmo hash. A troca de um arquivo evita publicar conteúdo e metadados incompatíveis. | Aceitar SHA fornecido no pipe, atualizar a partir de uma branch móvel ou confiar em um hash calculado do próprio download. | Atualizar juntos o hash e a revisão em `ListaPornoStevenBlack` quando for adotada outra cópia verificada. |
 | 18/12/2026 | W09 r2 | Reservar o filtro de DNS global à produção quando o serviço PROD está instalado. O DEV informa proteção parcial nesse caso. | Os dois ambientes compartilham o endpoint de loopback da porta 53 e DEV não pode substituir o DNS da produção. | Permitir que o primeiro ambiente a abrir o socket assuma a máquina. | Rever a posse de DNS se forem implementados resolvedores independentes sem perda de proteção, com prova de alternância. |
+
+## 18/12/2026 · 16h29 UTC−3 · W08–W11
+
+- A composição do motor em produção conserva a reversão e suspende novas aplicações da W08 devido ao risco de perda de permissões. DEV permanece no runner. A restauração compara ACEs ordenadas e suas condições. Para retomar a aplicação, exigir validação de R4 e reavaliar a guarda PermitidoNoMotor junto do teste de produção.
+- A recuperação da rede precede a consulta de hora com serviço comprovadamente parado. O relógio de rede pode depender desse mesmo DNS. A decisão preserva o estado da sessão e evita usar a hora local para antecipar seu fim. Reavaliar se a fonte de hora passar a funcionar sem DNS.
+- O serviço grava uma identidade de firewall por instalação e rejeita colisões. Retirar apenas pelo grupo poderia apagar regras de terceiros. Uma regra legada sem identificação exige exame manual. Não apagar a identidade antes de terminar a limpeza. Para migrar, primeiro demonstrar a propriedade dos registros existentes.
+- As escritas da sessão e da rede seguem em série. As leituras de estado não esperam a configuração das placas. A gravação do ciclo vem depois da tentativa de limpeza para que falhas no disco não interrompam a recuperação. Revalidar com as regressões de espera antes de alterar essa ordem.
+- A W10 avança apenas no diagnóstico DEV. A referência local do runner permite detectar diferenças antes da limpeza de emergência. Um script que apagasse dados ou regras com base em nomes poderia destruir os originais. Para ampliar o escopo, resolver as dependências e demonstrar reversão de estado sujo. W11 fica em roteiro futuro.
+
+## 18/12/2026 · 17h02 UTC−3 · W03 e W10
+
+A primeira medição completa de permissões acusou divergência depois da suíte. O hosts agora mantém a identidade do arquivo e grava somente a partir do primeiro byte diferente. A conferência do conteúdo sob exclusão de escritores permite recusar alterações concorrentes. O backup continua atômico. Uma queda durante a alteração do sufixo pode exigir recuperação pelo backup. Não voltar a substituir o arquivo sem antes demonstrar que proprietário, grupo e DACL são idênticos depois de toda a suíte.
+
+## 18/12/2026 · 17h35 UTC−3 · W08
+
+O serviço e a recuperação podiam modificar em paralelo o mesmo manifesto. Uma trava por ambiente protege a transação completa. A trava compartilhada da ACL continua interna para coordenar ambientes distintos. Reverter apenas a trava externa voltaria a permitir a disputa comprovada em 04e284b. A operação fica pendente em caso de contenção além do prazo.

@@ -1,4 +1,9 @@
-# W09 · Evidências da rodada 1
+# W09 · Evidências
+
+[Recuperação, regressões e resultado final de 782b808](recuperacao-r3.md)
+
+## Histórico da rodada 1
+
 
 | Prova | Origem |
 |---|---|

@@ -1,7 +1,13 @@
 # Contexto do projeto — Foco Bloqueador
 
 > Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
-> Última atualização: 18/12/2026 (W09 rodada 1 reprovada, rodada 2 em execução; W08 rodada 3 bloqueada na revisão independente).
+## Windows · 18/12/2026 · 18h06 UTC−3
+
+O [Actions 50383003960](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50383003960) em 782b808 passou nos 563 unitários e 32 testes de sistema, além do limite DEV e de 13 casos do comparador. A conferência de estado não encontrou resíduos nos itens medidos. A revisão independente foi adiada e a instalação segue bloqueada. As notas anteriores abaixo são históricas.
+
+- W03 e W08 receberam correções na recuperação do hosts e das permissões. A produção não aplica novas proteções W08. DEV continua em validação no runner.
+- W09 passou nas provas DNS, firewall e reinício. Um timeout de coordenação DNS durante a limpeza foi registrado. DoH de terceiros, Firefox pré-aberto e reprodução real do Drive continuam pendentes. [Resultados e limites](evidencias/W09/recuperacao-r3.md)
+- W10 ficou no [diagnóstico somente de leitura](RECUPERACAO.md) e W11 no [roteiro futuro](ROTEIRO-TESTE-NOTEBOOK.md). Sem instalador, desinstalador ou remoção automática liberados. Não instalar no notebook.
 
 ## O que é
 Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app Android. Durante uma sessão de estudo de duração escolhida por ele, bloqueia Instagram, YouTube, pornografia e redes sociais. Sem botão de parar; fora da sessão, nada bloqueado.

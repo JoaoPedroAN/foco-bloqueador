@@ -66,3 +66,42 @@ O serviço foi parado às 19h15min52 e voltou às 19h16min54 com nove segundos p
 A janela agendada excedeu três segundos (3,04 s). A separação de travas em 83ca397 ainda não estava nesse runner.
 Vermelho após 76f4490. O cenário com hora dependente do DNS retornou bloqueio ativo, o controle passou e a comparação com /255.255.255.255 falhou nos dois testes de escopo. A representação real no COM ainda exige confirmação.
 Verde após 5f6ea31. 525 Núcleo, 24 App e 8 unidades de Sistema passaram. A recuperação antecipada consulta o estado parado pelo ServiceController e não supõe parada a partir de erro de leitura. Em reinício o runner exige marcador e resposta A 0.0.0.0 do Resolve-DnsName.
+
+## Provas visuais das execuções intermediárias
+
+No [runner de 406d03b](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50365588863), a [captura do Chrome](50365588863/03b-chrome-busca-segura.png) mostra Filtering on, o cadeado e a impossibilidade de alterar a configuração. O [terminal](50365588863/03-recurso-funcionando.png) mostra a resposta zerada para Instagram, o alias seguro do Google, strict.bing.com e quatro regras de saída de bloqueio. A presença das regras não demonstra a recusa da consulta externa. As duas imagens vieram do artefato evidencias e foram conferidas visualmente.
+
+O [runner de 0902d56](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50367845245) passou nos unitários e em 28 de 32 testes de sistema. A captura do Chrome é idêntica por SHA-256 à anterior. O teste da categoria com amostra adulta, os de busca segura e de restauração das interfaces passaram. Falharam os mesmos quatro cenários de 406d03b. A asserção de firewall interrompeu o cenário antes da tentativa externa durante a sessão.
+
+## Runner de afe8f13
+
+No [Actions 50371772378](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50371772378), os 32 testes passaram. O job falhou na [conferência de permissões](50371772378/w10-conferencia.log) antes da limpeza de emergência. O diagnóstico, detalhado em [RECUPERACAO.md](../../RECUPERACAO.md), motivou a correção de identidade do arquivo.
+
+- [Reinício](50371772378/servico-5-reiniciado-reaplicou.png) mostra serviço em execução e Instagram com endereço A zerado. O log sistema.log confirma o teste em seis segundos.
+- [Expiração](50371772378/w08-vigia-limpou-expirado.png) mostra o serviço parado, SafeBoot ausente e resolução normal de example.com. A mensagem do agendador é a consulta de uma tarefa que já não existe.
+- O teste Dns_ServidorExternoBloqueadoPeloFirewall passou nos controles de consulta antes e depois, na recusa durante a sessão e na resolução local. Também passaram janela agendada, categoria externa, SafeSearch e restauração das interfaces. A comparação global de permissões mede algo adicional ao teste do descritor da sessão.
+
+## Primeira execução sem resíduos medidos
+
+O [Actions 50377470929](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50377470929) em 83a090a passou em 562 unitários do runner (530 Núcleo, 24 App, 8 unidades de Sistema), no limite DEV, nos 13 casos do comparador e em 32 testes de sistema. O log w10-conferencia.log registra “Nenhum resíduo nos itens medidos.” antes da limpeza de emergência. A conferência completa de permissões voltou a passar depois da mudança na identidade do hosts. A divergência da versão anterior não foi isolada por campo.
+
+O log de serviço mostrou tentativas concorrentes de escrita antes da recuperação final. A [regressão de concorrência](../W08/recuperacao.md) reproduziu o problema em memória. Não confundir sucesso no DEV com autorização de entrega.
+
+## Resultado final no DEV
+
+[Actions 50383003960](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50383003960) · SHA 782b80881a784455b1892257cc57aabc475c3950 · 18/12/2026.
+
+O artefato evidencias-unitarios registra 531 Núcleo, 24 App e 8 unidades de Sistema, total 563, além do teste de limites DEV. O comparador PowerShell passou em 13 casos. Na última regressão local isolada passaram 560 testes .NET. A execução local excluiu a classe Ferramentas e as categorias de sistema e experimentais.
+
+| Cenário | Prova do artefato evidencias |
+|---|---|
+| 32 de 32 testes de sistema | [Extrato de sistema.log](50383003960/sistema-extrato.log). Os quatro testes DNS passaram. A prova de firewall exige resolução externa antes e depois, recusa durante a sessão e consulta local bem-sucedida. |
+| Bloqueio, aliases e regras | [Terminal](50383003960/03-recurso-funcionando.png) com Instagram zerado, Google e Bing redirecionados e cinco regras presentes. |
+| SafeSearch | [Chrome](50383003960/03b-chrome-busca-segura.png) com filtro ligado e controle externo. Mesmo SHA-256 da captura conferida em 406d03b. |
+| Reinício do serviço | [Serviço em execução e resposta A zerada](50383003960/servico-5-reiniciado-reaplicou.png). O teste levou cinco segundos. |
+| Expiração com serviço parado | [Serviço parado, tarefa ausente e resolução normal](50383003960/w08-vigia-limpou-expirado.png). A consulta da tarefa ausente explica a mensagem em vermelho. |
+| Comparação anterior à limpeza de emergência | [Resultado](50383003960/w10-conferencia.log) sem resíduos nos itens medidos, incluindo permissões completas do hosts. |
+
+Não reapareceram as falhas de escrita concorrente do manifesto de permissões. Às 20h48min01 UTC, servico-dev.log registrou um timeout aguardando a trava de coordenação DNS. O vigia relatou limpeza pendente. A suíte concluiu com restauração e comparação limpas. Isso prova o resultado final medido, sem garantia de continuidade de resolução a cada instante.
+
+Os dois jobs experimentais da W04 não rodaram. O parecer independente continua adiado. Consulte a [resposta técnica](../../revisoes/W09-resposta-rodada2.md) e as [pendências](../../PENDENCIAS.md).

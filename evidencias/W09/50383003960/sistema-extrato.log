@@ -1,0 +1,11 @@
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ReiniciadoComSessaoAtiva_ReaplicaBloqueio [5 s]
+  Passed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_JanelaAgendada_EncerraNotepadEm3s [4 s]
+  Passed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Fim_RemoveTodasAsProtecoes [1 m 5 s]
+  Passed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Fim_RestauraSddlPersonalizadoAposServicoRecriado [1 m 7 s]
+  Passed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Vigia_QuandoBloqueioExpiraComServicoParado_LimpaTodasCamadasERemoveTarefa [2 m 5 s]
+  Passed Foco.Sistema.Testes.DnsSistemaTestes.Dns_FimRestauraConfiguracaoOriginal [1 m 6 s]
+  Passed Foco.Sistema.Testes.DnsSistemaTestes.Dns_GoogleForcaSafeSearch [1 m 4 s]
+  Passed Foco.Sistema.Testes.DnsSistemaTestes.Dns_DominioDaListaPorno_Bloqueado [1 m 4 s]
+  Passed Foco.Sistema.Testes.DnsSistemaTestes.Dns_ServidorExternoBloqueadoPeloFirewall [1 m 4 s]
+Total tests: 32
+     Passed: 32
