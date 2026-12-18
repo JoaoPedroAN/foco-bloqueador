@@ -45,6 +45,7 @@ public class PoliticasSistemaTestes
         private readonly string _perfil;
         private int _seq;
         public List<string> FalhasRede { get; } = [];
+        public HashSet<string> DocumentosHttpOk { get; } = [];
 
         private CdpSessao(Process proc, string perfil) => (_proc, _perfil) = (proc, perfil);
 
@@ -111,6 +112,14 @@ public class PoliticasSistemaTestes
                     var m = mProp.GetString();
                     if (m == "Network.loadingFailed" && doc.TryGetProperty("params", out var p) && p.TryGetProperty("errorText", out var err))
                         FalhasRede.Add(err.GetString() ?? "");
+                    if (m == "Network.responseReceived" && doc.TryGetProperty("params", out var resposta)
+                        && resposta.GetProperty("type").GetString() == "Document")
+                    {
+                        var http = resposta.GetProperty("response");
+                        if (http.GetProperty("status").GetDouble() is >= 200 and < 300
+                            && http.GetProperty("url").GetString() is { } url)
+                            DocumentosHttpOk.Add(url);
+                    }
                     continue;
                 }
                 if (doc.TryGetProperty("id", out var idProp) && idProp.GetInt32() == id)
@@ -139,6 +148,7 @@ public class PoliticasSistemaTestes
         public async Task NavegarAsync(string url, int esperaMs = 2500)
         {
             FalhasRede.Clear();
+            DocumentosHttpOk.Clear();
             var resposta = await EnviarAsync("Page.navigate", new { url });
             if (resposta.TryGetProperty("result", out var resultado) && resultado.TryGetProperty("errorText", out var erro))
                 FalhasRede.Add(erro.GetString() ?? "");
@@ -149,6 +159,7 @@ public class PoliticasSistemaTestes
         public async Task RecarregarAsync(int esperaMs = 2500)
         {
             FalhasRede.Clear();
+            DocumentosHttpOk.Clear();
             await EnviarAsync("Page.reload", new { ignoreCache = true });
             await Task.Delay(esperaMs);
             await LerPaginaAsync();
@@ -198,12 +209,14 @@ public class PoliticasSistemaTestes
         {
             await cdp.EnviarAsync("Network.setCacheDisabled", new { cacheDisabled = true });
             await cdp.NavegarAsync(url, 3000);
-            Assert.Contains("Example Domain", (await cdp.LerPaginaAsync()).Texto);
+            var antes = await cdp.LerPaginaAsync();
+            Assert.Equal(url, antes.Url);
+            Assert.Contains(url, cdp.DocumentosHttpOk);
             await cdp.SalvarScreenshotAsync($"politicas-{navegador}-aba-antes.png");
 
             Assert.Equal(0, aplicador.Aplicar(["example.com", "instagram.com", "youtube.com"]).Erros);
             var parada = await cdp.LerPaginaAsync();
-            diagnostico.Add($"Aba ociosa permaneceu renderizada: {parada.Texto.Contains("Example Domain")}");
+            diagnostico.Add($"Aba ociosa permaneceu renderizada: {parada.Url == url && parada.Texto == antes.Texto}");
 
             var bloqueou = false;
             for (var tentativa = 0; tentativa < 10 && !bloqueou; tentativa++)
@@ -222,20 +235,16 @@ public class PoliticasSistemaTestes
             var swVolta = Stopwatch.StartNew();
             Assert.Equal(0, aplicador.Reverter().Erros);
             Assert.False(aplicador.TemManifesto);
-            var voltouDinamico = false;
-            while (swVolta.ElapsedMilliseconds < 14_000 && !voltouDinamico)
-            {
-                await cdp.NavegarAsync(url, 700);
-                var pagina = await cdp.LerPaginaAsync();
-                diagnostico.Add($"Reversão ({swVolta.Elapsed.TotalSeconds:F1}s): [{string.Join(", ", cdp.FalhasRede)}]");
-                voltouDinamico = swVolta.ElapsedMilliseconds <= 15_000 && pagina.Url == url && pagina.Texto.Contains("Example Domain");
-            }
+            var voltouDinamico = await EsperarAcessoChromiumAsync(cdp, url, swVolta, "Reversão", diagnostico);
             diagnostico.Add($"voltouDinamico: {voltouDinamico} ({swVolta.Elapsed.TotalSeconds:F1}s)");
-            if (voltouDinamico) await cdp.SalvarScreenshotAsync(capturaReversao);
+            if (voltouDinamico)
+                await cdp.SalvarScreenshotAsync(capturaReversao);
+            else
+                await DiagnosticarAtualizacaoListaAsync(aplicador, cdp, url, diagnostico);
 
             await using var cdpNovo = await CdpSessao.IniciarAsync(exe);
             await cdpNovo.NavegarAsync(url);
-            var voltouNovaInstancia = (await cdpNovo.LerPaginaAsync()).Texto.Contains("Example Domain");
+            var voltouNovaInstancia = cdpNovo.DocumentosHttpOk.Contains(url) && (await cdpNovo.LerPaginaAsync()).Url == url;
             diagnostico.Add($"voltouNovaInstancia: {voltouNovaInstancia}");
             Assert.True(voltouDinamico, $"{navegador}: URL deve ser liberada na instância já aberta em até 15 s.");
             Assert.True(voltouNovaInstancia);
@@ -249,6 +258,59 @@ public class PoliticasSistemaTestes
                 File.WriteAllLines(Path.Combine(evidencias, $"politicas-{navegador}-resumo.log"), diagnostico);
             }
             pasta.Delete(recursive: true);
+        }
+    }
+
+    private static async Task<bool> EsperarAcessoChromiumAsync(
+        CdpSessao cdp, string url, Stopwatch cronometro, string etapa, List<string> diagnostico)
+    {
+        while (cronometro.ElapsedMilliseconds < 14_000)
+        {
+            await cdp.NavegarAsync(url, 700);
+            var pagina = await cdp.LerPaginaAsync();
+            var httpOk = cdp.DocumentosHttpOk.Contains(url);
+            diagnostico.Add($"{etapa} ({cronometro.Elapsed.TotalSeconds:F1}s): HTTP 2xx={httpOk}; falhas=[{string.Join(", ", cdp.FalhasRede)}]");
+            if (cronometro.ElapsedMilliseconds <= 15_000 && pagina.Url == url && httpOk)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static async Task DiagnosticarAtualizacaoListaAsync(
+        AplicadorPoliticas aplicador, CdpSessao cdp, string url, List<string> diagnostico)
+    {
+        // Somente no runner e após a falha da asserção principal. Mantém a aba de teste e a
+        // chave URLBlocklist, primeiro trocando as regras, depois deixando a lista vazia.
+        try
+        {
+            (string Etapa, string[] Regras)[] cenarios =
+            [
+                ("Substituição por domínio reservado", ["foco-teste.invalid"]),
+                ("Limpeza de valores mantendo a subchave", [])
+            ];
+            foreach (var (etapa, regras) in cenarios)
+            {
+                var reaplicar = aplicador.Aplicar(["example.com"]);
+                var bloqueou = false;
+                for (var i = 0; i < 10 && !bloqueou; i++)
+                {
+                    await cdp.NavegarAsync(url, 1000);
+                    bloqueou = cdp.FalhasRede.Any(f => f.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.Ordinal));
+                }
+
+                diagnostico.Add($"{etapa}: bloqueio antes da mudança={bloqueou}; erros da reaplicação={reaplicar.Erros}.");
+                var cronometro = Stopwatch.StartNew();
+                var mudanca = aplicador.Aplicar(regras);
+                diagnostico.Add($"{etapa}: erros da mudança={mudanca.Erros}.");
+                var acesso = await EsperarAcessoChromiumAsync(cdp, url, cronometro, etapa, diagnostico);
+                diagnostico.Add($"{etapa}: acesso em até 15 s={acesso}; controle de bloqueio válido={bloqueou}.");
+            }
+        }
+        finally
+        {
+            var reversao = aplicador.Reverter();
+            diagnostico.Add($"Diagnóstico: reversão final, erros={reversao.Erros}.");
         }
     }
 
@@ -298,7 +360,8 @@ public class PoliticasSistemaTestes
 
     private static async Task ConferirFirefoxAsync(FirefoxBidi firefox, string etapa, bool bloqueado, List<string> diagnostico)
     {
-        var resposta = await firefox.NavegarAsync($"https://example.com/?etapa={etapa}");
+        var url = $"https://example.com/?etapa={etapa}";
+        var resposta = await firefox.NavegarAsync(url);
         diagnostico.Add($"{etapa}: {resposta}");
         if (bloqueado)
         {
@@ -308,9 +371,9 @@ public class PoliticasSistemaTestes
         else
         {
             Assert.Equal("success", resposta.GetProperty("type").GetString());
-            var pagina = await firefox.LerTextoAsync();
-            Assert.Contains("Example Domain", pagina);
-            diagnostico.Add($"{etapa}: Example Domain carregado");
+            Assert.Equal(url, resposta.GetProperty("result").GetProperty("url").GetString());
+            Assert.False(string.IsNullOrWhiteSpace(await firefox.LerTextoAsync()));
+            diagnostico.Add($"{etapa}: documento carregado em {url}");
         }
     }
 
