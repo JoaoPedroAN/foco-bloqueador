@@ -376,6 +376,18 @@ echo 'P2_DnsAutomatico_FiltragemSeletiva PASSOU'
 configuracao_bloqueada abrir_info
 capturar a05-info-depois
 echo 'Trava_AbrirInfoDoApp_Fechada PASSOU'
+# Uma alteração externa à interface protegida testa a degradação e a retomada da VPN.
+adb shell settings put global private_dns_mode hostname
+aguardar 15 bash -c "! adb shell ip -4 addr show | grep -F '10.77.0.2/'"
+aguardar 10 bash -c "adb shell dumpsys notification --noredact | grep -F 'VPN pausada por DNS particular estrito'"
+controle_em_degradacao=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 3 example.com'" 2>&1 || true)
+[[ "$controle_em_degradacao" == *'PING example.com ('* ]]
+adb shell am start -W -n br.foco.alvo/.AlvoActivity >/dev/null
+aguardar 12 atividade '.BloqueioActivity'
+adb shell settings put global private_dns_mode opportunistic
+aguardar 20 vpn
+aguardar 15 bash -c "adb shell 'ping -c 1 -W 3 instagram.com' 2>&1 | grep -E 'unknown host|Name or service not known|bad address'"
+echo 'P2_MudancaExterna_PreservaSessaoERetomaVpn PASSOU'
 
 configuracao_bloqueada abrir_acessibilidade
 capturar a05-acessibilidade-depois

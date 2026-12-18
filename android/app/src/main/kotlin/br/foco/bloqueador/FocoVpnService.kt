@@ -11,6 +11,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import br.foco.bloqueador.nucleo.ControleSessao
@@ -46,6 +47,9 @@ class FocoVpnService : VpnService() {
         private const val ENDERECO_APP = "10.77.0.2"
         private val UPSTREAMS = listOf("1.1.1.3", "1.0.0.3")
 
+        internal fun usaDnsParticularEstrito(contexto: Context): Boolean =
+            Settings.Global.getString(contexto.contentResolver, "private_dns_mode") == "hostname"
+
         /** Inicia uma sessão de [minutos] (ou só restaura a que estiver gravada, se [minutos] for 0). */
         fun iniciar(contexto: Context, minutos: Int) {
             val i = Intent(contexto, FocoVpnService::class.java).setAction(ACAO_INICIAR).putExtra(EXTRA_MINUTOS, minutos)
@@ -62,9 +66,8 @@ class FocoVpnService : VpnService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (rodando) {
-            // Pedido novo com o serviço já rodando (ex.: segunda tentativa de iniciar): a regra "já existe sessão ativa" decide.
             val minutos = intent?.getIntExtra(EXTRA_MINUTOS, 0) ?: 0
-            if (minutos > 0) principal?.execute { controle?.iniciar(Duration.ofMinutes(minutos.toLong())) }
+            if (minutos > 0) Log.i(TAG, "iniciar($minutos min): aceita=false motivo=ja_ativa")
             if (minutos == 0) estadoVpn.aoSolicitarReconexao()
             return START_STICKY
         }
@@ -88,14 +91,23 @@ class FocoVpnService : VpnService() {
         try {
             val c = ControleGlobal.obter(this)
             controle = c
-            if (minutos > 0) {
+            if (minutos > 0 && !c.bloqueioAtivo) {
+                if (usaDnsParticularEstrito(this)) {
+                    Log.i(TAG, "iniciar($minutos min): aceita=false motivo=dns_particular_estrito")
+                    return
+                }
                 val r = c.iniciar(Duration.ofMinutes(minutos.toLong()))
                 Log.i(TAG, "iniciar($minutos min): aceita=${r.aceita} motivo=${r.motivo}")
             }
             var ultimaNotificacao = ""
             while (rodando && c.bloqueioAtivo) {
                 c.tick()
-                val passo = estadoVpn.avaliar(c.bloqueioAtivo, SystemClock.elapsedRealtime(), prepare(this) == null)
+                val passo = estadoVpn.avaliar(
+                    c.bloqueioAtivo,
+                    SystemClock.elapsedRealtime(),
+                    prepare(this) == null,
+                    dnsEstrito = usaDnsParticularEstrito(this),
+                )
                 if (passo.encerrar) break
                 if (passo.fecharTunel) fecharTunel()
                 if (passo.gravarSessao) c.gravarAgora()

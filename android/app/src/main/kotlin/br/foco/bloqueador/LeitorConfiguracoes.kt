@@ -78,7 +78,6 @@ internal class LeitorConfiguracoes(
         pendente?.let { ui.removeCallbacks(it) }
         pendente = null
         tela = null
-        extrator.limparContexto()
     }
 
     private fun sensivel(atual: Tela): Boolean {

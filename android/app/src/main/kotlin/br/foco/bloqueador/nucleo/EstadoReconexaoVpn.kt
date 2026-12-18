@@ -14,6 +14,7 @@ class EstadoReconexaoVpn(private val intervaloTentativaMs: Long = 5_000L) {
     @Volatile
     var tunelAtivo: Boolean = false
         private set
+    private var bloqueadoPorDnsEstrito = false
     private var proximaTentativaMs: Long = 0L
     private val revogacaoPendente = AtomicBoolean()
     private val reconexaoSolicitada = AtomicBoolean()
@@ -34,7 +35,7 @@ class EstadoReconexaoVpn(private val intervaloTentativaMs: Long = 5_000L) {
         tunelAtivo = false
     }
 
-    fun avaliar(sessaoAtiva: Boolean, agoraMs: Long, temConsentimento: Boolean): PassoVpn {
+    fun avaliar(sessaoAtiva: Boolean, agoraMs: Long, temConsentimento: Boolean, dnsEstrito: Boolean = false): PassoVpn {
         if (!sessaoAtiva) {
             revogacaoPendente.set(false)
             reconexaoSolicitada.set(false)
@@ -46,6 +47,18 @@ class EstadoReconexaoVpn(private val intervaloTentativaMs: Long = 5_000L) {
             proximaTentativaMs = 0L
         }
         val tentarAgora = reconexaoSolicitada.getAndSet(false)
+        if (dnsEstrito) {
+            val pausaIniciada = !bloqueadoPorDnsEstrito
+            bloqueadoPorDnsEstrito = true
+            return PassoVpn(
+                fecharTunel = tunelAtivo || foiRevogada,
+                gravarSessao = pausaIniciada || foiRevogada,
+                tentarReligar = false,
+                encerrar = false,
+            )
+        }
+        if (bloqueadoPorDnsEstrito) proximaTentativaMs = 0L
+        bloqueadoPorDnsEstrito = false
         var tentarReligar = false
         if (!tunelAtivo && (foiRevogada || tentarAgora || agoraMs >= proximaTentativaMs)) {
             proximaTentativaMs = agoraMs + intervaloTentativaMs
@@ -61,6 +74,7 @@ class EstadoReconexaoVpn(private val intervaloTentativaMs: Long = 5_000L) {
 
     fun textoNotificacao(horaFim: String?): String {
         val hora = horaFim.orEmpty()
+        if (bloqueadoPorDnsEstrito) return "Sessão até $hora · VPN pausada por DNS particular estrito"
         return if (tunelAtivo) "Sessão até $hora" else "Sessão até $hora · toque para reconectar a VPN"
     }
 }

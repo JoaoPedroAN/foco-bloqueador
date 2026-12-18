@@ -61,6 +61,11 @@ class MainActivity : ComponentActivity() {
             repo.salvar(extras.fold(repo.carregar() ?: ListaPadrao.atual) { l, item -> l.comItem(item) })
         }
         minutosPendentes = minutos
+        if (FocoVpnService.usaDnsParticularEstrito(this)) {
+            FocoVpnService.iniciar(this, minutos)
+            abrirOrientacao()
+            return
+        }
         val precisa = VpnService.prepare(this)
         if (precisa == null) FocoVpnService.iniciar(this, minutos) else consentimentoVpn.launch(precisa)
     }

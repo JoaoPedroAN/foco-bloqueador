@@ -28,12 +28,6 @@ class ExtratorConfiguracoes(private val decisor: DecisorDeConfiguracoes) {
         val emControleInterativo: Boolean,
     )
 
-    private var ultimoAppInfoFoco = false
-
-    fun limparContexto() {
-        ultimoAppInfoFoco = false
-    }
-
     fun telaSensivel(
         ativa: () -> Boolean,
         pacote: String,
@@ -50,12 +44,10 @@ class ExtratorConfiguracoes(private val decisor: DecisorDeConfiguracoes) {
         obterRaiz: () -> NoTela?,
     ): Boolean {
         if (!ativa() || !DecisorDeConfiguracoes.reconhecePacote(pacote)) {
-            ultimoAppInfoFoco = false
             return false
         }
         val raiz = obterRaiz() ?: return false
         if (!ativa()) {
-            ultimoAppInfoFoco = false
             return false
         }
 
@@ -63,11 +55,10 @@ class ExtratorConfiguracoes(private val decisor: DecisorDeConfiguracoes) {
         tituloDoEvento?.trim()?.takeIf { it.isNotEmpty() }?.let(titulos::add)
 
         val identidades = mutableSetOf<String>()
-        val identidadesCompose = mutableSetOf<String>()
+        var identidadeCompose: String? = null
         var temTituloXml = false
         var tituloCompose: String? = null
         var noTituloCompose: NoTela? = null
-        var encerrouCabecalhoCompose = false
 
         val pilha = ArrayDeque<ItemNo>()
         pilha.addLast(ItemNo(raiz, ehRaiz = true, naBarra = false, emColecao = false, emControleInterativo = false))
@@ -97,12 +88,10 @@ class ExtratorConfiguracoes(private val decisor: DecisorDeConfiguracoes) {
 
             if (texto != null && id in IDENTIDADE) {
                 identidades.add(texto)
-            } else if (no !== noTituloCompose && (temTituloXml || noTituloCompose != null) && !encerrouCabecalhoCompose) {
-                if (emInterativo) {
-                    if (identidadesCompose.isNotEmpty()) encerrouCabecalhoCompose = true
-                } else if (!naBarra && id.isEmpty() && texto != null && identidadesCompose.size < MAX_CABECALHO_COMPOSE) {
-                    identidadesCompose.add(texto)
-                }
+            } else if (identidadeCompose == null && no !== noTituloCompose &&
+                (temTituloXml || noTituloCompose != null) && !emInterativo && !naBarra && id.isEmpty()
+            ) {
+                identidadeCompose = texto
             }
 
             val limiteFilhos = minOf(no.quantidadeFilhos, restantes - pilha.size)
@@ -114,7 +103,6 @@ class ExtratorConfiguracoes(private val decisor: DecisorDeConfiguracoes) {
         }
 
         if (!ativa()) {
-            ultimoAppInfoFoco = false
             return false
         }
 
@@ -122,34 +110,14 @@ class ExtratorConfiguracoes(private val decisor: DecisorDeConfiguracoes) {
             tituloCompose?.let(titulos::add)
         }
         if (identidades.isEmpty()) {
-            identidades.addAll(identidadesCompose)
+            identidadeCompose?.let(identidades::add)
         }
 
         val candidatos = titulos.toList() + null
-        val bloqueia = candidatos.any { decisor.bloquear(ativa(), pacote, componente, it, identidades, ultimoAppInfoFoco) }
-        atualizarContextoAppInfo(pacote, componente, candidatos, identidades, bloqueia)
-        return bloqueia
+        return candidatos.any { decisor.bloquear(ativa(), pacote, componente, it, identidades) }
     }
-
-    private fun atualizarContextoAppInfo(
-        pacote: String,
-        componente: String?,
-        candidatos: List<String?>,
-        identidades: Set<String>,
-        bloqueia: Boolean,
-    ) {
-        if (candidatos.any { decisor.ehAppInfoDoFoco(pacote, componente, it, identidades) }) {
-            ultimoAppInfoFoco = true
-        } else if (candidatos.any { decisor.ehAppInfoDeOutroApp(pacote, componente, it, identidades) }) {
-            ultimoAppInfoFoco = false
-        } else if (!bloqueia && componente?.endsWith("Dialog") != true) {
-            ultimoAppInfoFoco = false
-        }
-    }
-
     companion object {
         private const val LIMITE_NOS = 180
-        private const val MAX_CABECALHO_COMPOSE = 2
         private val BARRAS = setOf("action_bar", "toolbar", "collapsing_toolbar", "collapsing_toolbar_layout")
         private val TITULOS = setOf("action_bar_title", "alertTitle", "collapsing_toolbar_title", "app_bar_title")
         private val IDENTIDADE = setOf("entity_header_title", "app_name", "application_name", "header_label")

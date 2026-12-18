@@ -176,7 +176,7 @@ class ExtratorEReconexaoTeste {
         assertEquals(0, leituras)
     }
 
-    @Test fun dialogoForcarParadaDependeDoContextoDoFoco() {
+    @Test fun dialogoForcarParadaExigeIdentidadeDoFocoNaPropriaJanela() {
         val dialogo = NoFalso(
             filhosLista = listOf(
                 NoFalso(viewId = "alertTitle", texto = "Force stop?"),
@@ -198,7 +198,12 @@ class ExtratorEReconexaoTeste {
         val controle = ExtratorConfiguracoes(DecisorDeConfiguracoes("br.foco.bloqueador.dev", "Foco (dev)"))
         assertFalse(controle.telaSensivel({ true }, settings, "androidx.appcompat.app.AlertDialog", "Force stop?", dialogo))
         assertTrue(controle.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, appInfoFoco))
-        assertTrue(controle.telaSensivel({ true }, settings, "androidx.appcompat.app.AlertDialog", "Force stop?", dialogo))
+        assertFalse(controle.telaSensivel({ true }, settings, "androidx.appcompat.app.AlertDialog", "Force stop?", dialogo))
+        val dialogoDoFoco = NoFalso(filhosLista = listOf(
+            NoFalso(viewId = "alertTitle", texto = "Force stop?"),
+            NoFalso(viewId = "entity_header_title", texto = "Foco (dev)"),
+        ))
+        assertTrue(controle.telaSensivel({ true }, settings, "androidx.appcompat.app.AlertDialog", "Force stop?", dialogoDoFoco))
         assertFalse(controle.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, appInfoChrome))
         assertFalse(controle.telaSensivel({ true }, settings, "androidx.appcompat.app.AlertDialog", "Force stop?", dialogo))
     }

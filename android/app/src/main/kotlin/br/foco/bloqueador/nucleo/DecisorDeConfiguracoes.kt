@@ -13,14 +13,13 @@ class DecisorDeConfiguracoes(private val pacoteFoco: String, rotuloFoco: String)
         componente: String?,
         titulo: String?,
         identificadores: Set<String>,
-        ultimoAppInfoFoco: Boolean = false,
     ): Boolean {
         if (!ativa || !reconhecePacote(pacote)) return false
 
         val classe = classeCurta(componente)
         val nome = normalizar(titulo.orEmpty())
         if (nome in titulosForcarParada) {
-            return ultimoAppInfoFoco || identificadores.any { normalizar(it) in identidadesFoco }
+            return identificadores.any { normalizar(it) in identidadesFoco }
         }
         if (classe in componentesInfo || nome in titulosInfo) {
             return identificadores.any { normalizar(it) in identidadesFoco }
@@ -34,23 +33,6 @@ class DecisorDeConfiguracoes(private val pacoteFoco: String, rotuloFoco: String)
             PASTA_SEGURA -> classe in componentesPastaSegura || nome in titulosPastaSegura
             else -> false
         }
-    }
-
-    fun ehAppInfoDoFoco(pacote: String, componente: String?, titulo: String?, identificadores: Set<String>): Boolean {
-        if (pacote != SETTINGS) return false
-        val classe = classeCurta(componente)
-        val nome = normalizar(titulo.orEmpty())
-        return (classe in componentesInfo || nome in titulosInfo) &&
-            identificadores.any { normalizar(it) in identidadesFoco }
-    }
-
-    fun ehAppInfoDeOutroApp(pacote: String, componente: String?, titulo: String?, identificadores: Set<String>): Boolean {
-        if (pacote != SETTINGS) return false
-        val classe = classeCurta(componente)
-        val nome = normalizar(titulo.orEmpty())
-        return (classe in componentesInfo || nome in titulosInfo) &&
-            identificadores.isNotEmpty() &&
-            identificadores.none { normalizar(it) in identidadesFoco }
     }
 
     private fun classeCurta(componente: String?): String =

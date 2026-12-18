@@ -45,9 +45,10 @@ class OrientacaoVpnActivity : ComponentActivity() {
     }
 
     private fun consultarDnsParticularEstrito(): String? = runCatching {
-        val cm = getSystemService(ConnectivityManager::class.java) ?: return null
-        val lp = cm.getLinkProperties(cm.activeNetwork) ?: return null
-        DnsParticular.servidorEstrito(lp.isPrivateDnsActive, lp.privateDnsServerName)
+        if (!FocoVpnService.usaDnsParticularEstrito(this)) return null
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val servidor = cm?.getLinkProperties(cm.activeNetwork)?.privateDnsServerName
+        servidor ?: Settings.Global.getString(contentResolver, "private_dns_specifier") ?: "servidor configurado"
     }.getOrNull()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,15 +71,21 @@ class OrientacaoVpnActivity : ComponentActivity() {
                                 "desliga ao fim da sessão (R4); ligar essa opção corta a internet fora do túnel.",
                         )
                         DnsParticular.avisoEstrito(dnsEstrito)?.let { aviso ->
-                            Text(aviso, color = MaterialTheme.colorScheme.error)
-                            TextButton(onClick = { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }) {
-                                Text("Abrir configurações de DNS particular")
+                            val texto = if (sessaoAtiva) {
+                                "VPN pausada por DNS particular estrito. O Foco mantém o bloqueio de apps. " +
+                                    "A VPN será retomada quando o DNS voltar a um modo compatível."
+                            } else aviso
+                            Text(texto, color = MaterialTheme.colorScheme.error)
+                            if (!sessaoAtiva) {
+                                TextButton(onClick = { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }) {
+                                    Text("Abrir configurações de DNS particular")
+                                }
                             }
                         }
                         Button(onClick = { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }) {
                             Text("Abrir configurações de VPN")
                         }
-                        if (sessaoAtiva) {
+                        if (sessaoAtiva && dnsEstrito == null) {
                             TextButton(onClick = ::restaurarVpn) { Text("Reconectar VPN durante a sessão") }
                         }
                         if (!adminAtivo) {

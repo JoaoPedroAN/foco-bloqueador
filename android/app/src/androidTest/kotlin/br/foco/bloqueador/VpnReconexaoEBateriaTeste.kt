@@ -70,51 +70,75 @@ class VpnReconexaoEBateriaTeste {
     @Test
     fun bateria_PedidoOficialConcedeIsencao() {
         val device = UiDevice.getInstance(inst)
-        Shell.executar("dumpsys deviceidle whitelist -${ctx.packageName}")
-        assertTrue("isenção deve começar desativada", esperar(10) { !IsencaoDeBateria.concedida(ctx) })
+        val isencaoOriginal = IsencaoDeBateria.concedida(ctx)
+        try {
+            Shell.executar("dumpsys deviceidle whitelist -${ctx.packageName}")
+            assertTrue("isenção deve começar desativada", esperar(10) { !IsencaoDeBateria.concedida(ctx) })
 
-        ActivityScenario.launch(OrientacaoVpnActivity::class.java).use {
-            val seletorBotao = By.text("Ignorar otimização da bateria")
-            if (!device.wait(Until.hasObject(seletorBotao), 8_000)) {
-                device.swipe(360, 950, 360, 350, 10)
+            ActivityScenario.launch(OrientacaoVpnActivity::class.java).use {
+                val seletorBotao = By.text("Ignorar otimização da bateria")
+                if (!device.wait(Until.hasObject(seletorBotao), 8_000)) {
+                    device.swipe(360, 950, 360, 350, 10)
+                }
+                clicar(device, seletorBotao, 8_000, "botão de isenção de bateria deve estar visível")
+
+                val seletorPermitir = By.pkg("com.android.settings").text(Pattern.compile("Allow|Permitir", Pattern.CASE_INSENSITIVE))
+                val abriu = device.wait(Until.hasObject(seletorPermitir), 10_000)
+                Shell.foto("a05-bateria-dialogo")
+                assertTrue("diálogo oficial ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS deve abrir", abriu)
+                clicar(device, seletorPermitir, 8_000, "botão Allow do diálogo de bateria deve responder")
+
+                val concedidaNaTela = device.wait(
+                    Until.hasObject(By.pkg(ctx.packageName).text("Isenção de otimização da bateria: ativa")),
+                    10_000,
+                )
+                Shell.foto("a05-bateria-concedida")
+                assertTrue("tela de orientação deve refletir isenção concedida", concedidaNaTela)
+                assertTrue("PowerManager deve confirmar isenção", IsencaoDeBateria.concedida(ctx))
             }
-            clicar(device, seletorBotao, 8_000, "botão de isenção de bateria deve estar visível")
-
-            val seletorPermitir = By.pkg("com.android.settings").text(Pattern.compile("Allow|Permitir", Pattern.CASE_INSENSITIVE))
-            val abriu = device.wait(Until.hasObject(seletorPermitir), 10_000)
-            Shell.foto("a05-bateria-dialogo")
-            assertTrue("diálogo oficial ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS deve abrir", abriu)
-            clicar(device, seletorPermitir, 8_000, "botão Allow do diálogo de bateria deve responder")
-
-            val concedidaNaTela = device.wait(
-                Until.hasObject(By.pkg(ctx.packageName).text("Isenção de otimização da bateria: ativa")),
-                10_000,
-            )
-            Shell.foto("a05-bateria-concedida")
-            assertTrue("tela de orientação deve refletir isenção concedida", concedidaNaTela)
-            assertTrue("PowerManager deve confirmar isenção", IsencaoDeBateria.concedida(ctx))
+        } finally {
+            val operador = if (isencaoOriginal) "+" else "-"
+            Shell.executar("dumpsys deviceidle whitelist $operador${ctx.packageName}")
+            device.pressHome()
         }
     }
 
     @Test
     fun vpn_RevogacaoEReconexaoPreservamSessao() {
         val device = UiDevice.getInstance(inst)
-        Shell.executar("appops set ${ctx.packageName} ACTIVATE_VPN allow")
-        Shell.executar("pm grant ${ctx.packageName} android.permission.POST_NOTIFICATIONS")
-        assertNull(VpnService.prepare(ctx))
-
-        File(ctx.filesDir, "sessao.json").delete()
-        RepositorioLista(File(ctx.filesDir, "lista.json"))
-            .salvar(ListaPadrao.atual.comItem(ItemLista.criar(TipoItem.DOMINIO, "instagram.com")!!))
+        val pacote = ctx.packageName
+        val lista = File(ctx.filesDir, "lista.json")
+        val listaOriginal = lista.takeIf { it.isFile }?.readBytes()
+        val controle = ControleGlobal.obter(ctx)
+        assertFalse("teste exige que a sessão anterior esteja encerrada", controle.bloqueioAtivo)
+        val chave = "secure enabled_accessibility_services"
+        val servicosOriginais = Shell.executar("settings get $chave").trim()
+        val semFoco = servicosOriginais.split(':')
+            .filter { it.isNotBlank() && it != "null" && !it.startsWith("$pacote/") }
+            .joinToString(":")
+        val appOpOriginal = Regex("ACTIVATE_VPN: (allow|ignore|deny|default)")
+            .find(Shell.executar("appops get $pacote ACTIVATE_VPN"))?.groupValues?.get(1) ?: "default"
 
         try {
+            if (semFoco.isEmpty()) Shell.executar("settings delete $chave")
+            else Shell.executar("settings put $chave $semFoco")
+            assertTrue("o teste de revogação precisa abrir a tela do sistema sem a trava de Configurações", run {
+                esperar(15) {
+                    val acessibilidade = ctx.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+                    acessibilidade.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+                        .none { it.resolveInfo.serviceInfo.packageName == pacote }
+                }
+            })
+            Shell.executar("appops set $pacote ACTIVATE_VPN allow")
+            Shell.executar("pm grant $pacote android.permission.POST_NOTIFICATIONS")
+            assertNull(VpnService.prepare(ctx))
+            RepositorioLista(lista).salvar(ListaPadrao.atual.comItem(ItemLista.criar(TipoItem.DOMINIO, "instagram.com")!!))
             FocoVpnService.iniciar(ctx, minutos = 2)
             assertTrue("túnel deve subir inicialmente", esperar(40) {
                 Shell.executar("ip -4 addr show").contains("10.77.0.2/") && resolve("instagram.com") == null
             })
             assertNotNull("example.com deve resolver", resolve("example.com"))
 
-            val controle = ControleGlobal.obter(ctx)
             val fimOriginal = controle.fimUtc
             assertNotNull(fimOriginal)
 
@@ -179,8 +203,18 @@ class VpnReconexaoEBateriaTeste {
             assertFalse(controle.bloqueioAtivo)
             assertNotNull(resolve("instagram.com"))
         } finally {
-            Shell.executar("appops set ${ctx.packageName} ACTIVATE_VPN allow")
-            device.pressHome()
+            try {
+                assertTrue("sessão de teste deve expirar antes da limpeza", esperar(150) {
+                    controle.tick()
+                    !controle.bloqueioAtivo && !Shell.executar("ip -4 addr show").contains("10.77.0.2/")
+                })
+            } finally {
+                if (listaOriginal == null) lista.delete() else lista.writeBytes(listaOriginal)
+                Shell.executar("appops set $pacote ACTIVATE_VPN $appOpOriginal")
+                if (servicosOriginais == "null" || servicosOriginais.isBlank()) Shell.executar("settings delete $chave")
+                else Shell.executar("settings put $chave $servicosOriginais")
+                device.pressHome()
+            }
         }
     }
 
