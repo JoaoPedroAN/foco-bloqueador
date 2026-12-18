@@ -4,9 +4,16 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.HardwareRenderer
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.RenderNode
+import android.media.ImageReader
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.widget.Button
@@ -20,13 +27,54 @@ class BloqueioActivity : Activity() {
     companion object {
         private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
         private const val VOLTAR = "Voltar ao início"
+        private var preparacaoIniciada = false
 
-        // Carrega estilos nativos, tipografia e formato de hora durante a conexão do serviço.
+        // O serviço chama na thread principal. A preparação fora da tela roda uma vez por processo.
         fun prepararRecursos(contexto: Context) {
+            if (preparacaoIniciada) return
+            preparacaoIniciada = true
             val tema = ContextThemeWrapper(contexto, R.style.TemaBloqueio)
-            criarTitulo(tema).paint.measureText("Bloqueado até 00:00")
-            criarBotao(tema).paint.measureText(VOLTAR)
+            val fonte = Paint(criarTitulo(tema).paint).apply { color = Color.WHITE }
+            criarBotao(tema)
             ZoneId.systemDefault()
+            Thread({
+                try {
+                    prepararRenderizador(fonte)
+                } catch (e: RuntimeException) {
+                    Log.w("FocoBloqueio", "O renderizador será inicializado pela janela", e)
+                }
+            }, "foco-render").start()
+        }
+
+        /** Inicializa a RenderThread e a rasterização do texto antes da primeira janela. */
+        private fun prepararRenderizador(fonte: Paint) {
+            val largura = 384
+            val altura = 80
+            val no = RenderNode("Foco").apply {
+                setPosition(0, 0, largura, altura)
+                val canvas = beginRecording()
+                try {
+                    canvas.drawColor(Color.BLACK)
+                    canvas.drawText("Bloqueado até 00:00", 0f, 56f, fonte)
+                } finally {
+                    endRecording()
+                }
+            }
+            ImageReader.newInstance(largura, altura, PixelFormat.RGBA_8888, 1).use { destino ->
+                val renderer = HardwareRenderer()
+                try {
+                    renderer.setOpaque(true)
+                    renderer.setSurface(destino.surface)
+                    renderer.setContentRoot(no)
+                    val resultado = renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
+                    destino.acquireNextImage()?.close()
+                    if (BuildConfig.EH_DEV) {
+                        Log.i("A03Prova", "renderPreparadoNs=${SystemClock.elapsedRealtimeNanos()} renderResultado=$resultado")
+                    }
+                } finally {
+                    renderer.destroy()
+                }
+            }
         }
 
         private fun criarTitulo(contexto: Context) = TextView(contexto, null, 0).apply {
@@ -62,7 +110,7 @@ class BloqueioActivity : Activity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        if (BuildConfig.EH_DEV) android.util.Log.i("A03Prova", "bloqueioCreateNs=${android.os.SystemClock.elapsedRealtimeNanos()}")
+        if (BuildConfig.EH_DEV) Log.i("A03Prova", "bloqueioCreateNs=${SystemClock.elapsedRealtimeNanos()}")
         super.onCreate(savedInstanceState)
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(
@@ -79,7 +127,7 @@ class BloqueioActivity : Activity() {
     }
 
     override fun onResume() {
-        if (BuildConfig.EH_DEV) android.util.Log.i("A03Prova", "bloqueioResumeNs=${android.os.SystemClock.elapsedRealtimeNanos()}")
+        if (BuildConfig.EH_DEV) Log.i("A03Prova", "bloqueioResumeNs=${SystemClock.elapsedRealtimeNanos()}")
         super.onResume()
         val novo = textoAte()
         if (titulo.text.toString() != novo) titulo.text = novo
