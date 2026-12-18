@@ -37,6 +37,11 @@ if ($p.ExitCode -ne 0 -or (Get-ItemProperty $chave).DisplayName -notlike 'Foco B
 Confirmar-Estado { (Get-Service FocoServicoDev).Status -eq 'Running' }
 Registrar-Etapa 'Instalação confirmada no cadastro de aplicativos e no SCM'
 & "$PSScriptRoot\..\print-teste.ps1" -Comando "Get-ItemProperty '$chave' | Format-List DisplayName,DisplayVersion; Get-Service FocoServicoDev" -Saida "$provas\instalado.png"
+$atalho = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Foco Bloqueador DEV.lnk'
+if (!(Test-Path $atalho)) { throw 'Atalho ausente' }
+Start-Process -WindowStyle Hidden -FilePath control.exe -ArgumentList 'appwiz.cpl'
+Start-Sleep -Seconds 4
+& "$PSScriptRoot\..\capturar-tela.ps1" -Saida "$provas\aplicativos.png"
 Definir-Hora '20T21:59:00'
 Invoke-FocoDev @{cmd='salvar-agenda'; horarios=@(@{Dias=@(7);Inicio='22:00';Fim='06:00';Ligado=$true})} | Out-Null
 Invoke-FocoDev @{cmd='iniciar-sessao';segundos=60} | Out-Null
@@ -58,7 +63,7 @@ Confirmar-Estado { (Get-FileHash $hostsDev).Hash -eq $hash -and !(Invoke-FocoDev
 Registrar-Etapa 'Recuperação automática de hosts sujo após reinício, hash idêntico'
 $p = Start-Process -WindowStyle Hidden -FilePath "$destino\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
 if ($p.ExitCode -ne 0) { throw "Desinstalação falhou $($p.ExitCode)" }
-Confirmar-Estado { !(Test-Path $chave) -and !(Test-Path $destino) -and !(Get-Service FocoServicoDev -ErrorAction SilentlyContinue) }
+Confirmar-Estado { !(Test-Path $atalho) -and !(Test-Path $chave) -and !(Test-Path $destino) -and !(Get-Service FocoServicoDev -ErrorAction SilentlyContinue) }
 Registrar-Etapa 'Instalador_InstalaEDesinstalaSemResiduos cadastro, binários e serviço ausentes'
 foreach ($dir in $dados,$compartilhado) {
     if (Test-Path $dir) {

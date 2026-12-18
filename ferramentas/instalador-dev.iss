@@ -1,4 +1,4 @@
-[Setup]
+﻿[Setup]
 AppId=FocoBloqueadorDev
 AppName=Foco Bloqueador DEV
 AppVersion=0.1
@@ -22,6 +22,20 @@ Source: "pipe-dev.ps1"; DestDir: "{app}"
 [Icons]
 Name: "{commonprograms}\Foco Bloqueador DEV"; Filename: "{app}\app\Foco.App.exe"
 
+[UninstallDelete]
+Type: files; Name: "{commonappdata}\FocoDev\agenda.json"
+Type: files; Name: "{commonappdata}\FocoDev\endurecimento-manifesto.operacao.lock"
+Type: files; Name: "{commonappdata}\FocoDev\firewall-id.txt"
+Type: files; Name: "{commonappdata}\FocoDev\hora-agenda-dev.txt"
+Type: files; Name: "{commonappdata}\FocoDev\hosts.foco-original"
+Type: files; Name: "{commonappdata}\FocoDev\servico.log"
+Type: files; Name: "{commonappdata}\FocoDev\sessao.json"
+Type: files; Name: "{commonappdata}\FocoCompartilhado\dns-coordenacao.json.lock"
+Type: files; Name: "{commonappdata}\FocoCompartilhado\hosts-acl-coordenacao.json.lock"
+Type: dirifempty; Name: "{commonappdata}\FocoDev\listas-externas"
+Type: dirifempty; Name: "{commonappdata}\FocoDev"
+Type: dirifempty; Name: "{commonappdata}\FocoCompartilhado"
+
 [Code]
 function Runner(): Boolean;
 begin
@@ -30,7 +44,9 @@ end;
 
 function InitializeSetup(): Boolean;
 begin
-  Result := Runner() and not DirExists(ExpandConstant('{commonappdata}\FocoDev'))
+  Result := Runner() and not DirExists(ExpandConstant('{commonappdata}\FocoCompartilhado'))
+    and not RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\FocoServico')
+    and not DirExists(ExpandConstant('{commonappdata}\FocoDev'))
     and not DirExists(ExpandConstant('{autopf}\FocoBloqueadorDev'))
     and not RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\FocoServicoDev');
 end;
