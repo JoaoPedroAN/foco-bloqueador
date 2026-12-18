@@ -225,30 +225,30 @@ configurar_vpn_orientada() {
 }
 
 abrir_info() {
-  adb shell am start -W -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$pacote" >/dev/null
+  adb shell am start -W --activity-clear-task -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$pacote" >/dev/null
 }
 abrir_acessibilidade() {
-  adb shell am start -W -a android.settings.ACCESSIBILITY_SETTINGS >/dev/null
+  adb shell am start -W --activity-clear-task -a android.settings.ACCESSIBILITY_SETTINGS >/dev/null
 }
 abrir_admin() {
-  adb shell am start -W -n 'com.android.settings/.Settings\$DeviceAdminSettingsActivity' >/dev/null
+  adb shell am start -W --activity-clear-task -n 'com.android.settings/.Settings\$DeviceAdminSettingsActivity' >/dev/null
 }
 abrir_vpn() {
-  adb shell am start -W -a android.settings.VPN_SETTINGS >/dev/null
+  adb shell am start -W --activity-clear-task -a android.settings.VPN_SETTINGS >/dev/null
 }
 abrir_dns_particular() {
-  adb shell am start -W -a android.settings.WIRELESS_SETTINGS >/dev/null
+  adb shell am start -W --activity-clear-task -a android.settings.WIRELESS_SETTINGS >/dev/null
   aguardar 12 atividade 'com.android.settings/'
   scroll_e_tocar_texto 'Private DNS|DNS particular|DNS privado'
 }
 abrir_dev() {
-  adb shell am start -W -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS >/dev/null
+  adb shell am start -W --activity-clear-task -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS >/dev/null
 }
 abrir_data_hora() {
-  adb shell am start -W -a android.settings.DATE_SETTINGS >/dev/null
+  adb shell am start -W --activity-clear-task -a android.settings.DATE_SETTINGS >/dev/null
 }
 abrir_redefinicao_fabrica() {
-  adb shell am start -W -n 'com.android.settings/.Settings\$ResetDashboardActivity' >/dev/null
+  adb shell am start -W --activity-clear-task -n 'com.android.settings/.Settings\$ResetDashboardActivity' >/dev/null
   aguardar 12 atividade 'com.android.settings/'
   scroll_e_tocar_texto 'Erase all data|Apagar todos os dados|Factory data reset|Redefinição de fábrica'
 }
@@ -261,6 +261,7 @@ configuracao_livre() {
 }
 
 configuracao_bloqueada() {
+  adb shell input keyevent KEYCODE_HOME >/dev/null
   "$1"
   aguardar 12 atividade '.BloqueioActivity'
   aguardar 10 texto_visivel 'Bloqueado até'
@@ -384,7 +385,7 @@ capturar a05-redefinicao-depois
 echo 'Trava_AbrirRedefinicaoFabrica_Fechada PASSOU'
 
 # Item 2 (Provas negativas DURANTE a sessão): página inofensiva + Informações de outro app NÃO são bloqueadas.
-adb shell am start -W -a android.settings.DISPLAY_SETTINGS >/dev/null
+adb shell am start -W --activity-clear-task -a android.settings.DISPLAY_SETTINGS >/dev/null
 aguardar 12 atividade 'com.android.settings/'
 aguardar 12 texto_visivel 'Display|Tela'
 sleep 1
@@ -392,7 +393,7 @@ atividade 'com.android.settings/'
 capturar a05-inofensiva-tela-durante
 echo 'ProvaNegativa_PaginaInofensivaAberta PASSOU'
 
-adb shell am start -W -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:com.android.chrome" >/dev/null
+adb shell am start -W --activity-clear-task -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:com.android.chrome" >/dev/null
 aguardar 12 atividade 'com.android.settings/'
 aguardar 12 texto_visivel 'Chrome'
 sleep 1
