@@ -39,14 +39,55 @@ public sealed class AplicadorHosts
 
     private string Ler() => File.Exists(_hosts) ? Bytes.GetString(File.ReadAllBytes(_hosts)) : "";
 
-    private void GravarAtomico(string caminho, string conteudo)
+    private static void GravarAtomico(string caminho, string conteudo)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(caminho)!);
         var dados = Bytes.GetBytes(conteudo);
         if (!File.Exists(caminho)) { File.WriteAllBytes(caminho, dados); return; }
         var temporario = caminho + ".foco.tmp";
         File.WriteAllBytes(temporario, dados);
-        File.Replace(temporario, caminho, null); // troca atômica que preserva permissões do arquivo substituído
+        File.Replace(temporario, caminho, null);
+    }
+
+    // File.Replace troca o objeto do arquivo. No hosts, conservar o objeto e
+    // seus metadados, alterando só o trecho depois do prefixo comum.
+    private void GravarHosts(string esperado, string novo)
+    {
+        var anterior = Bytes.GetBytes(esperado);
+        var dados = Bytes.GetBytes(novo);
+        using var arquivo = new FileStream(_hosts, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+        if (arquivo.Length != anterior.Length)
+            throw new IOException("O hosts mudou durante a operação.");
+        var lido = new byte[anterior.Length];
+        arquivo.ReadExactly(lido);
+        if (!lido.AsSpan().SequenceEqual(anterior))
+            throw new IOException("O hosts mudou durante a operação.");
+
+        var inicio = 0;
+        while (inicio < anterior.Length && inicio < dados.Length && anterior[inicio] == dados[inicio]) inicio++;
+
+        // Uma edição de terceiros após o bloco precisa estar no backup antes de compactar.
+        if (inicio < anterior.Length && inicio < dados.Length)
+        {
+            var limpo = _montador.Remover(esperado);
+            if (!File.Exists(_backup) || Bytes.GetString(File.ReadAllBytes(_backup)) != limpo)
+                GravarAtomico(_backup, limpo);
+        }
+
+        void Escrever(byte[] conteudo)
+        {
+            arquivo.Position = inicio;
+            arquivo.Write(conteudo.AsSpan(inicio));
+            if (arquivo.Length != conteudo.Length) arquivo.SetLength(conteudo.Length);
+            arquivo.Flush(flushToDisk: true);
+        }
+
+        try { Escrever(dados); }
+        catch (IOException)
+        {
+            Escrever(anterior);
+            throw;
+        }
     }
 
     public bool EstaAplicado() => _montador.TemBloco(Ler());
@@ -60,7 +101,7 @@ public sealed class AplicadorHosts
             GravarAtomico(_backup, original);
         var novo = _montador.Aplicar(atual, dominios);
         if (novo == atual) return new(false);
-        GravarAtomico(_hosts, novo);
+        GravarHosts(atual, novo);
         _limparDns();
         return new(true);
     }
@@ -71,7 +112,7 @@ public sealed class AplicadorHosts
         var atual = Ler();
         var novo = _montador.Remover(atual);
         if (novo == atual) return new(false);
-        GravarAtomico(_hosts, novo);
+        GravarHosts(atual, novo);
         _limparDns();
         return new(true);
     }

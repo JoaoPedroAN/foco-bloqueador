@@ -1,4 +1,4 @@
-# Diagnóstico experimental. Nunca modifica a configuração do computador.
+﻿# Diagnóstico experimental. Nunca modifica a configuração do computador.
 [CmdletBinding(DefaultParameterSetName='Comparar')]
 param(
     [Parameter(ParameterSetName='Comparar')][switch]$SoConferir,
@@ -51,11 +51,15 @@ function Get-FocoEstadoDev {
     if (!$servidores.Count) { throw 'DNS indisponível' }
     $registro = @(Get-DnsClient | Sort-Object InterfaceIndex |
         Select-Object InterfaceIndex,RegisterThisConnectionsAddress,UseSuffixWhenRegistering)
+    $acl = Get-Acl -LiteralPath $arquivo
     [pscustomobject]@{
         Versao=1
         Ambiente='Dev'
         Hosts=(Get-FileHash -LiteralPath $arquivo -Algorithm SHA256).Hash
-        Permissoes=Get-FocoResumo (Get-Acl -LiteralPath $arquivo).Sddl
+        Permissoes=Get-FocoResumo $acl.Sddl
+        Proprietario=Get-FocoResumo ($acl.GetSecurityDescriptorSddlForm([Security.AccessControl.AccessControlSections]::Owner))
+        Grupo=Get-FocoResumo ($acl.GetSecurityDescriptorSddlForm([Security.AccessControl.AccessControlSections]::Group))
+        Dacl=Get-FocoResumo ($acl.GetSecurityDescriptorSddlForm([Security.AccessControl.AccessControlSections]::Access))
         Dns=Get-FocoResumo ([ordered]@{ Servidores=$servidores; Registro=$registro })
         Politicas=Get-FocoResumo @(Get-FocoPoliticas)
         Residuos=$pendentes
@@ -78,7 +82,7 @@ try {
     $resultado = Compare-FocoEstado $antes $atual
     if ($resultado -eq 0) { 'Nenhum resíduo nos itens medidos.'; exit 0 }
     if ($resultado -eq 1) {
-        $alterados = @('Hosts','Permissoes','Dns','Politicas' | Where-Object { $antes.$_ -ne $atual.$_ })
+        $alterados = @('Hosts','Permissoes','Dns','Politicas','Proprietario','Grupo','Dacl' | Where-Object { $antes.$_ -ne $atual.$_ })
         'Conferir ' + (($alterados + $atual.Residuos) -join ', ')
         exit 1
     }
