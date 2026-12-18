@@ -7,11 +7,21 @@ import java.util.Locale
 class DecisorDeConfiguracoes(private val pacoteFoco: String, rotuloFoco: String) {
     private val identidadesFoco = setOf(normalizar(pacoteFoco), normalizar(rotuloFoco))
 
-    fun bloquear(ativa: Boolean, pacote: String, componente: String?, titulo: String?, identificadores: Set<String>): Boolean {
+    fun bloquear(
+        ativa: Boolean,
+        pacote: String,
+        componente: String?,
+        titulo: String?,
+        identificadores: Set<String>,
+        ultimoAppInfoFoco: Boolean = false,
+    ): Boolean {
         if (!ativa || !reconhecePacote(pacote)) return false
 
-        val classe = componente.orEmpty().substringAfterLast('/').substringAfterLast('$').substringAfterLast('.')
+        val classe = classeCurta(componente)
         val nome = normalizar(titulo.orEmpty())
+        if (nome in titulosForcarParada) {
+            return ultimoAppInfoFoco || identificadores.any { normalizar(it) in identidadesFoco }
+        }
         if (classe in componentesInfo || nome in titulosInfo) {
             return identificadores.any { normalizar(it) in identidadesFoco }
         }
@@ -26,6 +36,26 @@ class DecisorDeConfiguracoes(private val pacoteFoco: String, rotuloFoco: String)
         }
     }
 
+    fun ehAppInfoDoFoco(pacote: String, componente: String?, titulo: String?, identificadores: Set<String>): Boolean {
+        if (pacote != SETTINGS) return false
+        val classe = classeCurta(componente)
+        val nome = normalizar(titulo.orEmpty())
+        return (classe in componentesInfo || nome in titulosInfo) &&
+            identificadores.any { normalizar(it) in identidadesFoco }
+    }
+
+    fun ehAppInfoDeOutroApp(pacote: String, componente: String?, titulo: String?, identificadores: Set<String>): Boolean {
+        if (pacote != SETTINGS) return false
+        val classe = classeCurta(componente)
+        val nome = normalizar(titulo.orEmpty())
+        return (classe in componentesInfo || nome in titulosInfo) &&
+            identificadores.isNotEmpty() &&
+            identificadores.none { normalizar(it) in identidadesFoco }
+    }
+
+    private fun classeCurta(componente: String?): String =
+        componente.orEmpty().substringAfterLast('/').substringAfterLast('$').substringAfterLast('.')
+
     companion object {
         private val marcas = Regex("\\p{M}+")
         private const val SETTINGS = "com.android.settings"
@@ -35,7 +65,8 @@ class DecisorDeConfiguracoes(private val pacoteFoco: String, rotuloFoco: String)
         fun ehTituloInfo(texto: String?) = !texto.isNullOrBlank() && normalizar(texto) in titulosInfo
 
         private val componentesInfo = setOf("AppInfoDashboardActivity", "AppInfoDashboardFragment", "InstalledAppDetails")
-        private val titulosInfo = titulos("App info", "Application info", "Informações do app", "Informações do aplicativo", "Force stop", "Forçar parada")
+        private val titulosInfo = titulos("App info", "Application info", "Informações do app", "Informações do aplicativo")
+        private val titulosForcarParada = titulos("Force stop", "Force stop?", "Forçar parada", "Forçar parada?")
 
         // AOSP e páginas equivalentes no pacote Configurações da One UI.
         private val componentesSensíveis = setOf(
@@ -44,12 +75,13 @@ class DecisorDeConfiguracoes(private val pacoteFoco: String, rotuloFoco: String)
             "DeviceAdminAdd", "VpnSettingsActivity", "VpnSettings", "PrivateDnsSettingsActivity", "PrivateDnsSettings",
             "DevelopmentSettingsDashboardActivity", "DevelopmentSettingsDashboardFragment", "DevelopmentSettings",
             "DateTimeSettingsActivity", "DateTimeSettings", "FactoryResetActivity", "MasterClearActivity",
-            "MasterClear", "MasterClearConfirm", "FactoryReset", "FactoryResetConfirm",
+            "MasterClear", "MasterClearConfirm", "MainClear", "MainClearConfirm", "FactoryReset", "FactoryResetConfirm",
         )
         private val titulosSensíveis = titulos(
             "Accessibility", "Acessibilidade", "Downloaded apps", "Apps transferidos por download",
             "Serviços instalados", "Installed services",
-            "Device admin apps", "Device administrators", "Apps de administrador do dispositivo",
+            "Device admin apps", "Device admin app", "Device administrators",
+            "Apps de administrador do dispositivo", "App de administrador do dispositivo",
             "Aplicativos de administração do dispositivo", "Administradores do dispositivo",
             "VPN", "Always-on VPN", "VPN sempre ativa", "Private DNS", "DNS particular", "DNS privado",
             "Developer options", "Opções do desenvolvedor", "Opções de desenvolvedor",
@@ -67,6 +99,5 @@ class DecisorDeConfiguracoes(private val pacoteFoco: String, rotuloFoco: String)
         private fun titulos(vararg nomes: String) = nomes.map(::normalizar).toSet()
         private fun normalizar(texto: String) = Normalizer.normalize(texto.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
             .replace(marcas, "")
-
     }
 }

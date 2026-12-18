@@ -7,6 +7,8 @@ import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import br.foco.bloqueador.nucleo.DecisorDeConfiguracoes
+import br.foco.bloqueador.nucleo.ExtratorConfiguracoes
+import br.foco.bloqueador.nucleo.NoTela
 
 /** Lê somente a janela de Configurações que disparou o evento, enquanto a sessão estiver ativa. */
 internal class LeitorConfiguracoes(
@@ -15,10 +17,32 @@ internal class LeitorConfiguracoes(
     private val janelaAtiva: (Int) -> Boolean,
 ) {
     private data class Tela(val id: Int, val pacote: String, val componente: String?, val tituloDoEvento: String?)
-    private data class No(val item: AccessibilityNodeInfo, val naBarra: Boolean = false)
+
+    private class NoAcessibilidade(
+        private val no: AccessibilityNodeInfo,
+        private val abertos: MutableList<AccessibilityNodeInfo>,
+    ) : NoTela {
+        init {
+            abertos.add(no)
+        }
+
+        override val texto: String? get() = no.text?.toString()
+        override val viewId: String get() = no.viewIdResourceName?.substringAfterLast('/') ?: ""
+        override val paneTitle: String? get() = no.paneTitle?.toString()
+        override val visivel: Boolean get() = no.isVisibleToUser
+        override val senha: Boolean get() = no.isPassword
+        override val editavel: Boolean get() = no.isEditable
+        override val clicavel: Boolean get() = no.isClickable
+        override val ehCabecalho: Boolean get() = no.isHeading
+        override val ehColecao: Boolean get() = no.collectionInfo != null
+        override val quantidadeFilhos: Int get() = no.childCount
+
+        override fun filho(indice: Int): NoTela? =
+            no.getChild(indice)?.let { NoAcessibilidade(it, abertos) }
+    }
 
     private val ui = Handler(Looper.getMainLooper())
-    private val decisor = DecisorDeConfiguracoes(servico.packageName, servico.getString(R.string.app_name))
+    private val extrator = ExtratorConfiguracoes(DecisorDeConfiguracoes(servico.packageName, servico.getString(R.string.app_name)))
     private var tela: Tela? = null
     private var pendente: Runnable? = null
 
@@ -28,7 +52,8 @@ internal class LeitorConfiguracoes(
         val classe = evento.className?.toString()
         val navegacao = evento.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             (classe?.startsWith("com.android.settings.") == true || classe?.startsWith("com.samsung.") == true ||
-                classe == "android.app.Dialog" || classe == "android.app.AlertDialog")
+                classe == "android.app.Dialog" || classe == "android.app.AlertDialog" ||
+                classe == "androidx.appcompat.app.AlertDialog")
         tela = if (navegacao) {
             Tela(evento.windowId, pacote, classe, evento.text.firstOrNull()?.toString())
         } else {
@@ -53,53 +78,33 @@ internal class LeitorConfiguracoes(
         pendente?.let { ui.removeCallbacks(it) }
         pendente = null
         tela = null
+        extrator.limparContexto()
     }
 
-    private fun sensivel(tela: Tela): Boolean {
-        val raiz = servico.rootInActiveWindow ?: return false
-        val fila = ArrayDeque<No>()
-        fila.add(No(raiz))
+    private fun sensivel(atual: Tela): Boolean {
+        val abertos = mutableListOf<AccessibilityNodeInfo>()
         try {
-            if (raiz.windowId != tela.id || raiz.packageName?.toString() != tela.pacote) return false
-            val titulos = linkedSetOf(tela.tituloDoEvento, raiz.paneTitle?.toString(), null)
-            val identidades = mutableSetOf<String>()
-            var textosSemId = 0
-            var restantes = 180
-            while (fila.isNotEmpty() && restantes-- > 0 && ativa()) {
-                val (no, herdouBarra) = fila.removeFirst()
-                try {
-                    if (!no.isVisibleToUser || no.isPassword || no.isEditable) continue
-                    val id = no.viewIdResourceName?.substringAfterLast('/') ?: ""
-                    val naBarra = herdouBarra || id in BARRAS
-                    no.paneTitle?.toString()?.let(titulos::add)
-                    val texto = no.text?.toString()
-                    if (naBarra || id in TITULOS || no.isHeading || (id.isEmpty() && DecisorDeConfiguracoes.ehTituloInfo(texto))) {
-                        texto?.let(titulos::add)
+            return extrator.telaSensivel(
+                ativa = { ativa() && janelaAtiva(atual.id) },
+                pacote = atual.pacote,
+                componente = atual.componente,
+                tituloDoEvento = atual.tituloDoEvento,
+                obterRaiz = {
+                    val raiz = servico.rootInActiveWindow ?: return@telaSensivel null
+                    if (raiz.windowId != atual.id || raiz.packageName?.toString() != atual.pacote) {
+                        abertos.add(raiz)
+                        return@telaSensivel null
                     }
-                    if (texto != null && (id in IDENTIDADE || no.isHeading || (id.isEmpty() && textosSemId++ < 15))) {
-                        identidades.add(texto)
-                    }
-                    for (i in 0 until minOf(no.childCount, restantes - fila.size)) {
-                        no.getChild(i)?.let { fila.add(No(it, naBarra)) }
-                    }
-                } finally {
-                    reciclar(no)
-                }
-            }
-            return titulos.any { decisor.bloquear(ativa(), tela.pacote, tela.componente, it, identidades) }
+                    NoAcessibilidade(raiz, abertos)
+                },
+            )
         } finally {
-            fila.forEach { reciclar(it.item) }
+            abertos.forEach(::reciclar)
         }
     }
 
     @Suppress("DEPRECATION")
     private fun reciclar(no: AccessibilityNodeInfo) {
         if (Build.VERSION.SDK_INT < 33) no.recycle()
-    }
-
-    companion object {
-        private val BARRAS = setOf("action_bar", "toolbar", "collapsing_toolbar", "collapsing_toolbar_layout")
-        private val TITULOS = setOf("action_bar_title", "alertTitle", "collapsing_toolbar_title", "app_bar_title")
-        private val IDENTIDADE = setOf("entity_header_title", "app_name", "application_name", "header_label")
     }
 }

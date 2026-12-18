@@ -25,7 +25,7 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 resultado=0
 gradle --console=plain connectedDevDebugAndroidTest 2>&1 | tee "$saida/instrumentados.log" || resultado=$?
-adb logcat -d -s A03Alvo:I A03Prova:I A04Prova:I FocoVpn:I FocoSessao:I AndroidRuntime:E | tee "$saida/logcat-app.txt"
+adb logcat -d -s A03Alvo:I A03Prova:I A04Prova:I A05Prova:I FocoVpn:V FocoSessao:I FocoBoot:I AndroidRuntime:E | tee "$saida/logcat-app.txt"
 adb pull /data/local/tmp/a03/. "$saida/"
 if (( resultado )); then exit "$resultado"; fi
 for caso in frio aquecido; do

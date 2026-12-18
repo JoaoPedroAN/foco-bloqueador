@@ -1,0 +1,179 @@
+package br.foco.bloqueador
+
+import android.content.Intent
+import android.net.VpnService
+import android.provider.Settings
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import br.foco.bloqueador.nucleo.ItemLista
+import br.foco.bloqueador.nucleo.ListaPadrao
+import br.foco.bloqueador.nucleo.RepositorioLista
+import br.foco.bloqueador.nucleo.TipoItem
+import java.io.File
+import java.net.InetAddress
+import java.net.UnknownHostException
+import java.util.regex.Pattern
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Prova oficial no emulador do fluxo de isenção de bateria e de revogação/reconexão da VPN. */
+@RunWith(AndroidJUnit4::class)
+class VpnReconexaoEBateriaTeste {
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val ctx = inst.targetContext
+
+    private fun resolve(nome: String): InetAddress? =
+        try { InetAddress.getByName(nome) } catch (_: UnknownHostException) { null }
+
+    private fun esperar(segundos: Int, condicao: () -> Boolean): Boolean {
+        val limite = System.currentTimeMillis() + segundos * 1000L
+        while (System.currentTimeMillis() < limite) {
+            if (condicao()) return true
+            Thread.sleep(500)
+        }
+        return condicao()
+    }
+
+    private fun contarLog(trecho: String): Int =
+        Shell.executar("logcat -d -s FocoVpn:I").lines().count { it.contains(trecho) }
+
+    @Test
+    fun bateria_PedidoOficialConcedeIsencao() {
+        val device = UiDevice.getInstance(inst)
+        Shell.executar("dumpsys deviceidle whitelist -${ctx.packageName}")
+        assertTrue("isenção deve começar desativada", esperar(10) { !IsencaoDeBateria.concedida(ctx) })
+
+        ActivityScenario.launch(OrientacaoVpnActivity::class.java).use {
+            val botao = device.wait(Until.findObject(By.text("Ignorar otimização da bateria")), 8_000)
+            assertNotNull("botão de isenção de bateria deve estar visível", botao)
+            botao!!.click()
+
+            val permitir = device.wait(
+                Until.findObject(By.pkg("com.android.settings").text(Pattern.compile("Allow|Permitir", Pattern.CASE_INSENSITIVE))),
+                10_000,
+            )
+            Shell.foto("a05-bateria-dialogo")
+            assertNotNull("diálogo oficial ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS deve abrir", permitir)
+            permitir!!.click()
+
+            val concedidaNaTela = device.wait(
+                Until.hasObject(By.pkg(ctx.packageName).text("Isenção de otimização da bateria: ativa")),
+                10_000,
+            )
+            Shell.foto("a05-bateria-concedida")
+            assertTrue("tela de orientação deve refletir isenção concedida", concedidaNaTela)
+            assertTrue("PowerManager deve confirmar isenção", IsencaoDeBateria.concedida(ctx))
+        }
+    }
+
+    @Test
+    fun vpn_RevogacaoEReconexaoPreservamSessao() {
+        val device = UiDevice.getInstance(inst)
+        Shell.executar("appops set ${ctx.packageName} ACTIVATE_VPN allow")
+        Shell.executar("pm grant ${ctx.packageName} android.permission.POST_NOTIFICATIONS")
+        assertNull(VpnService.prepare(ctx))
+
+        File(ctx.filesDir, "sessao.json").delete()
+        RepositorioLista(File(ctx.filesDir, "lista.json"))
+            .salvar(ListaPadrao.atual.comItem(ItemLista.criar(TipoItem.DOMINIO, "instagram.com")!!))
+
+        try {
+            FocoVpnService.iniciar(ctx, minutos = 2)
+            assertTrue("túnel deve subir inicialmente", esperar(40) {
+                Shell.executar("ip -4 addr show").contains("10.77.0.2/") && resolve("instagram.com") == null
+            })
+            assertNotNull("example.com deve resolver", resolve("example.com"))
+
+            val controle = ControleGlobal.obter(ctx)
+            val fimOriginal = controle.fimUtc
+            assertNotNull(fimOriginal)
+
+            // 1) Revogação com consentimento concedido: preserva sessão e reconecta sozinha.
+            val revogacoesAntes1 = contarLog("VPN revogada")
+            val tuneisAntes1 = contarLog("túnel DNS ativo")
+            desconectarPeloSistema(device)
+            assertTrue("onRevoke deve disparar e religar o túnel com consentimento", esperar(25) {
+                contarLog("VPN revogada") > revogacoesAntes1 &&
+                    contarLog("túnel DNS ativo") > tuneisAntes1 &&
+                    Shell.executar("ip -4 addr show").contains("10.77.0.2/")
+            })
+            assertTrue("sessão deve permanecer ativa após revogação", controle.bloqueioAtivo)
+            assertEquals("fimUtc da sessão deve ser preservado", fimOriginal, controle.fimUtc)
+            assertNull("instagram.com deve continuar bloqueado", resolve("instagram.com"))
+            assertNotNull("example.com deve seguir resolvendo", resolve("example.com"))
+
+            // 2) Revogação sem consentimento prévio: preserva sessão, exibe aviso e reconecta via diálogo oficial.
+            val revogacoesAntes2 = contarLog("VPN revogada")
+            Shell.executar("appops set ${ctx.packageName} ACTIVATE_VPN default")
+            desconectarPeloSistema(device)
+            assertTrue("onRevoke sem consentimento deve fechar túnel mantendo sessão", esperar(25) {
+                contarLog("VPN revogada") > revogacoesAntes2 &&
+                    !Shell.executar("ip -4 addr show").contains("10.77.0.2/")
+            })
+            assertTrue("sessão deve permanecer ativa sem consentimento de VPN", controle.bloqueioAtivo)
+            assertEquals(fimOriginal, controle.fimUtc)
+            assertNotNull("sem consentimento prévio, prepare() deve exigir diálogo", VpnService.prepare(ctx))
+
+            Shell.executar("cmd statusbar expand-notifications")
+            try {
+                val aviso = device.wait(Until.hasObject(By.textContains("toque para reconectar a VPN")), 10_000)
+                Shell.foto("a05-vpn-revogada-notificacao")
+                assertTrue("notificação deve oferecer reconexão da VPN", aviso)
+            } finally {
+                Shell.executar("cmd statusbar collapse")
+            }
+
+            ActivityScenario.launch(OrientacaoVpnActivity::class.java).use {
+                val btnReconectar = device.wait(Until.findObject(By.text("Reconectar VPN durante a sessão")), 8_000)
+                assertNotNull("botão Reconectar VPN deve aparecer na orientação", btnReconectar)
+                btnReconectar!!.click()
+
+                val okConsentimento = device.wait(
+                    Until.findObject(By.pkg("com.android.vpndialogs").text(Pattern.compile("OK|Allow|Permitir", Pattern.CASE_INSENSITIVE))),
+                    10_000,
+                )
+                Shell.foto("a05-vpn-consentimento-apos-revogacao")
+                assertNotNull("diálogo oficial de consentimento de VPN deve abrir", okConsentimento)
+                okConsentimento!!.click()
+
+                assertTrue("após consentimento oficial, túnel deve reconectar", esperar(25) {
+                    Shell.executar("ip -4 addr show").contains("10.77.0.2/") && resolve("instagram.com") == null
+                })
+                assertNotNull("example.com deve resolver após reconexão", resolve("example.com"))
+                assertEquals(fimOriginal, controle.fimUtc)
+            }
+
+            assertTrue("após expirar a sessão, túnel deve desligar", esperar(150) {
+                !controle.bloqueioAtivo && !Shell.executar("ip -4 addr show").contains("10.77.0.2/")
+            })
+            assertFalse(controle.bloqueioAtivo)
+            assertNotNull(resolve("instagram.com"))
+        } finally {
+            Shell.executar("appops set ${ctx.packageName} ACTIVATE_VPN allow")
+            device.pressHome()
+        }
+    }
+
+    private fun desconectarPeloSistema(device: UiDevice) {
+        ctx.startActivity(Intent(Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val entrada = device.wait(Until.findObject(By.text("Foco Dev")), 10_000)
+        assertNotNull("Foco Dev deve aparecer nas configurações de VPN", entrada)
+        entrada!!.click()
+        val desconectar = device.wait(
+            Until.findObject(By.text(Pattern.compile("Disconnect|Desconectar", Pattern.CASE_INSENSITIVE))),
+            8_000,
+        )
+        assertNotNull("botão Disconnect deve aparecer no diálogo da VPN", desconectar)
+        desconectar!!.click()
+        device.pressHome()
+    }
+}

@@ -10,8 +10,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -50,8 +50,16 @@ class OrientacaoVpnActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text("VPN sempre ativa", style = MaterialTheme.typography.headlineMedium)
-                        Text("Antes de iniciar uma sessão, abra as configurações de VPN. Toque na engrenagem ao lado de ${getString(R.string.app_name)} e ative VPN sempre ativa.")
-                        Text("Na mesma tela, Bloquear conexões sem VPN impede conexões que ficam fora do túnel. Essa opção restringe a internet com a VPN local de DNS, inclusive fora da sessão. Mantenha-a desligada se precisar usar a internet normalmente.")
+                        Text(
+                            "Antes de iniciar uma sessão, abra as configurações de VPN, toque na engrenagem ao lado de " +
+                                "${getString(R.string.app_name)} e ative apenas VPN sempre ativa.",
+                        )
+                        Text(
+                            "Mantenha \"Bloquear conexões sem VPN\" DESLIGADO. A VPN do ${getString(R.string.app_name)} filtra " +
+                                "apenas o DNS (10.77.0.1) e é desligada automaticamente ao fim da sessão para que o aparelho " +
+                                "funcione normalmente fora da sessão (R4). Com \"Bloquear conexões sem VPN\" ligado, o Android " +
+                                "bloqueia todo o tráfego fora do túnel e o celular fica sem internet.",
+                        )
                         Button(onClick = { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }) {
                             Text("Abrir configurações de VPN")
                         }
@@ -73,6 +81,8 @@ class OrientacaoVpnActivity : ComponentActivity() {
                             TextButton(onClick = { startActivity(IsencaoDeBateria.pedido(this@OrientacaoVpnActivity)) }) {
                                 Text("Ignorar otimização da bateria")
                             }
+                        } else {
+                            Text("Isenção de otimização da bateria: ativa", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }

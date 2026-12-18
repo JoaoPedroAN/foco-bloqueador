@@ -79,11 +79,15 @@ class FocoAcessibilidade : AccessibilityService() {
             }
         }
         if (DecisorDeConfiguracoes.reconhecePacote(pacote)) {
-            if (controle.bloqueioAtivo) leitorConfiguracoes.value.receber(evento, pacote) {
-                if (controle.bloqueioAtivo) {
-                    if (BuildConfig.EH_DEV) Log.i("A05Prova", "tela de Configurações bloqueada")
-                    abrirTelaDeBloqueio()
+            if (controle.bloqueioAtivo) {
+                leitorConfiguracoes.value.receber(evento, pacote) {
+                    if (controle.bloqueioAtivo) {
+                        if (BuildConfig.EH_DEV) Log.i("A05Prova", "tela de Configurações bloqueada")
+                        abrirTelaDeBloqueio()
+                    }
                 }
+            } else if (leitorConfiguracoes.isInitialized()) {
+                leitorConfiguracoes.value.cancelar()
             }
             return
         }
