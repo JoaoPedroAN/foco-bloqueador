@@ -125,16 +125,18 @@ public static class VigiaServico
             new SistemaDnsRedeWindows(),
             logDns.Escrever);
 
-        var res = Executar(
+        var politicas = new AplicadorPoliticas(Path.Combine(cfg.PastaDados, "politicas-manifesto.json"),
+            new RegistroWindowsPoliticas(permitirSistemaReal: ContextoExecucao.EhAutorizadoSistemaReal()),
+            AplicadorPoliticas.LocalizarDiretoriosFirefoxInstalados, logDns.Escrever,
+            permitirSistemaReal: ContextoExecucao.EhAutorizadoSistemaReal());
+        return Executar(
             cfg,
             exe,
             new AcoesVigiaWindows(),
             new SistemaEndurecimentoWindows(),
             hosts,
             relogios,
-            dnsRede: dnsRede, atualizarHora: rede.Atualizar);
-
-        return res;
+            dnsRede: dnsRede, atualizarHora: rede.Atualizar, politicas: politicas);
     }
 
     internal static ResultadoVigia Executar(
@@ -145,7 +147,7 @@ public static class VigiaServico
         AplicadorHosts hosts,
         Relogios relogios,
         string? caminhoCoordenacaoHosts = null,
-        AplicadorDnsRede? dnsRede = null, Action? atualizarHora = null)
+        AplicadorDnsRede? dnsRede = null, Action? atualizarHora = null, AplicadorPoliticas? politicas = null)
     {
         if (acoes is AcoesVigiaWindows || sistemaEndurecimento is SistemaEndurecimentoWindows || hosts.EhHostsReal)
             ContextoExecucao.ExigirAutorizacaoSistemaReal("execução real do vigia do serviço");
@@ -188,14 +190,14 @@ public static class VigiaServico
                 var recheckInstalar = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever);
                 if (recheckInstalar == EstadoLeituraBloqueio.Inconclusivo) return new(false, false);
                 if (recheckInstalar == EstadoLeituraBloqueio.Inativo)
-                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, dnsRede, relogios, log.Escrever);
+                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, dnsRede, relogios, log.Escrever, politicas);
 
                 acoes.InstalarServico(cfg.NomeServico, exe);
 
                 var recheckIniciar = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever);
                 if (recheckIniciar == EstadoLeituraBloqueio.Inconclusivo) return new(false, false);
                 if (recheckIniciar == EstadoLeituraBloqueio.Inativo)
-                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, dnsRede, relogios, log.Escrever);
+                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, dnsRede, relogios, log.Escrever, politicas);
 
                 acoes.IniciarServico(cfg.NomeServico);
                 agiu = true;
@@ -206,7 +208,7 @@ public static class VigiaServico
                 var recheckIniciar = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever);
                 if (recheckIniciar == EstadoLeituraBloqueio.Inconclusivo) return new(false, false);
                 if (recheckIniciar == EstadoLeituraBloqueio.Inativo)
-                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, dnsRede, relogios, log.Escrever);
+                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, dnsRede, relogios, log.Escrever, politicas);
 
                 acoes.IniciarServico(cfg.NomeServico);
                 agiu = true;
@@ -216,7 +218,7 @@ public static class VigiaServico
             return new(true, agiu);
         }
 
-        return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, dnsRede, relogios, log.Escrever);
+        return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, dnsRede, relogios, log.Escrever, politicas);
     }
 
     private static ResultadoVigia ExecutarLimpezaInativa(
@@ -226,7 +228,8 @@ public static class VigiaServico
         AplicadorEndurecimento endurecimento,
         AplicadorDnsRede? dnsRede,
         Relogios relogios,
-        Action<string> log)
+        Action<string> log,
+        AplicadorPoliticas? politicas)
     {
         var servicoAtivo = acoes.ExisteServico(cfg.NomeServico) && acoes.ServicoEstaRodando(cfg.NomeServico);
         var caminhoPoliticas = Path.Combine(cfg.PastaDados, "politicas-manifesto.json");
@@ -279,12 +282,7 @@ public static class VigiaServico
         {
             if (File.Exists(caminhoPoliticas))
             {
-                if (acoes is not AcoesVigiaWindows)
-                    throw new IOException("Recuperação real indisponível no adaptador simulado.");
-                var politicas = new AplicadorPoliticas(caminhoPoliticas,
-                    new RegistroWindowsPoliticas(permitirSistemaReal: ContextoExecucao.EhAutorizadoSistemaReal()),
-                    AplicadorPoliticas.LocalizarDiretoriosFirefoxInstalados, log,
-                    permitirSistemaReal: ContextoExecucao.EhAutorizadoSistemaReal());
+                if (politicas is null) throw new IOException("Adaptador de políticas indisponível.");
                 if (politicas.Reverter().Erros != 0) throw new IOException("Políticas pendentes.");
             }
             politicasOk = !File.Exists(caminhoPoliticas) && !File.Exists(caminhoPoliticas + ".corrompido");

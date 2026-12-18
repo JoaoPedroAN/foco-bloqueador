@@ -110,6 +110,11 @@ public sealed class AplicadorDnsRede
         {
             var existente = CarregarCoordenacao();
             var coord = existente ?? new CoordenacaoDnsData();
+            if (coord.AmbientesAtivos.Any(outro => !string.Equals(outro, AmbienteAtual, StringComparison.OrdinalIgnoreCase)))
+            {
+                _log("dns-rede: outro ambiente ainda não devolveu as interfaces. Aplicação adiada.");
+                return new(false, 1);
+            }
             var originaisPorGuid = Originais(existente, backup, manifesto);
             var ativas = _sistema.ObterInterfacesAtivas();
             var novasOriginais = false;
@@ -125,7 +130,7 @@ public sealed class AplicadorDnsRede
             var listaOriginais = originaisPorGuid.Values.OrderBy(i => i.Indice).ToList();
             if (novasOriginais || backup is null || !coord.AmbientesAtivos.Contains(AmbienteAtual))
             {
-                backup = GarantirBackup(backup, listaOriginais);
+                backup = SalvarBackup(listaOriginais);
                 manifesto = manifesto with { Interfaces = listaOriginais };
                 SalvarManifesto(manifesto);
                 coord = coord with
@@ -261,7 +266,6 @@ public sealed class AplicadorDnsRede
                         throw new InvalidDataException("configuração DNS original inválida");
                     if (!PlanejadorRedeDns.ConfiguracaoEquivalente(atual, original))
                     {
-
                         _sistema.RestaurarDnsInterface(original with { Indice = atual.Indice });
                         mudouPlaca = true;
                         alterou = true;
@@ -292,7 +296,6 @@ public sealed class AplicadorDnsRede
                 return new(alterou, erros);
             }
             if (mudouPlaca) _sistema.LimparCacheDns();
-
 
             if (manifesto is not null)
             {
@@ -371,7 +374,7 @@ public sealed class AplicadorDnsRede
         }
     }
 
-    private BackupDnsData GarantirBackup(BackupDnsData? atual, IReadOnlyList<ConfiguracaoDnsInterface> interfaces)
+    private BackupDnsData SalvarBackup(IReadOnlyList<ConfiguracaoDnsInterface> interfaces)
     {
         var proximo = new BackupDnsData
         {

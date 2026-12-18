@@ -953,9 +953,13 @@ public sealed class AplicadorEndurecimento
         {
             try
             {
+                // A tarefa ainda pode repetir uma exclusão negada.
+                File.Delete(_caminhoBackup);
                 if (manifesto?.TarefaVigiaCriada == true || _sistema.TarefaVigiaPresenteOuParcial(_config.NomeTarefaVigia))
                 {
                     _sistema.RemoverTarefaVigia(_config.NomeTarefaVigia);
+                    if (_sistema.TarefaVigiaPresenteOuParcial(_config.NomeTarefaVigia))
+                        throw new IOException("Tarefa vigia ainda presente após exclusão.");
                     if (manifesto is not null)
                     {
                         var proximo = manifesto with { TarefaVigiaCriada = false, NomeTarefaVigia = null };
@@ -978,16 +982,8 @@ public sealed class AplicadorEndurecimento
 
         if (erros == 0 && podeRemoverTarefaVigia && !File.Exists(_caminhoManifesto))
         {
-            if (File.Exists(_caminhoBackup))
-            {
-                try { File.Delete(_caminhoBackup); }
-                catch (IOException ex) { erros++; _log($"falha ao remover backup de endurecimento: {ex.Message}"); }
-            }
-            if (erros == 0)
-            {
-                _originaisDaSessao = null;
-                _limpezaConfirmadaSemManifesto = true;
-            }
+            _originaisDaSessao = null;
+            _limpezaConfirmadaSemManifesto = true;
         }
 
         return new(alterou, erros);

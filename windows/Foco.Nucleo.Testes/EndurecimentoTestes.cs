@@ -1050,15 +1050,23 @@ public class EndurecimentoTestes : IDisposable
         _rede.Hora = _rede.Hora!.Value.AddMinutes(5);
 
         var politica = Path.Combine(pastaDados, "politicas-manifesto.json");
-        File.WriteAllText(politica, "{}");
+        var registro = new RegistroFalsoPoliticas();
+        var legado = new AplicadorPoliticas(politica, registro, () => []);
+        Assert.Equal(0, legado.Aplicar(["example.org"]).Erros);
+        void Tentar() => VigiaServico.Executar(cfg, "fake.exe", acoes, falso, hosts, rel, politicas: legado);
         using (File.Open(politica, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            VigiaServico.Executar(cfg, "fake.exe", acoes, falso, hosts, rel);
+            Tentar();
             Assert.True(falso.TarefaVigiaAtiva);
             Assert.True(File.Exists(manifesto));
         }
-        File.Delete(politica);
-        VigiaServico.Executar(cfg, "fake.exe", acoes, falso, hosts, rel);
+        registro.CaminhoQueFalha = @"SOFTWARE\Policies\Google\Chrome";
+        Tentar();
+        Assert.True(falso.TarefaVigiaAtiva);
+        Assert.True(File.Exists(politica));
+        registro.CaminhoQueFalha = null;
+        Tentar();
+        Assert.False(File.Exists(politica));
         Assert.False(falso.TarefaVigiaAtiva);
     }
 
