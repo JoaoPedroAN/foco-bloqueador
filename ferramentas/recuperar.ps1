@@ -1,19 +1,27 @@
-# Diagnóstico experimental. Nunca modifica a configuração do computador.
+﻿# DEV no Actions. Apenas o modo explícito de recuperação altera o pacote.
 [CmdletBinding(DefaultParameterSetName='Comparar')]
 param(
     [Parameter(ParameterSetName='Comparar')][switch]$SoConferir,
     [Parameter(ParameterSetName='Registrar')][switch]$RegistrarReferencia,
+    [Parameter(ParameterSetName='Recuperar')][switch]$RecuperarInstalacaoDev,
     [string]$Referencia,
     [switch]$Dev
 )
 $ErrorActionPreference = 'Stop'
-if ($env:GITHUB_ACTIONS -ne 'true' -or !$Dev -or (!$SoConferir -and !$RegistrarReferencia) -or !$Referencia) {
-    Write-Output 'Inconclusivo. Esta versão aceita apenas diagnóstico DEV no runner com referência explícita.'
+if ($env:GITHUB_ACTIONS -ne 'true' -or !$Dev -or (!$SoConferir -and !$RegistrarReferencia -and !$RecuperarInstalacaoDev) -or !$Referencia) {
+    Write-Output 'Inconclusivo. Esta versão aceita apenas operações DEV no runner com referência explícita.'
     exit 2
 }
 . (Join-Path $PSScriptRoot 'recuperacao.lib.ps1')
 
 function Get-FocoPoliticas {
+    foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+        if (!$base) { continue }
+        $arquivo = Join-Path $base 'Mozilla Firefox\distribution\policies.json'
+        if (Test-Path -LiteralPath $arquivo) {
+            [ordered]@{ Caminho=$arquivo; Resumo=(Get-FileHash -LiteralPath $arquivo).Hash }
+        }
+    }
     foreach ($raiz in 'Google\Chrome','Microsoft\Edge','BraveSoftware\Brave','Mozilla\Firefox') {
         $caminho = "HKLM:\SOFTWARE\Policies\$raiz"
         if (!(Test-Path -LiteralPath $caminho)) { continue }
@@ -71,7 +79,40 @@ function Get-FocoEstadoDev {
     }
 }
 
+function Invoke-RecuperacaoDev {
+    if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Runner descartável obrigatório' }
+    $baseLimpa = [IO.File]::ReadAllText($Referencia) | ConvertFrom-Json
+    if ($baseLimpa.Ambiente -ne 'Dev' -or (Compare-FocoEstado $baseLimpa $baseLimpa) -ne 0) { throw 'Referência inválida' }
+    $pacote = Join-Path $env:ProgramFiles 'FocoBloqueadorDev'
+    $remover = Join-Path $pacote 'unins000.exe'
+    $registro = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\FocoBloqueadorDev_is1'
+    if (!(Test-Path $remover) -or (Get-ItemProperty $registro).DisplayName -notlike 'Foco Bloqueador DEV*') {
+        throw 'Instalação não identificada'
+    }
+    . (Join-Path $PSScriptRoot 'pipe-dev.ps1')
+    if ((Get-Service FocoServicoDev).Status -eq 'Stopped') { Start-Service FocoServicoDev }
+    $limite = [DateTime]::UtcNow.AddSeconds(55)
+    do {
+        $r = Invoke-FocoDev @{cmd='status'}
+        if ($r.status.ativa -isnot [bool] -or $r.status.ativa -or $r.status.corrompida -or $r.status.soAgenda) {
+            throw 'Recuperação recusada por sessão ativa ou incerta'
+        }
+        $estado = Get-FocoEstadoDev
+        # Durante o preparo, o cadastro e o serviço são os únicos resíduos esperados.
+        if ($estado.Residuos -notcontains 'Servico' -or $estado.Residuos -notcontains 'Instalador') {
+            throw 'Instalação incompleta'
+        }
+        $estado.Residuos = @($estado.Residuos | Where-Object { $_ -notin 'Servico','Instalador' })
+        if (!$r.status.dnsIncompleto -and (Compare-FocoEstado $baseLimpa $estado) -eq 0) { break }
+        if ([DateTime]::UtcNow -gt $limite) { throw 'Limpeza pendente' }
+        Start-Sleep -Seconds 2
+    } while ($true)
+    $p = Start-Process -WindowStyle Hidden -FilePath $remover -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+    if ($p.ExitCode -ne 0 -or (Test-Path $registro) -or (Test-Path $pacote)) { throw 'Desinstalação incompleta' }
+}
+
 try {
+    if ($RecuperarInstalacaoDev) { Invoke-RecuperacaoDev }
     $atual = Get-FocoEstadoDev
     if ($RegistrarReferencia) {
         if ((Compare-FocoEstado $atual $atual) -ne 0) { throw 'Referência não limpa' }

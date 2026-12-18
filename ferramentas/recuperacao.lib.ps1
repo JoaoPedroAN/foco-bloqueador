@@ -1,6 +1,6 @@
 function Compare-FocoEstado {
     param($Referencia, $Atual)
-    $campos = 'Hosts','Permissoes','Dns','Politicas'
+    $campos = 'Hosts','Permissoes','Proprietario','Grupo','Dacl','Dns','Politicas'
     foreach ($estado in @($Referencia, $Atual)) {
         if ($null -eq $estado -or $estado.Versao -ne 1 -or $estado.Ambiente -notin 'Dev','Producao' -or
             $estado.Residuos -isnot [array]) { return 2 }

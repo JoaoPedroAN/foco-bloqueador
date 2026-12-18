@@ -58,11 +58,9 @@ Confirmar-Estado { !(Invoke-FocoDev @{cmd='status'}).status.ativa -and (Get-File
 Stop-Service FocoServicoDev
 [IO.File]::WriteAllBytes($hostsDev,$sujo)
 if ((Get-FileHash $hostsDev).Hash -eq $hash) { throw 'Falha ao injetar resíduo' }
-Start-Service FocoServicoDev
-Confirmar-Estado { (Get-FileHash $hostsDev).Hash -eq $hash -and !(Invoke-FocoDev @{cmd='status'}).status.ativa }
+& "$PSScriptRoot\..\recuperar.ps1" -Dev -RecuperarInstalacaoDev -Referencia "$env:RUNNER_TEMP\antes.json"
+if ($LASTEXITCODE -ne 0 -or (Get-FileHash $hostsDev).Hash -ne $hash) { throw 'Falha na recuperação automática' }
 Registrar-Etapa 'Recuperação automática de hosts sujo após reinício, hash idêntico'
-$p = Start-Process -WindowStyle Hidden -FilePath "$destino\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
-if ($p.ExitCode -ne 0) { throw "Desinstalação falhou $($p.ExitCode)" }
 Confirmar-Estado { !(Test-Path $atalho) -and !(Test-Path $chave) -and !(Test-Path $destino) -and !(Get-Service FocoServicoDev -ErrorAction SilentlyContinue) }
 Registrar-Etapa 'Instalador_InstalaEDesinstalaSemResiduos cadastro, binários e serviço ausentes'
 foreach ($dir in $dados,$compartilhado) {

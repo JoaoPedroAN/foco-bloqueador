@@ -13,6 +13,9 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet publish windows/Foco.Servico -c Release -r win-x64 --self-contained true -p:Dev=true -o servico-dev
       - run: dotnet publish windows/Foco.App -c Release -r win-x64 --self-contained true -p:Dev=true -o app-dev
+      - name: Comparar estados sintéticos
+        shell: powershell
+        run: ./ferramentas/testes/recuperacao.Tests.ps1
       - name: Compilar FocoInstalar DEV no runner
         run: |
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
