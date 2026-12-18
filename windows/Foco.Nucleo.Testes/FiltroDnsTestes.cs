@@ -746,6 +746,45 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.NotEqual(ConfigServico.Producao.PastaListasExternas, ConfigServico.Dev.PastaListasExternas);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void W09_Encaminhamento_PerguntaUnicaInternet(bool duplicada)
+    {
+        var pacote = PacoteDns.Ler(MontarRespostaSimulada(1, "teste.example", TipoRegistroDns.A));
+        var q = Assert.Single(pacote.Perguntas);
+        var invalido = pacote with { Perguntas = duplicada ? [q, q] : [q with { Classe = 3 }] };
+        Assert.False(invalido.EhRespostaValidaPara(1, q.Nome, q.Tipo));
+    }
+
+    [Theory]
+    [InlineData("porta")]
+    [InlineData("id")]
+    [InlineData("normal")]
+    public async Task W09_Encaminhamento_AguardaRespostaCorrespondente(string caso)
+    {
+        using var servidor = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        using var outro = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var upstream = new UpstreamDnsCloudflare(upstreamsUdpTcp: [(IPEndPoint)servidor.Client.LocalEndPoint!]);
+        const string nome = "teste.example";
+        var consulta = PacoteDns.CriarConsulta(123, nome, TipoRegistroDns.A);
+        var tarefa = upstream.ConsultarAsync(consulta, false, cts.Token);
+        var pedido = await servidor.ReceiveAsync(cts.Token);
+        var id = PacoteDns.Ler(pedido.Buffer).Id;
+        if (caso != "normal")
+        {
+            var anterior = MontarRespostaSimulada(caso == "id" ? (ushort)(id ^ 1) : id, nome, TipoRegistroDns.A, rcode: 3);
+            await (caso == "porta" ? outro : servidor).SendAsync(anterior, pedido.RemoteEndPoint, cts.Token);
+        }
+        await servidor.SendAsync(MontarRespostaSimulada(id, nome, TipoRegistroDns.A), pedido.RemoteEndPoint, cts.Token);
+        var resposta = PacoteDns.Ler(Assert.IsType<byte[]>(await tarefa));
+        Assert.Equal(0, resposta.CodigoResposta);
+        Assert.Equal(123, resposta.Id);
+        Assert.Equal(123, PacoteDns.Ler(consulta).Id);
+        Assert.NotEqual(123, id);
+    }
+
     [Fact]
     public async Task W09_UpstreamDns_RetryTcpQuandoUdpTruncado()
     {

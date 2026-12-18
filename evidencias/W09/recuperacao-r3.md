@@ -21,3 +21,8 @@ Na execução 50330665218, SHA 35a4189, artefato evidencias, passaram 27 de 32. 
 * Com configuração de produção, iniciar pelo caminho do serviço com adaptador simulado. Nenhuma nova proteção W08 deve ser aplicada enquanto R4 estiver pendente. Manter reversão de instalações antigas e testes de simulação da implementação isolada.
 Vermelho local W08_MotorServico_ProducaoNaoAplicaW08Pendente, linha 228. O descritor de serviço simulado passou de D: para D:P durante a sessão.
 Verde local após f355915 e 2aa93c0. Compilação da solução sem erros. Passaram 503 testes do núcleo, 24 do app e 8 unidades da suíte de sistema. Excluídos cenários reais, experimentais, Ferramentas, Captura e NavegadorReal. O teste de sobreposição H4 continua exercitando as proteções no ambiente DEV simulado. A produção só conserva a reversão.
+
+## Encaminhamento de consultas
+
+Com portas efêmeras em loopback e sem internet, enviar uma pergunta IN. A cópia encaminhada deve ter identificador aleatório distinto. Ignorar datagramas de outra porta ou com ID divergente até receber o correto dentro do prazo original. Exigir pergunta única, nome, tipo e classe IN. Ao cliente devolver seu ID sem modificar sua consulta. Em truncamento repetir por TCP, em expiração seguir o tratamento de falha existente. Respostas rejeitadas não podem alimentar o cache.
+Vermelho sobre ce8ec94. Cinco falhas W09_Encaminhamento. Porta errada retornou código 3, ID divergente retornou nulo, no controle o ID externo continuou 123 e as duas perguntas inválidas foram aceitas.
