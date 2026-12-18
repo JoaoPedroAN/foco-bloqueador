@@ -307,13 +307,16 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
                 && EstaBloqueado("instagram.com")
                 && File.Exists(CaminhoManifesto), TimeSpan.FromSeconds(15)));
 
-            // Aguarda passar o primeiro disparo imediato da tarefa (T+5 s) antes de parar o serviço,
-            // garantindo que ele permaneça parado na expiração da sessão (~60 s) para o próximo disparo (T+65 s) limpar tudo.
-            Assert.True(EsperarAte(() => _s.Status().GetAwaiter().GetResult().GetProperty("restanteSegundos").GetDouble() <= 35, TimeSpan.FromSeconds(35), 500));
+            // Aguarda a reta final da sessão (<= 6 s) e para APENAS o serviço como SYSTEM, mantendo a tarefa vigia habilitada.
+            // Ao expirar o bloqueio com o serviço parado, o próprio vigia deve limpar tudo e remover a si mesmo sem religar o serviço.
+            Assert.True(EsperarAte(() => _s.Status().GetAwaiter().GetResult().GetProperty("restanteSegundos").GetDouble() <= 6, TimeSpan.FromSeconds(65), 250));
 
-            // Para APENAS o serviço como SYSTEM mantendo a tarefa vigia ativa.
-            // Ao expirar o bloqueio com o serviço parado, o próprio vigia deve limpar tudo e remover a si mesmo.
-            var (codStop, saidaStop) = ExecutarComoSystem($"sc.exe stop {NomeServico} | Out-Null");
+            var (codStop, saidaStop) = ExecutarComoSystem(
+                $"schtasks.exe /Change /TN \"{NomeTarefaVigia}\" /DISABLE | Out-Null; " +
+                $"schtasks.exe /End /TN \"{NomeTarefaVigia}\" 2>$null; " +
+                $"sc.exe stop {NomeServico} | Out-Null; " +
+                $"$t = [DateTime]::UtcNow.AddSeconds(15); while ((Get-Service '{NomeServico}' -ErrorAction SilentlyContinue).Status -ne 'Stopped' -and [DateTime]::UtcNow -lt $t) {{ Start-Sleep -Milliseconds 200 }}; " +
+                $"schtasks.exe /Change /TN \"{NomeTarefaVigia}\" /ENABLE | Out-Null");
             Assert.True(codStop == 0, saidaStop);
             Assert.True(EsperarAte(() => _s.Estado() == "STOPPED", TimeSpan.FromSeconds(20)));
 

@@ -193,16 +193,10 @@ public static class ProvasDoRunner
                 [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetExitCodeProcess(IntPtr h, out uint code);
                 [DllImport("kernel32.dll", SetLastError = true)] static extern bool CloseHandle(IntPtr h);
 
-                static void HabilitarPrivilegio(IntPtr hSysTok, string nome)
-                {
-                    if (!LookupPrivilegeValueW(null, nome, out var luid)) return;
-                    var tp = new TOKEN_PRIVILEGES { PrivilegeCount = 1, Privileges = new LUID_AND_ATTRIBUTES { Luid = luid, Attributes = 2 } };
-                    AdjustTokenPrivileges(hSysTok, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero);
-                }
-
                 public static int Executar(int pidAlvo, string cmdLine, int timeoutMs)
                 {
-                    if (!OpenProcessToken(GetCurrentProcess(), 0x0020 | 0x0008, out var hSys))
+                    IntPtr hSys;
+                    if (!OpenProcessToken(GetCurrentProcess(), 0x0020 | 0x0008, out hSys))
                         throw new Win32Exception(Marshal.GetLastWin32Error(), "OpenProcessToken(SYSTEM)");
                     try
                     {
@@ -215,21 +209,25 @@ public static class ProvasDoRunner
                     if (hProc == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error(), "OpenProcess(runner)");
                     try
                     {
-                        if (!OpenProcessToken(hProc, 0x0002 | 0x0001 | 0x0008, out var hTok))
+                        IntPtr hTok;
+                        if (!OpenProcessToken(hProc, 0x0002 | 0x0001 | 0x0008, out hTok))
                             throw new Win32Exception(Marshal.GetLastWin32Error(), "OpenProcessToken(runner)");
                         try
                         {
-                            if (!CreateRestrictedToken(hTok, 1, 0, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, out var hRest))
+                            IntPtr hRest;
+                            if (!CreateRestrictedToken(hTok, 1, 0, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, out hRest))
                                 throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateRestrictedToken");
                             try
                             {
-                                var si = new STARTUPINFOW { cb = Marshal.SizeOf<STARTUPINFOW>(), dwFlags = 1, wShowWindow = 0 };
-                                if (!CreateProcessAsUserW(hRest, null, cmdLine, IntPtr.Zero, IntPtr.Zero, false, 0x08000000, IntPtr.Zero, null, ref si, out var pi))
+                                var si = new STARTUPINFOW { cb = Marshal.SizeOf(typeof(STARTUPINFOW)), dwFlags = 1, wShowWindow = 0 };
+                                PROCESS_INFORMATION pi;
+                                if (!CreateProcessAsUserW(hRest, null, cmdLine, IntPtr.Zero, IntPtr.Zero, false, 0x08000000, IntPtr.Zero, null, ref si, out pi))
                                     throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateProcessAsUserW");
                                 try
                                 {
                                     WaitForSingleObject(pi.hProcess, (uint)timeoutMs);
-                                    return GetExitCodeProcess(pi.hProcess, out var code) ? unchecked((int)code) : 1;
+                                    uint code;
+                                    return GetExitCodeProcess(pi.hProcess, out code) ? unchecked((int)code) : 1;
                                 }
                                 finally { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
                             }
@@ -238,6 +236,14 @@ public static class ProvasDoRunner
                         finally { CloseHandle(hTok); }
                     }
                     finally { CloseHandle(hProc); }
+                }
+
+                static void HabilitarPrivilegio(IntPtr hSysTok, string nome)
+                {
+                    LUID luid;
+                    if (!LookupPrivilegeValueW(null, nome, out luid)) return;
+                    var tp = new TOKEN_PRIVILEGES { PrivilegeCount = 1, Privileges = new LUID_AND_ATTRIBUTES { Luid = luid, Attributes = 2 } };
+                    AdjustTokenPrivileges(hSysTok, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero);
                 }
             }
             "@
