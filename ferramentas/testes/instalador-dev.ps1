@@ -1,0 +1,63 @@
+$ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Runner descartável obrigatório' }
+. "$PSScriptRoot\..\pipe-dev.ps1"
+$dados = Join-Path $env:ProgramData FocoDev
+$destino = Join-Path $env:ProgramFiles FocoBloqueadorDev
+$chave = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\FocoBloqueadorDev_is1'
+$hostsDev = "$env:SystemRoot\System32\drivers\etc\hosts"
+$hash = (Get-FileHash -LiteralPath $hostsDev).Hash
+$provas = Join-Path $PWD provas-w10
+New-Item -ItemType Directory -Force -Path $provas | Out-Null
+function Confirmar-Estado([scriptblock]$Condicao,[int]$Limite=45) {
+    $fim = [datetime]::UtcNow.AddSeconds($Limite)
+    do {
+        if (& $Condicao) { return }
+        Start-Sleep -Seconds 1
+    } while ([datetime]::UtcNow -lt $fim)
+    throw "Tempo esgotado na linha $($MyInvocation.ScriptLineNumber)"
+}
+function Registrar-Etapa([string]$Texto) {
+    $Texto | Tee-Object -FilePath "$provas\etapas.log" -Append
+}
+function Testar-Recusa([string]$Etapa) {
+    $r = Invoke-FocoDev @{cmd='status'}
+    if (!$r.status.ativa -or ($r.status.soAgenda -ne ($Etapa -eq 'agenda'))) { throw "Estado incorreto em $Etapa" }
+    $p = Start-Process -WindowStyle Hidden -FilePath "$destino\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=$env:RUNNER_TEMP\$Etapa.log" -PassThru -Wait
+    if (!(Test-Path $chave) -or !(Test-Path "$destino\app\Foco.App.exe") -or !(Invoke-FocoDev @{cmd='status'}).status.ativa) { throw "Remoção indevida em $Etapa" }
+    if (!(Select-String -Path "$env:RUNNER_TEMP\$Etapa.log" -Pattern 'Servico DEV retorno 5\b' -Quiet)) { throw "Recusa sem prova em $Etapa" }
+    Registrar-Etapa "Desinstalador_RecusaDuranteSessao $Etapa confirmado pelo status, código 5 e serviço ativo"
+}
+function Definir-Hora([string]$horaDev) {
+    [IO.File]::WriteAllText("$dados\hora-agenda-dev.txt","2026-12-$horaDev+00:00")
+}
+if ((Test-Path $dados) -or (Test-Path $chave) -or (Test-Path $destino)) { throw 'Ambiente ocupado' }
+$p = Start-Process -WindowStyle Hidden -FilePath '.\pacote-dev\FocoInstalar.exe' -ArgumentList '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES' -Wait -PassThru
+if ($p.ExitCode -ne 0 -or (Get-ItemProperty $chave).DisplayName -notlike 'Foco Bloqueador DEV*') { throw "Instalação falhou $($p.ExitCode)" }
+Confirmar-Estado { (Get-Service FocoServicoDev).Status -eq 'Running' }
+Registrar-Etapa 'Instalação confirmada no cadastro de aplicativos e no SCM'
+& "$PSScriptRoot\..\print-teste.ps1" -Comando "Get-ItemProperty '$chave' | Format-List DisplayName,DisplayVersion; Get-Service FocoServicoDev" -Saida "$provas\instalado.png"
+Definir-Hora '20T21:59:00'
+Invoke-FocoDev @{cmd='salvar-agenda'; horarios=@(@{Dias=@(7);Inicio='22:00';Fim='06:00';Ligado=$true})} | Out-Null
+Invoke-FocoDev @{cmd='iniciar-sessao';segundos=60} | Out-Null
+Testar-Recusa 'manual'
+Definir-Hora '20T22:01:00'
+Confirmar-Estado { (Invoke-FocoDev @{cmd='status'}).status.restanteSegundos -gt 60 }
+Testar-Recusa 'sobreposicao'
+Confirmar-Estado { (Invoke-FocoDev @{cmd='status'}).status.soAgenda } 95
+Testar-Recusa 'agenda'
+$sujo = [IO.File]::ReadAllBytes($hostsDev)
+if ([Text.Encoding]::ASCII.GetString($sujo) -notmatch '# FOCO-DEV-INICIO') { throw 'Sem bloco de prova' }
+Definir-Hora '21T06:01:00'
+Confirmar-Estado { !(Invoke-FocoDev @{cmd='status'}).status.ativa -and (Get-FileHash $hostsDev).Hash -eq $hash -and !(Get-ChildItem $dados -Filter '*manifesto*.json') }
+Stop-Service FocoServicoDev
+[IO.File]::WriteAllBytes($hostsDev,$sujo)
+if ((Get-FileHash $hostsDev).Hash -eq $hash) { throw 'Falha ao injetar resíduo' }
+Start-Service FocoServicoDev
+Confirmar-Estado { (Get-FileHash $hostsDev).Hash -eq $hash -and !(Invoke-FocoDev @{cmd='status'}).status.ativa }
+Registrar-Etapa 'Recuperação automática de hosts sujo após reinício, hash idêntico'
+$p = Start-Process -WindowStyle Hidden -FilePath "$destino\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+if ($p.ExitCode -ne 0) { throw "Desinstalação falhou $($p.ExitCode)" }
+Confirmar-Estado { !(Test-Path $chave) -and !(Test-Path $destino) -and !(Get-Service FocoServicoDev -ErrorAction SilentlyContinue) }
+Registrar-Etapa 'Instalador_InstalaEDesinstalaSemResiduos cadastro, binários e serviço ausentes'
+Get-ChildItem $dados -File -Recurse | ForEach-Object { Registrar-Etapa ("Dados DEV restantes " + $_.Name) }
+& "$PSScriptRoot\..\print-teste.ps1" -Comando "Get-Content '$provas\etapas.log'" -Saida "$provas\depois.png"
