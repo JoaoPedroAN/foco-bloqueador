@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using Foco.Nucleo;
@@ -280,7 +281,7 @@ public sealed class AplicadorPoliticas
         {
             try
             {
-                if (AplicarChromium(alvo, regrasChromium, manifesto)) alterou = true;
+                AplicarChromium(alvo, regrasChromium, manifesto, ref alterou);
             }
             catch (Exception e)
             {
@@ -294,7 +295,7 @@ public sealed class AplicadorPoliticas
         {
             try
             {
-                if (AplicarFirefoxRegistro(padroesFirefox, manifesto)) alterou = true;
+                AplicarFirefoxRegistro(padroesFirefox, manifesto, ref alterou);
             }
             catch (Exception e)
             {
@@ -316,9 +317,7 @@ public sealed class AplicadorPoliticas
             }
         }
 
-        if (manifesto.Registros.Count > 0 || manifesto.ArquivosFirefox.Count > 0)
-            SalvarManifesto(manifesto);
-
+        if (alterou) NotificarMudancaDePoliticas();
         return new(alterou, erros);
     }
 
@@ -340,7 +339,7 @@ public sealed class AplicadorPoliticas
         {
             try
             {
-                if (ReverterRegistro(manifesto.Registros[chave])) alterou = true;
+                ReverterRegistro(manifesto.Registros[chave], ref alterou);
                 manifesto.Registros.Remove(chave);
                 SalvarManifestoOuApagarSeVazio(manifesto);
             }
@@ -366,43 +365,64 @@ public sealed class AplicadorPoliticas
             }
         }
 
+        if (alterou) NotificarMudancaDePoliticas();
         SalvarManifestoOuApagarSeVazio(manifesto);
         return new(alterou, erros);
     }
 
-    private bool AplicarChromium(AlvoRegistroPolitica alvo, IReadOnlyList<string> regras, ManifestoPoliticasData manifesto)
+    private void NotificarMudancaDePoliticas()
     {
-        if (!manifesto.Registros.TryGetValue(alvo.CaminhoChaveBase, out var regMan))
-        {
-            regMan = new ManifestoChaveRegistro { CaminhoBase = alvo.CaminhoChaveBase };
-            manifesto.Registros[alvo.CaminhoChaveBase] = regMan;
-        }
+        // Somente o adaptador real, já protegido pela guarda do serviço/runner, chama a API.
+        if (_registro is not RegistroWindowsPoliticas) return;
 
-        var alterou = false;
-        var subLista = alvo.CaminhoChaveBase + @"\" + alvo.SubchaveBloqueio;
+        const uint rpForce = 1;
+        var atualizou = RefreshPolicyEx(true, rpForce);
+        var erroRefresh = atualizou ? 0 : Marshal.GetLastWin32Error();
 
-        // 1. Garante chaves e registra quais foram criadas pelo Foco antes de escrever valores
-        RegistrarNovasChaves(regMan, _registro.GarantirChave(alvo.CaminhoChaveBase));
-        if (regras.Count > 0 || _registro.ChaveExiste(subLista))
-            RegistrarNovasChaves(regMan, _registro.GarantirChave(subLista));
+        // Complementa a notificação de Diretiva de Grupo na sessão da chamada.
+        // WM_SETTINGCHANGE com "Policy" carrega ponteiro e requer envio síncrono.
+        const uint wmSettingChange = 0x001A;
+        const uint smtoAbortIfHung = 0x0002;
+        var notificou = SendMessageTimeoutW(0xFFFF, wmSettingChange, 1, "Policy", smtoAbortIfHung, 100, out _);
+        var erroMensagem = notificou != 0 ? 0 : Marshal.GetLastWin32Error();
+        _log($"recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)={atualizou} (erro={erroRefresh}); "
+            + $"WM_SETTINGCHANGE(Policy)={notificou != 0} (erro={erroMensagem}).");
+    }
 
-        // 2. DoH desligado
-        var valoresBase = _registro.LerValores(alvo.CaminhoChaveBase);
-        if (!regMan.ValoresOriginais.ContainsKey(alvo.NomeValorDoH))
-        {
-            regMan.ValoresOriginais[alvo.NomeValorDoH] = valoresBase.TryGetValue(alvo.NomeValorDoH, out var orig)
-                ? SnapshotValor.De(orig)
-                : null;
-            SalvarManifesto(manifesto);
-        }
+    [DllImport("userenv.dll", SetLastError = true, ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RefreshPolicyEx([MarshalAs(UnmanagedType.Bool)] bool maquina, uint flags);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+    private static extern nint SendMessageTimeoutW(nint janela, uint msg, nuint wParam, string lParam,
+        uint flags, uint tempoMs, out nuint resultado);
+
+    private void AplicarChromium(AlvoRegistroPolitica alvo, IReadOnlyList<string> regras,
+        ManifestoPoliticasData manifesto, ref bool alterou)
+    {
+        var basePath = alvo.CaminhoChaveBase;
+        var regMan = manifesto.Registros.GetValueOrDefault(basePath) ?? new ManifestoChaveRegistro { CaminhoBase = basePath };
+        var subLista = basePath + @"\" + alvo.SubchaveBloqueio;
+
+        GarantirChaveRastreada(basePath, regMan, manifesto, ref alterou);
+
+        var valoresBase = _registro.LerValores(basePath);
         if (!valoresBase.TryGetValue(alvo.NomeValorDoH, out var atualDoH)
             || atualDoH.Tipo != TipoValorRegistro.String
             || !string.Equals(atualDoH.Valor as string, alvo.ValorDoH, StringComparison.Ordinal))
         {
-            _registro.DefinirValor(alvo.CaminhoChaveBase, alvo.NomeValorDoH, new(TipoValorRegistro.String, alvo.ValorDoH));
+            if (!regMan.ValoresOriginais.ContainsKey(alvo.NomeValorDoH))
+            {
+                regMan.ValoresOriginais[alvo.NomeValorDoH] = atualDoH is null ? null : SnapshotValor.De(atualDoH);
+                PersistirRegistro(manifesto, regMan);
+            }
+
+            _registro.DefinirValor(basePath, alvo.NomeValorDoH, new(TipoValorRegistro.String, alvo.ValorDoH));
             alterou = true;
         }
+
+        if (regras.Count > 0)
+            GarantirChaveRastreada(subLista, regMan, manifesto, ref alterou);
 
         // 3. URLBlocklist preservando preexistentes e slots externos
         if (regras.Count > 0 || regMan.SlotsLista.Count > 0)
@@ -417,7 +437,7 @@ public sealed class AplicadorPoliticas
             if (mudouSlots)
             {
                 regMan.SlotsLista = new Dictionary<string, string>(plano.NovoMapaFoco, StringComparer.OrdinalIgnoreCase);
-                SalvarManifesto(manifesto); // persiste antes de gravar no registro para garantir reversão em queda
+                PersistirRegistro(manifesto, regMan);
             }
 
             foreach (var rem in plano.RemoverNomes)
@@ -431,46 +451,42 @@ public sealed class AplicadorPoliticas
                 alterou = true;
             }
         }
-
-        return alterou;
     }
 
-    private bool AplicarFirefoxRegistro(IReadOnlyList<string> padroes, ManifestoPoliticasData manifesto)
+    private void AplicarFirefoxRegistro(IReadOnlyList<string> padroes, ManifestoPoliticasData manifesto, ref bool alterou)
     {
         var basePath = MontadorPoliticas.CaminhoRegistroFirefox;
-        if (!manifesto.Registros.TryGetValue(basePath, out var regMan))
-        {
-            regMan = new ManifestoChaveRegistro { CaminhoBase = basePath };
-            manifesto.Registros[basePath] = regMan;
-        }
-
-        var alterou = false;
+        var regMan = manifesto.Registros.GetValueOrDefault(basePath) ?? new ManifestoChaveRegistro { CaminhoBase = basePath };
         var dohPath = basePath + @"\DNSOverHTTPS";
-        var wfPath = basePath + @"\WebsiteFilter";
-        var blockPath = wfPath + @"\Block";
+        var blockPath = basePath + @"\WebsiteFilter\Block";
 
-        RegistrarNovasChaves(regMan, _registro.GarantirChave(dohPath));
-        if (padroes.Count > 0 || _registro.ChaveExiste(blockPath))
-            RegistrarNovasChaves(regMan, _registro.GarantirChave(blockPath));
-
+        GarantirChaveRastreada(dohPath, regMan, manifesto, ref alterou);
         var dohVals = _registro.LerValores(dohPath);
-        if (!regMan.ValoresOriginais.ContainsKey(@"DNSOverHTTPS\Enabled"))
+        var mudancasDoH = new[] { (Nome: "Enabled", Desejado: 0), (Nome: "Locked", Desejado: 1) }
+            .Where(v => !dohVals.TryGetValue(v.Nome, out var atual)
+                || atual.Tipo != TipoValorRegistro.DWord || !Equals(atual.Valor, v.Desejado))
+            .ToArray();
+
+        // Valida os valores da política em conjunto antes de alterar qualquer parte dela.
+        foreach (var (nome, _) in mudancasDoH)
         {
-            regMan.ValoresOriginais[@"DNSOverHTTPS\Enabled"] = dohVals.TryGetValue("Enabled", out var o1) ? SnapshotValor.De(o1) : null;
-            regMan.ValoresOriginais[@"DNSOverHTTPS\Locked"] = dohVals.TryGetValue("Locked", out var o2) ? SnapshotValor.De(o2) : null;
-            SalvarManifesto(manifesto);
+            var caminho = @"DNSOverHTTPS\" + nome;
+            if (!regMan.ValoresOriginais.ContainsKey(caminho))
+            {
+                var atual = dohVals.GetValueOrDefault(nome);
+                regMan.ValoresOriginais[caminho] = atual is null ? null : SnapshotValor.De(atual);
+            }
+        }
+        if (mudancasDoH.Length > 0)
+            PersistirRegistro(manifesto, regMan);
+        foreach (var (nome, desejado) in mudancasDoH)
+        {
+            _registro.DefinirValor(dohPath, nome, new(TipoValorRegistro.DWord, desejado));
+            alterou = true;
         }
 
-        if (!dohVals.TryGetValue("Enabled", out var en) || en.Tipo != TipoValorRegistro.DWord || !Equals(Convert.ToInt32(en.Valor), 0))
-        {
-            _registro.DefinirValor(dohPath, "Enabled", new(TipoValorRegistro.DWord, 0));
-            alterou = true;
-        }
-        if (!dohVals.TryGetValue("Locked", out var lk) || lk.Tipo != TipoValorRegistro.DWord || !Equals(Convert.ToInt32(lk.Valor), 1))
-        {
-            _registro.DefinirValor(dohPath, "Locked", new(TipoValorRegistro.DWord, 1));
-            alterou = true;
-        }
+        if (padroes.Count > 0)
+            GarantirChaveRastreada(blockPath, regMan, manifesto, ref alterou);
 
         if (padroes.Count > 0 || regMan.SlotsLista.Count > 0)
         {
@@ -479,18 +495,23 @@ public sealed class AplicadorPoliticas
             if (plano.DefinirValores.Count > 0 || plano.RemoverNomes.Count > 0 || plano.NovoMapaFoco.Count != regMan.SlotsLista.Count)
             {
                 regMan.SlotsLista = new Dictionary<string, string>(plano.NovoMapaFoco, StringComparer.OrdinalIgnoreCase);
-                SalvarManifesto(manifesto);
+                PersistirRegistro(manifesto, regMan);
             }
-            foreach (var rem in plano.RemoverNomes) { _registro.RemoverValor(blockPath, rem); alterou = true; }
-            foreach (var (nome, valor) in plano.DefinirValores) { _registro.DefinirValor(blockPath, nome, new(TipoValorRegistro.String, valor)); alterou = true; }
+            foreach (var rem in plano.RemoverNomes)
+            {
+                _registro.RemoverValor(blockPath, rem);
+                alterou = true;
+            }
+            foreach (var (nome, valor) in plano.DefinirValores)
+            {
+                _registro.DefinirValor(blockPath, nome, new(TipoValorRegistro.String, valor));
+                alterou = true;
+            }
         }
-
-        return alterou;
     }
 
-    private bool ReverterRegistro(ManifestoChaveRegistro regMan)
+    private void ReverterRegistro(ManifestoChaveRegistro regMan, ref bool alterou)
     {
-        var alterou = false;
         var ehFirefox = string.Equals(regMan.CaminhoBase, MontadorPoliticas.CaminhoRegistroFirefox, StringComparison.OrdinalIgnoreCase);
         var subLista = ehFirefox ? regMan.CaminhoBase + @"\WebsiteFilter\Block" : regMan.CaminhoBase + @"\URLBlocklist";
 
@@ -546,8 +567,6 @@ public sealed class AplicadorPoliticas
             if (_registro.TentarRemoverChaveSeVazia(regMan.ChavesCriadas[i]))
                 alterou = true;
         }
-
-        return alterou;
     }
 
     private bool AplicarFirefoxArquivo(string dirFirefox, IReadOnlyList<string> padroes, ManifestoPoliticasData manifesto)
@@ -603,6 +622,22 @@ public sealed class AplicadorPoliticas
         return alterou;
     }
 
+    private void GarantirChaveRastreada(string caminho, ManifestoChaveRegistro regMan,
+        ManifestoPoliticasData manifesto, ref bool alterou)
+    {
+        var criadas = _registro.GarantirChave(caminho);
+        if (criadas.Count == 0) return;
+        alterou = true;
+        RegistrarNovasChaves(regMan, criadas);
+        PersistirRegistro(manifesto, regMan);
+    }
+
+    private void PersistirRegistro(ManifestoPoliticasData manifesto, ManifestoChaveRegistro regMan)
+    {
+        manifesto.Registros[regMan.CaminhoBase] = regMan;
+        SalvarManifesto(manifesto);
+    }
+
     private static void RegistrarNovasChaves(ManifestoChaveRegistro regMan, IReadOnlyList<string> criadas)
     {
         foreach (var c in criadas)
@@ -652,10 +687,25 @@ public sealed class AplicadorPoliticas
         var dir = Path.GetDirectoryName(caminho);
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(texto);
-        if (!File.Exists(caminho)) { File.WriteAllBytes(caminho, bytes); return; }
         var tmp = caminho + ".foco.tmp";
-        File.WriteAllBytes(tmp, bytes);
-        File.Replace(tmp, caminho, null);
+        var temporarioAberto = false;
+        try
+        {
+            using (var arquivo = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                temporarioAberto = true;
+                arquivo.Write(bytes);
+                arquivo.Flush(flushToDisk: true);
+            }
+            if (File.Exists(caminho))
+                File.Replace(tmp, caminho, null);
+            else
+                File.Move(tmp, caminho);
+        }
+        finally
+        {
+            if (temporarioAberto) File.Delete(tmp);
+        }
     }
 
     private sealed class ManifestoPoliticasData
@@ -680,14 +730,20 @@ public sealed class AplicadorPoliticas
         public string[]? ListaTextos { get; set; }
         public string? BinarioBase64 { get; set; }
 
-        public static SnapshotValor De(ValorRegistroPolitica v) => new()
+        public static SnapshotValor De(ValorRegistroPolitica valor)
         {
-            Tipo = v.Tipo,
-            Texto = v.Tipo is TipoValorRegistro.String or TipoValorRegistro.ExpandString ? v.Valor as string : null,
-            Numero = v.Tipo is TipoValorRegistro.DWord or TipoValorRegistro.QWord && v.Valor is not null ? Convert.ToInt64(v.Valor) : null,
-            ListaTextos = v.Tipo == TipoValorRegistro.MultiString ? v.Valor as string[] : null,
-            BinarioBase64 = v.Tipo == TipoValorRegistro.Binary && v.Valor is byte[] b ? Convert.ToBase64String(b) : null
-        };
+            if (valor.Tipo == TipoValorRegistro.Outro)
+                throw new PoliticaExternaInvalidaException("Tipo de valor preexistente no Registro sem suporte a restauração.");
+
+            return new()
+            {
+                Tipo = valor.Tipo,
+                Texto = valor.Tipo is TipoValorRegistro.String or TipoValorRegistro.ExpandString ? valor.Valor as string : null,
+                Numero = valor.Tipo is TipoValorRegistro.DWord or TipoValorRegistro.QWord && valor.Valor is not null ? Convert.ToInt64(valor.Valor) : null,
+                ListaTextos = valor.Tipo == TipoValorRegistro.MultiString ? valor.Valor as string[] : null,
+                BinarioBase64 = valor.Tipo == TipoValorRegistro.Binary && valor.Valor is byte[] b ? Convert.ToBase64String(b) : null
+            };
+        }
 
         public ValorRegistroPolitica ParaValor() => Tipo switch
         {
@@ -696,7 +752,7 @@ public sealed class AplicadorPoliticas
             TipoValorRegistro.QWord => new(Tipo, Numero ?? 0L),
             TipoValorRegistro.MultiString => new(Tipo, ListaTextos ?? []),
             TipoValorRegistro.Binary => new(Tipo, BinarioBase64 is not null ? Convert.FromBase64String(BinarioBase64) : Array.Empty<byte>()),
-            _ => new(TipoValorRegistro.String, Texto ?? "")
+            _ => throw new PoliticaExternaInvalidaException("Tipo do manifesto sem suporte a restauração.")
         };
     }
 }

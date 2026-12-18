@@ -95,6 +95,11 @@ public static class MontadorPoliticas
             .Select(d => $"*://*.{d}/*")
             .ToArray();
 
+    private static string LerPadraoWebsiteFilter(JsonNode? item) =>
+        item is JsonValue valor && valor.TryGetValue<string>(out var texto) && texto is not null
+            ? texto
+            : throw new PoliticaExternaInvalidaException("Elemento de 'WebsiteFilter.Block' de policies.json não é texto.");
+
     /// <summary>
     /// Planeja atualizações em uma subchave de lista numerada ("1", "2", ...) preservando entradas preexistentes
     /// ou modificadas externamente e alocando apenas índices inteiros positivos livres.
@@ -291,8 +296,7 @@ public static class MontadorPoliticas
 
         foreach (var item in blockArr)
         {
-            var texto = item?.GetValue<string>();
-            if (texto is null) continue;
+            var texto = LerPadraoWebsiteFilter(item);
             if (anterioresFoco.Contains(texto))
             {
                 if (desejadosSet.Contains(texto) && !novosFoco.Contains(texto, StringComparer.OrdinalIgnoreCase))
@@ -367,7 +371,7 @@ public static class MontadorPoliticas
                 if (wf.TryGetPropertyValue("Block", out var blockNode) && blockNode is JsonArray blockArr)
                 {
                     var remover = new HashSet<string>(manifesto.PadroesAdicionados, StringComparer.OrdinalIgnoreCase);
-                    var restantes = blockArr.Select(n => n?.GetValue<string>()).Where(s => s is not null && !remover.Contains(s)).ToList();
+                    var restantes = blockArr.Select(LerPadraoWebsiteFilter).Where(s => !remover.Contains(s)).ToList();
                     blockArr.Clear();
                     foreach (var r in restantes) blockArr.Add(r);
 
