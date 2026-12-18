@@ -567,6 +567,9 @@ public sealed class FiltroDnsTestes : IDisposable
     [InlineData("aplicar")]
     [InlineData("residual")]
     [InlineData("ausente")]
+    [InlineData("coord")]
+    [InlineData("manifesto")]
+    [InlineData("obsoleto")]
     public void W09_R3_Recuperacao(string falha)
     {
         var placa = new ConfiguracaoDnsInterface(10, "{A}", "A", true, false, ["192.0.2.53"], false, true, []);
@@ -590,10 +593,21 @@ public sealed class FiltroDnsTestes : IDisposable
             Assert.True(PlanejadorRedeDns.EstaApontandoParaFiltroLocal(rede.ObterInterface(10)));
             rede.IgnorarRemocao = false;
         }
-        if (falha == "ausente")
+        if (falha == "obsoleto")
         {
+            var caminho = Path.Combine(_pasta, "coord.json");
+            File.WriteAllText(caminho, File.ReadAllText(caminho).Replace("\"Dev\"", "\"Dev\", \"Producao\""));
+        }
+        if (falha is "ausente" or "coord" or "manifesto")
+        {
+            var man = Path.Combine(cfg.PastaDados, "dns.json");
+            var bak = Path.Combine(cfg.PastaDados, "dns.backup.json");
+            var velho = File.ReadAllText(man);
+            var copia = File.ReadAllText(bak);
             var b = rede.RetirarInterface(11);
             Assert.True(dns.Reverter().Erros > 0);
+            if (falha == "coord") File.WriteAllText(man, velho);
+            if (falha != "ausente") File.WriteAllText(bak, copia);
             Assert.Equal(placa.ServidoresIpv4, rede.RetirarInterface(10).ServidoresIpv4);
             placa = placa with { ServidoresIpv4 = ["192.0.2.99"] };
             rede.InserirInterface(placa);
@@ -603,6 +617,38 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.False(dns.TemPendenciasDeLimpeza());
         Assert.Equal(placa.ServidoresIpv4, rede.ObterInterface(10).ServidoresIpv4);
         Assert.Equal("192.0.2.53", Assert.Single(rede.ObterInterface(11).ServidoresIpv4));
+    }
+
+    [Fact]
+    public async Task R4_Contencao()
+    {
+        var caminho = Path.Combine(_pasta, "coord.json");
+        var cfg = ConfigServico.Dev with { PastaDados = _pasta };
+        var rede = new SistemaDnsRedeFalso([new(10, "{A}", "A", true, true, [], false, false, [])]);
+        var dns = new AplicadorDnsRede(Path.Combine(_pasta,"dns.json"), cfg, "fake.exe", rede, caminhoCoordenacao: caminho);
+        Assert.Equal(0, dns.Aplicar().Erros);
+        Task<ResultadoDnsRede> tarefa;
+        using (File.Open(caminho + ".lock", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            tarefa = Task.Run(dns.Reverter);
+            await Task.Delay(5500);
+            Assert.True(rede.FirewallAtivo(cfg.NomeGrupoFirewall));
+        }
+        Assert.Equal(0, (await tarefa).Erros);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("nova")]
+    public void R4_Legado(string? marca)
+    {
+        const string grupo = "FocoBloqueadorDev";
+        dynamic regra = new System.Dynamic.ExpandoObject();
+        regra.Grouping = grupo;
+        regra.Name = grupo + "-Block-Ext-UDP53";
+        regra.Description = "";
+        Assert.Throws<InvalidOperationException>(() =>
+            SistemaDnsRedeWindows.SelecionarParaRemocao(grupo, new object[] { regra }, marca));
     }
 
     [Theory]
