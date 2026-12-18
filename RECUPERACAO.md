@@ -25,3 +25,10 @@ O comparador passou nos 11 casos sintéticos e em mais dois controles de seriali
 ## Se houver divergência
 
 Preservar os arquivos da pasta de dados do ambiente e de FocoCompartilhado. Não apagar manifesto, backup, quarentena ou firewall-id.txt. Verificar o horário da sessão e da última janela. Aguardar um ciclo de limpeza e repetir a conferência no mesmo runner. Se uma placa sumiu, aguardar que retorne com o mesmo GUID. Se houver colisão de nomes ou identificação ausente, não apagar regras pelo grupo. Se persistir diferença de permissões, preservar o descritor original e a releitura. Manter a entrega bloqueada e guardar apenas registros anonimizados.
+
+## Diferença detectada na execução 50371772378
+
+O commit afe8f13 passou nos 32 testes de sistema, mas o artefato evidencias/w10-conferencia.log apontou Permissoes. O SDDL completo do hosts diferiu da referência. A verificação anterior da DACL isolada não identifica mudança de proprietário ou grupo. O relatório não distingue qual campo variou.
+
+Caso ideal antes da correção. Usar arquivo temporário com um leitor que admite escrita e impede substituição. Adicionar, atualizar e retirar o bloco preservando a identidade do arquivo e os bytes alheios. Se outra edição surgir entre leitura e escrita, recusar escrita e repetir com dados atuais. Sob falha de E/S preservar a cópia de recuperação. No runner exigir a mesma conferência de SDDL integral depois da suíte, sem ignorar qualquer campo.
+Vermelho local em afe8f13. AplicadorHosts_IdentidadeDoArquivoPermanece lançou IOException por substituição com leitor aberto. AplicadorHosts_IdentidadeRecusaEdicaoConcorrente não detectou conteúdo alterado.

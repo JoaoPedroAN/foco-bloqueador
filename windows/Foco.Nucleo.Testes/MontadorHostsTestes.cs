@@ -200,6 +200,40 @@ public class AplicadorHostsTestes : IDisposable
     private static string Hash(string caminho) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(caminho)));
 
     [Fact]
+    public void AplicadorHosts_IdentidadeDoArquivoPermanece()
+    {
+        var original = Bytes("# original\r\n127.0.0.1 local");
+        File.WriteAllBytes(Hosts, original);
+        using var leitor = new FileStream(Hosts, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        var aplicador = Novo();
+        Assert.True(aplicador.Aplicar(["um.example"]).Alterou);
+        Assert.True(leitor.Length > original.Length);
+        Assert.True(aplicador.Aplicar(["dois.example"]).Alterou);
+        File.AppendAllText(Hosts, "# terceiro\r\n");
+        Assert.True(aplicador.Remover().Alterou);
+        Assert.Equal(File.ReadAllBytes(Hosts).Length, leitor.Length);
+        Assert.Contains("# terceiro", File.ReadAllText(Hosts));
+        Assert.DoesNotContain("FOCO-", File.ReadAllText(Hosts));
+    }
+
+    [Fact]
+    public void AplicadorHosts_IdentidadeRecusaEdicaoConcorrente()
+    {
+        File.WriteAllText(Hosts, "# original\n");
+        IEnumerable<string> DuranteMontagem()
+        {
+            File.AppendAllText(Hosts, "# terceiro\n");
+            yield return "um.example";
+        }
+        var aplicador = Novo();
+        Assert.Throws<IOException>(() => aplicador.Aplicar(DuranteMontagem()));
+        Assert.Equal("# original\n# terceiro\n", File.ReadAllText(Hosts));
+        aplicador.Aplicar(["um.example"]);
+        aplicador.Remover();
+        Assert.Equal("# original\n# terceiro\n", File.ReadAllText(Hosts));
+    }
+
+    [Fact]
     public void AplicadorHosts_AplicarERemover_RestauraByteAByteEFazBackup()
     {
         var original = "\uFEFF# acentuação ç\r\n127.0.0.1 a\n127.0.0.1 b";
