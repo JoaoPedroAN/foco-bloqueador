@@ -81,7 +81,14 @@ class FocoVpnService : VpnService() {
         val resposta = intent?.getParcelableExtra<ResultReceiver>(EXTRA_RESPOSTA_INICIO)
         if (rodando) {
             val minutos = intent?.getIntExtra(EXTRA_MINUTOS, 0) ?: 0
-            if (minutos > 0) {
+            if (minutos > 0 && BuildConfig.EH_DEV && ControleGlobal.obter(this).janelaAtiva &&
+                !ControleGlobal.obter(this).manualAtiva && !usaDnsParticularEstrito(this)
+            ) {
+                val confirmado = intent?.getLongExtra(EXTRA_MINUTO_CONFIRMADO, Long.MIN_VALUE)
+                    ?.takeUnless { it == Long.MIN_VALUE }
+                val r = ControleGlobal.obter(this).iniciar(Duration.ofMinutes(minutos.toLong()), confirmado)
+                responderInicio(resposta, r.motivo)
+            } else if (minutos > 0) {
                 Log.i(TAG, "iniciar($minutos min): aceita=false motivo=ja_ativa")
                 responderInicio(resposta, "ja_ativa")
             }
@@ -110,8 +117,8 @@ class FocoVpnService : VpnService() {
         try {
             val c = ControleGlobal.obter(this)
             controle = c
-            if (minutos > 0 && c.bloqueioAtivo) responderInicio(resposta, "ja_ativa")
-            if (minutos > 0 && !c.bloqueioAtivo) {
+            if (minutos > 0 && c.manualAtiva) responderInicio(resposta, "ja_ativa")
+            if (minutos > 0 && !c.manualAtiva) {
                 if (usaDnsParticularEstrito(this)) {
                     Log.i(TAG, "iniciar($minutos min): aceita=false motivo=dns_particular_estrito")
                     responderInicio(resposta, "dns_particular_estrito")

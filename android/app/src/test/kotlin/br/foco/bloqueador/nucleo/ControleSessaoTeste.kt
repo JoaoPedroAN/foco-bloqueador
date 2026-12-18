@@ -40,6 +40,27 @@ class ControleSessaoTeste {
         return controle().also { it.carregar() }
     }
 
+    @Test fun agendaNaoAtivaQuandoDesabilitada() {
+        val c = ControleSessao(pasta, Relogios(mono, sistema, rede), Limites.Producao,
+            { listaBase }, {}, agendaHabilitada = false)
+        assertFalse(c.salvarAgenda(listOf(Horario(setOf(7), 600, 660, true))))
+        assertFalse(c.bloqueioAtivo)
+    }
+
+    @Test fun agendaRecusaLimitesEConservaEstadoEmErroDeEscrita() {
+        val c = controle()
+        for (minutos in listOf(0, 4, 721)) {
+            assertFalse(c.salvarAgenda(listOf(Horario(setOf(1), 0, minutos, true))))
+        }
+        assertFalse(c.salvarAgenda(listOf(Horario(emptySet(), 0, 5, true))))
+        val regras = listOf(Horario(setOf(1), 0, 720, true))
+        assertTrue(c.salvarAgenda(regras))
+        assertTrue(File(pasta, "agenda.json.tmp").mkdir())
+        assertFalse(c.salvarAgenda(emptyList()))
+        assertEquals(Agenda(regras), c.agenda())
+        assertEquals(Agenda(regras), controle().agenda())
+    }
+
     @Test fun agendaPersisteESomaManualSemLiberarEdicao() {
         val c = controle()
         val local = t0.atZone(java.time.ZoneId.systemDefault())

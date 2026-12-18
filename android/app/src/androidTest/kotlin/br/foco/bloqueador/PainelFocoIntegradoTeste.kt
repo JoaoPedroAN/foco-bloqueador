@@ -56,8 +56,12 @@ class PainelFocoIntegradoTeste {
                 regra.onAllNodesWithText("VPN: concluído").fetchSemanticsNodes().isNotEmpty()
             }
             assertFalse(controle.bloqueioAtivo)
+            Shell.executar("appops set $pacote ACTIVATE_VPN ignore")
             regra.activityRule.scenario.recreate()
-
+            regra.onNodeWithText("VPN: verificar se necessário").assertExists()
+            assertTrue(Shell.executar("appops get $pacote ACTIVATE_VPN").contains("ignore"))
+            assertFalse(controle.bloqueioAtivo)
+            Shell.executar("appops set $pacote ACTIVATE_VPN allow")
             regra.onNodeWithText("VPN: verificar se necessário").performScrollTo().performClick()
             regra.onNodeWithText("Continuar para VPN").performClick()
             regra.waitUntil(10_000) {

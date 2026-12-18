@@ -104,6 +104,9 @@ class MainActivity : ComponentActivity() {
             PermissaoPainel.ADMIN to FocoAdminReceiver.ativo(this),
             PermissaoPainel.BATERIA to IsencaoDeBateria.concedida(this),
         )
+        if (BuildConfig.EH_DEV && Build.VERSION.SDK_INT >= 31) {
+            permissoes[PermissaoPainel.ALARMES] = AgendaAndroid.permitido(this)
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             permissoes[PermissaoPainel.RESTRITAS] = true.takeIf { acessibilidade }
         }
@@ -116,6 +119,7 @@ class MainActivity : ComponentActivity() {
             inicioIndisponivelMotivo = impedimento,
             detalhes = erroPermissao,
             horaLocal = controle.usaHoraLocal(),
+            somenteAgenda = controle.janelaAtiva && !controle.manualAtiva,
         )
     }
 
@@ -133,6 +137,7 @@ class MainActivity : ComponentActivity() {
             PermissaoPainel.ACESSIBILIDADE -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
             PermissaoPainel.ADMIN -> FocoAdminReceiver.pedido(this)
             PermissaoPainel.BATERIA -> IsencaoDeBateria.pedido(this)
+            PermissaoPainel.ALARMES -> Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))
             PermissaoPainel.RESTRITAS -> {
                 erroPermissao = "Em Informações do app, toque no menu de três pontos e em Permitir configurações restritas, se o Android oferecer a opção."
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
@@ -152,7 +157,7 @@ class MainActivity : ComponentActivity() {
 
     private fun confirmarSessao(minutos: Int, minutoConfirmado: Long) {
         atualizarPainel()
-        if (!BuildConfig.EH_DEV || !painel.inicioDisponivel || painel.segundosRestantes != null) return
+        if (!BuildConfig.EH_DEV || !painel.inicioDisponivel || controle.manualAtiva) return
         if (VpnService.prepare(this) != null) {
             vpnConferida = false
             erroPermissao = "A autorização mudou. Confira a VPN antes de confirmar uma nova sessão."
@@ -210,11 +215,17 @@ class MainActivity : ComponentActivity() {
                                     inicioDisponivel = impedimento == null,
                                     inicioIndisponivelMotivo = impedimento,
                                     horaLocal = horaLocal,
+                                    somenteAgenda = controle.janelaAtiva && !controle.manualAtiva,
                                 )
                             }
                         }
                     }
-                    PainelFoco(
+                    var horarios by androidx.compose.runtime.remember { mutableStateOf(false) }
+                    if (horarios && BuildConfig.EH_DEV) TelaHorarios(controle, painel) {
+                        horarios = false
+                        atualizarPainel()
+                    } else PainelFoco(
+                        abrirHorarios = if (BuildConfig.EH_DEV) ({ horarios = true }) else null,
                         estado = painel,
                         agora = controle::horaParaConfirmar,
                         fuso = ZoneId.systemDefault(),

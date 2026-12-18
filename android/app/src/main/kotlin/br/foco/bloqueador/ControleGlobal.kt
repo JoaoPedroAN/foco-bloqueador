@@ -18,6 +18,11 @@ object ControleGlobal {
     private var controle: ControleSessao? = null
     private var relogioRede: RelogioRedeHttp? = null
 
+    fun atualizarHora(contexto: Context) {
+        obter(contexto)
+        relogioRede?.atualizar()
+    }
+
     @Synchronized
     fun obter(contexto: Context): ControleSessao {
         controle?.let { return it }
@@ -31,7 +36,11 @@ object ControleGlobal {
         c.carregar()
         relogioRede = rede
         controle = c
-        Thread({ rede.atualizar() }, "foco-hora-inicial").start() // não atrasa quem pediu
+        val app = contexto.applicationContext
+        Thread({
+            rede.atualizar()
+            if (BuildConfig.EH_DEV && c.agenda().regras.isNotEmpty()) AgendaAndroid.verificar(app)
+        }, "foco-hora-inicial").start() // não atrasa quem pediu
         return c
     }
 }

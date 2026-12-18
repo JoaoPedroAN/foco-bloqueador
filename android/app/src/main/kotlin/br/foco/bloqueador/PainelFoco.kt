@@ -43,6 +43,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 internal enum class PermissaoPainel(val nome: String) {
+    ALARMES("Alarmes exatos"),
     VPN("VPN"),
     ACESSIBILIDADE("Acessibilidade"),
     ADMIN("Administrador do dispositivo"),
@@ -57,6 +58,7 @@ internal data class EstadoPainel(
     val inicioDisponivel: Boolean = true,
     val inicioIndisponivelMotivo: String? = null,
     val detalhes: String? = null,
+    val somenteAgenda: Boolean = false,
     val horaLocal: Boolean = false,
     val minutosParaRevisar: Int? = null,
 )
@@ -85,6 +87,7 @@ internal fun PainelFoco(
     aoAlterarGrupo: (String, Boolean) -> String?,
     aoRemover: (String, ItemLista) -> String?,
     abrirOrientacaoVpn: (() -> Unit)? = null,
+    abrirHorarios: (() -> Unit)? = null,
     aoExibirRevisao: () -> Unit = {},
 ) {
     val ativa = estado.segundosRestantes != null
@@ -101,8 +104,9 @@ internal fun PainelFoco(
     var pacote by rememberSaveable { mutableStateOf(false) }
     var mensagem by rememberSaveable { mutableStateOf<String?>(null) }
     val minutos = duracao.toIntOrNull()?.takeIf { it.toLong() in minima..maxima }
-    LaunchedEffect(estado.minutosParaRevisar, ativa) {
-        if (ativa) {
+    val podeIniciar = !ativa || estado.somenteAgenda
+    LaunchedEffect(estado.minutosParaRevisar, podeIniciar) {
+        if (!podeIniciar) {
             minutosConfirmar = null
         } else {
             estado.minutosParaRevisar?.let {
@@ -126,7 +130,8 @@ internal fun PainelFoco(
                 style = MaterialTheme.typography.displayMedium,
             )
         }
-        if (!ativa) {
+        abrirHorarios?.let { TextButton(onClick = it) { Text("Horários") } }
+        if (podeIniciar) {
             Text("Sessão de foco", style = MaterialTheme.typography.titleLarge)
             val atalhos = if (BuildConfig.EH_DEV) listOf(1, 3, 5) else listOf(25, 50, 90, 120)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -165,7 +170,7 @@ internal fun PainelFoco(
             }
             TextButton(onClick = {
                 if (permissao == PermissaoPainel.VPN) orientarVpn = true else aoAbrirPermissao(permissao)
-            }, enabled = !ativa && (permissao == PermissaoPainel.VPN || concedida != true)) {
+            }, enabled = (!ativa || (estado.somenteAgenda && permissao == PermissaoPainel.VPN)) && (permissao == PermissaoPainel.VPN || concedida != true)) {
                 val cor = when (concedida) {
                     true -> Color(0xFF166534)
                     false -> MaterialTheme.colorScheme.error
@@ -249,7 +254,7 @@ internal fun PainelFoco(
     }
 
     val minutoApresentado = fimConfirmar
-    minutosConfirmar?.takeUnless { ativa || minutoApresentado == null }?.let { confirmar ->
+    minutosConfirmar?.takeUnless { !podeIniciar || minutoApresentado == null }?.let { confirmar ->
         val hora = formatoHora.format(Instant.ofEpochSecond(minutoApresentado!! * 60L))
         AlertDialog(
             onDismissRequest = { minutosConfirmar = null },
@@ -257,6 +262,7 @@ internal fun PainelFoco(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Não será possível parar até $hora. Confirmar?")
+                    if (estado.somenteAgenda) Text("O horário agendado também continua valendo até seu próprio fim.")
                     if (estado.horaLocal) Text("Horário estimado pelo relógio do aparelho. A duração usa o relógio interno e não muda ao acertar a hora.")
                     if (estado.permissoes[PermissaoPainel.ADMIN] == false) Text("Sem proteção adicional contra desinstalação.")
                     if (estado.permissoes[PermissaoPainel.BATERIA] == false) Text("O Android pode limitar o serviço em segundo plano.")

@@ -2,6 +2,10 @@ package br.foco.bloqueador
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -110,6 +114,14 @@ class PainelFocoTeste {
         regra.onNodeWithText("Continuar para VPN").assertIsDisplayed()
     }
 
+    @Test fun horarioLocalERevisaoAposRecusaDoServico() {
+        montar(estado.copy(horaLocal = true, minutosParaRevisar = 3))
+        regra.onNodeWithText("Não será possível parar até 17:03. Confirmar?").assertIsDisplayed()
+        regra.onNodeWithText("Horário estimado", substring = true).assertIsDisplayed()
+        regra.onNodeWithText("Cancelar").performClick()
+        regra.onAllNodesWithText("Confirmar").assertCountEquals(0)
+    }
+
     @Test fun Tela_SemBotaoParar() {
         montar(estado.copy(segundosRestantes = 42))
         regra.onNodeWithText("00:00:42").assertIsDisplayed()
@@ -122,7 +134,10 @@ class PainelFocoTeste {
         montar(estado.copy(segundosRestantes = 42), aoAdicionar = { adicionado = it; null })
         regra.onNodeWithText("Remover example.org").performScrollTo().assertIsNotEnabled()
         regra.onNodeWithTag("item").performScrollTo().performTextInput("Example.com")
-        regra.onNodeWithText("Adicionar").performScrollTo().performClick()
+        regra.onNodeWithTag("item").assertTextContains("Example.com")
+        regra.onNodeWithText("Adicionar").performScrollTo().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        regra.waitForIdle()
         regra.runOnIdle { assertEquals(ItemLista(TipoItem.DOMINIO, "example.com"), adicionado) }
         Shell.foto("a06-04-lista")
     }
