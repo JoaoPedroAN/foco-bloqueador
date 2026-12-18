@@ -1,9 +1,9 @@
-﻿<#
+<#
 .SYNOPSIS
   Instala (ou remove) o serviço do Foco Bloqueador no Windows: SYSTEM, início automático, reinício sozinho se for morto.
 .DESCRIPTION
   SEGURANÇA: este script mexe no sistema (cria serviço). Por isso RECUSA rodar fora do GitHub Actions
-  (GITHUB_ACTIONS=true). Só o instalador definitivo (W10/W11), rodado de propósito pelo usuário, usa -InstalarDeVerdade.
+  (GITHUB_ACTIONS=true). Exclusivo para o serviço DEV.
   Nunca rode no notebook durante o desenvolvimento.
 #>
 param(
@@ -19,11 +19,27 @@ if ($env:GITHUB_ACTIONS -ne 'true' -and -not $InstalarDeVerdade) {
   exit 2
 }
 
+if ($env:GITHUB_ACTIONS -ne 'true' -or $Nome -ne 'FocoServicoDev' -or $InstalarDeVerdade) { exit 2 }
 if ($Desinstalar) {
+  . (Join-Path $PSScriptRoot 'pipe-dev.ps1')
+  $r = Invoke-FocoDev @{ cmd='status' }
+  foreach ($campo in 'ativa','corrompida','dnsIncompleto','soAgenda') {
+    if ($r.status.$campo -isnot [bool]) { exit 4 }
+  }
+  if ($r.status.ativa -or $r.status.soAgenda -or $r.status.corrompida -or $r.status.dnsIncompleto) { exit 5 }
+  if (Get-ChildItem -LiteralPath $PastaDados -File -Force | Where-Object Name -Match 'manifesto.*\.json|\.operacao$|politicas-manifesto.json.corrompido') { exit 6 }
   sc.exe stop $Nome | Out-Null
-  Start-Sleep -Seconds 2
+  if ($LASTEXITCODE -ne 0) { exit 7 }
+  $svc = Get-Service -Name $Nome
+  try { $svc.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(20)) } finally { $svc.Dispose() }
   sc.exe delete $Nome
-  exit 0
+  if ($LASTEXITCODE -ne 0) { exit 8 }
+  for ($i=0; $i -lt 40; $i++) {
+    sc.exe query $Nome | Out-Null
+    if ($LASTEXITCODE -eq 1060) { exit 0 }
+    Start-Sleep -Milliseconds 250
+  }
+  exit 9
 }
 
 if (-not (Test-Path -LiteralPath $Exe)) { [Console]::Error.WriteLine("Executável não encontrado: $Exe"); exit 3 }

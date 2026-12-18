@@ -41,16 +41,27 @@ public static class ProvasDoRunner
         return dir?.FullName ?? throw new DirectoryNotFoundException("pasta ferramentas");
     }
 
-    /// <summary>Bloqueado = sem endereço de verdade (getaddrinfo dá NoData com 0.0.0.0 no hosts) ou só 0.0.0.0/::.</summary>
     public static bool EstaBloqueado(string host)
     {
-        return ConferirDns(() => Dns.GetHostAddresses(host));
+        if (!System.Text.RegularExpressions.Regex.IsMatch(host, @"\A[a-zA-Z0-9.-]+\z"))
+            throw new ArgumentException("Domínio inválido.");
+        // getaddrinfo pode ocultar zeros. Confirmar o registro pelo resolvedor do Windows.
+        var r = Executar("powershell.exe", $"-NoProfile -Command \"(Resolve-DnsName -Name '{host}' -Type A -ErrorAction Stop | Where-Object Type -eq 'A').IPAddress\"");
+        if (r.Codigo != 0) throw new IOException("Consulta DNS inconclusiva.");
+        var ips = r.Saida.Split(['\r','\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(IPAddress.Parse).ToArray();
+        if (ips.Length == 0) throw new IOException("Consulta sem registros A.");
+        return ConferirDns(() => ips);
     }
 
     internal static bool ConferirDns(Func<IPAddress[]> obter)
     {
-        try { return obter().All(a => a.Equals(IPAddress.Any) || a.Equals(IPAddress.IPv6Any)); }
-        catch (System.Net.Sockets.SocketException e) when (e.SocketErrorCode == System.Net.Sockets.SocketError.NoData) { return true; }
+        try
+        {
+            var ips = obter();
+            return ips.Length > 0 && ips.All(a => a.Equals(IPAddress.Any) || a.Equals(IPAddress.IPv6Any));
+        }
+        catch (System.Net.Sockets.SocketException e) when (e.SocketErrorCode == System.Net.Sockets.SocketError.NoData) { return false; }
     }
 
     public static bool EsperarAte(Func<bool> condicao, TimeSpan limite, int passoMs = 250)

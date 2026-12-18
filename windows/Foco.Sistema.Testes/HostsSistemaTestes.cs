@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Net;
 using System.Security.Cryptography;
 using Foco.Nucleo;
@@ -22,16 +22,7 @@ public class HostsSistemaTestes
         new(CaminhoHosts, Path.Combine(pastaBackup, "hosts.foco-original"), new MontadorHosts(MarcadoresHosts.Producao),
             AplicadorHosts.LimparCacheDns); // sem permitirSistemaReal: só GITHUB_ACTIONS=true libera (2ª camada além do [FatoSistema])
 
-    /// <summary>
-    /// Bloqueado = o Windows não entrega um endereço de verdade. Descoberto no runner (evidencias/W03/diagnostico-hosts-runner.log):
-    /// com "0.0.0.0" no hosts, o getaddrinfo (navegadores, .NET) falha com "sem dados" (SocketError.NoData) e o
-    /// Resolve-DnsName devolve 0.0.0.0. As duas formas impedem a conexão.
-    /// </summary>
-    private static bool EstaBloqueado(string host)
-    {
-        try { return Dns.GetHostAddresses(host).All(a => a.Equals(IPAddress.Any) || a.Equals(IPAddress.IPv6Any)); }
-        catch (System.Net.Sockets.SocketException e) when (e.SocketErrorCode == System.Net.Sockets.SocketError.NoData) { return true; }
-    }
+    private static bool EstaBloqueado(string host) => ProvasDoRunner.EstaBloqueado(host);
 
     private static string? PastaEvidencias => Environment.GetEnvironmentVariable("FOCO_EVIDENCIAS");
 

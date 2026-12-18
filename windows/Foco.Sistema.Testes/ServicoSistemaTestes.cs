@@ -91,6 +91,19 @@ public sealed class ServicoFixture : IDisposable
         if (!Instalado) return;
         // Não existe "parar": espera a última sessão acabar e o serviço soltar o hosts antes de desinstalar,
         // senão o bloco ficaria para trás e atrapalharia os testes seguintes.
+        try { VerificarERemover(); }
+        catch
+        {
+            CopiarLogDoServico("fixture-antes-emergencia.log");
+            if (PastaEvidencias != null)
+                File.WriteAllText(Path.Combine(PastaEvidencias, "fixture-falha.log"),
+                    $"Serviço={Estado()} HostsOriginal={HashHosts() == HashOriginal}");
+            throw;
+        }
+    }
+
+    private void VerificarERemover()
+    {
         Finalizar(etapa => etapa switch
         {
             0 => EsperarAte(() => !Status().GetAwaiter().GetResult().GetProperty("ativa").GetBoolean(), TimeSpan.FromSeconds(100), 2000),
@@ -109,8 +122,12 @@ public sealed class ServicoFixture : IDisposable
 
     internal static void Finalizar(Func<int, bool> verificar, Func<int> remover)
     {
-        for (int etapa = 0; etapa < 5; etapa++) verificar(etapa);
-        remover();
+        string[] etapas = ["sessão", "hosts", "políticas", "permissões", "DNS"];
+        for (int etapa = 0; etapa < etapas.Length; etapa++)
+            if (!verificar(etapa))
+                throw new InvalidOperationException($"Limpeza não confirmada antes da remoção: {etapas[etapa]}.");
+        var codigo = remover();
+        if (codigo != 0) throw new InvalidOperationException($"Desinstalação recusada ou incompleta ({codigo}).");
     }
 }
 
