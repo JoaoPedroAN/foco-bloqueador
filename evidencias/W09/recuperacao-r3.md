@@ -65,3 +65,4 @@ O serviço foi parado às 19h15min52 e voltou às 19h16min54 com nove segundos p
 
 A janela agendada excedeu três segundos (3,04 s). A separação de travas em 83ca397 ainda não estava nesse runner.
 Vermelho após 76f4490. O cenário com hora dependente do DNS retornou bloqueio ativo, o controle passou e a comparação com /255.255.255.255 falhou nos dois testes de escopo. A representação real no COM ainda exige confirmação.
+Verde após 5f6ea31. 525 Núcleo, 24 App e 8 unidades de Sistema passaram. A recuperação antecipada consulta o estado parado pelo ServiceController e não supõe parada a partir de erro de leitura. Em reinício o runner exige marcador e resposta A 0.0.0.0 do Resolve-DnsName.

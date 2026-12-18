@@ -167,7 +167,9 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             Assert.True(antes.Codigo == 0, $"DNS externo indisponível antes da sessão: {antes.Saida}");
 
             await _s.GarantirSessao();
-            Assert.True(EsperarAte(() => new SistemaDnsRedeWindows().RegrasFirewallAtivas(GrupoFirewall, _s.Exe!), TimeSpan.FromSeconds(15)));
+            var motivo = "";
+            Assert.True(EsperarAte(() => new SistemaDnsRedeWindows().VerificarRegras(GrupoFirewall, _s.Exe!, out motivo),
+                TimeSpan.FromSeconds(15)), $"Firewall não confirmado. {motivo}");
 
             // Servidor externo (8.8.8.8) tem de falhar pelo firewall durante a sessão
             var ext = Executar("powershell.exe", consultaExterna);

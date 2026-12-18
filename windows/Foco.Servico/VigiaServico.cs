@@ -9,6 +9,7 @@ public interface IAcoesVigia
 {
     bool ExisteServico(string nomeServico);
     bool ServicoEstaRodando(string nomeServico);
+    bool ParadaConfirmada(string nomeServico) => ExisteServico(nomeServico) && !ServicoEstaRodando(nomeServico);
     void InstalarServico(string nomeServico, string caminhoExe);
     void IniciarServico(string nomeServico);
 }
@@ -35,6 +36,21 @@ public sealed class AcoesVigiaWindows : IAcoesVigia
         MontadorEndurecimento.ValidarNomeServicoPermitido(nomeServico);
         var (cod, saida) = ExecutarSc($"query {nomeServico}");
         return cod == 0 && Regex.IsMatch(saida, @"STATE\s*:\s*\d+\s+RUNNING");
+    }
+
+    public bool ParadaConfirmada(string nomeServico)
+    {
+        ContextoExecucao.ExigirAutorizacaoSistemaReal("confirmação de parada para recuperação de DNS");
+        MontadorEndurecimento.ValidarNomeServicoPermitido(nomeServico);
+        try
+        {
+            using var servico = new System.ServiceProcess.ServiceController(nomeServico);
+            return servico.Status == System.ServiceProcess.ServiceControllerStatus.Stopped;
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
     }
 
     public void InstalarServico(string nomeServico, string caminhoExe)
@@ -93,7 +109,6 @@ public static class VigiaServico
 
         var mono = new RelogioMonotonicoReal();
         var rede = RelogioRedeHttp.Padrao(mono);
-        rede.Atualizar();
         var relogios = new Relogios(mono, new RelogioSistemaReal(), rede);
         var exe = Environment.ProcessPath ?? AppContext.BaseDirectory;
         var hosts = new AplicadorHosts(
@@ -117,7 +132,7 @@ public static class VigiaServico
             new SistemaEndurecimentoWindows(),
             hosts,
             relogios,
-            dnsRede: dnsRede);
+            dnsRede: dnsRede, atualizarHora: rede.Atualizar);
 
         if (!res.BloqueioAtivo)
         {
@@ -154,7 +169,7 @@ public static class VigiaServico
         AplicadorHosts hosts,
         Relogios relogios,
         string? caminhoCoordenacaoHosts = null,
-        AplicadorDnsRede? dnsRede = null)
+        AplicadorDnsRede? dnsRede = null, Action? atualizarHora = null)
     {
         if (acoes is AcoesVigiaWindows || sistemaEndurecimento is SistemaEndurecimentoWindows || hosts.EhHostsReal)
             ContextoExecucao.ExigirAutorizacaoSistemaReal("execução real do vigia do serviço");
@@ -171,6 +186,19 @@ public static class VigiaServico
             sistemaEndurecimento,
             log.Escrever,
             caminhoCoordenacaoHosts);
+
+        // O relógio HTTP não resolve nomes se o DNS aponta ao serviço parado.
+        // A restauração usa apenas os originais salvos e preserva a sessão.
+        if (dnsRede is not null && acoes.ParadaConfirmada(cfg.NomeServico))
+        {
+            try
+            {
+                if (dnsRede.Reverter().Erros != 0)
+                    log.Escrever("vigia: recuperação de DNS pendente antes de consultar a hora.");
+            }
+            catch (Exception e) { log.Escrever($"vigia: recuperação de DNS indisponível ({e.GetType().Name})."); }
+        }
+        atualizarHora?.Invoke();
 
         var estado = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever);
         if (estado == EstadoLeituraBloqueio.Inconclusivo)

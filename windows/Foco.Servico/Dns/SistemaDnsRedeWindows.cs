@@ -187,8 +187,12 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         return $"Foco DNS {grupo} {id:N}";
     }
 
-    public bool RegrasFirewallAtivas(string nomeGrupo, string exeServico)
+    public bool RegrasFirewallAtivas(string nomeGrupo, string exeServico) =>
+        VerificarRegras(nomeGrupo, exeServico, out _);
+
+    public bool VerificarRegras(string nomeGrupo, string exeServico, out string motivo)
     {
+        motivo = "identificação ausente";
         ContextoExecucao.ExigirAutorizacaoSistemaReal("verificação de regras de firewall");
         PlanejadorRedeDns.ValidarGrupoFirewallPermitido(nomeGrupo);
         var esperadas = EspecificarRegras(nomeGrupo, exeServico).ToDictionary(e => e.Nome, StringComparer.OrdinalIgnoreCase);
@@ -203,9 +207,19 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
             if (nome is null || !esperadas.TryGetValue(nome, out var esp)) continue;
             if (!string.Equals(grupo, nomeGrupo, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals((string?)regra.Description, marca, StringComparison.Ordinal)
-                || !encontradas.Add(nome) || !Corresponde((object)regra, esp))
+                || !encontradas.Add(nome))
+            {
+                motivo = $"colisão em {nome}";
                 return false;
+            }
+            motivo = Divergencia((object)regra, esp);
+            if (motivo.Length != 0)
+            {
+                motivo = $"{nome}: {motivo}";
+                return false;
+            }
         }
+        motivo = string.Join(", ", esperadas.Keys.Except(encontradas, StringComparer.OrdinalIgnoreCase));
         return encontradas.Count == esperadas.Count;
     }
 
@@ -257,21 +271,30 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
                 throw new InvalidOperationException($"O firewall recusou a inclusão da regra {esp.Nome}: {e.Message}", e);
             }
         }
-        if (!RegrasFirewallAtivas(nomeGrupo, exeServico))
-            throw new InvalidOperationException("O Windows não confirmou as regras de firewall.");
+        if (!VerificarRegras(nomeGrupo, exeServico, out var motivo))
+            throw new InvalidOperationException($"O Windows não confirmou as regras de firewall ({motivo}).");
     }
 
-    internal static bool Corresponde(dynamic regra, EspecificacaoRegraFw esp) =>
-        (bool)regra.Enabled && (int)regra.Action == esp.Acao && (int)regra.Protocol == esp.Protocolo &&
-        (int)regra.Direction == NetFwDirOut && (int)regra.Profiles == NetFwProfileAll &&
-        string.Equals((string?)regra.ApplicationName ?? "", esp.Programa ?? "", StringComparison.OrdinalIgnoreCase) &&
-        string.Equals((string?)regra.RemotePorts, esp.PortaRemota, StringComparison.Ordinal) &&
-        EnderecosEquivalentes((string?)regra.RemoteAddresses, esp.EnderecosRemotos) &&
-        string.Equals((string?)regra.LocalAddresses, "*", StringComparison.Ordinal) &&
-        string.Equals((string?)regra.LocalPorts, "*", StringComparison.Ordinal) &&
-        string.Equals((string?)regra.InterfaceTypes, "All", StringComparison.OrdinalIgnoreCase) &&
-        regra.Interfaces is null or Array { Length: 0 } &&
-        string.IsNullOrWhiteSpace((string?)regra.serviceName);
+    internal static bool Corresponde(object regra, EspecificacaoRegraFw esp) =>
+        Divergencia(regra, esp).Length == 0;
+
+    private static string Divergencia(dynamic regra, EspecificacaoRegraFw esp)
+    {
+        if (!(bool)regra.Enabled) return "Enabled";
+        if ((int)regra.Action != esp.Acao) return "Action";
+        if ((int)regra.Protocol != esp.Protocolo) return "Protocol";
+        if ((int)regra.Direction != NetFwDirOut) return "Direction";
+        if ((int)regra.Profiles != NetFwProfileAll) return "Profiles";
+        if (!string.Equals((string?)regra.ApplicationName ?? "", esp.Programa ?? "", StringComparison.OrdinalIgnoreCase)) return "ApplicationName";
+        if (!string.Equals((string?)regra.RemotePorts, esp.PortaRemota, StringComparison.Ordinal)) return "RemotePorts";
+        if (!EnderecosEquivalentes((string?)regra.RemoteAddresses, esp.EnderecosRemotos)) return "RemoteAddresses";
+        if ((string?)regra.LocalAddresses != "*") return "LocalAddresses";
+        if ((string?)regra.LocalPorts != "*") return "LocalPorts";
+        if (!string.Equals((string?)regra.InterfaceTypes, "All", StringComparison.OrdinalIgnoreCase)) return "InterfaceTypes";
+        if (regra.Interfaces is not (null or Array { Length: 0 })) return "Interfaces";
+        if (!string.IsNullOrWhiteSpace((string?)regra.serviceName)) return "ServiceName";
+        return "";
+    }
 
     private static bool EnderecosEquivalentes(string? atuais, string esperados)
     {
@@ -279,6 +302,8 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         static string Normalizar(string endereco)
         {
             if (endereco.EndsWith("/128", StringComparison.Ordinal)) endereco = endereco[..^4];
+            const string mascaraHost = "/255.255.255.255";
+            if (endereco.EndsWith(mascaraHost, StringComparison.Ordinal)) endereco = endereco[..^mascaraHost.Length];
             if (endereco.EndsWith("/32", StringComparison.Ordinal)) endereco = endereco[..^3];
             return string.Join("-", endereco.Split('-').Select(p => IPAddress.TryParse(p, out var ip) ? ip.ToString() : p));
         }

@@ -255,17 +255,17 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
             var iniciou = Executar("sc.exe", $"start {ServicoFixture.Nome}");
             Assert.True(iniciou.Codigo == 0, iniciou.Saida);
         }
+        var marcador = false;
+        var resposta = false;
         Assert.True(EsperarAte(() =>
         {
-            if (!File.ReadAllText(CaminhoHosts).Contains("# FOCO-DEV-INICIO")) return false;
-            try
-            {
-                var ips = System.Net.Dns.GetHostAddresses("instagram.com");
-                return ips.Length > 0 && ips.All(ip => ip.Equals(System.Net.IPAddress.Any)
-                    || ip.Equals(System.Net.IPAddress.IPv6Any));
-            }
-            catch (System.Net.Sockets.SocketException) { return false; }
-        }, TimeSpan.FromSeconds(15)), "o marcador e a resposta DNS deveriam voltar em até 15 s");
+            marcador = File.ReadAllText(CaminhoHosts).Contains("# FOCO-DEV-INICIO");
+            if (!marcador) return false;
+            var consulta = Executar("powershell.exe",
+                "-NoProfile -Command \"(Resolve-DnsName instagram.com -Type A -DnsOnly -QuickTimeout -ErrorAction Stop).IPAddress\"", 3000);
+            resposta = consulta.Codigo == 0 && consulta.Saida.Trim() == "0.0.0.0";
+            return resposta;
+        }, TimeSpan.FromSeconds(15)), $"Reinício em 15 s. Marcador presente={marcador}, resposta A zerada={resposta}.");
         Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
         Registrar("servico-5-reiniciado-reaplicou.png", $"Get-Service {ServicoFixture.Nome} | Format-Table Name,Status; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
     }
