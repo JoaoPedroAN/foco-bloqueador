@@ -602,6 +602,48 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.False(servidor.EstaAtivo);
     }
 
+    [Theory]
+    [InlineData("normal.example")]
+    [InlineData("www.google.com")]
+    public async Task W09_SaudeDoEncaminhamento(string nome)
+    {
+        var mono = new MonotonicoFalso(TimeSpan.FromHours(1));
+        var sistema = new SistemaFalso { AgoraUtc = T0 };
+        var hora = new RedeFalsa { Hora = T0 };
+        var hosts = Path.Combine(_pasta, "hosts");
+        File.WriteAllText(hosts, "127.0.0.1 localhost\r\n");
+        var rede = new SistemaDnsRedeFalso([new(10, "{A}", "A", true, true, [], false, false, [])]);
+        var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados") };
+        var dns = new AplicadorDnsRede(Path.Combine(cfg.PastaDados, "dns.json"), cfg, @"C:\Foco\Foco.Servico.exe", rede);
+        var externo = new UpstreamFalso((dominio, tipo, _) => dominio == "negativo.example"
+            ? MontarRespostaSimulada(1, dominio, tipo, rcode: 3) : null);
+        var lista = ListaPadrao.Carregar(false);
+        await using var srv = new ServidorDnsLocal(0, new RegrasFiltroDns(lista, null), externo, new CacheDns(mono));
+        var motor = new MotorServico(_pasta,
+            new AplicadorHosts(hosts, Path.Combine(_pasta, "bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
+            new Relogios(mono, sistema, hora), Limites.Producao, () => lista, _ => { },
+            servidorDns: srv, dnsRede: dns);
+        Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(10)).Aceita);
+        async Task<ushort> Codigo(string alvo) =>
+            (await ConsultarUdpAsync(srv.PortaUdp, alvo, TipoRegistroDns.A)).CodigoResposta;
+        Assert.Equal(2, await Codigo(nome));
+        Assert.True(srv.EstaAtivo);
+        Assert.True(motor.Status().DnsIncompleto);
+        Assert.Equal(0, await Codigo("instagram.com"));
+        Assert.True(motor.Status().DnsIncompleto);
+        Assert.Equal(3, await Codigo("negativo.example"));
+        Assert.False(motor.Status().DnsIncompleto);
+        Assert.Equal(2, await Codigo(nome));
+        var tempo = TimeSpan.FromMinutes(11);
+        mono.Avancar(tempo);
+        sistema.AgoraUtc += tempo;
+        hora.Hora += tempo;
+        motor.Tick();
+        Assert.True(rede.ObterInterface(10).Ipv4Dhcp);
+        Assert.False(srv.EstaAtivo);
+        Assert.False(motor.Status().DnsIncompleto);
+    }
+
     [Fact]
     public void W09_MotorServico_FalhaNoFiltroDns_RestauraDnsEFirewall_EReiniciaQuandoCaiNaSessao()
     {
