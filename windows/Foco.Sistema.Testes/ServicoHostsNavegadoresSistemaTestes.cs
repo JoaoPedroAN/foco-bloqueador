@@ -64,9 +64,9 @@ public partial class ServicoSistemaTestes
             await Task.WhenAll(abertos.Select(n => ConferirAcesso(n, urlControle, "antes", prefixoLog)));
             if (visitarAlvo)
             {
-                var exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                    @"BraveSoftware\Brave-Browser\Application\brave.exe");
-                Assert.True(File.Exists(exe), "Brave ausente");
+                var exe = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.LocalApplicationData }
+                    .Select(p => Path.Combine(Environment.GetFolderPath(p), @"BraveSoftware\Brave-Browser\Application\brave.exe"))
+                    .FirstOrDefault(File.Exists) ?? throw new FileNotFoundException("Brave ausente");
                 brave = await CdpSessao.IniciarAsync(exe);
                 await brave.EnviarAsync("Network.setCacheDisabled", new { cacheDisabled = true });
                 abertos.Add(Chromium("brave", brave));

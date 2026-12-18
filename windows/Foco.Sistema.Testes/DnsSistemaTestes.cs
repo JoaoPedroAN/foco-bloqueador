@@ -84,7 +84,13 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             await chrome.NavegarAsync("https://www.bing.com/account/general?setlang=en-US");
             var pagina = await chrome.LerPaginaAsync();
             await chrome.SalvarScreenshotAsync($"bing-{fase}.png");
-            File.AppendAllText(arquivo, $"Bing {fase} SafeSearch={pagina.Texto.Contains("SafeSearch")} Strict={pagina.Texto.Contains("Strict")}\n");
+            var r = await chrome.EnviarAsync("Runtime.evaluate", new
+            {
+                expression = "JSON.stringify([...document.querySelectorAll('input[type=radio]:checked')].slice(0,3).map(e=>[e.id,e.value,e.disabled]))",
+                returnByValue = true
+            });
+            var selecao = r.GetProperty("result").GetProperty("result").GetProperty("value").GetString();
+            File.AppendAllText(arquivo, $"Bing {fase} SafeSearch={pagina.Texto.Contains("SafeSearch")} seleção={selecao}\n");
         }
         await Bing("antes");
         var antes = Provar("antes");
