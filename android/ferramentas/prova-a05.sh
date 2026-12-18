@@ -79,7 +79,7 @@ adb shell appops set "$pacote" ACTIVATE_VPN allow
 adb shell settings put secure enabled_accessibility_services "$acessibilidade"
 adb shell settings put secure accessibility_enabled 1
 adb shell pm grant "$pacote" android.permission.POST_NOTIFICATIONS
-adb shell am start -W -n "$componente.MainActivity" --ez orientar_vpn true >/dev/null
+adb shell am start -W --activity-clear-top --activity-single-top -n "$componente.MainActivity" --ez orientar_vpn true >/dev/null
 aguardar 15 texto_visivel 'Bloquear conexões sem VPN'
 capturar a05-vpn-sempre-ativa
 
@@ -97,7 +97,7 @@ adb shell dumpsys connectivity > "$saida/a05-dns-antes.txt"
 timeout 15s adb shell 'ping -c 1 -W 2 example.com' > "$saida/a05-dns-controle.txt" 2>&1 || true
 antes=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 2 instagram.com'" 2>&1 || true)
 printf 'P2 antes (hostname=dns.google): %s\n' "$antes"
-adb shell am start -W -n "$componente.MainActivity" --ei sessao_min 3 --es bloquear_extra instagram.com --es bloquear_pacote br.foco.alvo >/dev/null
+adb shell am start -W --activity-clear-top --activity-single-top -n "$componente.MainActivity" --ei sessao_min 3 --es bloquear_extra instagram.com --es bloquear_pacote br.foco.alvo >/dev/null
 aguardar 25 vpn
 durante=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 2 instagram.com'" 2>&1 || true)
 resultado_dns=inconclusivo
@@ -151,7 +151,7 @@ capturar a05-info-fim
 configuracao_livre abrir_acessibilidade "$acess"
 capturar a05-acessibilidade-fim
 echo 'Fim_TudoLiberado PASSOU'
-adb shell am start -W -n "$componente.MainActivity" --ez remover_admin_dev true >/dev/null
+adb shell am start -W --activity-clear-top --activity-single-top -n "$componente.MainActivity" --ez remover_admin_dev true >/dev/null
 sem_admin() { ! admin_ativo; }
 aguardar 15 sem_admin
 adb uninstall "$pacote" | grep -Fx Success
