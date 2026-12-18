@@ -63,6 +63,7 @@ internal class LeitorConfiguracoes(
             if (raiz.windowId != tela.id || raiz.packageName?.toString() != tela.pacote) return false
             val titulos = linkedSetOf(tela.tituloDoEvento, raiz.paneTitle?.toString(), null)
             val identidades = mutableSetOf<String>()
+            var textosSemId = 0
             var restantes = 180
             while (fila.isNotEmpty() && restantes-- > 0 && ativa()) {
                 val (no, herdouBarra) = fila.removeFirst()
@@ -74,7 +75,10 @@ internal class LeitorConfiguracoes(
                     if (naBarra || id in TITULOS || no.isHeading) {
                         no.text?.toString()?.let(titulos::add)
                     }
-                    if (id in IDENTIDADE) no.text?.toString()?.let(identidades::add)
+                    val texto = no.text?.toString()
+                    if (texto != null && (id in IDENTIDADE || no.isHeading || (id.isEmpty() && textosSemId++ < 15))) {
+                        identidades.add(texto)
+                    }
                     for (i in 0 until minOf(no.childCount, restantes - fila.size)) {
                         no.getChild(i)?.let { fila.add(No(it, naBarra)) }
                     }

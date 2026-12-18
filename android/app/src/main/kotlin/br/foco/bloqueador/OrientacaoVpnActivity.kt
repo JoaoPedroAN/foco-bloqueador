@@ -59,7 +59,7 @@ class OrientacaoVpnActivity : ComponentActivity() {
                             TextButton(onClick = ::restaurarVpn) { Text("Reconectar VPN durante a sessão") }
                         }
                         if (!adminAtivo) {
-                            TextButton(onClick = { startActivity(FocoAdminReceiver.pedido(this)) }) {
+                            TextButton(onClick = { startActivity(FocoAdminReceiver.pedido(this@OrientacaoVpnActivity)) }) {
                                 Text("Ativar proteção contra desinstalação")
                             }
                         }
@@ -70,7 +70,7 @@ class OrientacaoVpnActivity : ComponentActivity() {
                             }) { Text("Desativar proteção contra desinstalação") }
                         }
                         if (!bateriaIsenta) {
-                            TextButton(onClick = { startActivity(IsencaoDeBateria.pedido(this)) }) {
+                            TextButton(onClick = { startActivity(IsencaoDeBateria.pedido(this@OrientacaoVpnActivity)) }) {
                                 Text("Ignorar otimização da bateria")
                             }
                         }
