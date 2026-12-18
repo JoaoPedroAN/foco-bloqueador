@@ -246,7 +246,7 @@ public sealed class AplicadorDnsRede
                     _ => throw new InvalidDataException("Ambiente DNS desconhecido.")
                 };
                 if (_sistema.AlgumaRegraFirewallPresente(cfg.NomeGrupoFirewall)
-                    || (_sistema is SistemaDnsRedeWindows && new AcoesVigiaWindows().ServicoEstaRodando(cfg.NomeServico)))
+                    || (_sistema is SistemaDnsRedeWindows && !ParadoOuAusente(cfg.NomeServico)))
                     throw new IOException("Coordenação DNS concorrente sem entrega confirmada.");
             }
             var alvos = Originais(coord, backup, manifesto);
@@ -320,6 +320,16 @@ public sealed class AplicadorDnsRede
 
         if (erros == 0) File.Delete(_caminhoCoordenacao);
         return new(alterou, erros);
+    }
+
+    private static bool ParadoOuAusente(string nome)
+    {
+        using var servico = new System.ServiceProcess.ServiceController(nome);
+        try { return servico.Status == System.ServiceProcess.ServiceControllerStatus.Stopped; }
+        catch (InvalidOperationException e) when (e.InnerException is System.ComponentModel.Win32Exception { NativeErrorCode: 1060 })
+        {
+            return true;
+        }
     }
 
     private static Dictionary<string, ConfiguracaoDnsInterface> Originais(

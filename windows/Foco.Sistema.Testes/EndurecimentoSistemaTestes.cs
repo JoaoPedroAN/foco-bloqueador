@@ -1,3 +1,5 @@
+using Microsoft.Win32.SafeHandles;
+using System.Runtime.InteropServices;
 using System.Diagnostics;
 using System.Security.AccessControl;
 using Foco.Nucleo;
@@ -245,12 +247,31 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
         }
     }
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern SafeProcessHandle OpenProcess(uint acesso, bool herdar, int pid);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool GetKernelObjectSecurity(SafeProcessHandle processo, uint info, [Out] byte[]? dados, uint tamanho, out uint necessario);
+
+    private static byte[] Dacl(SafeProcessHandle processo)
+    {
+        GetKernelObjectSecurity(processo, 4, null, 0, out var tamanho);
+        Assert.True(tamanho > 0);
+        var bytes = new byte[tamanho];
+        Assert.True(GetKernelObjectSecurity(processo, 4, bytes, tamanho, out _));
+        return bytes;
+    }
+
     [FatoSistema, Trait("Categoria", "Sistema")]
     public async Task Fim_RemoveTodasAsProtecoes()
     {
         await _s.UsarListaDeProducao();
         Assert.True(EsperarAte(() => !File.Exists(CaminhoManifesto) && !SafeBootExiste() && !TarefaVigiaExiste(), TimeSpan.FromSeconds(20)));
 
+        var pidOriginal = _s.Pid();
+        using var processo = OpenProcess(0x20000, false, pidOriginal); // READ_CONTROL antes da sessão
+        Assert.False(processo.IsInvalid);
+        var daclOriginal = Dacl(processo);
         var sddlServicoAntes = ObterSddlServico();
         var sddlHostsAntes = ObterSddlHosts();
 
@@ -264,6 +285,7 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
                 && TarefaVigiaExiste()
                 && File.Exists(CaminhoManifesto), TimeSpan.FromSeconds(15)));
 
+            Assert.False(daclOriginal.AsSpan().SequenceEqual(Dacl(processo)));
             // Espera a sessão de 1 min terminar naturalmente (R4)
             Assert.True(EsperarAte(() => !(_s.Status().GetAwaiter().GetResult().GetProperty("ativa").GetBoolean()), TimeSpan.FromSeconds(80), 1000));
             Assert.True(EsperarAte(() =>
@@ -274,6 +296,12 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
 
             Assert.Equal(sddlServicoAntes, ObterSddlServico());
             Assert.Equal(sddlHostsAntes, ObterSddlHosts());
+
+            Assert.Equal(pidOriginal, _s.Pid());
+            Assert.Equal(daclOriginal, Dacl(processo));
+            if (PastaEvidencias != null)
+                File.WriteAllText(Path.Combine(PastaEvidencias, "w08-dacl-processo.log"),
+                    "Mesmo processo. DACL diferente durante a sessão e binariamente idêntica após expirar.");
 
             // Admin comum volta a conseguir parar e religar o serviço normalmente
             Assert.Equal(0, Executar("sc.exe", $"stop {NomeServico}").Codigo);

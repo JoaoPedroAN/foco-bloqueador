@@ -1,4 +1,4 @@
-﻿# Diagnóstico experimental. Nunca modifica a configuração do computador.
+# Diagnóstico experimental. Nunca modifica a configuração do computador.
 [CmdletBinding(DefaultParameterSetName='Comparar')]
 param(
     [Parameter(ParameterSetName='Comparar')][switch]$SoConferir,
@@ -32,6 +32,11 @@ function Get-FocoEstadoDev {
     $dados = Join-Path $env:ProgramData 'FocoDev'
     $compartilhado = Join-Path $env:ProgramData 'FocoCompartilhado'
     $pendentes = @()
+    if (Test-Path 'HKLM:\SYSTEM\CurrentControlSet\Services\FocoServicoDev') { $pendentes += 'Servico' }
+    if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\FocoBloqueadorDev_is1') {
+        $pendentes += 'Instalador'
+    }
+    if (Test-Path (Join-Path $dados 'hosts.foco-original.operacao')) { $pendentes += 'DiarioHosts' }
     if ([IO.File]::ReadAllText($arquivo) -match '(?m)^\s*# FOCO-DEV-(INICIO|FIM)') { $pendentes += 'Hosts' }
     if (Get-ScheduledTask | Where-Object TaskName -eq 'FocoVigiaDev') { $pendentes += 'Tarefa' }
     if (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\FocoServicoDev') {
