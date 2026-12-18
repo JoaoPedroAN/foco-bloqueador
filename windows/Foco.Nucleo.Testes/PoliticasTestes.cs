@@ -392,8 +392,10 @@ public class PoliticasTestes
             var aplicador = new AplicadorPoliticas(manifesto, registro, () => []);
             Directory.CreateDirectory(temporario);
 
-            Record.Exception(() => aplicador.Aplicar([]));
+            Assert.Equal(3, aplicador.Aplicar([]).Erros);
             Assert.False(File.Exists(manifesto));
+            Assert.All(MontadorPoliticas.AlvosChromium, alvo =>
+                Assert.False(registro.ChaveExiste(alvo.CaminhoChaveBase)));
 
             Directory.Delete(temporario);
             Assert.Equal(0, aplicador.Aplicar([]).Erros);
