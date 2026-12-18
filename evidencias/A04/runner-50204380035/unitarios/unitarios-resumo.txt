@@ -1,0 +1,1 @@
+JVM: 336 testes, 335 passaram, 0 falharam, 1 ignorados

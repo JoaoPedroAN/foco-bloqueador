@@ -1,0 +1,15 @@
+A04 — Antes da implementação
+Commit 8358d46 · https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50203574278
+
+Gradle (dev): 168 testes, 164 passaram, 4 falharam, 0 ignorados
+DecisorDeUrlTeste > bloqueiaSomenteListaAtivaEReleAdicoesDuranteSessao FAILED
+DecisorDeUrlTeste > tabelaCobreCadaNavegadorEUsaIdsQualificados FAILED
+DecisorDeUrlTeste > cooldownSoSuprimeRepeticoesDaMesmaOrigemEDominio FAILED
+DecisorDeUrlTeste > extraiSomenteHostDaBarra FAILED
+FAILURE: Build failed with an exception.
+BUILD FAILED in 2m 13s
+
+Instrumentados: 4 testes, 3 passaram, 1 falharam, 0 ignorados
+Acessibilidade_ChromeInstagram_MostraTelaDeBloqueio FAILED
+java.lang.AssertionError: Instagram digitado na barra com sessão ativa deve mostrar Bloqueado até 01:56
+Captura do Chrome: runner-50203574278/emulador/a04-01-chrome-sem-bloqueio.png

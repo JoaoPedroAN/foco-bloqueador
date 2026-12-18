@@ -1,0 +1,17 @@
+--------- beginning of main
+12-18 01:53:58.602  5773  5773 I A03Alvo : aberturaNs=501316481087
+12-18 01:53:58.842  5704  5760 I A03Prova: renderPreparadoNs=501618735058 renderResultado=0
+12-18 01:54:02.473  5773  5773 I A03Alvo : aberturaNs=505249644049
+12-18 01:54:02.701  5704  5704 I A03Prova: eventoMs=505264 recebidoNs=505477031354 decisaoMs=505477 decisaoNs=505477345810
+12-18 01:54:02.875  5704  5704 I A03Prova: bloqueioCreateNs=505652168141
+12-18 01:54:02.899  5704  5704 I A03Prova: bloqueioResumeNs=505675828263
+12-18 01:54:05.150  5704  5717 I A03Prova: caso=frio pedidoNs=505195982069 aberturaNs=505249644049 quadroNs=506028176528 uiNs=506190505544 quadrosDescartados=0 atrasoMs=778.532479 atrasoUiMs=940.861495 limiteMs=1000 fim=01:55
+12-18 01:54:09.309  5773  5773 I A03Alvo : aberturaNs=512085723752
+12-18 01:54:09.931  5704  5704 I A03Prova: eventoMs=512176 recebidoNs=512707172963 decisaoMs=512707 decisaoNs=512707442035
+12-18 01:54:10.069  5704  5704 I A03Prova: bloqueioCreateNs=512846023565
+12-18 01:54:10.098  5704  5704 I A03Prova: bloqueioResumeNs=512874725987
+12-18 01:54:11.711  5704  5717 I A03Prova: caso=aquecido pedidoNs=512036591595 aberturaNs=512085723752 quadroNs=512981302542 uiNs=513060058217 quadrosDescartados=0 atrasoMs=895.57879 atrasoUiMs=974.334465 limiteMs=1000 fim=01:55
+12-18 01:55:02.613  5773  5773 I A03Alvo : aberturaNs=565389085535
+12-18 01:55:09.947  5704  5717 I A04Prova: sessão ativa sem VPN; site livre renderizado no Chrome
+12-18 01:56:13.986  5704  6945 I FocoVpn : iniciar(1 min): aceita=true motivo=null
+12-18 01:57:14.089  5704  6945 I FocoVpn : sessão terminou: desligando a VPN

@@ -1,0 +1,22 @@
+--------- beginning of main
+12-18 02:27:24.325  5541  5541 I A03Alvo : aberturaNs=551220250613
+12-18 02:27:25.418  5473  5530 I A03Prova: renderPreparadoNs=552378649651 renderResultado=0
+12-18 02:27:30.933  5541  5541 I A03Alvo : aberturaNs=557894284285
+12-18 02:27:31.237  5473  5473 I A03Prova: eventoMs=557927 recebidoNs=558198103481 decisaoMs=558198 decisaoNs=558198428809
+12-18 02:27:31.522  5473  5473 I A03Prova: bloqueioCreateNs=558483224868
+12-18 02:27:31.570  5473  5473 I A03Prova: bloqueioResumeNs=558531124111
+12-18 02:27:33.488  5473  5487 I A03Prova: caso=frio pedidoNs=557821668723 aberturaNs=557894284285 quadroNs=558885931118 uiNs=559021714604 quadrosDescartados=0 atrasoMs=991.646833 atrasoUiMs=1127.430319 limiteMs=1000 fim=02:28
+12-18 02:27:38.122  5541  5541 I A03Alvo : aberturaNs=565083358138
+12-18 02:27:38.528  5473  5473 I A03Prova: eventoMs=565130 recebidoNs=565489026211 decisaoMs=565489 decisaoNs=565489305813
+12-18 02:27:38.597  5473  5473 I A03Prova: bloqueioCreateNs=565558186555
+12-18 02:27:38.618  5473  5473 I A03Prova: bloqueioResumeNs=565579549556
+12-18 02:27:40.407  5473  5487 I A03Prova: caso=aquecido pedidoNs=564994840343 aberturaNs=565083358138 quadroNs=565678836837 uiNs=565862241785 quadrosDescartados=0 atrasoMs=595.478699 atrasoUiMs=778.883647 limiteMs=1000 fim=02:28
+12-18 02:28:31.130  5541  5541 I A03Alvo : aberturaNs=618090724823
+12-18 02:28:39.018  5473  5487 I A04Prova: sessão ativa sem VPN; site livre renderizado no Chrome
+12-18 02:28:42.979  5473  5473 I A04Prova: decisão de bloqueio pela barra de endereço
+12-18 02:28:43.206  5473  5473 I A03Prova: bloqueioCreateNs=630167406086
+12-18 02:28:43.226  5473  5473 I A03Prova: bloqueioResumeNs=630187135836
+12-18 02:28:46.013  5473  5487 I A04Prova: sessão ativa sem VPN; tela de bloqueio confirmada
+12-18 02:29:50.128  5473  5487 I A04Prova: sessão expirada; Chrome segue em primeiro plano no Instagram
+12-18 02:29:54.701  5473  6494 I FocoVpn : iniciar(1 min): aceita=true motivo=null
+12-18 02:30:54.857  5473  6494 I FocoVpn : sessão terminou: desligando a VPN

@@ -1,0 +1,15 @@
+A04 — Rodada 1 no GitHub Actions
+Commit 31c9481 · https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50207229120
+
+JVM: 336 testes, 335 passaram, 0 falharam, 1 ignorados
+Instrumentados: 4 testes, 4 passaram, 0 falharam, 0 ignorados
+PASS Acessibilidade_ChromeInstagram_MostraTelaDeBloqueio
+
+A04: sessão ativa sem VPN; site livre renderizado no Chrome
+A04: decisão de bloqueio pela barra de endereço
+A04: sessão ativa sem VPN; tela de bloqueio confirmada
+A04: sessão expirada; Chrome segue em primeiro plano no Instagram
+
+A03: primeiro quadro em 991,646833 ms a frio e 595,478699 ms a quente.
+A03: confirmação UI Automator em 1127,430319 ms a frio e 778,883647 ms a quente.
+Os logs originais estão em runner-50207229120/.

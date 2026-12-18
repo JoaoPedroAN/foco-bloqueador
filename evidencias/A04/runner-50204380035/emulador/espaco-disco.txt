@@ -1,0 +1,15 @@
+=== Espaço antes da limpeza ===
+Filesystem     1M-blocks   Used Available Use% Mounted on
+/dev/root         73318M 60278M    13024M  83% /
+/dev/root         73318M 60278M    13024M  83% /
+
+=== Espaço depois da limpeza (antes do emulador) ===
+Filesystem     1M-blocks   Used Available Use% Mounted on
+/dev/root         73318M 45090M    28212M  62% /
+/dev/root         73318M 45090M    28212M  62% /
+Espaço livre em /home/runner: 28212 MB
+
+=== Espaço após boot do AVD ===
+Filesystem     1M-blocks   Used Available Use% Mounted on
+/dev/root         73318M 52346M    20956M  72% /
+/dev/root         73318M 52346M    20956M  72% /

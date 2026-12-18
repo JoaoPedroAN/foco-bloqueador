@@ -1,0 +1,15 @@
+Instrumentados: 4 testes, 2 passaram, 2 falharam, 0 ignorados
+ERRO: 2 teste(s) falharam
+FALHOU br.foco.bloqueador.AcessibilidadeBloqueiaAppTeste.acessibilidade_AbrirAppAlvo_MostraTelaDeBloqueio: 
+java.lang.AssertionError: frio: atraso 1014.743714 ms (limite 1000 ms)
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at br.foco.bloqueador.AcessibilidadeBloqueiaAppTeste.provar(AcessibilidadeBloqueiaAppTeste.kt:116)
+	at br.foco.bloqueador.AcessibilidadeBloqueiaAppTeste.acessibilidade_AbrirAppAlvo_MostraTelaDeBloqueio(AcessibilidadeBloqueiaAppTeste.kt:53)
+
+FALHOU br.foco.bloqueador.AcessibilidadeBloqueiaUrlTeste.Acessibilidade_ChromeInstagram_MostraTelaDeBloqueio: 
+java.lang.AssertionError: Instagram digitado na barra com sessão ativa deve mostrar Bloqueado até 02:07
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at br.foco.bloqueador.AcessibilidadeBloqueiaUrlTeste.Acessibilidade_ChromeInstagram_MostraTelaDeBloqueio(AcessibilidadeBloqueiaUrlTeste.kt:81)
+
