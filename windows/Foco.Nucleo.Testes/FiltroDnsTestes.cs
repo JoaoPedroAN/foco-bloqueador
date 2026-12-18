@@ -1026,6 +1026,7 @@ public sealed class FiltroDnsTestes : IDisposable
 
     private sealed class ServidorDnsLocalFalso : IServidorDnsLocal
     {
+        public bool FalhaEncaminhamento => false;
         public bool FalharAoIniciar { get; set; }
         public bool EstaAtivo { get; private set; }
         public RegrasFiltroDns? RegrasAtuais { get; private set; }

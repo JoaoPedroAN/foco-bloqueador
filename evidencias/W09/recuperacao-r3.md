@@ -32,3 +32,4 @@ Verde depois de 7d0d70f. Regressão local isolada 513 Núcleo, 24 App e 8 unidad
 
 Com servidor em porta efêmera e interfaces simuladas, iniciar sessão e fazer consulta liberada sem resposta externa. Esperar SERVFAIL, listeners ativos e proteção incompleta no status. Consulta local bloqueada não deve apagar o aviso. Resposta externa NXDOMAIN prova disponibilidade do encaminhamento, assim como sucesso. Em nova falha, terminar a sessão, devolver DHCP, desligar servidor e retirar o aviso após limpeza. Sem sondagem externa no notebook.
 Vermelho sobre 5b4c364. W09_SaudeDoEncaminhamento recebeu SERVFAIL nos dois caminhos com servidor ativo, mas DnsIncompleto permaneceu falso.
+Verde após ac926ea. Passaram 515 Núcleo, 24 App e 8 unidades de Sistema. O status representa a última resposta externa das regras atuais, sem garantia de conectividade antes da primeira consulta.

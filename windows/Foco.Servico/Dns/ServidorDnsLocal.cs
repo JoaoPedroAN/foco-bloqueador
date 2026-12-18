@@ -7,6 +7,7 @@ namespace Foco.Servico.Dns;
 public interface IServidorDnsLocal : IDisposable, IAsyncDisposable
 {
     bool EstaAtivo { get; }
+    bool FalhaEncaminhamento { get; }
     void AtualizarRegras(RegrasFiltroDns regras);
     void GarantirIniciado();
     void Parar();
@@ -38,6 +39,8 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
     private Task? _loopTcp4;
     private Task? _loopTcp6;
     private volatile bool _ativo;
+    private volatile bool _falhaEncaminhamento;
+    public bool FalhaEncaminhamento => _falhaEncaminhamento;
     private int _seqId;
 
     public int PortaUdp { get; private set; }
@@ -69,6 +72,7 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
             if (ReferenceEquals(_regras, regras)) return;
             _cache.Limpar();
             _regras = regras;
+            _falhaEncaminhamento = false;
         }
     }
 
@@ -297,7 +301,7 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
         if (_cache.TentarObter(q.Nome, q.Tipo, decisao.ModoFamilia, req.Id, out var emCache))
             return viaTcp ? emCache : PacoteDns.TruncarParaUdpSeNecessario(emCache, req.TamanhoUdpEdns);
 
-        var respostaUp = await _upstream.ConsultarAsync(consulta, decisao.ModoFamilia, ct);
+        var respostaUp = await EncaminharAsync(consulta, decisao.ModoFamilia, regras, ct);
         if (respostaUp is null || !PacoteDns.TentarLer(respostaUp, out var pUp) || pUp is null)
             return PacoteDns.CriarRespostaErro(consulta, 2);
 
@@ -312,6 +316,26 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
         return viaTcp ? final : PacoteDns.TruncarParaUdpSeNecessario(final, req.TamanhoUdpEdns);
     }
 
+    private async Task<byte[]?> EncaminharAsync(byte[] consulta, bool familia, RegrasFiltroDns regras, CancellationToken ct)
+    {
+        var disponivel = false;
+        try
+        {
+            var resposta = await _upstream.ConsultarAsync(consulta, familia, ct);
+            disponivel = resposta is not null && PacoteDns.TentarLer(resposta, out var pacote)
+                && pacote?.CodigoResposta is 0 or 3;
+            return resposta;
+        }
+        finally
+        {
+            lock (_trava)
+            {
+                if (!ct.IsCancellationRequested && ReferenceEquals(regras, _regras))
+                    _falhaEncaminhamento = !disponivel;
+            }
+        }
+    }
+
     private async Task<PacoteDns?> ResolverUpstreamComCacheAsync(string dominio, TipoRegistroDns tipo, bool modoFamilia, RegrasFiltroDns regras, CancellationToken ct)
     {
         var id = (ushort)((Interlocked.Increment(ref _seqId) & 0xFFFF) | 1);
@@ -322,7 +346,7 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
         }
 
         var consultaDestino = PacoteDns.CriarConsulta(id, dominio, tipo);
-        var respBytes = await _upstream.ConsultarAsync(consultaDestino, modoFamilia, ct);
+        var respBytes = await EncaminharAsync(consultaDestino, modoFamilia, regras, ct);
         if (respBytes is null || !PacoteDns.TentarLer(respBytes, out var pUp) || pUp is null)
             return null;
 

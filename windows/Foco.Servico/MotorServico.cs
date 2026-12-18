@@ -127,17 +127,18 @@ public sealed class MotorServico
 
     private StatusServico MontarStatus()
     {
+        var incompleto = _dnsIncompleto || _servidorDns is { EstaAtivo: true, FalhaEncaminhamento: true };
         var r = _agenda.Ler();
         var manual = SessaoAtiva() ? _sessao!.TempoRestante : CorrompidaAtiva() ? _corrompidaAte!.Value - Agora() : TimeSpan.Zero;
         var situacao = r.Agenda.Consultar(r.UltimaHora, TimeZoneInfo.Local, manual);
         if (situacao.Ativa && r.Agenda.Horarios.Length > 0)
             return new(true, (situacao.Fim - r.UltimaHora)?.TotalSeconds ?? 0, situacao.Fim?.ToUniversalTime(),
-                _sessao?.Provisoria == true, CorrompidaAtiva(), manual == TimeSpan.Zero, situacao.Proxima, _ultimoBloqueioApp, _dnsIncompleto);
+                _sessao?.Provisoria == true, CorrompidaAtiva(), manual == TimeSpan.Zero, situacao.Proxima, _ultimoBloqueioApp, incompleto);
         if (SessaoAtiva())
-            return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false, false, null, _ultimoBloqueioApp, _dnsIncompleto);
+            return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false, false, null, _ultimoBloqueioApp, incompleto);
         if (CorrompidaAtiva())
-            return new(true, (_corrompidaAte!.Value - Agora()).TotalSeconds, _corrompidaAte, false, true, false, null, _ultimoBloqueioApp, _dnsIncompleto);
-        return new(false, 0, _sessao?.FimUtc, false, false, false, situacao.Proxima, _ultimoBloqueioApp, _dnsIncompleto);
+            return new(true, (_corrompidaAte!.Value - Agora()).TotalSeconds, _corrompidaAte, false, true, false, null, _ultimoBloqueioApp, incompleto);
+        return new(false, 0, _sessao?.FimUtc, false, false, false, situacao.Proxima, _ultimoBloqueioApp, incompleto);
     }
 
     public StatusServico Status() { lock (_trava) { Carregar(); return MontarStatus(); } }
@@ -418,6 +419,7 @@ public sealed class MotorServico
                 try { _hosts.Remover(); hostsRestaurado = true; }
                 catch (Exception e) { _log($"falha ao remover bloco do hosts: {e.Message}"); }
                 var dnsRestaurado = RestaurarDnsDepoisDaSessao();
+                _dnsIncompleto = !dnsRestaurado;
                 try { _endurecimento?.Reverter(podeRemoverTarefaVigia: dnsRestaurado && hostsRestaurado); }
                 catch (Exception e) { _log($"falha ao reverter endurecimento: {e.Message}"); }
                 // W04 está isolada. Só o manifesto de instalações anteriores autoriza a recuperação.
