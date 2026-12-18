@@ -1,0 +1,16 @@
+> GitHub Actions run 50189689180 (commit bec158a, A03 verde)
+> testes JVM (sabores dev e prod) e instrumentados no emulador Android 17
+
+JVM: 326 testes, 325 passaram, 0 falharam, 1 ignorados
+Instrumentados: 3 testes, 3 passaram, 0 falharam, 0 ignorados
+
+> teste instrumentado novo: acessibilidade_AbrirAppAlvo_MostraTelaDeBloqueio
+  pedidoNs=435994732239 -> aberturaNs=436099735134 -> quadroNs=436895861113 (atrasoMs=796.13 ms, limite <= 1000 ms)
+  confirmacao UI Automator (uiNs=437041801892): atrasoUiMs=942.07 ms
+  evento/decisao: eventoMs=436123 -> decisaoMs=436430 (decisaoNs=436430680238, +330.95 ms apos aberturaNs)
+  BloqueioActivity: create=436593806823 (+163.13 ms) -> resume=436636622878 (+42.82 ms) -> quadro=+259.24 ms
+> P4: notificacao "Sessao ate 00:27" visivel na cortina (03b-notificacao-sessao.png)
+> espaco em disco (ubuntu-latest): 13027 MB -> 28215 MB (limpeza) -> 20957 MB (pos-boot) -> 19501 MB (pos-testes)
+> verificacao no CI: padrao-dev.json so no APK dev (ok)
+
+[codigo de saida: 0]

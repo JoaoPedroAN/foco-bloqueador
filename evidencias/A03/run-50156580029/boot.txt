@@ -1,0 +1,2 @@
+﻿emulador	Emulador Android 17, testes instrumentados e print	2026-12-17T21:07:54.9439325Z FATAL        | Not enough space to create userdata partition. Available: 6746.71 MB at /home/runner/.android/avd/test.avd, need 7372.80 MB.
+emulador	Emulador Android 17, testes instrumentados e print	2026-12-17T21:22:59.5157040Z ##[error]Timeout waiting for emulator to boot.

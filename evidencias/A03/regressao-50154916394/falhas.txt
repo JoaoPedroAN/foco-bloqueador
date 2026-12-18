@@ -1,0 +1,3 @@
+﻿unitarios	Testes JVM (dev e prod) + build do APK dev	2026-12-17T20:55:16.5666496Z DecisorDeAppsTeste > configuracoesTelefoneEEmergenciaContinuamAcessiveisMesmoNaLista FAILED
+unitarios	Testes JVM (dev e prod) + build do APK dev	2026-12-17T20:55:16.5687107Z     java.lang.AssertionError at DecisorDeAppsTeste.kt:81
+unitarios	Resumo dos testes JVM (falha se houver teste vermelho ou zero testes)	2026-12-17T20:55:18.9367058Z FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/_temp/a03/sem-xml.txt'

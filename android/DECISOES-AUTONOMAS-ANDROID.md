@@ -43,3 +43,11 @@
 | 24 | Extras de adb (`sessao_min`, `bloquear_extra`) só quando `BuildConfig.EH_DEV`. | Prova no emulador sem a tela real (A06); o prod ignora. | Receptor de broadcast exportado. | — |
 | 25 | `ContagemDeCasosTeste` confere 29/7/7/34/26 casos das especificações. | Sugestão do revisor (A01). | — | — |
 
+
+## A03 — 17/12/2026, 17h57 (Bahia)
+| # | Decisão | Motivo | Alternativa descartada | Como desfazer |
+|---|---|---|---|---|
+| 26 | Medir em nanossegundos (`elapsedRealtimeNanos`) da retomada do alvo (`AlvoActivity.onResume`) até o primeiro quadro submetido (`registerFrameCommitCallback`) de `BloqueioActivity` com o texto `"Bloqueado até HH:MM"` visível, iniciando a sessão consentida pela `MainActivity`; registrar a confirmação do UI Automator e `eventoMs`/`decisaoNs` separadamente. O log de abertura só existe no APK alvo. | Medir a aparição real da tela de bloqueio para o usuário sem somar a latência extra da consulta entre processos do UI Automator, mantendo o teto estrito de ≤ 1 s e refletindo o fluxo real de início na `MainActivity` (limitação na primeira abertura fria sem `MainActivity` documentada em `CONTEXTO-ANDROID.md`). | Usar `onResume` do bloqueador como prova de visibilidade, medir só pelo UI Automator (inclui polling entre processos) ou afrouxar o teto de 1 s. | Trocar a instrumentação mantendo o teto de 1 s. |
+| 27 | Abrir a atividade de bloqueio diretamente e usar Home só por ação do usuário. Excluir Configurações, discador, emergência, permissões e tela inicial. | Evitar uma transição extra e manter acesso aos controles essenciais. | Mandar o usuário ao início antes do bloqueio. | Rever as flags e a seleção de pacotes em FocoAcessibilidade e DecisorDeApps. |
+| 28 | Guardar PNGs durante os próprios testes e logcat filtrado. Repetir a demonstração externa do Chrome só no disparo manual. | Evitar uma segunda sessão divergente, gastar menos minutos e manter os testes de VPN em todo push de código. | Reinstalar e tentar reproduzir a sessão depois dos testes. | Ajustar o workflow android.yml. |
+| 29 | Criar o diretório de resumo quando faltar e testar zero XML. Emulador com resolução reduzida, sem animação de boot e partição de 4 GiB e espera máxima de 480 s. | Separar falha de inicialização de falha do produto. | Aceitar zero testes. | Ajustar o perfil e os parâmetros do emulador no workflow. |

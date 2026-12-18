@@ -1,0 +1,9 @@
+--------- beginning of main
+12-17 21:38:34.159  5241  5241 I A03Alvo : aberturaNs=410725360777
+12-17 21:38:37.428  5241  5241 I A03Alvo : aberturaNs=414037691263
+12-17 21:38:41.131  5192  5206 I A03Prova: pedidoNs=413920546269 aberturaNs=414037691263 visivelNs=416184711424 atrasoMs=2147.020161 limiteMs=1000 fim=21:39
+12-17 21:39:37.415  5241  5241 I A03Alvo : aberturaNs=474024466808
+12-17 21:39:41.438  5241  5241 I A03Alvo : aberturaNs=478048115613
+12-17 21:39:42.827  5192  5518 I FocoVpn : iniciar(1 min): aceita=true motivo=null
+12-17 21:40:43.063  5192  5518 I FocoVpn : sessão terminou: desligando a VPN
+12-17 21:40:44.141  5241  5241 I A03Alvo : aberturaNs=540750773263
