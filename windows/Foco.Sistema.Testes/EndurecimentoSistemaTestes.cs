@@ -77,6 +77,9 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
             Assert.True(EsperarAte(() => MontadorEndurecimento.EhSddlServicoEndurecido(ObterSddlServico()), TimeSpan.FromSeconds(15)),
                 "SDDL do serviço não foi endurecido na sessão.");
 
+            var pidAntes = _s.Pid();
+            Assert.True(pidAntes > 0);
+
             var stop = Executar("sc.exe", $"stop {NomeServico}");
             Assert.NotEqual(0, stop.Codigo);
             Assert.True(stop.Codigo == 5 || stop.Saida.Contains("denied", StringComparison.OrdinalIgnoreCase) || stop.Saida.Contains("negado", StringComparison.OrdinalIgnoreCase),
@@ -84,11 +87,30 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
 
             var del = Executar("sc.exe", $"delete {NomeServico}");
             Assert.NotEqual(0, del.Codigo);
+
+            // WRITE_DAC negado no SCM para Administrador durante a sessão (O:SY + D:P sem WD para BA)
+            var sdset = Executar("sc.exe", $"sdset {NomeServico} \"D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPDTLOCRRC;;;SY)\"");
+            Assert.NotEqual(0, sdset.Codigo);
+            Assert.True(sdset.Codigo == 5 || sdset.Saida.Contains("denied", StringComparison.OrdinalIgnoreCase) || sdset.Saida.Contains("negado", StringComparison.OrdinalIgnoreCase),
+                $"sc sdset (WRITE_DAC) deveria falhar com acesso negado (código={sdset.Codigo}): {sdset.Saida}");
+
+            // taskkill sem SeDebugPrivilege (token restrito) deve falhar com acesso negado;
+            // morte por Admin elevado com SeDebugPrivilege e recuperação pelo SCM ficam provadas em Servico_MortoComTaskkill_VoltaEm5s.
+            var killSemDebug = ExecutarSemDebugPrivilege($"taskkill.exe /F /PID {pidAntes}");
+            Assert.NotEqual(0, killSemDebug.Codigo);
+            Assert.True(
+                killSemDebug.Saida.Contains("denied", StringComparison.OrdinalIgnoreCase)
+                || killSemDebug.Saida.Contains("negado", StringComparison.OrdinalIgnoreCase),
+                $"taskkill sem SeDebugPrivilege deveria falhar com acesso negado (código={killSemDebug.Codigo}): {killSemDebug.Saida}");
+
             Assert.Equal("RUNNING", _s.Estado());
+            Assert.Equal(pidAntes, _s.Pid());
             Assert.True(EstaBloqueado("instagram.com"));
 
             Registrar("03-recurso-funcionando.png",
-                $"sc.exe stop {NomeServico}; Write-Output ('codigo sc stop: ' + $LASTEXITCODE); Get-Service {NomeServico} | Format-Table Name,Status,StartType; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
+                $"sc.exe stop {NomeServico}; Write-Output ('codigo sc stop: ' + $LASTEXITCODE); " +
+                $"sc.exe sdset {NomeServico} 'D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)'; Write-Output ('codigo sc sdset: ' + $LASTEXITCODE); " +
+                $"Get-Service {NomeServico} | Format-Table Name,Status,StartType; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
         }
         finally
         {
@@ -113,20 +135,31 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
             Registrar("w08-hosts-acl-negado.png",
                 $"try {{ Add-Content -LiteralPath $env:SystemRoot\\System32\\drivers\\etc\\hosts -Value '# burla' -ErrorAction Stop }} catch {{ Write-Output ('ACESSO NEGADO: ' + $_.Exception.Message) }}; icacls $env:SystemRoot\\System32\\drivers\\etc\\hosts");
 
-            // 2. Alteração forçada como SYSTEM removendo o bloco do hosts deve ser revertida em <= 10 s pelo laço de 5 s
-            var (codSys, saidaSys) = ExecutarComoSystem(
-                "$p = \"$env:SystemRoot\\System32\\drivers\\etc\\hosts\"; " +
-                "$enc = [Text.Encoding]::GetEncoding(28591); " +
-                "$t = [IO.File]::ReadAllText($p, $enc); " +
-                "$limpo = [regex]::Replace($t, '# FOCO-DEV-INICIO.*?# FOCO-DEV-FIM\\r?\\n?', '', 'Singleline'); " +
-                "[IO.File]::WriteAllText($p, $limpo, $enc); " +
-                "ipconfig.exe /flushdns | Out-Null");
-            Assert.True(codSys == 0, saidaSys);
+            // 2. Alteração forçada como SYSTEM removendo o bloco do hosts deve ser revertida em <= 10 s medidos desde a adulteração
+            var arqMarca = Path.Combine(Path.GetTempPath(), $"foco-adulterado-{Guid.NewGuid():N}.txt");
+            try
+            {
+                var (codSys, saidaSys) = ExecutarComoSystem(
+                    "$p = \"$env:SystemRoot\\System32\\drivers\\etc\\hosts\"; " +
+                    "$enc = [Text.Encoding]::GetEncoding(28591); " +
+                    "$t = [IO.File]::ReadAllText($p, $enc); " +
+                    "$limpo = [regex]::Replace($t, '# FOCO-DEV-INICIO.*?# FOCO-DEV-FIM\\r?\\n?', '', 'Singleline'); " +
+                    "[IO.File]::WriteAllText($p, $limpo, $enc); " +
+                    "ipconfig.exe /flushdns | Out-Null; " +
+                    $"[IO.File]::WriteAllText('{arqMarca}', [DateTimeOffset]::UtcNow.ToString('o'))");
+                Assert.True(codSys == 0, saidaSys);
 
-            var sw = Stopwatch.StartNew();
-            var reverteu = EsperarAte(() => EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(10), 250);
-            sw.Stop();
-            Assert.True(reverteu, $"O serviço deveria reverter o hosts em <= 10 s (passaram {sw.Elapsed.TotalSeconds:F1} s).");
+                var adulteradoEm = DateTimeOffset.Parse(File.ReadAllText(arqMarca).Trim());
+                var reverteu = EsperarAte(() => EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(10), 200);
+                var restauradoEm = DateTimeOffset.UtcNow;
+                var decorrido = (restauradoEm - adulteradoEm).TotalSeconds;
+                Assert.True(reverteu, $"O serviço deveria reverter o hosts em <= 10 s desde a adulteração (decorridos {decorrido:F1} s).");
+                Assert.True(decorrido <= 10.0, $"Reaplicação excedeu 10 s desde a adulteração ({decorrido:F2} s).");
+            }
+            finally
+            {
+                if (File.Exists(arqMarca)) File.Delete(arqMarca);
+            }
         }
         finally
         {
@@ -251,6 +284,108 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
         finally
         {
             await GarantirServicoLimpoNoFim();
+        }
+    }
+
+    [FatoSistema, Trait("Categoria", "Sistema")]
+    public async Task Vigia_QuandoBloqueioExpiraComServicoParado_LimpaTodasCamadasERemoveTarefa()
+    {
+        await _s.UsarListaDeProducao();
+        Assert.True(EsperarAte(() => !File.Exists(CaminhoManifesto) && !SafeBootExiste() && !TarefaVigiaExiste(), TimeSpan.FromSeconds(20)));
+
+        var sddlServicoAntes = ObterSddlServico();
+        var sddlHostsAntes = ObterSddlHosts();
+
+        var r = await _s.Enviar(new { cmd = "iniciar-sessao", segundos = 60 });
+        Assert.True(r.GetProperty("ok").GetBoolean(), r.ToString());
+        try
+        {
+            Assert.True(EsperarAte(() =>
+                MontadorEndurecimento.EhSddlServicoEndurecido(ObterSddlServico())
+                && SafeBootExiste()
+                && TarefaVigiaExiste()
+                && EstaBloqueado("instagram.com")
+                && File.Exists(CaminhoManifesto), TimeSpan.FromSeconds(15)));
+
+            // Para APENAS o serviço como SYSTEM mantendo a tarefa vigia ativa.
+            // Ao expirar o bloqueio com o serviço parado, o próprio vigia deve limpar tudo e remover a si mesmo.
+            var (codStop, saidaStop) = ExecutarComoSystem($"sc.exe stop {NomeServico} | Out-Null");
+            Assert.True(codStop == 0, saidaStop);
+            Assert.True(EsperarAte(() => _s.Estado() == "STOPPED", TimeSpan.FromSeconds(20)));
+
+            // Aguarda fim da sessão (~60 s) + disparo periódico do vigia (<= 1 min) -> limpeza completa com serviço ainda parado.
+            var limpou = EsperarAte(() =>
+                !File.Exists(CaminhoManifesto)
+                && !SafeBootExiste()
+                && !TarefaVigiaExiste()
+                && HashHosts() == _s.HashOriginal
+                && ObterSddlHosts() == sddlHostsAntes
+                && ObterSddlServico() == sddlServicoAntes,
+                TimeSpan.FromSeconds(140), 1000);
+            Assert.True(limpou, "O vigia deveria limpar todas as camadas e remover a própria tarefa quando o bloqueio expirou com o serviço parado.");
+            Assert.Equal("STOPPED", _s.Estado());
+
+            Registrar("w08-vigia-limpou-expirado.png",
+                $"Get-Service {NomeServico} | Format-Table Name,Status; 'SafeBoot existe: ' + (Test-Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Network\\{NomeServico}'); schtasks.exe /Query /TN {NomeTarefaVigia} 2>&1; Resolve-DnsName example.com -Type A | Format-Table Name,Type,IPAddress");
+        }
+        finally
+        {
+            await GarantirServicoLimpoNoFim();
+        }
+    }
+
+    [FatoSistema, Trait("Categoria", "Sistema")]
+    public async Task Fim_RestauraSddlPersonalizadoAposServicoRecriado()
+    {
+        await _s.UsarListaDeProducao();
+        Assert.True(EsperarAte(() => !File.Exists(CaminhoManifesto) && !SafeBootExiste() && !TarefaVigiaExiste(), TimeSpan.FromSeconds(20)));
+
+        var sddlOriginalFixture = ObterSddlServico();
+        var marcadorAce = "(A;;CCLCSWLOCRRC;;;LS)";
+        var aceExtra = sddlOriginalFixture.Contains(";;;LS)", StringComparison.OrdinalIgnoreCase)
+            ? "(A;;CCLCSWLOCRRC;;;NS)"
+            : marcadorAce;
+        var idxS = sddlOriginalFixture.IndexOf("S:", StringComparison.Ordinal);
+        var sddlPersonalizadoDesejado = idxS >= 0
+            ? sddlOriginalFixture[..idxS] + aceExtra + sddlOriginalFixture[idxS..]
+            : sddlOriginalFixture + aceExtra;
+
+        Assert.Equal(0, Executar("sc.exe", $"sdset {NomeServico} \"{sddlPersonalizadoDesejado}\"").Codigo);
+        var sddlPersonalizadoEfetivo = ObterSddlServico();
+        Assert.NotEqual(sddlOriginalFixture, sddlPersonalizadoEfetivo);
+
+        try
+        {
+            var r = await _s.Enviar(new { cmd = "iniciar-sessao", segundos = 60 });
+            Assert.True(r.GetProperty("ok").GetBoolean(), r.ToString());
+
+            Assert.True(EsperarAte(() =>
+                MontadorEndurecimento.EhSddlServicoEndurecido(ObterSddlServico())
+                && SafeBootExiste()
+                && TarefaVigiaExiste()
+                && File.Exists(CaminhoManifesto), TimeSpan.FromSeconds(15)));
+
+            // Exclui o serviço como SYSTEM; o vigia o recria (sc create usa SDDL padrão, não o personalizado),
+            // o serviço re-endurece preservando o manifesto/backup e ao fim restaura o SDDL personalizado exato.
+            var (codDel, saidaDel) = ExecutarComoSystem($"sc.exe stop {NomeServico} | Out-Null; Start-Sleep -Seconds 2; sc.exe delete {NomeServico} | Out-Null");
+            Assert.True(codDel == 0, saidaDel);
+
+            Assert.True(EsperarAte(() =>
+                _s.Estado() == "RUNNING" && MontadorEndurecimento.EhSddlServicoEndurecido(ObterSddlServico()),
+                TimeSpan.FromSeconds(95), 1000),
+                "Vigia deveria recriar o serviço e re-endurecer seu SDDL.");
+
+            Assert.True(EsperarAte(() => !(_s.Status().GetAwaiter().GetResult().GetProperty("ativa").GetBoolean()), TimeSpan.FromSeconds(80), 1000));
+            Assert.True(EsperarAte(() => !File.Exists(CaminhoManifesto) && !SafeBootExiste() && !TarefaVigiaExiste(), TimeSpan.FromSeconds(15)));
+            Assert.Equal(sddlPersonalizadoEfetivo, ObterSddlServico());
+
+            Registrar("w08-sddl-personalizado-restaurado.png",
+                $"sc.exe sdshow {NomeServico}; Get-Service {NomeServico} | Format-Table Name,Status");
+        }
+        finally
+        {
+            await GarantirServicoLimpoNoFim();
+            Executar("sc.exe", $"sdset {NomeServico} \"{sddlOriginalFixture}\"");
         }
     }
 }

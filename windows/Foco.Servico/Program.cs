@@ -39,7 +39,7 @@ builder.Services.AddSingleton(sp =>
         Path.Combine(cfg.PastaDados, "endurecimento-manifesto.json"),
         cfg,
         exeServico,
-        new SistemaEndurecimentoWindows(permitirSistemaReal: true),
+        new SistemaEndurecimentoWindows(),
         log.Escrever);
     return new MotorServico(cfg.PastaDados, hosts, new Relogios(mono, new RelogioSistemaReal(), rede),
         Limites.Atual, () => ListaPadrao.Atual, log.Escrever, Atualizar, monitor, politicas, endurecimento);

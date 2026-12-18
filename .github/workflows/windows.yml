@@ -60,12 +60,12 @@ jobs:
           FOCO_SERVICO_EXE: ${{ github.workspace }}\servico-dev\Foco.Servico.exe
           FOCO_APP_EXE: ${{ github.workspace }}\app-dev\Foco.App.exe
         run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --logger 'console;verbosity=normal'" -Saida evidencias-runner/sistema.png
-      - name: Garantir 25 testes de sistema aprovados, sem falhas nem ignorados
+      - name: Garantir 27 testes de sistema aprovados, sem falhas nem ignorados
         shell: powershell
         run: |
           $log = Get-Content -Raw evidencias-runner/sistema.log
-          if ($log -notmatch '(?m)^\s*Total tests:\s+25\s*$' -or $log -notmatch '(?m)^\s*Passed:\s+25\s*$' -or $log -match '(?m)^\s*(Failed|Skipped):\s+[1-9]') {
-            throw 'Esperava 25 aprovações (20 verificações existentes e 5 do W08), com zero falhas ou testes ignorados.'
+          if ($log -notmatch '(?m)^\s*Total tests:\s+27\s*$' -or $log -notmatch '(?m)^\s*Passed:\s+27\s*$' -or $log -match '(?m)^\s*(Failed|Skipped):\s+[1-9]') {
+            throw 'Esperava 27 aprovações (20 verificações existentes e 7 do W08), com zero falhas ou testes ignorados.'
           }
           $testesObrigatorios = @(
             'Politicas_Preexistentes_PreservaERestauraTiposEValoresExatos_EVerificaNavegadoresNoRunner',
@@ -76,7 +76,9 @@ jobs:
             'Trava_HostsEditadoEhRevertido',
             'Trava_SafeBootAtivoApenasNaSessao',
             'Trava_VigiaRecolocaServico',
-            'Fim_RemoveTodasAsProtecoes'
+            'Fim_RemoveTodasAsProtecoes',
+            'Vigia_QuandoBloqueioExpiraComServicoParado_LimpaTodasCamadasERemoveTarefa',
+            'Fim_RestauraSddlPersonalizadoAposServicoRecriado'
           )
           foreach ($teste in $testesObrigatorios) {
             if ($log -notmatch "(?m)^\s*Passed [^\r\n]*\.$teste\s+\[") { throw "Teste obrigatório ausente: $teste" }

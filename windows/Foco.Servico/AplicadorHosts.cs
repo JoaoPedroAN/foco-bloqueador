@@ -35,6 +35,8 @@ public sealed class AplicadorHosts
         (_hosts, _backup, _montador, _limparDns) = (completo, Path.GetFullPath(caminhoBackup), montador, limparDns);
     }
 
+    internal bool EhHostsReal => string.Equals(_hosts, Path.GetFullPath(CaminhoHostsDoWindows), StringComparison.OrdinalIgnoreCase);
+
     private string Ler() => File.Exists(_hosts) ? Bytes.GetString(File.ReadAllBytes(_hosts)) : "";
 
     private void GravarAtomico(string caminho, string conteudo)

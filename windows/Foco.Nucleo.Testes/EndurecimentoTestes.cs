@@ -102,6 +102,8 @@ public class EndurecimentoTestes : IDisposable
         }
     }
 
+    private static readonly object TravaEnvActions = new();
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -110,10 +112,21 @@ public class EndurecimentoTestes : IDisposable
     [InlineData("1")]
     public void W08_Guardas_RecusamOperacoesReaisForaDoServicoOuActions(string? githubActions)
     {
-        Assert.Throws<InvalidOperationException>(() =>
-            new SistemaEndurecimentoWindows(permitirSistemaReal: false, valorGithubActions: githubActions));
-        Assert.Throws<InvalidOperationException>(() =>
-            VigiaServico.Executar(ConfigServico.Dev, permitirSistemaReal: false, valorGithubActions: githubActions, ehSystem: false));
+        lock (TravaEnvActions)
+        {
+            var anterior = Environment.GetEnvironmentVariable("GITHUB_ACTIONS");
+            try
+            {
+                Environment.SetEnvironmentVariable("GITHUB_ACTIONS", githubActions);
+                Assert.Throws<InvalidOperationException>(() => new SistemaEndurecimentoWindows());
+                Assert.Throws<InvalidOperationException>(() => new AcoesVigiaWindows());
+                Assert.Throws<InvalidOperationException>(() => VigiaServico.Executar(ConfigServico.Dev));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("GITHUB_ACTIONS", anterior);
+            }
+        }
     }
 
     [Theory]
@@ -281,10 +294,12 @@ public class EndurecimentoTestes : IDisposable
     {
         var acoes = new AcoesVigiaFalsas { ServicoExiste = false, ServicoRodando = false };
         var cfg = ConfigServico.Dev with { PastaDados = _pasta };
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)");
+        var hosts = new AplicadorHosts(_hosts, Path.Combine(_pasta, "bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { });
 
         // Fora de bloqueio: não reinstala nem religa
-        var rFora = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes,
-            new Relogios(_mono, _sistema, _rede), Limites.Dev, permitirSistemaReal: true);
+        var rFora = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes, falso, hosts,
+            new Relogios(_mono, _sistema, _rede));
         Assert.False(rFora.Agiu);
         Assert.False(acoes.Reinstalado);
         Assert.False(acoes.Iniciado);
@@ -293,8 +308,8 @@ public class EndurecimentoTestes : IDisposable
         var sessao = Sessao.Iniciar(TimeSpan.FromMinutes(3), new Relogios(_mono, _sistema, _rede), Limites.Dev).Sessao!;
         new RepositorioSessao(Path.Combine(_pasta, "sessao.json")).Salvar(sessao.GerarEstado());
 
-        var rAtivo = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes,
-            new Relogios(_mono, _sistema, _rede), Limites.Dev, permitirSistemaReal: true);
+        var rAtivo = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes, falso, hosts,
+            new Relogios(_mono, _sistema, _rede));
         Assert.True(rAtivo.Agiu);
         Assert.True(acoes.Reinstalado);
         Assert.True(acoes.Iniciado);
@@ -389,13 +404,15 @@ public class EndurecimentoTestes : IDisposable
         var acoes = new AcoesVigiaFalsas { ServicoExiste = true, ServicoRodando = false };
         var cfg = ConfigServico.Dev with { PastaDados = _pasta };
         var rel = new Relogios(_mono, _sistema, _rede);
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)");
+        var hosts = new AplicadorHosts(_hosts, Path.Combine(_pasta, "bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { });
         var agoraLocal = _rede.Hora!.Value.ToLocalTime();
         var agenda = new Agenda([new Horario([1, 2, 3, 4, 5, 6, 7],
             agoraLocal.AddMinutes(-5).ToString("HH:mm"),
             agoraLocal.AddMinutes(25).ToString("HH:mm"), true)]);
         new RepositorioAgenda(Path.Combine(_pasta, "agenda.json")).Salvar(new RegistroAgenda(agenda, _rede.Hora.Value, false));
 
-        var r = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes, rel, Limites.Dev, permitirSistemaReal: true);
+        var r = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes, falso, hosts, rel);
         Assert.True(r.BloqueioAtivo);
         Assert.True(r.Agiu);
         Assert.False(acoes.Reinstalado);
@@ -418,9 +435,11 @@ public class EndurecimentoTestes : IDisposable
         Assert.True(MontadorEndurecimento.EhSddlServicoEndurecido(falso.SddlServico));
         Assert.True(falso.HostsEndurecido);
 
-        // Remove/corrompe manifesto e também eventual arquivo de backup para provar fallback seguro conhecido do Windows.
+        // Remove/corrompe manifesto, backup e coordenação para provar fallback seguro conhecido do Windows.
         foreach (var arq in Directory.GetFiles(_pasta, "endurecimento-*"))
             File.Delete(arq);
+        var coord = Path.Combine(_pasta, "hosts-acl-coordenacao.json");
+        if (File.Exists(coord)) File.Delete(coord);
         if (conteudoManifesto is not null)
             File.WriteAllText(manifesto, conteudoManifesto);
 
@@ -451,6 +470,28 @@ public class EndurecimentoTestes : IDisposable
         Assert.False(falso.HostsEndurecido);
     }
 
+    [Fact]
+    public void W08_R2_Item1_ReiniciaAplicarSemManifestoComBackup_PreservaOriginaisParaReversao()
+    {
+        const string sddlCustom = "O:SYG:SYD:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCLCSWLOCRRC;;;AU)(A;;CCLCSWLOCRRC;;;LS)";
+        const string sddlHostsCustom = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a9;;;BU)";
+        var falso = new SistemaEndurecimentoFalso(sddlCustom, sddlHostsCustom);
+        var manifesto = Path.Combine(_pasta, "endurecimento-manifesto.json");
+        var aplicador = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+
+        Assert.Equal(0, aplicador.Aplicar().Erros);
+        File.Delete(manifesto);
+
+        // Novo ciclo com objetos já endurecidos e manifesto perdido deve reconstruir os originais a partir do backup imutável.
+        var aplicadorReiniciado = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        Assert.Equal(0, aplicadorReiniciado.Aplicar().Erros);
+        Assert.True(File.Exists(manifesto));
+
+        Assert.Equal(0, aplicadorReiniciado.Reverter().Erros);
+        Assert.Equal(sddlCustom, falso.SddlServico);
+        Assert.Equal(sddlHostsCustom, falso.SddlHosts);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -477,7 +518,7 @@ public class EndurecimentoTestes : IDisposable
         _mono.Avancar(TimeSpan.FromMinutes(5));
         _rede.Hora = _rede.Hora!.Value.AddMinutes(5);
 
-        var r = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes, rel, Limites.Dev, permitirSistemaReal: true);
+        var r = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes, falso, hosts, rel);
         Assert.False(r.BloqueioAtivo);
         Assert.True(r.Agiu);
         Assert.False(acoes.Reinstalado);
@@ -497,16 +538,51 @@ public class EndurecimentoTestes : IDisposable
         var cfg = ConfigServico.Dev with { PastaDados = pastaDados };
         var acoes = new AcoesVigiaFalsas { ServicoExiste = false, ServicoRodando = false };
         var rel = new Relogios(_mono, _sistema, _rede);
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)") { SafeBootAtivo = true, TarefaVigiaAtiva = true };
+        var hosts = new AplicadorHosts(_hosts, Path.Combine(pastaDados, "hosts.foco-original"), new MontadorHosts(MarcadoresHosts.Dev), () => { });
 
         var sessao = Sessao.Iniciar(TimeSpan.FromMinutes(2), rel, Limites.Dev).Sessao!;
         var arqSessao = Path.Combine(pastaDados, "sessao.json");
         new RepositorioSessao(arqSessao).Salvar(sessao.GerarEstado());
 
         using var trava = new FileStream(arqSessao, FileMode.Open, FileAccess.Read, FileShare.None);
-        var r = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes, rel, Limites.Dev, permitirSistemaReal: true);
+        var r = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes, falso, hosts, rel);
         Assert.False(r.Agiu);
         Assert.False(acoes.Reinstalado);
         Assert.False(acoes.Iniciado);
+        Assert.True(falso.SafeBootAtivo);
+        Assert.True(falso.TarefaVigiaAtiva);
+    }
+
+    [Fact]
+    public void W08_R2_Item2_Vigia_CorridaComFimDoBloqueioDuranteReinstalacao_RevalidaENaoReligaServicoExpirado()
+    {
+        var pastaDados = Path.Combine(_pasta, "dev-corrida");
+        Directory.CreateDirectory(pastaDados);
+        var cfg = ConfigServico.Dev with { PastaDados = pastaDados };
+        var rel = new Relogios(_mono, _sistema, _rede);
+        var sessao = Sessao.Iniciar(TimeSpan.FromMinutes(2), rel, Limites.Dev).Sessao!;
+        new RepositorioSessao(Path.Combine(pastaDados, "sessao.json")).Salvar(sessao.GerarEstado());
+
+        var hosts = new AplicadorHosts(_hosts, Path.Combine(pastaDados, "hosts.foco-original"), new MontadorHosts(MarcadoresHosts.Dev), () => { });
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)") { SafeBootAtivo = true, TarefaVigiaAtiva = true };
+        var acoes = new AcoesVigiaFalsas
+        {
+            ServicoExiste = false,
+            ServicoRodando = false,
+            AoInstalar = () =>
+            {
+                // Sessão expira no meio da reinstalação -> revalidação antes de IniciarServico deve abortar inicialização e limpar!
+                _mono.Avancar(TimeSpan.FromMinutes(5));
+                _rede.Hora = _rede.Hora!.Value.AddMinutes(5);
+            }
+        };
+
+        var r = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes, falso, hosts, rel);
+        Assert.False(r.BloqueioAtivo);
+        Assert.False(acoes.Iniciado);
+        Assert.False(falso.SafeBootAtivo);
+        Assert.False(falso.TarefaVigiaAtiva);
     }
 
     [Theory]
@@ -690,20 +766,97 @@ public class EndurecimentoTestes : IDisposable
         Assert.Equal(sddlPersonalizado, falso.SddlServico);
     }
 
+    [Theory]
+    [InlineData("ERROR: The system cannot find the file specified.", true)]
+    [InlineData("ERRO: O sistema não pode encontrar o arquivo especificado.", true)]
+    [InlineData("ERROR: Access is denied.", false)]
+    [InlineData("ERROR: The RPC server is unavailable.", false)]
+    [InlineData("", false)]
+    public void W08_R2_Item6_ClassificacaoSchtasks_DistingueNaoExisteDeErroOperacional(string saida, bool esperadoInexistente)
+    {
+        Assert.Equal(esperadoInexistente, SistemaEndurecimentoWindows.EhSaidaTarefaInexistente(saida));
+    }
+
+    [Fact]
+    public void W08_R2_Item6_SemManifesto_DetectaERemoveArtefatoParcialDeSafeBootETarefa()
+    {
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)")
+        {
+            SafeBootParcial = true,
+            TarefaVigiaParcial = true
+        };
+        var manifesto = Path.Combine(_pasta, "endurecimento-manifesto.json");
+        var aplicador = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+
+        var rev = aplicador.Reverter();
+        Assert.True(rev.Alterou);
+        Assert.Equal(0, rev.Erros);
+        Assert.False(falso.SafeBootParcial);
+        Assert.False(falso.TarefaVigiaParcial);
+    }
+
+    [Fact]
+    public void W08_R2_Item7_HostsAclHerancaProtegidaENaoProtegida_RoundTripEmArquivoTemporario()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var arq = Path.Combine(_pasta, "hosts-heranca-teste");
+        File.WriteAllText(arq, HostsOriginal);
+
+        // 1. ACL herdada (não protegida) com regra explícita adicional
+        var segHerdada = new FileInfo(arq).GetAccessControl(AccessControlSections.Access);
+        segHerdada.SetAccessRuleProtection(isProtected: false, preserveInheritance: true);
+        segHerdada.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null),
+            FileSystemRights.ReadAndExecute, AccessControlType.Allow));
+        new FileInfo(arq).SetAccessControl(segHerdada);
+        var sddlHerdadaAntes = new FileInfo(arq).GetAccessControl(AccessControlSections.Access)
+            .GetSecurityDescriptorSddlForm(AccessControlSections.Access)!;
+
+        new FileInfo(arq).SetAccessControl(EndurecimentoHosts.CriarSeguranca());
+        Assert.True(EndurecimentoHosts.EhSegurancaEndurecida(new FileInfo(arq).GetAccessControl(AccessControlSections.Access)));
+
+        var restaurarHerdada = new FileSecurity();
+        restaurarHerdada.SetSecurityDescriptorSddlForm(sddlHerdadaAntes, AccessControlSections.Access);
+        new FileInfo(arq).SetAccessControl(restaurarHerdada);
+        var segHerdadaDepois = new FileInfo(arq).GetAccessControl(AccessControlSections.Access);
+        Assert.False(segHerdadaDepois.AreAccessRulesProtected);
+        Assert.Equal(sddlHerdadaAntes, segHerdadaDepois.GetSecurityDescriptorSddlForm(AccessControlSections.Access));
+
+        // 2. ACL protegida personalizada
+        var segProtegida = new FileSecurity();
+        segProtegida.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        segProtegida.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl, AccessControlType.Allow));
+        segProtegida.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), FileSystemRights.Modify, AccessControlType.Allow));
+        new FileInfo(arq).SetAccessControl(segProtegida);
+        var sddlProtegidaAntes = new FileInfo(arq).GetAccessControl(AccessControlSections.Access)
+            .GetSecurityDescriptorSddlForm(AccessControlSections.Access)!;
+
+        new FileInfo(arq).SetAccessControl(EndurecimentoHosts.CriarSeguranca());
+        var restaurarProtegida = new FileSecurity();
+        restaurarProtegida.SetSecurityDescriptorSddlForm(sddlProtegidaAntes, AccessControlSections.Access);
+        new FileInfo(arq).SetAccessControl(restaurarProtegida);
+        var segProtegidaDepois = new FileInfo(arq).GetAccessControl(AccessControlSections.Access);
+        Assert.True(segProtegidaDepois.AreAccessRulesProtected);
+        Assert.Equal(sddlProtegidaAntes, segProtegidaDepois.GetSecurityDescriptorSddlForm(AccessControlSections.Access));
+    }
+
     private sealed class SistemaEndurecimentoFalso(string sddlServicoInicial, string sddlHostsInicial) : ISistemaEndurecimento
     {
         public string SddlServico { get; set; } = sddlServicoInicial;
         public string SddlHosts { get; set; } = sddlHostsInicial;
+        public bool ExisteServico { get; set; } = true;
         public bool HostsEndurecido { get; set; }
         public bool SafeBootAtivo { get; set; }
+        public bool SafeBootParcial { get; set; }
         public string? NomeSafeBoot { get; private set; }
         public bool TarefaVigiaAtiva { get; set; }
+        public bool TarefaVigiaParcial { get; set; }
         public string? NomeTarefaVigia { get; private set; }
         public bool FalharAoAplicarSddlServico { get; set; }
         public bool FalharAoRestaurarSddlServico { get; set; }
         public List<string> ServicosMutados { get; } = [];
         public List<string> TarefasMutadas { get; } = [];
 
+        public bool ServicoExiste(string nomeServico) => ExisteServico;
         public string ObterSddlServico(string nomeServico) => SddlServico;
         public void AplicarSddlServico(string nomeServico, string sddl)
         {
@@ -729,12 +882,14 @@ public class EndurecimentoTestes : IDisposable
         }
 
         public bool SafeBootExiste(string nomeServico) => SafeBootAtivo;
-        public void GarantirSafeBoot(string nomeServico) { ServicosMutados.Add(nomeServico); SafeBootAtivo = true; NomeSafeBoot = nomeServico; }
-        public void RemoverSafeBoot(string nomeServico) { ServicosMutados.Add(nomeServico); SafeBootAtivo = false; }
+        public bool SafeBootPresenteOuParcial(string nomeServico) => SafeBootAtivo || SafeBootParcial;
+        public void GarantirSafeBoot(string nomeServico) { ServicosMutados.Add(nomeServico); SafeBootAtivo = true; SafeBootParcial = false; NomeSafeBoot = nomeServico; }
+        public void RemoverSafeBoot(string nomeServico) { ServicosMutados.Add(nomeServico); SafeBootAtivo = false; SafeBootParcial = false; }
 
         public bool TarefaVigiaExiste(string nomeTarefa, string caminhoExe) => TarefaVigiaAtiva;
-        public void GarantirTarefaVigia(string nomeTarefa, string nomeServico, string caminhoExe) { TarefasMutadas.Add(nomeTarefa); TarefaVigiaAtiva = true; NomeTarefaVigia = nomeTarefa; }
-        public void RemoverTarefaVigia(string nomeTarefa) { TarefasMutadas.Add(nomeTarefa); TarefaVigiaAtiva = false; }
+        public bool TarefaVigiaPresenteOuParcial(string nomeTarefa) => TarefaVigiaAtiva || TarefaVigiaParcial;
+        public void GarantirTarefaVigia(string nomeTarefa, string nomeServico, string caminhoExe) { TarefasMutadas.Add(nomeTarefa); TarefaVigiaAtiva = true; TarefaVigiaParcial = false; NomeTarefaVigia = nomeTarefa; }
+        public void RemoverTarefaVigia(string nomeTarefa) { TarefasMutadas.Add(nomeTarefa); TarefaVigiaAtiva = false; TarefaVigiaParcial = false; }
     }
 
     private sealed class AcoesVigiaFalsas : IAcoesVigia
@@ -743,10 +898,11 @@ public class EndurecimentoTestes : IDisposable
         public bool ServicoRodando { get; set; }
         public bool Reinstalado { get; private set; }
         public bool Iniciado { get; private set; }
+        public Action? AoInstalar { get; set; }
 
         public bool ExisteServico(string nomeServico) => ServicoExiste;
         public bool ServicoEstaRodando(string nomeServico) => ServicoRodando;
-        public void InstalarServico(string nomeServico, string caminhoExe) { Reinstalado = true; ServicoExiste = true; }
+        public void InstalarServico(string nomeServico, string caminhoExe) { Reinstalado = true; ServicoExiste = true; AoInstalar?.Invoke(); }
         public void IniciarServico(string nomeServico) { Iniciado = true; ServicoRodando = true; }
     }
 }

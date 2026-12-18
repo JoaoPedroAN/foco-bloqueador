@@ -225,7 +225,8 @@ public sealed class MotorServico
     private void AplicarBloqueiosRede()
     {
         var dominios = ListaAtual().ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray();
-        _hosts.Aplicar(dominios);
+        try { _hosts.Aplicar(dominios); }
+        catch (Exception e) { _log($"falha ao aplicar hosts: {e.Message}"); }
         if (_endurecimento is not null)
         {
             try { _endurecimento.Aplicar(); }
@@ -268,7 +269,8 @@ public sealed class MotorServico
             }
             else
             {
-                _hosts.Remover();
+                try { _hosts.Remover(); }
+                catch (Exception e) { _log($"falha ao remover bloco do hosts: {e.Message}"); }
                 try { _endurecimento?.Reverter(); }
                 catch (Exception e) { _log($"falha ao reverter endurecimento: {e.Message}"); }
                 // W04 está isolada. Só o manifesto de instalações anteriores autoriza a recuperação.

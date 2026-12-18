@@ -5,12 +5,17 @@ namespace Foco.Servico;
 
 /// <summary>
 /// Constrói e valida a ACL do arquivo hosts durante a sessão: DACL protegida (sem herança) concedendo escrita/exclusão/alteração
-/// exclusivamente ao SYSTEM e apenas leitura/execução aos administradores, usuários e serviços de rede/DNS.
+/// exclusivamente ao SYSTEM e apenas leitura/execução aos administradores, usuários e serviços de rede/DNS,
+/// além de fornecer descritor padrão seguro conhecido do Windows para recuperação sem manifesto/backup.
 /// </summary>
 public static class EndurecimentoHosts
 {
     public const FileSystemRights DireitosRestritosAoSystem =
-        FileSystemRights.Write | FileSystemRights.Delete | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
+        FileSystemRights.Write
+        | FileSystemRights.Delete
+        | FileSystemRights.DeleteSubdirectoriesAndFiles
+        | FileSystemRights.ChangePermissions
+        | FileSystemRights.TakeOwnership;
 
     private static readonly WellKnownSidType[] SidsLeitura =
     [
@@ -39,31 +44,62 @@ public static class EndurecimentoHosts
         return seg;
     }
 
+    /// <summary>SDDL padrão seguro conhecido do Windows para o arquivo hosts (permite escrita de SYSTEM e Admins, leitura aos usuários).</summary>
+    public static string SddlPadraoSeguro()
+    {
+        var seg = new FileSecurity();
+        seg.SetAccessRuleProtection(isProtected: false, preserveInheritance: false);
+        seg.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+            FileSystemRights.FullControl, AccessControlType.Allow));
+        seg.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+            FileSystemRights.FullControl, AccessControlType.Allow));
+        seg.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null),
+            FileSystemRights.ReadAndExecute, AccessControlType.Allow));
+        return seg.GetSecurityDescriptorSddlForm(AccessControlSections.Access)
+            ?? "D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a9;;;BU)";
+    }
+
     public static bool EhSegurancaEndurecida(FileSecurity seg)
     {
         if (!seg.AreAccessRulesProtected) return false;
 
         var regras = seg.GetAccessRules(true, false, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().ToList();
         var sistema = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
-        var admins = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
-        var autenticados = new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null);
         var todos = new SecurityIdentifier(WellKnownSidType.WorldSid, null);
+        var sidsLeitura = SidsLeitura.Select(s => new SecurityIdentifier(s, null)).ToArray();
 
         foreach (var r in regras.Where(r => r.AccessControlType == AccessControlType.Deny))
         {
             if (r.IdentityReference.Equals(sistema)
-                || r.IdentityReference.Equals(admins)
-                || r.IdentityReference.Equals(autenticados)
-                || r.IdentityReference.Equals(todos))
+                || r.IdentityReference.Equals(todos)
+                || sidsLeitura.Any(s => r.IdentityReference.Equals(s)))
                 return false;
         }
 
-        var allowSy = regras.FirstOrDefault(r => r.AccessControlType == AccessControlType.Allow && r.IdentityReference.Equals(sistema));
-        if (allowSy is null || !allowSy.FileSystemRights.HasFlag(FileSystemRights.FullControl)) return false;
-
-        foreach (var r in regras.Where(r => r.AccessControlType == AccessControlType.Allow && !r.IdentityReference.Equals(sistema)))
+        FileSystemRights direitosSy = 0;
+        var direitosPorSid = new Dictionary<SecurityIdentifier, FileSystemRights>();
+        foreach (var r in regras.Where(r => r.AccessControlType == AccessControlType.Allow))
         {
-            if ((r.FileSystemRights & DireitosRestritosAoSystem) != 0) return false;
+            if (r.IdentityReference is not SecurityIdentifier sid) continue;
+            if (sid.Equals(sistema))
+            {
+                direitosSy |= r.FileSystemRights;
+                continue;
+            }
+
+            if ((r.FileSystemRights & DireitosRestritosAoSystem) != 0)
+                return false;
+
+            direitosPorSid[sid] = direitosPorSid.GetValueOrDefault(sid) | r.FileSystemRights;
+        }
+
+        if ((direitosSy & FileSystemRights.FullControl) != FileSystemRights.FullControl)
+            return false;
+
+        foreach (var sid in sidsLeitura)
+        {
+            if (!direitosPorSid.TryGetValue(sid, out var dir) || (dir & FileSystemRights.ReadAndExecute) != FileSystemRights.ReadAndExecute)
+                return false;
         }
 
         return true;

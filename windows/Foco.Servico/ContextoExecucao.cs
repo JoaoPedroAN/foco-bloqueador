@@ -1,0 +1,27 @@
+using System.Security.Principal;
+using Microsoft.Extensions.Hosting.WindowsServices;
+
+namespace Foco.Servico;
+
+/// <summary>
+/// Verifica o contexto real de execução do processo para impedir que adaptadores reais do Windows
+/// (SDDL do serviço, ACL do hosts, SafeBoot, tarefa vigia e sc.exe) rodem fora do serviço Windows/SYSTEM ou do GitHub Actions.
+/// </summary>
+internal static class ContextoExecucao
+{
+    public static bool EhAutorizadoSistemaReal() =>
+        (OperatingSystem.IsWindows() && (WindowsServiceHelpers.IsWindowsService() || EhSystemAtual()))
+        || string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.Ordinal);
+
+    public static void ExigirAutorizacaoSistemaReal(string operacao)
+    {
+        if (!EhAutorizadoSistemaReal())
+            throw new InvalidOperationException($"Recusado: {operacao} só é permitido no serviço Windows/SYSTEM ou no GitHub Actions.");
+    }
+
+    private static bool EhSystemAtual()
+    {
+        try { return WindowsIdentity.GetCurrent().IsSystem; }
+        catch { return false; }
+    }
+}

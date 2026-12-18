@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Security.Principal;
 using System.Text.RegularExpressions;
 using Foco.Nucleo;
 
@@ -17,14 +16,21 @@ public sealed record ResultadoVigia(bool BloqueioAtivo, bool Agiu, int CodigoSai
 
 public sealed class AcoesVigiaWindows : IAcoesVigia
 {
+    public AcoesVigiaWindows()
+    {
+        ContextoExecucao.ExigirAutorizacaoSistemaReal("ações do vigia no Windows");
+    }
+
     public bool ExisteServico(string nomeServico)
     {
+        ContextoExecucao.ExigirAutorizacaoSistemaReal("consulta de serviço pelo vigia");
         MontadorEndurecimento.ValidarNomeServicoPermitido(nomeServico);
         return ExecutarSc($"query {nomeServico}").Codigo == 0;
     }
 
     public bool ServicoEstaRodando(string nomeServico)
     {
+        ContextoExecucao.ExigirAutorizacaoSistemaReal("consulta de estado do serviço pelo vigia");
         MontadorEndurecimento.ValidarNomeServicoPermitido(nomeServico);
         var (cod, saida) = ExecutarSc($"query {nomeServico}");
         return cod == 0 && Regex.IsMatch(saida, @"STATE\s*:\s*\d+\s+RUNNING");
@@ -32,10 +38,11 @@ public sealed class AcoesVigiaWindows : IAcoesVigia
 
     public void InstalarServico(string nomeServico, string caminhoExe)
     {
+        ContextoExecucao.ExigirAutorizacaoSistemaReal("reinstalação do serviço pelo vigia");
         MontadorEndurecimento.ValidarNomeServicoPermitido(nomeServico);
         var exe = Path.GetFullPath(caminhoExe);
         var criar = ExecutarSc($"create {nomeServico} binPath= \"\\\"{exe}\\\"\" start= auto obj= LocalSystem DisplayName= \"Foco Bloqueador\"");
-        if (criar.Codigo != 0 && ExisteServico(nomeServico) == false)
+        if (criar.Codigo != 0 && !ExisteServico(nomeServico))
             throw new InvalidOperationException($"Vigia falhou ao recriar serviço {nomeServico}: {criar.Saida}");
         ExecutarSc($"description {nomeServico} \"Aplica e mantém as sessões de bloqueio do Foco.\"");
         ExecutarSc($"failure {nomeServico} reset= 0 actions= restart/1000/restart/1000/restart/1000");
@@ -44,6 +51,7 @@ public sealed class AcoesVigiaWindows : IAcoesVigia
 
     public void IniciarServico(string nomeServico)
     {
+        ContextoExecucao.ExigirAutorizacaoSistemaReal("inicialização do serviço pelo vigia");
         MontadorEndurecimento.ValidarNomeServicoPermitido(nomeServico);
         if (ServicoEstaRodando(nomeServico)) return;
         var r = ExecutarSc($"start {nomeServico}");
@@ -69,70 +77,192 @@ public sealed class AcoesVigiaWindows : IAcoesVigia
 
 /// <summary>
 /// Executado pela tarefa agendada vigia (--vigia) como SYSTEM a cada minuto e no logon/boot:
-/// verifica se há sessão manual ou janela agendada ativa e, em caso afirmativo, reinstala e religa o serviço se tiver sumido ou parado.
+/// quando há bloqueio confirmado (sessão manual ou janela agendada), reinstala e religa o serviço;
+/// quando o bloqueio expirou com serviço parado/ausente ou há proteções residuais, limpa todas as camadas e remove a própria tarefa.
 /// </summary>
 public static class VigiaServico
 {
-    public static ResultadoVigia Executar(ConfigServico cfg) =>
-        Executar(
-            cfg,
-            caminhoExe: null,
-            acoes: null,
-            relogios: null,
-            limites: null,
-            permitirSistemaReal: false,
-            valorGithubActions: Environment.GetEnvironmentVariable("GITHUB_ACTIONS"),
-            ehSystem: OperatingSystem.IsWindows() && WindowsIdentity.GetCurrent().IsSystem);
+    private enum EstadoLeituraBloqueio { Ativo, Inativo, Inconclusivo }
 
-    public static ResultadoVigia Executar(
-        ConfigServico cfg,
-        string? caminhoExe = null,
-        IAcoesVigia? acoes = null,
-        Relogios? relogios = null,
-        Limites? limites = null,
-        bool permitirSistemaReal = false,
-        string? valorGithubActions = null,
-        bool ehSystem = false)
+    public static ResultadoVigia Executar(ConfigServico cfg)
     {
-        var noActions = valorGithubActions == "true";
-        if (!permitirSistemaReal && !ehSystem && !noActions)
-            throw new InvalidOperationException("Recusado: o vigia do serviço só pode executar como SYSTEM ou no GitHub Actions.");
-
+        ContextoExecucao.ExigirAutorizacaoSistemaReal("execução do vigia do serviço");
         MontadorEndurecimento.ValidarNomeServicoPermitido(cfg.NomeServico);
-        var exe = caminhoExe ?? Environment.ProcessPath ?? AppContext.BaseDirectory;
-        var log = new LogArquivo(cfg.ArquivoLog);
+        MontadorEndurecimento.ValidarNomeTarefaVigiaPermitido(cfg.NomeTarefaVigia);
 
-        if (relogios is null)
+        var mono = new RelogioMonotonicoReal();
+        var rede = RelogioRedeHttp.Padrao(mono);
+        rede.Atualizar();
+        var relogios = new Relogios(mono, new RelogioSistemaReal(), rede);
+        var exe = Environment.ProcessPath ?? AppContext.BaseDirectory;
+        var hosts = new AplicadorHosts(
+            AplicadorHosts.CaminhoHostsDoWindows,
+            Path.Combine(cfg.PastaDados, "hosts.foco-original"),
+            new MontadorHosts(cfg.EhDev ? MarcadoresHosts.Dev : MarcadoresHosts.Producao),
+            AplicadorHosts.LimparCacheDns,
+            permitirSistemaReal: ContextoExecucao.EhAutorizadoSistemaReal());
+
+        var res = Executar(
+            cfg,
+            exe,
+            new AcoesVigiaWindows(),
+            new SistemaEndurecimentoWindows(),
+            hosts,
+            relogios);
+
+        if (!res.BloqueioAtivo)
         {
-            var mono = new RelogioMonotonicoReal();
-            var rede = RelogioRedeHttp.Padrao(mono);
-            rede.Atualizar();
-            relogios = new Relogios(mono, new RelogioSistemaReal(), rede);
+            var caminhoPoliticas = Path.Combine(cfg.PastaDados, "politicas-manifesto.json");
+            if (File.Exists(caminhoPoliticas))
+            {
+                var log = new LogArquivo(cfg.ArquivoLog);
+                try
+                {
+                    var politicas = new AplicadorPoliticas(
+                        caminhoPoliticas,
+                        new RegistroWindowsPoliticas(permitirSistemaReal: ContextoExecucao.EhAutorizadoSistemaReal()),
+                        AplicadorPoliticas.LocalizarDiretoriosFirefoxInstalados,
+                        log.Escrever,
+                        permitirSistemaReal: ContextoExecucao.EhAutorizadoSistemaReal());
+                    if (ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever) == EstadoLeituraBloqueio.Inativo)
+                        politicas.Reverter();
+                }
+                catch (Exception e)
+                {
+                    log.Escrever($"vigia: falha ao limpar políticas legadas: {e.Message}");
+                }
+            }
         }
 
-        if (!BloqueioEstaAtivo(cfg.PastaDados, relogios, log.Escrever))
-            return new(false, false);
-
-        acoes ??= new AcoesVigiaWindows();
-        var agiu = false;
-        if (!acoes.ExisteServico(cfg.NomeServico))
-        {
-            acoes.InstalarServico(cfg.NomeServico, exe);
-            acoes.IniciarServico(cfg.NomeServico);
-            agiu = true;
-            log.Escrever($"vigia: serviço {cfg.NomeServico} reinstalado e religado.");
-        }
-        else if (!acoes.ServicoEstaRodando(cfg.NomeServico))
-        {
-            acoes.IniciarServico(cfg.NomeServico);
-            agiu = true;
-            log.Escrever($"vigia: serviço {cfg.NomeServico} religado.");
-        }
-
-        return new(true, agiu);
+        return res;
     }
 
-    private static bool BloqueioEstaAtivo(string pastaDados, Relogios rel, Action<string> log)
+    internal static ResultadoVigia Executar(
+        ConfigServico cfg,
+        string? caminhoExe,
+        IAcoesVigia acoes,
+        ISistemaEndurecimento sistemaEndurecimento,
+        AplicadorHosts hosts,
+        Relogios relogios,
+        string? caminhoCoordenacaoHosts = null)
+    {
+        if (acoes is AcoesVigiaWindows || sistemaEndurecimento is SistemaEndurecimentoWindows || hosts.EhHostsReal)
+            ContextoExecucao.ExigirAutorizacaoSistemaReal("execução real do vigia do serviço");
+
+        MontadorEndurecimento.ValidarNomeServicoPermitido(cfg.NomeServico);
+        MontadorEndurecimento.ValidarNomeTarefaVigiaPermitido(cfg.NomeTarefaVigia);
+
+        var exe = caminhoExe ?? Environment.ProcessPath ?? AppContext.BaseDirectory;
+        var log = new LogArquivo(cfg.ArquivoLog);
+        var endurecimento = new AplicadorEndurecimento(
+            Path.Combine(cfg.PastaDados, "endurecimento-manifesto.json"),
+            cfg,
+            exe,
+            sistemaEndurecimento,
+            log.Escrever,
+            caminhoCoordenacaoHosts);
+
+        var estado = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever);
+        if (estado == EstadoLeituraBloqueio.Inconclusivo)
+            return new(false, false);
+
+        if (estado == EstadoLeituraBloqueio.Ativo)
+        {
+            var agiu = false;
+            if (!acoes.ExisteServico(cfg.NomeServico))
+            {
+                var recheckInstalar = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever);
+                if (recheckInstalar == EstadoLeituraBloqueio.Inconclusivo) return new(false, false);
+                if (recheckInstalar == EstadoLeituraBloqueio.Inativo)
+                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, relogios, log.Escrever);
+
+                acoes.InstalarServico(cfg.NomeServico, exe);
+
+                var recheckIniciar = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever);
+                if (recheckIniciar == EstadoLeituraBloqueio.Inconclusivo) return new(false, false);
+                if (recheckIniciar == EstadoLeituraBloqueio.Inativo)
+                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, relogios, log.Escrever);
+
+                acoes.IniciarServico(cfg.NomeServico);
+                agiu = true;
+                log.Escrever($"vigia: serviço {cfg.NomeServico} reinstalado e religado.");
+            }
+            else if (!acoes.ServicoEstaRodando(cfg.NomeServico))
+            {
+                var recheckIniciar = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever);
+                if (recheckIniciar == EstadoLeituraBloqueio.Inconclusivo) return new(false, false);
+                if (recheckIniciar == EstadoLeituraBloqueio.Inativo)
+                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, relogios, log.Escrever);
+
+                acoes.IniciarServico(cfg.NomeServico);
+                agiu = true;
+                log.Escrever($"vigia: serviço {cfg.NomeServico} religado.");
+            }
+
+            return new(true, agiu);
+        }
+
+        return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, relogios, log.Escrever);
+    }
+
+    private static ResultadoVigia ExecutarLimpezaInativa(
+        ConfigServico cfg,
+        IAcoesVigia acoes,
+        AplicadorHosts hosts,
+        AplicadorEndurecimento endurecimento,
+        Relogios relogios,
+        Action<string> log)
+    {
+        var servicoAtivo = acoes.ExisteServico(cfg.NomeServico) && acoes.ServicoEstaRodando(cfg.NomeServico);
+        if (servicoAtivo && !hosts.EstaAplicado() && !endurecimento.TemPendenciasDeLimpeza())
+            return new(false, false);
+
+        var agiu = false;
+
+        var antesHosts = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log);
+        if (antesHosts != EstadoLeituraBloqueio.Inativo)
+            return new(antesHosts == EstadoLeituraBloqueio.Ativo, false);
+
+        try
+        {
+            if (hosts.Remover().Alterou) agiu = true;
+        }
+        catch (Exception e)
+        {
+            log($"vigia: falha ao remover bloco do hosts fora de bloqueio: {e.Message}");
+        }
+
+        var antesEndurecimento = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log);
+        if (antesEndurecimento != EstadoLeituraBloqueio.Inativo)
+            return new(antesEndurecimento == EstadoLeituraBloqueio.Ativo, agiu);
+
+        try
+        {
+            if (endurecimento.Reverter().Alterou) agiu = true;
+        }
+        catch (Exception e)
+        {
+            log($"vigia: falha ao reverter endurecimento fora de bloqueio: {e.Message}");
+        }
+
+        if (agiu)
+            log($"vigia: limpeza concluída fora de bloqueio para {cfg.NomeServico}.");
+
+        return new(false, agiu);
+    }
+
+    private static EstadoLeituraBloqueio ConsultarEstadoBloqueioComRetentativa(string pastaDados, Relogios rel, Action<string> log)
+    {
+        for (var tentativa = 0; tentativa < 3; tentativa++)
+        {
+            var estado = ConsultarEstadoBloqueio(pastaDados, rel, log);
+            if (estado != EstadoLeituraBloqueio.Inconclusivo) return estado;
+            if (tentativa < 2) Thread.Sleep(150);
+        }
+        return EstadoLeituraBloqueio.Inconclusivo;
+    }
+
+    private static EstadoLeituraBloqueio ConsultarEstadoBloqueio(string pastaDados, Relogios rel, Action<string> log)
     {
         var caminhoSessao = Path.Combine(pastaDados, "sessao.json");
         var repoSessao = new RepositorioSessao(caminhoSessao);
@@ -140,24 +270,33 @@ public static class VigiaServico
         {
             var estado = repoSessao.Carregar();
             if (estado is not null && Sessao.Restaurar(estado, rel).Ativa)
-                return true;
+                return EstadoLeituraBloqueio.Ativo;
         }
         catch (SessaoCorrompidaException)
         {
             var ultima = new DateTimeOffset(File.GetLastWriteTimeUtc(caminhoSessao), TimeSpan.Zero);
             var agora = rel.Rede.ObterHoraUtc() ?? rel.Sistema.AgoraUtc;
             if (agora < ultima + MotorServico.LimiteSessaoCorrompida)
-                return true;
+                return EstadoLeituraBloqueio.Ativo;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // Se não deu para ler o sessao.json por bloqueio transitório, assume que pode haver sessão ativa.
-            log($"vigia: falha transitória ao ler sessao.json ({e.Message}); mantendo vigilância.");
-            return true;
+            log($"vigia: falha transitória ao ler sessao.json ({e.Message}); leitura inconclusiva, mantendo estado atual.");
+            return EstadoLeituraBloqueio.Inconclusivo;
         }
 
-        var agenda = new AgendaServico(pastaDados, rel, log);
-        var reg = agenda.Ler();
-        return reg.Agenda.Consultar(reg.UltimaHora, TimeZoneInfo.Local).Ativa;
+        try
+        {
+            var agenda = new AgendaServico(pastaDados, rel, log);
+            var reg = agenda.Ler();
+            return reg.Agenda.Consultar(reg.UltimaHora, TimeZoneInfo.Local).Ativa
+                ? EstadoLeituraBloqueio.Ativo
+                : EstadoLeituraBloqueio.Inativo;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log($"vigia: falha transitória ao ler agenda.json ({e.Message}); leitura inconclusiva, mantendo estado atual.");
+            return EstadoLeituraBloqueio.Inconclusivo;
+        }
     }
 }

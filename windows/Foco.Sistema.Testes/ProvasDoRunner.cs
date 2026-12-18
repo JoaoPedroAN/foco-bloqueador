@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -138,4 +140,111 @@ public static class ProvasDoRunner
         var json = await ClientePipe.EnviarAsync(nomePipe, JsonSerializer.Serialize(pedido), TimeSpan.FromSeconds(segundos));
         return JsonDocument.Parse(json).RootElement.Clone();
     }
+
+    /// <summary>
+    /// Executa um comando usando um token restrito (DISABLE_MAX_PRIVILEGE, removendo SeDebugPrivilege)
+    /// para validar negações de acesso sem privilégio de depuração no runner do Actions.
+    /// </summary>
+    public static (int Codigo, string Saida) ExecutarSemDebugPrivilege(string comando, int timeoutMs = 15_000)
+    {
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true")
+            throw new InvalidOperationException("Recusado: ExecutarSemDebugPrivilege só pode rodar no GitHub Actions.");
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException();
+
+        const uint tokenDuplicate = 0x0002;
+        const uint tokenAssignPrimary = 0x0001;
+        const uint tokenQuery = 0x0008;
+        const uint disableMaxPrivilege = 0x0001;
+
+        if (!OpenProcessToken(GetCurrentProcess(), tokenDuplicate | tokenAssignPrimary | tokenQuery, out var tokenAtual))
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Falha ao abrir token do processo atual.");
+
+        var saidaArq = Path.Combine(Path.GetTempPath(), $"foco-semdebug-{Guid.NewGuid():N}.log");
+        try
+        {
+            if (!CreateRestrictedToken(tokenAtual, disableMaxPrivilege, 0, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, out var tokenRestrito))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Falha ao criar token restrito sem SeDebugPrivilege.");
+            try
+            {
+                var si = new STARTUPINFOW { cb = Marshal.SizeOf<STARTUPINFOW>(), dwFlags = 0x00000001, wShowWindow = 0 };
+                var cmd = $"cmd.exe /c {comando} > \"{saidaArq}\" 2>&1";
+                if (!CreateProcessWithTokenW(tokenRestrito, 0, null, cmd, 0x08000000, IntPtr.Zero, null, ref si, out var pi))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(), "Falha ao iniciar processo com token restrito.");
+                try
+                {
+                    WaitForSingleObject(pi.hProcess, (uint)timeoutMs);
+                    if (!GetExitCodeProcess(pi.hProcess, out var codigo))
+                        codigo = 1;
+                    var texto = File.Exists(saidaArq) ? File.ReadAllText(saidaArq) : "";
+                    return (unchecked((int)codigo), texto);
+                }
+                finally
+                {
+                    CloseHandle(pi.hThread);
+                    CloseHandle(pi.hProcess);
+                }
+            }
+            finally
+            {
+                CloseHandle(tokenRestrito);
+            }
+        }
+        finally
+        {
+            CloseHandle(tokenAtual);
+            try { if (File.Exists(saidaArq)) File.Delete(saidaArq); } catch { }
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct STARTUPINFOW
+    {
+        public int cb;
+        public string? lpReserved;
+        public string? lpDesktop;
+        public string? lpTitle;
+        public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
+        public short wShowWindow, cbReserved2;
+        public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PROCESS_INFORMATION
+    {
+        public IntPtr hProcess, hThread;
+        public int dwProcessId, dwThreadId;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr GetCurrentProcess();
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool OpenProcessToken(IntPtr processHandle, uint desiredAccess, out IntPtr tokenHandle);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateRestrictedToken(
+        IntPtr existingTokenHandle, uint flags, uint disableSidCount, IntPtr sidsToDisable,
+        uint deletePrivilegeCount, IntPtr privilegesToDelete, uint restrictedSidCount, IntPtr sidsToRestrict,
+        out IntPtr newTokenHandle);
+
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateProcessWithTokenW(
+        IntPtr hToken, int dwLogonFlags, string? lpApplicationName, string lpCommandLine,
+        uint dwCreationFlags, IntPtr lpEnvironment, string? lpCurrentDirectory,
+        ref STARTUPINFOW lpStartupInfo, out PROCESS_INFORMATION lpProcessInformation);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern uint WaitForSingleObject(IntPtr hHandle, uint dwMilliseconds);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetExitCodeProcess(IntPtr hProcess, out uint lpExitCode);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr hObject);
 }
