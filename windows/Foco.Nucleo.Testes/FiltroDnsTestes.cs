@@ -623,6 +623,25 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.Equal("192.0.2.53", Assert.Single(rede.ObterInterface(11).ServidoresIpv4));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R4_TrocaSemEntregaImplicita(bool primeiroDev)
+    {
+        var original = new ConfiguracaoDnsInterface(10, "{A}", "A", true, false, ["192.0.2.53"], false, true, []);
+        var rede = new SistemaDnsRedeFalso([original]);
+        AplicadorDnsRede Novo(bool dev) => new(Path.Combine(_pasta, dev ? "dev.json" : "prod.json"),
+            ConfigServico.Para(dev), "fake.exe", rede, caminhoCoordenacao: Path.Combine(_pasta, "coord.json"));
+        Assert.Equal(0, Novo(primeiroDev).Aplicar().Erros);
+        Assert.True(Novo(!primeiroDev).Aplicar().Erros > 0);
+        Assert.False(rede.FirewallAtivo(ConfigServico.Para(!primeiroDev).NomeGrupoFirewall));
+        Assert.Equal(0, Novo(primeiroDev).Reverter().Erros);
+        Assert.True(PlanejadorRedeDns.ConfiguracaoEquivalente(original, rede.ObterInterface(10)));
+        Assert.Equal(0, Novo(!primeiroDev).Aplicar().Erros);
+        Assert.Equal(0, Novo(!primeiroDev).Reverter().Erros);
+        Assert.True(PlanejadorRedeDns.ConfiguracaoEquivalente(original, rede.ObterInterface(10)));
+    }
+
     [Fact]
     public async Task R4_Contencao()
     {

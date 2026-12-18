@@ -15,3 +15,7 @@ Base caa124d. R4 exige devolver o estado original e preservar mudanças posterio
 ## Refinamento após o primeiro ensaio W10
 
 Em runner sem dados DEV nem coordenação preexistentes, ambas as pastas devem desaparecer. Qualquer arquivo ou diretório remanescente reprova. Proteger conteúdo desconhecido e recusar o pacote se as pastas já existirem. Medir também a presença da chave de desinstalação, atalho, binários e serviço.
+
+## Exclusão entre ambientes e confirmação final da tarefa
+
+Com um ambiente já redirecionado, o segundo deve recusar a sobreposição de responsáveis, sem criar regras. Após devolução confirmada, repetir o ciclo inverso. Com o backup aberto sem permissão de exclusão ou remoção simulada da tarefa sem efeito, a limpeza deve falhar, manter a tarefa e terminar na retentativa.

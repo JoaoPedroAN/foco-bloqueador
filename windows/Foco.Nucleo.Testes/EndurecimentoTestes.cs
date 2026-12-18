@@ -994,6 +994,25 @@ public class EndurecimentoTestes : IDisposable
 
     // ---- Regressões exigidas na Rodada 3 ----
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R4_VigiaUltimo(bool bloquearBackup)
+    {
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)(A;;FA;;;SY)");
+        var app = new AplicadorEndurecimento(Path.Combine(_pasta,"end.json"), ConfigServico.Dev, "fake.exe", falso, _log.Add);
+        Assert.Equal(0, app.Aplicar().Erros);
+        falso.IgnorarRemocao = !bloquearBackup;
+        using (bloquearBackup ? File.Open(Path.Combine(_pasta,"end.backup.json"),FileMode.Open,FileAccess.Read,FileShare.Read) : null)
+        {
+            Assert.True(app.Reverter().Erros > 0);
+            Assert.True(falso.TarefaVigiaAtiva);
+        }
+        falso.IgnorarRemocao = false;
+        Assert.Equal(0, app.Reverter().Erros);
+        Assert.False(falso.TarefaVigiaAtiva);
+    }
+
     [Fact]
     public void R4_SemOrigem()
     {
@@ -1431,7 +1450,8 @@ public class EndurecimentoTestes : IDisposable
         public bool TarefaVigiaExiste(string nomeTarefa, string caminhoExe) => TarefaVigiaAtiva;
         public bool TarefaVigiaPresenteOuParcial(string nomeTarefa) => TarefaVigiaAtiva || TarefaVigiaParcial;
         public void GarantirTarefaVigia(string nomeTarefa, string nomeServico, string caminhoExe) { TarefasMutadas.Add(nomeTarefa); TarefaVigiaAtiva = true; TarefaVigiaParcial = false; NomeTarefaVigia = nomeTarefa; }
-        public void RemoverTarefaVigia(string nomeTarefa) { TarefasMutadas.Add(nomeTarefa); TarefaVigiaAtiva = false; TarefaVigiaParcial = false; }
+        public bool IgnorarRemocao { get; set; }
+        public void RemoverTarefaVigia(string nomeTarefa) { if (IgnorarRemocao) return; TarefasMutadas.Add(nomeTarefa); TarefaVigiaAtiva = false; TarefaVigiaParcial = false; }
     }
 
     private sealed class AcoesVigiaFalsas : IAcoesVigia
