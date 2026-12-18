@@ -27,6 +27,9 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build
         run: dotnet build windows/Foco.sln --configuration Release
+      - name: Comparador de recuperação com dados sintéticos
+        shell: powershell
+        run: ./ferramentas/testes/recuperacao.Tests.ps1
       - name: Testes unitários (tudo menos Sistema)
         shell: powershell
         run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln --configuration Release --no-build --filter 'Categoria!=Sistema&Categoria!=PoliticasExperimental&Categoria!=HostsFirefoxExperimental'" -Saida evidencias-runner/unitarios.png
@@ -54,6 +57,9 @@ jobs:
         run: dotnet publish windows/Foco.Servico -c Release -r win-x64 --self-contained true -p:Dev=true -o servico-dev
       - name: Publicar o app (build DEV, autocontido) para os testes de sistema
         run: dotnet publish windows/Foco.App -c Release -r win-x64 --self-contained true -p:Dev=true -o app-dev
+      - name: Registrar referência limpa DEV no diretório temporário
+        shell: powershell
+        run: ./ferramentas/recuperar.ps1 -Dev -RegistrarReferencia -Referencia "$env:RUNNER_TEMP\foco-antes.json"
       - name: Testes de sistema (só rodam aqui; mexem no hosts e instalam o serviço no runner descartável)
         shell: powershell
         env:
@@ -89,6 +95,14 @@ jobs:
           foreach ($teste in $testesObrigatorios) {
             if ($log -notmatch "(?m)^\s*Passed [^\r\n]*\.$teste\s+\[") { throw "Teste obrigatório ausente: $teste" }
           }
+      - name: Conferir resíduos DEV antes da limpeza de emergência
+        if: always()
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path evidencias-runner | Out-Null
+          ./ferramentas/recuperar.ps1 -Dev -SoConferir -Referencia "$env:RUNNER_TEMP\foco-antes.json" |
+            Tee-Object -FilePath evidencias-runner/w10-conferencia.log
+          exit $LASTEXITCODE
       - name: Captura da tela do runner
         if: always()
         shell: powershell

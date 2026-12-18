@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\recuperacao.lib.ps1')
 function New-FocoEstadoSimulado {
     [pscustomobject]@{
@@ -11,7 +11,6 @@ function New-FocoEstadoSimulado {
         Residuos = @()
     }
 }
-$base = New-FocoEstadoSimulado
 $falhas = @()
 foreach ($item in 'Igual','Hosts','Permissoes','Dns','Politicas','Residuos','Ambiente','Versao','Ausente','Incompleta','BaseSuja') {
     $depois = New-FocoEstadoSimulado
@@ -31,4 +30,8 @@ foreach ($item in 'Igual','Hosts','Permissoes','Dns','Politicas','Residuos','Amb
     if ($codigo -ne $esperado) { $falhas += "$item esperado $esperado recebido $codigo" }
 }
 if ($falhas.Count) { throw ($falhas -join ', ') }
-'11 casos simulados passaram'
+$estado = New-FocoEstadoSimulado
+$copia = $estado | ConvertTo-Json -Compress | ConvertFrom-Json
+if ((Compare-FocoEstado $estado $copia) -ne 0) { throw 'Referência perdeu dados no JSON' }
+if ((Get-FocoResumo @()) -eq (Get-FocoResumo @('novo'))) { throw 'Resumo não diferencia dados' }
+'13 casos simulados passaram'

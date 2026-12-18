@@ -15,3 +15,13 @@ Antes da sessão, com a rede estável e sem bloqueios, registrar uma referência
 
 Fora de sessão e agenda, com estado confirmado e sem concorrência, preservar os originais por ambiente. Remover apenas regras próprias, confirmar a saída externa e só então restaurar DNS por GUID. Conservar pendências para placas ausentes. Reverter apenas o bloco do Foco e as políticas legadas identificadas, comparar DACLs e confirmar ausência de resíduos antes de remover dados de recuperação. Se a sessão estiver ativa ou o estado for incerto, recusar remoção e registrar o motivo. A prova exigida parte de instalação suja em runner descartável e termina com comparação independente. Essa etapa continua bloqueada.
 Prova inicial do comparador com referência sintética em ferramentas/testes/recuperacao.Tests.ps1. O controle idêntico passou e dez casos falharam por falso resultado limpo antes da implementação.
+
+## Uso no Actions
+
+O workflow Windows grava a referência com `-Dev -RegistrarReferencia` em RUNNER_TEMP e chama `-Dev -SoConferir` com a mesma referência antes da limpeza de emergência. O arquivo de resumo permanece no runner. O artefato evidencias contém apenas o resultado em w10-conferencia.log. A comparação cobre atributos retornados por DNSClient, conteúdo e SDDL do hosts, valores HKLM dos quatro navegadores, sinais DEV e registros compartilhados. Não cobre arquivo de políticas do Firefox, serviço instalado, permissões do serviço nem prova de navegação. Os testes específicos continuam necessários.
+
+O comparador passou nos 11 casos sintéticos e em mais dois controles de serialização e de resumo. Nenhum dos controles locais consulta o Windows real.
+
+## Se houver divergência
+
+Preservar os arquivos da pasta de dados do ambiente e de FocoCompartilhado. Não apagar manifesto, backup, quarentena ou firewall-id.txt. Verificar o horário da sessão e da última janela. Aguardar um ciclo de limpeza e repetir a conferência no mesmo runner. Se uma placa sumiu, aguardar que retorne com o mesmo GUID. Se houver colisão de nomes ou identificação ausente, não apagar regras pelo grupo. Se persistir diferença de permissões, preservar o descritor original e a releitura. Manter a entrega bloqueada e guardar apenas registros anonimizados.
