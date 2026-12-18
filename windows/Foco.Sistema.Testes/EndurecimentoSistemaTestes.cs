@@ -307,18 +307,26 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
                 && EstaBloqueado("instagram.com")
                 && File.Exists(CaminhoManifesto), TimeSpan.FromSeconds(15)));
 
-            // Aguarda a reta final da sessão (<= 6 s) e para APENAS o serviço como SYSTEM, mantendo a tarefa vigia habilitada.
-            // Ao expirar o bloqueio com o serviço parado, o próprio vigia deve limpar tudo e remover a si mesmo sem religar o serviço.
-            Assert.True(EsperarAte(() => _s.Status().GetAwaiter().GetResult().GetProperty("restanteSegundos").GetDouble() <= 6, TimeSpan.FromSeconds(65), 250));
+            var fimUtc = DateTimeOffset.Parse((await _s.Status()).GetProperty("fimUtc").GetString()!);
+
+            // Aguarda a reta final da sessão (<= 5 s) e para o serviço como SYSTEM pausando a tarefa apenas durante a transição
+            // até 1 s após fimUtc, para garantir que o bloqueio expire com o serviço parado e o próximo disparo automático do vigia limpe tudo.
+            Assert.True(EsperarAte(() => _s.Status().GetAwaiter().GetResult().GetProperty("restanteSegundos").GetDouble() <= 5, TimeSpan.FromSeconds(65), 250));
 
             var (codStop, saidaStop) = ExecutarComoSystem(
                 $"schtasks.exe /Change /TN \"{NomeTarefaVigia}\" /DISABLE | Out-Null; " +
                 $"schtasks.exe /End /TN \"{NomeTarefaVigia}\" 2>$null; " +
                 $"sc.exe stop {NomeServico} | Out-Null; " +
-                $"$t = [DateTime]::UtcNow.AddSeconds(15); while ((Get-Service '{NomeServico}' -ErrorAction SilentlyContinue).Status -ne 'Stopped' -and [DateTime]::UtcNow -lt $t) {{ Start-Sleep -Milliseconds 200 }}; " +
-                $"schtasks.exe /Change /TN \"{NomeTarefaVigia}\" /ENABLE | Out-Null");
+                $"$t = [DateTime]::UtcNow.AddSeconds(15); while ((Get-Service '{NomeServico}' -ErrorAction SilentlyContinue).Status -ne 'Stopped' -and [DateTime]::UtcNow -lt $t) {{ Start-Sleep -Milliseconds 200 }}");
             Assert.True(codStop == 0, saidaStop);
             Assert.True(EsperarAte(() => _s.Estado() == "STOPPED", TimeSpan.FromSeconds(20)));
+
+            var faltaParaFim = fimUtc.AddSeconds(2) - DateTimeOffset.UtcNow;
+            if (faltaParaFim > TimeSpan.Zero)
+                await Task.Delay(faltaParaFim);
+
+            var (codEnable, saidaEnable) = ExecutarComoSystem($"schtasks.exe /Change /TN \"{NomeTarefaVigia}\" /ENABLE | Out-Null");
+            Assert.True(codEnable == 0, saidaEnable);
 
             // Aguarda fim da sessão (~60 s) + disparo periódico do vigia (<= 1 min) -> limpeza completa com serviço ainda parado.
             var limpou = EsperarAte(() =>
