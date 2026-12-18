@@ -20,8 +20,12 @@ public partial class ServicoSistemaTestes
     public Task Servico_W04_HostsFirefoxPreAberto_BloqueiaELiberaEm15s() =>
         ExecutarEnsaioHostsNavegadoresAsync(incluirChromium: false, incluirFirefoxPreAberto: true, incluirFirefoxDurante: false, prefixoLog: "w04-hosts-exp");
 
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public Task W04_AlvoVisitadoNosQuatro() =>
+        ExecutarEnsaioHostsNavegadoresAsync(true, true, false, "w04-quatro", visitarAlvo: true);
+
     private async Task ExecutarEnsaioHostsNavegadoresAsync(
-        bool incluirChromium, bool incluirFirefoxPreAberto, bool incluirFirefoxDurante, string prefixoLog = "w04-hosts")
+        bool incluirChromium, bool incluirFirefoxPreAberto, bool incluirFirefoxDurante, string prefixoLog = "w04-hosts", bool visitarAlvo = false)
     {
         const string alvo = "example.org";
         const string controle = "github.com";
@@ -36,6 +40,7 @@ public partial class ServicoSistemaTestes
         var pasta = Directory.CreateTempSubdirectory("foco-w04-hosts-");
         CdpSessao? chrome = null;
         CdpSessao? edge = null;
+        CdpSessao? brave = null;
         FirefoxBidi? firefox = null;
         FirefoxBidi? firefoxDurante = null;
         try
@@ -57,7 +62,16 @@ public partial class ServicoSistemaTestes
             }
 
             await Task.WhenAll(abertos.Select(n => ConferirAcesso(n, urlControle, "antes", prefixoLog)));
-            // O alvo ainda não foi visitado. O controle está em um serviço independente, sem conexão TLS compartilhada.
+            if (visitarAlvo)
+            {
+                var exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                    @"BraveSoftware\Brave-Browser\Application\brave.exe");
+                Assert.True(File.Exists(exe), "Brave ausente");
+                brave = await CdpSessao.IniciarAsync(exe);
+                await brave.EnviarAsync("Network.setCacheDisabled", new { cacheDisabled = true });
+                abertos.Add(Chromium("brave", brave));
+                await Task.WhenAll(abertos.Select(n => ConferirAcesso(n, urlAlvo, "preaberto", prefixoLog)));
+            }
             var resposta = await _s.Enviar(new { cmd = "iniciar-sessao", segundos = 60 });
             Assert.True(resposta.GetProperty("ok").GetBoolean(), resposta.ToString());
             var restanteInicial = resposta.GetProperty("status").GetProperty("restanteSegundos").GetDouble();
@@ -108,6 +122,7 @@ public partial class ServicoSistemaTestes
         {
             if (firefoxDurante is not null) await firefoxDurante.DisposeAsync();
             if (firefox is not null) await firefox.DisposeAsync();
+            if (brave is not null) await brave.DisposeAsync();
             if (edge is not null) await edge.DisposeAsync();
             if (chrome is not null) await chrome.DisposeAsync();
             pasta.Delete(recursive: true);

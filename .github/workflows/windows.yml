@@ -32,7 +32,7 @@ jobs:
         run: ./ferramentas/testes/recuperacao.Tests.ps1
       - name: Testes unitários (tudo menos Sistema)
         shell: powershell
-        run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln --configuration Release --no-build --filter 'Categoria!=Sistema&Categoria!=PoliticasExperimental&Categoria!=HostsFirefoxExperimental'" -Saida evidencias-runner/unitarios.png
+        run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln --configuration Release --no-build --filter 'Categoria!=Sistema&Categoria!=PoliticasExperimental&Categoria!=HostsFirefoxExperimental&Categoria!=DiagnosticoR4'" -Saida evidencias-runner/unitarios.png
       - name: Limites do build DEV (máximo de 5 min; vermelho se -p:Dev=true não chegar ao Foco.Nucleo)
         shell: powershell
         env:

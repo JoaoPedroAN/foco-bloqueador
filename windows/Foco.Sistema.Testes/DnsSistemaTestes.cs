@@ -65,6 +65,76 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             throw;
         }
     }
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public async Task W09_TransportesEContencao()
+    {
+        var pasta = PastaEvidencias ?? throw new InvalidOperationException();
+        var arquivo = Path.Combine(pasta, "transportes.log");
+        string Provar(string fase)
+        {
+            var r = Executar("python", $"\"{Path.Combine(RaizDoRepositorio(), "ferramentas", "testes", "transportes.py")}\" {fase}", 18000);
+            Assert.True(r.Codigo == 0, r.Saida);
+            File.AppendAllText(arquivo, r.Saida);
+            return r.Saida;
+        }
+        await _s.UsarListaDeProducao();
+        await using var chrome = await CdpSessao.IniciarAsync(Chrome());
+        async Task Bing(string fase)
+        {
+            await chrome.NavegarAsync("https://www.bing.com/account/general?setlang=en-US");
+            var pagina = await chrome.LerPaginaAsync();
+            await chrome.SalvarScreenshotAsync($"bing-{fase}.png");
+            File.AppendAllText(arquivo, $"Bing {fase} SafeSearch={pagina.Texto.Contains("SafeSearch")} Strict={pagina.Texto.Contains("Strict")}\n");
+        }
+        await Bing("antes");
+        var antes = Provar("antes");
+        await _s.GarantirSessao();
+        Assert.True(EsperarAte(() => new SistemaDnsRedeWindows().RegrasFirewallAtivas(GrupoFirewall, _s.Exe!), TimeSpan.FromSeconds(15)));
+        var durante = Provar("durante");
+        await Bing("durante");
+        var segundos = (await _s.Status()).GetProperty("restanteSegundos").GetDouble();
+        Assert.True(segundos > 4);
+        await Task.Delay(TimeSpan.FromSeconds(segundos - 3));
+        var tempo = System.Diagnostics.Stopwatch.StartNew();
+        var caminho = Path.Combine(Directory.GetParent(ConfigServico.Dev.PastaDados)!.FullName,
+            "FocoCompartilhado", "dns-coordenacao.json.lock");
+        using var trava = File.Open(caminho, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var ultimo = 0L;
+        var maior = 0L;
+        var sucessos = 0;
+        var falhas = 0;
+        while (tempo.Elapsed.TotalSeconds < 32)
+        {
+            if (tempo.Elapsed.TotalSeconds >= 14) trava.Dispose();
+            var tarefa = Task.Run(() => Executar("powershell.exe",
+                "-NoProfile -Command \"Resolve-DnsName example.com -Type A -Server 8.8.8.8 -NoHostsFile -DnsOnly -QuickTimeout -ErrorAction Stop\"", 5000));
+            var local = Executar("powershell.exe",
+                "-NoProfile -Command \"Clear-DnsClientCache; (Resolve-DnsName example.com -Type A -DnsOnly -ErrorAction Stop).IPAddress\"", 5000);
+            var instante = tempo.ElapsedMilliseconds;
+            if (local.Codigo == 0 && local.Saida.Split(['\r','\n']).Any(ip => System.Net.IPAddress.TryParse(ip, out var a) && !a.Equals(System.Net.IPAddress.Any)))
+            {
+                sucessos++;
+                maior = Math.Max(maior, instante - ultimo);
+                ultimo = instante;
+            }
+            else falhas++;
+            File.AppendAllText(arquivo, $"{instante}ms sistema={local.Codigo} externo={(await tarefa).Codigo}\n");
+            await Task.Delay(250);
+        }
+        File.AppendAllText(arquivo, $"Sucessos={sucessos} falhas={falhas} maior intervalo entre sucessos={maior}ms\n");
+        await _s.EsperarSemBloqueioAsync();
+        var depois = Provar("depois");
+        await Bing("depois");
+        Assert.True(sucessos > 2 && falhas == 0);
+        Assert.Contains("Local=forcado", durante);
+        foreach (var tipo in new[] { "UDP53", "TCP53", "TCP853", "UDP853", "DoH" })
+        {
+            Assert.Contains(tipo + "=resposta", antes);
+            Assert.Contains(tipo + "=resposta", depois);
+            Assert.Matches(tipo + "=(Timeout|TimeoutError|PermissionError|ConnectionRefusedError)", durante);
+        }
+    }
+
     [FatoSistema, Trait("Categoria", "Sistema")]
     public async Task Dns_DominioDaListaPorno_Bloqueado()
     {
