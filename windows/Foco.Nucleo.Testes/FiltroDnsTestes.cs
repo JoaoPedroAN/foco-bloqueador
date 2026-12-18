@@ -764,6 +764,56 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.True(File.Exists(atualizadorOk.CaminhoHosts + ".corrompido"));
     }
 
+    [Fact]
+    public async Task W09_R2_AtualizarListas_ExigeShaConfiavelSemValorDoCliente()
+    {
+        var dados = Encoding.UTF8.GetBytes("0.0.0.0 entrada-externa.example\n");
+        var atualizador = new AtualizadorListasExternas(_pasta, _ => Task.FromResult(dados));
+
+        var resultado = await atualizador.AtualizarAsync();
+
+        Assert.False(resultado.Sucesso);
+        Assert.False(File.Exists(atualizador.CaminhoHosts));
+    }
+
+    [Fact]
+    public async Task W09_R2_AtualizarListas_SessaoIniciadaDuranteDownloadPreservaListaAnterior()
+    {
+        var hosts = Path.Combine(_pasta, "hosts");
+        File.WriteAllText(hosts, "127.0.0.1 localhost\r\n");
+        var dados = Encoding.UTF8.GetBytes("0.0.0.0 entrada-externa.example\n");
+        var iniciouDownload = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var download = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pastaListas = Path.Combine(_pasta, "lista");
+        var atualizador = new AtualizadorListasExternas(pastaListas, _ =>
+        {
+            iniciouDownload.SetResult();
+            return download.Task;
+        });
+        var motor = new MotorServico(
+            _pasta,
+            new AplicadorHosts(hosts, Path.Combine(_pasta, "hosts.bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
+            new Relogios(new MonotonicoFalso(TimeSpan.FromHours(1)), new SistemaFalso { AgoraUtc = T0 }, new RedeFalsa { Hora = T0 }),
+            Limites.Producao,
+            () => ListaPadrao.Carregar(dev: false),
+            _ => { }, atualizadorListas: atualizador);
+        var atualizacao = Task.Run(() => motor.AtualizarListas(ListaPornoStevenBlack.CalcularSha256(dados)));
+        try
+        {
+            await iniciouDownload.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(30)).Aceita);
+        }
+        finally
+        {
+            download.SetResult(dados);
+        }
+
+        var resultado = await atualizacao.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.False(resultado.Sucesso);
+        Assert.False(File.Exists(atualizador.CaminhoHosts));
+    }
+
     private static async Task<PacoteDns> ConsultarUdpAsync(int porta, string dominio, TipoRegistroDns tipo)
     {
         using var udp = new UdpClient();

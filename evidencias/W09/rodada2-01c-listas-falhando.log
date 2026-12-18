@@ -1,0 +1,47 @@
+dotnet test windows/Foco.Nucleo.Testes -c Release --no-restore --filter FullyQualifiedName~W09_R2_AtualizarListas_
+  Foco.Nucleo -> <checkout>\windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> <checkout>\windows\Foco.Servico\bin\Release\net10.0\Foco.Servico.dll
+  Foco.Nucleo.Testes -> <checkout>\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll
+Execução de teste para <checkout>\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.12]   Discovering: Foco.Nucleo.Testes
+[xUnit.net 00:00:00.32]   Discovered:  Foco.Nucleo.Testes
+[xUnit.net 00:00:00.35]   Starting:    Foco.Nucleo.Testes
+[xUnit.net 00:00:00.51]     Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AtualizarListas_SessaoIniciadaDuranteDownloadPreservaListaAnterior [FAIL]
+[xUnit.net 00:00:00.51]       Assert.False() Failure
+[xUnit.net 00:00:00.51]       Expected: False
+[xUnit.net 00:00:00.51]       Actual:   True
+[xUnit.net 00:00:00.51]       Stack Trace:
+[xUnit.net 00:00:00.51]         <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs(813,0): at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AtualizarListas_SessaoIniciadaDuranteDownloadPreservaListaAnterior()
+[xUnit.net 00:00:00.51]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:00.52]     Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AtualizarListas_ExigeShaConfiavelSemValorDoCliente [FAIL]
+[xUnit.net 00:00:00.52]       Assert.False() Failure
+[xUnit.net 00:00:00.52]       Expected: False
+[xUnit.net 00:00:00.52]       Actual:   True
+[xUnit.net 00:00:00.52]       Stack Trace:
+[xUnit.net 00:00:00.52]         <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs(775,0): at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AtualizarListas_ExigeShaConfiavelSemValorDoCliente()
+[xUnit.net 00:00:00.52]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:00.53]   Finished:    Foco.Nucleo.Testes
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AtualizarListas_SessaoIniciadaDuranteDownloadPreservaListaAnterior [106 ms]
+  Mensagem de erro:
+   Assert.False() Failure
+Expected: False
+Actual:   True
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AtualizarListas_SessaoIniciadaDuranteDownloadPreservaListaAnterior() in <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 813
+--- End of stack trace from previous location ---
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AtualizarListas_ExigeShaConfiavelSemValorDoCliente [6 ms]
+  Mensagem de erro:
+   Assert.False() Failure
+Expected: False
+Actual:   True
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_AtualizarListas_ExigeShaConfiavelSemValorDoCliente() in <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 775
+--- End of stack trace from previous location ---
+
+Total de testes: 2
+     Com falha: 2
+Falha na Execução de Teste.
+Tempo total: 2,1670 Segundos
+[código de saída: 1]
