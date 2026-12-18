@@ -58,3 +58,8 @@
 
 ## Próximos passos
 Os pareceres independentes reprovaram as [rodadas 1](../revisoes/android/A05-rodada1.md) e [2](../revisoes/android/A05-rodada2.md) do A05. A terceira rodada recusa iniciar com DNS particular estrito e preserva conectividade e a sessão de apps em caso de alteração externa durante a sessão. O túnel retoma em modo compatível. O reconhecimento de Informações do app usa a identidade principal da própria janela. A [terceira revisão](../revisoes/android/A05-rodada3.md) bloqueou o A05 pelo §9.1(c) por lacunas na confirmação genérica de parada forçada e na recuperação do leitor DNS. A06 segue apenas com as partes independentes, com início real no build DEV do emulador. A instalação A07 permanece bloqueada.
+
+### Validação A05 e A06
+
+- A05 rodada 2: JVM e 7 testes instrumentados verdes. A prova externa falhou em Informações do Foco durante a sessão. [Relato do run 50326355919](../evidencias/A05/rodada2-50326355919.md).
+- A06 rodada 1: [reprovada em revisão estática](../revisoes/android/A06-rodada1.md). A [resposta da rodada 2](../revisoes/android/A06-resposta-rodada1.md) registra a revalidação no motor do minuto confirmado, o consentimento de VPN independente e as novas provas de lista e contagem.
