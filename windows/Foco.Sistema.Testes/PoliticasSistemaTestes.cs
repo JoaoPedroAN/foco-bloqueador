@@ -190,11 +190,11 @@ public class PoliticasSistemaTestes
         }
     }
 
-    [FatoSistema, Trait("Categoria", "Sistema")]
+    [FatoSistema, Trait("Categoria", "PoliticasExperimental")]
     public Task Politicas_Chrome_URLBlocklist_BloqueiaComErroDePolitica_EAbasAbertas() =>
         VerificarChromiumAsync(Chrome(), "chrome", "03-chrome-bloqueado-politica.png", "politicas-3-depois-reverter.png");
 
-    [FatoSistema, Trait("Categoria", "Sistema")]
+    [FatoSistema, Trait("Categoria", "PoliticasExperimental")]
     public Task Politicas_Edge_URLBlocklist_BloqueiaELiberaNaMesmaInstancia() =>
         VerificarChromiumAsync(Edge(), "edge", "politicas-edge-bloqueado.png", "politicas-edge-liberado.png");
 
@@ -320,7 +320,7 @@ public class PoliticasSistemaTestes
         }
     }
 
-    [FatoSistema, Trait("Categoria", "Sistema")]
+    [FatoSistema, Trait("Categoria", "PoliticasExperimental"), Trait("Objetivo", "Caracterizacao")]
     public async Task Politicas_Firefox_LePoliciesJsonRealNoInicioEBloqueiaAteReiniciar()
     {
         var dirFirefox = Assert.Single(AplicadorPoliticas.LocalizarDiretoriosFirefoxInstalados());
@@ -500,7 +500,7 @@ public class PoliticasSistemaTestes
         }
     }
 
-    [FatoSistema, Trait("Categoria", "Sistema")]
+    [FatoSistema, Trait("Categoria", "PoliticasExperimental")]
     public async Task Politicas_Drive_PendenciaW02_VerificaAcessoDriveComBloqueio()
     {
         var chrome = Chrome();

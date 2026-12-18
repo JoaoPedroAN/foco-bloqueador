@@ -4,6 +4,11 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      politicas_experimentais:
+        description: Executar a pesquisa W04 em runner descartável
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,7 +25,7 @@ jobs:
         run: dotnet build windows/Foco.sln --configuration Release
       - name: Testes unitários (tudo menos Sistema)
         shell: powershell
-        run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln --configuration Release --no-build --filter 'Categoria!=Sistema'" -Saida evidencias-runner/unitarios.png
+        run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln --configuration Release --no-build --filter 'Categoria!=Sistema&Categoria!=PoliticasExperimental'" -Saida evidencias-runner/unitarios.png
       - name: Limites do build DEV (máximo de 5 min; vermelho se -p:Dev=true não chegar ao Foco.Nucleo)
         shell: powershell
         env:
@@ -51,10 +56,22 @@ jobs:
           FOCO_SERVICO_EXE: ${{ github.workspace }}\servico-dev\Foco.Servico.exe
           FOCO_APP_EXE: ${{ github.workspace }}\app-dev\Foco.App.exe
         run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --logger 'console;verbosity=normal'" -Saida evidencias-runner/sistema.png
-      - name: Garantir que os 22 testes de sistema rodaram
+      - name: Garantir 20 testes de sistema aprovados, sem falhas nem ignorados
         shell: powershell
         run: |
-          if (-not (Select-String -Path evidencias-runner/sistema.log -Pattern 'Passed:\s+22\b' -Quiet)) { Write-Error 'Esperava 22 testes de sistema passando (guarda + 2 do hosts + 8 do serviço + 1 da janela + 2 da agenda + 3 de processos + 5 de políticas).'; exit 1 }
+          $log = Get-Content -Raw evidencias-runner/sistema.log
+          if ($log -notmatch '(?m)^\s*Total tests:\s+20\s*$' -or $log -notmatch '(?m)^\s*Passed:\s+20\s*$' -or $log -match '(?m)^\s*(Failed|Skipped):\s+[1-9]') {
+            throw 'Esperava 20 aprovações (17 verificações existentes e 3 do ciclo W04), com zero falhas ou testes ignorados.'
+          }
+          $testesW04 = @(
+            'Politicas_Preexistentes_PreservaERestauraTiposEValoresExatos_EVerificaNavegadoresNoRunner',
+            'Servico_W04_MantemPoliticasExternasEmTodoOCiclo',
+            'Servico_W04_RecuperaManifestoLegadoAposSessaoEPreservaTerceiros',
+            'Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s'
+          )
+          foreach ($teste in $testesW04) {
+            if ($log -notmatch "(?m)^\s*Passed [^\r\n]*\.$teste\s+\[") { throw "Teste obrigatório ausente: $teste" }
+          }
       - name: Captura da tela do runner
         if: always()
         shell: powershell
@@ -64,3 +81,22 @@ jobs:
         with:
           name: evidencias
           path: evidencias-runner/
+
+  politicas_experimentais:
+    if: github.event_name == 'workflow_dispatch' && inputs.politicas_experimentais
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Ensaios diretos de políticas W04
+        shell: powershell
+        env:
+          FOCO_EVIDENCIAS: ${{ github.workspace }}\evidencias-w04-experimental
+        run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=PoliticasExperimental' --logger 'console;verbosity=normal'" -Saida evidencias-w04-experimental/politicas.png
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: evidencias-w04-experimental
+          path: evidencias-w04-experimental/

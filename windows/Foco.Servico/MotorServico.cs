@@ -225,8 +225,6 @@ public sealed class MotorServico
     {
         var dominios = ListaAtual().ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray();
         _hosts.Aplicar(dominios);
-        try { _politicas?.Aplicar(dominios); }
-        catch (Exception e) { _log($"falha ao aplicar políticas de navegador: {e.Message}"); }
     }
 
     /// <summary>Uma volta de conferência (a cada 5 s): restaura/ressincroniza a sessão, reaplica ou remove o hosts, grava o estado.</summary>
@@ -265,6 +263,7 @@ public sealed class MotorServico
             else
             {
                 _hosts.Remover();
+                // W04 está isolada. Só o manifesto de instalações anteriores autoriza a recuperação.
                 try { _politicas?.Reverter(); }
                 catch (Exception e) { _log($"falha ao reverter políticas de navegador: {e.Message}"); }
             }

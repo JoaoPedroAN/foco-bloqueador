@@ -326,11 +326,7 @@ public sealed class AplicadorPoliticas
         if (!File.Exists(_caminhoManifesto)) return new(false, 0);
 
         var manifesto = CarregarManifesto();
-        if (manifesto is null)
-        {
-            File.Delete(_caminhoManifesto);
-            return new(false, 0);
-        }
+        if (manifesto is null) return new(false, 0);
 
         var alterou = false;
         var erros = 0;
@@ -679,12 +675,13 @@ public sealed class AplicadorPoliticas
         try
         {
             var json = File.ReadAllText(_caminhoManifesto, Encoding.UTF8);
-            return JsonSerializer.Deserialize<ManifestoPoliticasData>(json);
+            return JsonSerializer.Deserialize<ManifestoPoliticasData>(json)
+                ?? throw new JsonException("manifesto nulo");
         }
         catch (JsonException e)
         {
             _log($"politicas-manifesto.json corrompido ({e.Message}); movendo para .corrompido.");
-            try { File.Move(_caminhoManifesto, _caminhoManifesto + ".corrompido", overwrite: true); } catch (IOException) { }
+            File.Move(_caminhoManifesto, _caminhoManifesto + ".corrompido", overwrite: true);
             return null;
         }
     }
