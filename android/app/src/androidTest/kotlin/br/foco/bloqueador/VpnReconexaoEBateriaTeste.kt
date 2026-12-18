@@ -53,7 +53,12 @@ class VpnReconexaoEBateriaTeste {
         assertTrue("isenção deve começar desativada", esperar(10) { !IsencaoDeBateria.concedida(ctx) })
 
         ActivityScenario.launch(OrientacaoVpnActivity::class.java).use {
-            val botao = device.wait(Until.findObject(By.text("Ignorar otimização da bateria")), 8_000)
+            var botao = device.wait(Until.findObject(By.text("Ignorar otimização da bateria")), 8_000)
+            if (botao == null) {
+                device.swipe(360, 950, 360, 350, 10)
+                botao = device.wait(Until.findObject(By.text("Ignorar otimização da bateria")), 5_000)
+            }
+            if (botao == null) Shell.foto("erro-bateria-botao")
             assertNotNull("botão de isenção de bateria deve estar visível", botao)
             botao!!.click()
 
@@ -111,10 +116,10 @@ class VpnReconexaoEBateriaTeste {
             assertNull("instagram.com deve continuar bloqueado", resolve("instagram.com"))
             assertNotNull("example.com deve seguir resolvendo", resolve("example.com"))
 
-            // 2) Revogação sem consentimento prévio: preserva sessão, exibe aviso e reconecta via diálogo oficial.
+            // 2) Revogação sem consentimento prévio: alterar appops para default dispara onRevoke do sistema,
+            // preserva sessão, exibe aviso e reconecta via diálogo oficial.
             val revogacoesAntes2 = contarLog("VPN revogada")
             Shell.executar("appops set ${ctx.packageName} ACTIVATE_VPN default")
-            desconectarPeloSistema(device)
             assertTrue("onRevoke sem consentimento deve fechar túnel mantendo sessão", esperar(25) {
                 contarLog("VPN revogada") > revogacoesAntes2 &&
                     !Shell.executar("ip -4 addr show").contains("10.77.0.2/")
@@ -133,7 +138,11 @@ class VpnReconexaoEBateriaTeste {
             }
 
             ActivityScenario.launch(OrientacaoVpnActivity::class.java).use {
-                val btnReconectar = device.wait(Until.findObject(By.text("Reconectar VPN durante a sessão")), 8_000)
+                var btnReconectar = device.wait(Until.findObject(By.text("Reconectar VPN durante a sessão")), 8_000)
+                if (btnReconectar == null) {
+                    device.swipe(360, 950, 360, 350, 10)
+                    btnReconectar = device.wait(Until.findObject(By.text("Reconectar VPN durante a sessão")), 5_000)
+                }
                 assertNotNull("botão Reconectar VPN deve aparecer na orientação", btnReconectar)
                 btnReconectar!!.click()
 

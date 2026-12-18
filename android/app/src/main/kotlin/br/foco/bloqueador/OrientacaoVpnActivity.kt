@@ -46,19 +46,18 @@ class OrientacaoVpnActivity : ComponentActivity() {
             MaterialTheme {
                 Surface {
                     Column(
-                        modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text("VPN sempre ativa", style = MaterialTheme.typography.headlineMedium)
                         Text(
-                            "Antes de iniciar uma sessão, abra as configurações de VPN, toque na engrenagem ao lado de " +
+                            "Antes da sessão, abra as configurações de VPN, toque na engrenagem ao lado de " +
                                 "${getString(R.string.app_name)} e ative apenas VPN sempre ativa.",
                         )
                         Text(
-                            "Mantenha \"Bloquear conexões sem VPN\" DESLIGADO. A VPN do ${getString(R.string.app_name)} filtra " +
-                                "apenas o DNS (10.77.0.1) e é desligada automaticamente ao fim da sessão para que o aparelho " +
-                                "funcione normalmente fora da sessão (R4). Com \"Bloquear conexões sem VPN\" ligado, o Android " +
-                                "bloqueia todo o tráfego fora do túnel e o celular fica sem internet.",
+                            "Mantenha \"Bloquear conexões sem VPN\" DESLIGADO: a VPN filtra só o DNS (10.77.0.1) e " +
+                                "desliga ao fim da sessão (R4); ligar essa opção corta a internet fora do túnel.",
                         )
                         Button(onClick = { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }) {
                             Text("Abrir configurações de VPN")
