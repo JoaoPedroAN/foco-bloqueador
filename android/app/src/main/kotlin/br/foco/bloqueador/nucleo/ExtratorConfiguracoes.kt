@@ -90,7 +90,7 @@ class ExtratorConfiguracoes(private val decisor: DecisorDeConfiguracoes) {
             if (ehTextoDeBarraXml && texto != null) {
                 temTituloXml = true
                 titulos.add(texto)
-            } else if (!ehTextoDeBarraXml && tituloCompose == null && id.isEmpty() && !emColecao && !emInterativo && texto != null) {
+            } else if (!temTituloXml && !ehTextoDeBarraXml && tituloCompose == null && id.isEmpty() && !emColecao && !emInterativo && texto != null) {
                 tituloCompose = texto
                 noTituloCompose = no
             }
