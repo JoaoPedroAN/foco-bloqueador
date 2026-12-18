@@ -56,3 +56,12 @@ Verde após 4591863 nos dois cenários de espera. O teste adicional de falha na 
 1. Com encaminhador simulado e servidor UDP em porta efêmera, expirar a sessão enquanto uma regra persiste. Confirmar por consulta que o mesmo nome antes bloqueado recebe a resposta normal, e após remoção confirmar DHCP e desligamento. O vermelho de f355915 documenta a perda do caminho local anterior.
 2. Durante download simulado, iniciar uma janela por agenda e liberar a resposta. O arquivo não pode ser publicado. O teste amplia a prova da sessão manual para o caminho agendado. Não há mudança de produção prevista para este caso.
 Os três casos complementares passaram na primeira execução, sem novas mudanças de produção. Consulta UDP local com encaminhador simulado respondeu 192.0.2.80 após fim. Agenda e sessão impediram publicação. Compilação e regressão isolada 524 Núcleo, 24 App e 8 unidades de Sistema.
+
+## Runner 50365588863 · 406d03b
+
+Artefato evidencias, sistema.log e servico-dev.log. Passaram 28/32, incluindo SafeSearch. A captura do terminal lista quatro regras de bloqueio e uma permissão. A conferência do firewall não reconheceu a configuração. O teste de reinício também não confirmou resolução com GetHostAddresses. Após restaurar o marcador, exigir endereço A explícito 0.0.0.0 pela ferramenta DNS do Windows, sem converter erro em sucesso. Registrar componentes divergentes das regras sem expor caminhos ou rede. Comparar também máscara IPv4 de host em notação decimal, sem aceitar prefixo mais amplo.
+
+O serviço foi parado às 19h15min52 e voltou às 19h16min54 com nove segundos provisórios, embora a sessão de um minuto tivesse começado às 19h14min57. Simular relógio de rede indisponível enquanto a placa aponta ao resolvedor parado. Antes de consultar a hora, restaurar a configuração original pendente caso o serviço esteja parado. Com hora confiável depois da restauração, exigir fim e serviço ainda parado. Se a hora não voltar, conservar o tratamento provisório. Não tocar na rede de serviço em execução.
+
+A janela agendada excedeu três segundos (3,04 s). A separação de travas em 83ca397 ainda não estava nesse runner.
+Vermelho após 76f4490. O cenário com hora dependente do DNS retornou bloqueio ativo, o controle passou e a comparação com /255.255.255.255 falhou nos dois testes de escopo. A representação real no COM ainda exige confirmação.

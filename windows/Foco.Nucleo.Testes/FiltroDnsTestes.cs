@@ -445,6 +445,10 @@ public sealed class FiltroDnsTestes : IDisposable
         regra.Interfaces = null;
         var esp = new SistemaDnsRedeWindows.EspecificacaoRegraFw("teste", 0, 17, "53", "192.0.2.53", null);
         Assert.True(SistemaDnsRedeWindows.Corresponde((object)regra, esp));
+        regra.RemoteAddresses = "192.0.2.53/255.255.255.0";
+        Assert.False(SistemaDnsRedeWindows.Corresponde((object)regra, esp));
+        regra.RemoteAddresses = "192.0.2.53/255.255.255.255";
+        Assert.True(SistemaDnsRedeWindows.Corresponde((object)regra, esp));
         if (restringirTipo) regra.InterfaceTypes = "Wireless";
         else regra.Interfaces = new[] { "outra" };
         Assert.False(SistemaDnsRedeWindows.Corresponde((object)regra, esp));
@@ -831,8 +835,10 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.False(falsoRede.FirewallAtivo(cfg.NomeGrupoFirewall));
     }
 
-    [Fact]
-    public void W09_VigiaServico_BloqueioExpiraComServicoParado_LimpaDnsEFirewall_R4()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void W09_VigiaServico_BloqueioExpiraComServicoParado_LimpaDnsEFirewall_R4(bool dependeDoDns)
     {
         var pastaDados = Path.Combine(_pasta, "dados");
         Directory.CreateDirectory(pastaDados);
@@ -844,7 +850,8 @@ public sealed class FiltroDnsTestes : IDisposable
         var rel = new Relogios(mono, new SistemaFalso { AgoraUtc = T0 }, new RedeFalsa { Hora = T0 });
         var sessao = Sessao.Iniciar(TimeSpan.FromMinutes(10), rel, Limites.Producao).Sessao!;
         new RepositorioSessao(Path.Combine(pastaDados, "sessao.json")).Salvar(sessao.GerarEstado());
-        var relExpirado = new Relogios(new MonotonicoFalso(TimeSpan.FromHours(2)), new SistemaFalso { AgoraUtc = T0.AddMinutes(20) }, new RedeFalsa { Hora = T0.AddMinutes(20) });
+        var hora = new RedeFalsa { Hora = dependeDoDns ? null : T0.AddMinutes(20) };
+        var relExpirado = new Relogios(new MonotonicoFalso(TimeSpan.FromHours(2)), new SistemaFalso { AgoraUtc = T0.AddMinutes(20) }, hora);
 
         var cfg = ConfigServico.Dev with { PastaDados = pastaDados };
         var falsoDns = new SistemaDnsRedeFalso([new(10, "{GUID-1}", "Wi-Fi", true, true, [], false, false, [])]);
@@ -853,10 +860,12 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.Equal(["127.0.0.1"], falsoDns.ObterInterface(10).ServidoresIpv4);
         Assert.True(falsoDns.FirewallAtivo(cfg.NomeGrupoFirewall));
 
+        falsoDns.AoLimpar = () => hora.Hora = T0.AddMinutes(20);
+        var acoes = new AcoesVigiaFalsa { Existe = true, Rodando = false };
         var res = VigiaServico.Executar(
             cfg,
             @"C:\Foco\Foco.Servico.exe",
-            new AcoesVigiaFalsa { Existe = true, Rodando = false },
+            acoes,
             new SistemaEndurecimentoFalso(),
             new AplicadorHosts(hosts, Path.Combine(pastaDados, "hosts.bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
             relExpirado,
@@ -864,6 +873,7 @@ public sealed class FiltroDnsTestes : IDisposable
             dnsRede);
 
         Assert.False(res.BloqueioAtivo);
+        Assert.False(acoes.Rodando);
         Assert.True(falsoDns.ObterInterface(10).Ipv4Dhcp);
         Assert.False(falsoDns.FirewallAtivo(cfg.NomeGrupoFirewall));
     }
