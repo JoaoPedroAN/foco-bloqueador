@@ -19,6 +19,7 @@ cleanup() {
   local resultado=$?
   if (( resultado )); then
     adb exec-out screencap -p > "$saida/a05-falha.png" || true
+    ui_dump > "$saida/a05-falha-ui.xml" || true
     adb logcat -d -s FocoBoot:I FocoVpn:V FocoSessao:I A05Prova:I > "$saida/a05-logcat-falha.txt" || true
     adb shell dumpsys activity activities > "$saida/a05-atividades-falha.txt" || true
   fi

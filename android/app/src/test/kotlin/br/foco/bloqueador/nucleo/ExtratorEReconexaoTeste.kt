@@ -112,6 +112,20 @@ class ExtratorEReconexaoTeste {
             ),
         )
         assertTrue(extrator.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, hibrida))
+
+        val lazyColumnFoco = NoFalso(
+            filhosLista = listOf(
+                NoFalso(texto = "App info"),
+                NoFalso(
+                    ehColecao = true,
+                    filhosLista = listOf(
+                        NoFalso(texto = "Foco (dev)"),
+                        NoFalso(texto = "Uninstall", clicavel = true),
+                    ),
+                ),
+            ),
+        )
+        assertTrue(extrator.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, lazyColumnFoco))
     }
 
     @Test fun naoLeArvoreDeConfiguracoesForaDaSessao() {

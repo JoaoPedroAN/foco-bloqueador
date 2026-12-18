@@ -98,7 +98,7 @@ class ExtratorConfiguracoes(private val decisor: DecisorDeConfiguracoes) {
             if (texto != null && id in IDENTIDADE) {
                 identidades.add(texto)
             } else if (no !== noTituloCompose && (temTituloXml || noTituloCompose != null) && !encerrouCabecalhoCompose) {
-                if (emColecao || emInterativo) {
+                if (emInterativo) {
                     if (identidadesCompose.isNotEmpty()) encerrouCabecalhoCompose = true
                 } else if (!naBarra && id.isEmpty() && texto != null && identidadesCompose.size < MAX_CABECALHO_COMPOSE) {
                     identidadesCompose.add(texto)
