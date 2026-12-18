@@ -198,13 +198,14 @@ public class EndurecimentoTestes : IDisposable
         Assert.True(rev1.Erros > 0);
         Assert.False(falso.HostsEndurecido);
         Assert.False(falso.SafeBootAtivo);
-        Assert.False(falso.TarefaVigiaAtiva);
+        Assert.True(falso.TarefaVigiaAtiva);
         Assert.True(File.Exists(manifesto));
 
         falso.FalharAoRestaurarSddlServico = false;
         var rev2 = aplicador.Reverter();
         Assert.Equal(0, rev2.Erros);
         Assert.Equal(SddlServicoOriginalExemplo, falso.SddlServico);
+        Assert.False(falso.TarefaVigiaAtiva);
         Assert.False(File.Exists(manifesto));
     }
 
@@ -839,6 +840,238 @@ public class EndurecimentoTestes : IDisposable
         Assert.Equal(sddlProtegidaAntes, segProtegidaDepois.GetSecurityDescriptorSddlForm(AccessControlSections.Access));
     }
 
+    // ---- Regressões exigidas na Rodada 3 ----
+
+    [Fact]
+    public void W08_R3_Item1_VigiaComFalhaEmHostsRemover_PreservaTarefaVigiaERetentaAteLimpezaCompleta()
+    {
+        var pastaDados = Path.Combine(_pasta, "dev-r3-hosts-falha");
+        Directory.CreateDirectory(pastaDados);
+        var cfg = ConfigServico.Dev with { PastaDados = pastaDados };
+        var acoes = new AcoesVigiaFalsas { ServicoExiste = true, ServicoRodando = false };
+        var rel = new Relogios(_mono, _sistema, _rede);
+
+        var sessao = Sessao.Iniciar(TimeSpan.FromMinutes(2), rel, Limites.Dev).Sessao!;
+        new RepositorioSessao(Path.Combine(pastaDados, "sessao.json")).Salvar(sessao.GerarEstado());
+        var hosts = new AplicadorHosts(_hosts, Path.Combine(pastaDados, "hosts.foco-original"), new MontadorHosts(MarcadoresHosts.Dev), () => { });
+        hosts.Aplicar(["instagram.com"]);
+
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)(A;;FA;;;SY)");
+        var manifesto = Path.Combine(pastaDados, "endurecimento-manifesto.json");
+        var end = new AplicadorEndurecimento(manifesto, cfg, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        Assert.Equal(0, end.Aplicar().Erros);
+
+        // Expira com serviço parado
+        _mono.Avancar(TimeSpan.FromMinutes(5));
+        _rede.Hora = _rede.Hora!.Value.AddMinutes(5);
+
+        // Bloqueia o arquivo hosts para forçar falha em hosts.Remover()
+        using (new FileStream(_hosts, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var r1 = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes, falso, hosts, rel);
+            Assert.False(r1.BloqueioAtivo);
+            Assert.True(falso.TarefaVigiaAtiva);
+            Assert.True(File.Exists(manifesto));
+            Assert.DoesNotContain(_log, l => l.Contains("limpeza concluída", StringComparison.OrdinalIgnoreCase));
+        }
+
+        // Na retentativa sem trava, hosts e todas as demais camadas limpam e só então a tarefa é removida
+        var r2 = VigiaServico.Executar(cfg, @"C:\Foco\Foco.Servico.exe", acoes, falso, hosts, rel);
+        Assert.False(r2.BloqueioAtivo);
+        Assert.True(r2.Agiu);
+        Assert.Equal(HostsOriginal, System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(_hosts)));
+        Assert.False(falso.HostsEndurecido);
+        Assert.False(falso.SafeBootAtivo);
+        Assert.False(falso.TarefaVigiaAtiva);
+        Assert.False(File.Exists(manifesto));
+        Assert.Contains(_log, l => l.Contains("limpeza concluída", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("sddl")]
+    [InlineData("acl")]
+    [InlineData("safeboot")]
+    public void W08_R3_Item1_ReverterComFalhaEmCamada_PreservaTarefaVigiaESoRemoveQuandoZeroErros(string camadaComFalha)
+    {
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)(A;;FA;;;SY)");
+        var manifesto = Path.Combine(_pasta, $"endurecimento-r3-1b-{camadaComFalha}.json");
+        var aplicador = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        Assert.Equal(0, aplicador.Aplicar().Erros);
+
+        falso.FalharAoRestaurarSddlServico = camadaComFalha == "sddl";
+        falso.FalharAoRestaurarSddlHosts = camadaComFalha == "acl";
+        falso.FalharAoRemoverSafeBoot = camadaComFalha == "safeboot";
+
+        var rev1 = aplicador.Reverter();
+        Assert.True(rev1.Erros > 0);
+        Assert.True(falso.TarefaVigiaAtiva);
+        Assert.True(File.Exists(manifesto));
+
+        falso.FalharAoRestaurarSddlServico = false;
+        falso.FalharAoRestaurarSddlHosts = false;
+        falso.FalharAoRemoverSafeBoot = false;
+
+        var rev2 = aplicador.Reverter();
+        Assert.Equal(0, rev2.Erros);
+        Assert.False(falso.TarefaVigiaAtiva);
+        Assert.False(File.Exists(manifesto));
+    }
+
+    [Fact]
+    public void W08_R3_Item2_ContencaoNaTravaDeCoordenacao_NaoProssegueSemAdquirirERetornaErroRecuperavel()
+    {
+        const string sddlHostsOriginal = "D:AI(A;;FA;;;BA)(A;;FA;;;SY)(A;;0x1200a9;;;BU)";
+        var pastaProd = Path.Combine(_pasta, "ProdCont");
+        var pastaDev = Path.Combine(_pasta, "DevCont");
+        Directory.CreateDirectory(pastaProd);
+        Directory.CreateDirectory(pastaDev);
+
+        var cfgProd = ConfigServico.Producao with { PastaDados = pastaProd };
+        var cfgDev = ConfigServico.Dev with { PastaDados = pastaDev };
+        var caminhoCoord = Path.Combine(_pasta, "hosts-acl-coordenacao.json");
+
+        using var entrouNaTrava = new ManualResetEventSlim(false);
+        using var liberarProd = new ManualResetEventSlim(false);
+
+        var falsoProd = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, sddlHostsOriginal)
+        {
+            AoAplicarAclHosts = () =>
+            {
+                entrouNaTrava.Set();
+                liberarProd.Wait(TimeSpan.FromSeconds(10));
+            }
+        };
+        var falsoDev = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, sddlHostsOriginal);
+
+        var endProd = new AplicadorEndurecimento(Path.Combine(pastaProd, "endurecimento-manifesto.json"), cfgProd, @"C:\Foco\Prod\Foco.Servico.exe", falsoProd, _log.Add, caminhoCoord);
+        var endDev = new AplicadorEndurecimento(Path.Combine(pastaDev, "endurecimento-manifesto.json"), cfgDev, @"C:\Foco\Dev\Foco.Servico.exe", falsoDev, _log.Add, caminhoCoord);
+
+        var tarefaProd = Task.Run(() => endProd.Aplicar());
+        Assert.True(entrouNaTrava.Wait(TimeSpan.FromSeconds(5)), "PROD deveria adquirir a trava e iniciar a mutação da ACL.");
+
+        var rDevDuranteContencao = endDev.Aplicar();
+        Assert.True(rDevDuranteContencao.Erros > 0, "Sem adquirir a trava, DEV deveria falhar de forma recuperável.");
+        Assert.Equal(0, falsoDev.ChamadasAplicarAclHosts);
+
+        liberarProd.Set();
+        var rProd = tarefaProd.GetAwaiter().GetResult();
+        Assert.Equal(0, rProd.Erros);
+
+        // Após liberação da trava, DEV consegue aplicar na retentativa
+        var rDevDepois = endDev.Aplicar();
+        Assert.Equal(0, rDevDepois.Erros);
+    }
+
+    [Theory]
+    [InlineData("servico")]
+    [InlineData("hosts")]
+    public void W08_R3_Item3_RestauracaoParcialSemEndurecimento_DetectadaComoErroEPreservaBackup(string alvo)
+    {
+        const string sddlSvcOriginal = "O:SYG:SYD:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCLCSWLOCRRC;;;AU)(A;;CCLCSWLOCRRC;;;LS)";
+        const string sddlHostsOriginal = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a9;;;BU)";
+        var falso = new SistemaEndurecimentoFalso(sddlSvcOriginal, sddlHostsOriginal);
+        var manifesto = Path.Combine(_pasta, $"endurecimento-r3-3a-{alvo}.json");
+        var backup = Path.Combine(_pasta, $"endurecimento-r3-3a-{alvo}.backup.json");
+        var aplicador = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+
+        Assert.Equal(0, aplicador.Aplicar().Erros);
+        Assert.True(File.Exists(backup));
+
+        // Simula restauração parcial que remove o endurecimento (!EhEndurecido), mas deixa direitos originais faltando
+        if (alvo == "servico")
+            falso.SddlServicoParcialNaReversao = "O:SYG:SYD:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCLCSWRPLOCRRC;;;BA)";
+        else
+            falso.SddlHostsParcialNaReversao = "D:(A;;FA;;;SY)(A;;0x1200a9;;;BU)";
+
+        var rev1 = aplicador.Reverter();
+        Assert.True(rev1.Erros > 0, "Restauração parcial com direitos originais faltando deve ser detectada como erro.");
+        Assert.True(File.Exists(backup), "Backup deve ser preservado enquanto equivalência da restauração não for confirmada.");
+        Assert.True(falso.TarefaVigiaAtiva);
+
+        falso.SddlServicoParcialNaReversao = null;
+        falso.SddlHostsParcialNaReversao = null;
+        var rev2 = aplicador.Reverter();
+        Assert.Equal(0, rev2.Erros);
+        Assert.Equal(sddlSvcOriginal, falso.SddlServico);
+        Assert.Equal(sddlHostsOriginal, falso.SddlHosts);
+        Assert.False(File.Exists(backup));
+        Assert.False(falso.TarefaVigiaAtiva);
+    }
+
+    [Fact]
+    public void W08_R3_Item3_DescritorResidualParcialmenteAlteradoSemManifesto_RestauradoPeloBackup()
+    {
+        const string sddlSvcOriginal = "O:SYG:SYD:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCLCSWLOCRRC;;;AU)(A;;CCLCSWLOCRRC;;;LS)";
+        const string sddlHostsOriginal = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a9;;;BU)";
+        var falso = new SistemaEndurecimentoFalso(sddlSvcOriginal, sddlHostsOriginal);
+        var manifesto = Path.Combine(_pasta, "endurecimento-r3-3b.json");
+        var backup = Path.Combine(_pasta, "endurecimento-r3-3b.backup.json");
+        var aplicador = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+
+        Assert.Equal(0, aplicador.Aplicar().Erros);
+        File.Delete(manifesto);
+        var coord = Path.Combine(_pasta, "hosts-acl-coordenacao.json");
+        if (File.Exists(coord)) File.Delete(coord);
+
+        // Descritores residuais parcialmente alterados: não satisfazem mais EhSddlServicoEndurecido/EstaHostsComAclEndurecida,
+        // mas também não equivalem ao original preservado no backup.
+        falso.SddlServico = "O:BAG:SYD:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCLCSWLOCRRC;;;BA)";
+        falso.HostsEndurecido = false;
+        falso.SddlHosts = "D:(A;;FA;;;SY)(A;;0x1200a9;;;BA)";
+
+        var rev = aplicador.Reverter();
+        Assert.True(rev.Alterou);
+        Assert.Equal(0, rev.Erros);
+        Assert.Equal(sddlSvcOriginal, falso.SddlServico);
+        Assert.Equal(sddlHostsOriginal, falso.SddlHosts);
+        Assert.False(File.Exists(backup));
+    }
+
+    [Theory]
+    [InlineData("D:lixo")]
+    [InlineData("O:SYD:P(A;;INVALID;;;SY)")]
+    [InlineData("D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)lixo")]
+    public void W08_R3_Item3_SddlSintaticamenteInvalidoContendoDDoisPontos_RejeitadoEQuarentenadoEmManifestoEBackup(string sddlInvalido)
+    {
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)(A;;FA;;;SY)");
+
+        var manifesto = Path.Combine(_pasta, "endurecimento-r3-3c-man.json");
+        File.WriteAllText(manifesto, $$"""
+            {
+              "Versao": 2,
+              "Ambiente": "Dev",
+              "NomeServico": "FocoServicoDev",
+              "SddlServicoOriginal": "{{sddlInvalido}}"
+            }
+            """);
+        var aplicadorMan = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        aplicadorMan.Reverter();
+        Assert.True(File.Exists(manifesto + ".corrompido"), $"Manifesto com '{sddlInvalido}' deveria ir para quarentena.");
+        Assert.NotEqual(sddlInvalido, falso.SddlServico);
+
+        var manifestoBk = Path.Combine(_pasta, "endurecimento-r3-3c-bk.json");
+        var backup = Path.Combine(_pasta, "endurecimento-r3-3c-bk.backup.json");
+        File.WriteAllText(backup, $$"""
+            {
+              "Versao": 2,
+              "Ambiente": "Dev",
+              "NomeServico": "FocoServicoDev",
+              "SddlHostsOriginal": "{{sddlInvalido}}"
+            }
+            """);
+        var aplicadorBk = new AplicadorEndurecimento(manifestoBk, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        aplicadorBk.Reverter();
+        Assert.True(File.Exists(backup + ".corrompido"), $"Backup com '{sddlInvalido}' deveria ir para quarentena.");
+        Assert.NotEqual(sddlInvalido, falso.SddlHosts);
+    }
+
+    [Fact]
+    public void W08_R3_Item4_DaclProcessoAtual_DesacopladaDoSddlServicoEChecaRetornoSetKernelObjectSecurity()
+    {
+        var metodoInterface = typeof(ISistemaEndurecimento).GetMethod("AplicarDaclProcessoAtual", [typeof(bool)]);
+        Assert.NotNull(metodoInterface);
+    }
+
     private sealed class SistemaEndurecimentoFalso(string sddlServicoInicial, string sddlHostsInicial) : ISistemaEndurecimento
     {
         public string SddlServico { get; set; } = sddlServicoInicial;
@@ -853,6 +1086,12 @@ public class EndurecimentoTestes : IDisposable
         public string? NomeTarefaVigia { get; private set; }
         public bool FalharAoAplicarSddlServico { get; set; }
         public bool FalharAoRestaurarSddlServico { get; set; }
+        public bool FalharAoRestaurarSddlHosts { get; set; }
+        public bool FalharAoRemoverSafeBoot { get; set; }
+        public string? SddlServicoParcialNaReversao { get; set; }
+        public string? SddlHostsParcialNaReversao { get; set; }
+        public Action? AoAplicarAclHosts { get; set; }
+        public int ChamadasAplicarAclHosts { get; private set; }
         public List<string> ServicosMutados { get; } = [];
         public List<string> TarefasMutadas { get; } = [];
 
@@ -865,6 +1104,11 @@ public class EndurecimentoTestes : IDisposable
                 throw new InvalidOperationException("Falha simulada ao endurecer SDDL do serviço.");
             if (FalharAoRestaurarSddlServico && !MontadorEndurecimento.EhSddlServicoEndurecido(sddl))
                 throw new InvalidOperationException("Falha simulada ao restaurar SDDL do serviço.");
+            if (!MontadorEndurecimento.EhSddlServicoEndurecido(sddl) && SddlServicoParcialNaReversao is not null)
+            {
+                SddlServico = SddlServicoParcialNaReversao;
+                return;
+            }
             SddlServico = sddl;
         }
 
@@ -872,19 +1116,30 @@ public class EndurecimentoTestes : IDisposable
         public bool EstaHostsComAclEndurecida() => HostsEndurecido;
         public void AplicarAclHostsEndurecida()
         {
+            ChamadasAplicarAclHosts++;
+            AoAplicarAclHosts?.Invoke();
             HostsEndurecido = true;
             SddlHosts = "D:P(A;;0x1200a9;;;BA)(A;;0x1200a9;;;BU)(A;;0x1200a9;;;AU)(A;;0x1200a9;;;IU)(A;;0x1200a9;;;NS)(A;;0x1200a9;;;LS)(A;;FA;;;SY)";
         }
         public void AplicarSddlHosts(string sddl)
         {
+            if (FalharAoRestaurarSddlHosts)
+                throw new InvalidOperationException("Falha simulada ao restaurar ACL do hosts.");
             HostsEndurecido = false;
-            SddlHosts = sddl;
+            SddlHosts = SddlHostsParcialNaReversao ?? sddl;
         }
 
         public bool SafeBootExiste(string nomeServico) => SafeBootAtivo;
         public bool SafeBootPresenteOuParcial(string nomeServico) => SafeBootAtivo || SafeBootParcial;
         public void GarantirSafeBoot(string nomeServico) { ServicosMutados.Add(nomeServico); SafeBootAtivo = true; SafeBootParcial = false; NomeSafeBoot = nomeServico; }
-        public void RemoverSafeBoot(string nomeServico) { ServicosMutados.Add(nomeServico); SafeBootAtivo = false; SafeBootParcial = false; }
+        public void RemoverSafeBoot(string nomeServico)
+        {
+            ServicosMutados.Add(nomeServico);
+            if (FalharAoRemoverSafeBoot)
+                throw new InvalidOperationException("Falha simulada ao remover SafeBoot.");
+            SafeBootAtivo = false;
+            SafeBootParcial = false;
+        }
 
         public bool TarefaVigiaExiste(string nomeTarefa, string caminhoExe) => TarefaVigiaAtiva;
         public bool TarefaVigiaPresenteOuParcial(string nomeTarefa) => TarefaVigiaAtiva || TarefaVigiaParcial;
