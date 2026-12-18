@@ -1,9 +1,11 @@
 package br.foco.bloqueador
 
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.net.VpnService
 import android.os.Bundle
 import android.provider.Settings
+import br.foco.bloqueador.nucleo.DnsParticular
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,6 +31,7 @@ class OrientacaoVpnActivity : ComponentActivity() {
     private var adminAtivo by mutableStateOf(false)
     private var bateriaIsenta by mutableStateOf(false)
     private var sessaoAtiva by mutableStateOf(false)
+    private var dnsEstrito by mutableStateOf<String?>(null)
     private val consentimento = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK && ControleGlobal.obter(this).bloqueioAtivo) FocoVpnService.iniciar(this, 0)
     }
@@ -38,7 +41,14 @@ class OrientacaoVpnActivity : ComponentActivity() {
         adminAtivo = FocoAdminReceiver.ativo(this)
         bateriaIsenta = IsencaoDeBateria.concedida(this)
         sessaoAtiva = ControleGlobal.obter(this).bloqueioAtivo
+        dnsEstrito = consultarDnsParticularEstrito()
     }
+
+    private fun consultarDnsParticularEstrito(): String? = runCatching {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return null
+        val lp = cm.getLinkProperties(cm.activeNetwork) ?: return null
+        DnsParticular.servidorEstrito(lp.isPrivateDnsActive, lp.privateDnsServerName)
+    }.getOrNull()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +69,12 @@ class OrientacaoVpnActivity : ComponentActivity() {
                             "Mantenha \"Bloquear conexões sem VPN\" DESLIGADO: a VPN filtra só o DNS (10.77.0.1) e " +
                                 "desliga ao fim da sessão (R4); ligar essa opção corta a internet fora do túnel.",
                         )
+                        DnsParticular.avisoEstrito(dnsEstrito)?.let { aviso ->
+                            Text(aviso, color = MaterialTheme.colorScheme.error)
+                            TextButton(onClick = { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }) {
+                                Text("Abrir configurações de DNS particular")
+                            }
+                        }
                         Button(onClick = { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }) {
                             Text("Abrir configurações de VPN")
                         }

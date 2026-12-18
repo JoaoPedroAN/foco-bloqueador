@@ -2,6 +2,7 @@ package br.foco.bloqueador.nucleo
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -167,5 +168,16 @@ class ExtratorEReconexaoTeste {
 
         estado.aoAbrirTunel()
         assertEquals("Sessão até 14:30", estado.textoNotificacao("14:30"))
+    }
+
+    @Test fun detectaEOrientaDnsParticularEstrito() {
+        assertNull(DnsParticular.servidorEstrito(false, "dns.google"))
+        assertNull(DnsParticular.servidorEstrito(true, null))
+        assertNull(DnsParticular.servidorEstrito(true, "  "))
+        assertEquals("dns.google", DnsParticular.servidorEstrito(true, " dns.google "))
+        assertNull(DnsParticular.avisoEstrito(null))
+        val aviso = DnsParticular.avisoEstrito("dns.google")!!
+        assertTrue(aviso.contains("dns.google"))
+        assertTrue(aviso.contains("PrivateDnsBroken"))
     }
 }

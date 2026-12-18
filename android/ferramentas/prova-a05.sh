@@ -317,12 +317,17 @@ adb shell input keyevent KEYCODE_BACK >/dev/null
 adb shell input keyevent KEYCODE_HOME >/dev/null
 echo 'Antes_TodasPaginas32_Livres PASSOU'
 
-# Item 4 (P2): DNS particular estrito validado em wlan0 + asserção real durante a mesma sessão.
+# Item 4 (P2): DNS particular estrito validado em wlan0 + detecção na orientação + comportamento real e asserção no modo suportado.
 adb shell settings put global private_dns_specifier dns.google
 adb shell settings put global private_dns_mode hostname
 [[ "$(global private_dns_mode)" == hostname && "$(global private_dns_specifier)" == dns.google ]]
 aguardar 20 bash -c "adb shell dumpsys connectivity | grep -E 'InterfaceName: wlan0.*UsePrivateDns: true.*PrivateDnsServerName: dns\.google.*ValidatedPrivateDnsAddresses: \[[0-9]'"
 adb shell dumpsys connectivity > "$saida/a05-dns-antes.txt"
+
+adb shell am start -W --activity-clear-top --activity-single-top -n "$componente.MainActivity" --ez orientar_vpn true >/dev/null
+aguardar 10 texto_visivel 'DNS particular estrito ativo \(dns\.google\)'
+capturar a05-dns-estrito-aviso
+adb shell input keyevent KEYCODE_HOME >/dev/null
 
 antes_controle=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 3 example.com'" 2>&1 || true)
 antes=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 3 instagram.com'" 2>&1 || true)
@@ -334,6 +339,16 @@ adb shell am start -W --activity-clear-top --activity-single-top -n "$componente
 aguardar 25 vpn
 sleep 2
 
+# Em modo estrito (hostname=dns.google), o Android marca o túnel DNS-only como PrivateDnsBroken e impede resolução geral.
+estrito_controle=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 3 example.com'" 2>&1 || true)
+estrito_alvo=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 3 instagram.com'" 2>&1 || true)
+adb shell dumpsys connectivity > "$saida/a05-dns-estrito-durante.txt"
+printf 'P2 estrito (hostname=dns.google) example.com: %s\nP2 estrito instagram.com: %s\n' "$estrito_controle" "$estrito_alvo"
+grep -F 'PrivateDnsBroken' "$saida/a05-dns-estrito-durante.txt"
+
+# No modo suportado (Automático/opportunistic), example.com resolve e instagram.com falha simultaneamente na mesma sessão.
+adb shell settings put global private_dns_mode opportunistic
+aguardar 15 bash -c "! adb shell dumpsys connectivity | grep -F 'PrivateDnsBroken'"
 controle_durante=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 3 example.com'" 2>&1 || true)
 durante=$(timeout 15s bash -c "adb shell 'ping -c 1 -W 3 instagram.com'" 2>&1 || true)
 printf '%s\n' "$controle_durante" > "$saida/a05-dns-controle.txt"
@@ -352,7 +367,6 @@ if [[ "$resultado_dns" != nao_resolveu ]]; then
   exit 1
 fi
 echo 'P2_DnsParticularEstrito PASSOU'
-adb shell settings put global private_dns_mode off
 
 # Item 2 (DURANTE a sessão): todas as 8 páginas da seção 3.2 bloqueadas.
 configuracao_bloqueada abrir_info
