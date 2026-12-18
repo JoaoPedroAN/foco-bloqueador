@@ -80,9 +80,9 @@ class DecisorDeConfiguracoes(private val pacoteFoco: String, rotuloFoco: String)
         private val titulosSensíveis = titulos(
             "Accessibility", "Acessibilidade", "Downloaded apps", "Apps transferidos por download",
             "Serviços instalados", "Installed services",
-            "Device admin apps", "Device admin app", "Device administrators",
+            "Device admin apps", "Device admin app", "Device admin", "Device administrators",
             "Apps de administrador do dispositivo", "App de administrador do dispositivo",
-            "Aplicativos de administração do dispositivo", "Administradores do dispositivo",
+            "Aplicativos de administração do dispositivo", "Administradores do dispositivo", "Administrador do dispositivo",
             "VPN", "Always-on VPN", "VPN sempre ativa",
             "Private DNS", "Select Private DNS mode", "DNS particular", "DNS privado",
             "Selecionar modo de DNS particular", "Selecionar o modo de DNS particular",

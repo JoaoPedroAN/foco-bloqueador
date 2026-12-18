@@ -14,6 +14,7 @@ class TravaAndroidTeste {
             "Accessibility" to "Acessibilidade",
             "Device admin apps" to "Apps de administrador do dispositivo",
             "Device admin app" to "App de administrador do dispositivo",
+            "Device admin" to "Administrador do dispositivo",
             "VPN" to "VPN",
             "Private DNS" to "DNS particular",
             "Select Private DNS mode" to "Selecionar o modo de DNS particular",

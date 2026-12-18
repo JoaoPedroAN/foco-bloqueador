@@ -268,7 +268,7 @@ configuracao_bloqueada() {
 
 info='App info|Informações do (app|aplicativo)'
 acess='Accessibility|Acessibilidade'
-admin_titulo='Device admin apps|Apps de administrador do dispositivo|Administradores do dispositivo'
+admin_titulo='Device admin|Apps? de administrador do dispositivo|Administradores do dispositivo'
 vpn_titulo='VPN'
 dns_titulo='Private DNS provider hostname|Nome do host do provedor de DNS|Select Private DNS mode'
 dev_titulo='Developer options|Opções d[eo] desenvolvedor'
