@@ -119,6 +119,16 @@ public static class ProvasDoRunner
         }
     }
 
+    /// <summary>
+    /// Para o serviço como SYSTEM pausando a tarefa vigia durante o ensaio (usado apenas por testes que simulam estado parado
+    /// sem interferência do vigia; ao religar o serviço, o laço de 5 s recria a tarefa vigia).
+    /// </summary>
+    public static void PararServicoSemVigiaComoSystem(string nomeServico, string nomeTarefaVigia)
+    {
+        var r = ExecutarComoSystem($"schtasks.exe /Delete /TN \"{nomeTarefaVigia}\" /F 2>$null; sc.exe stop {nomeServico} | Out-Null");
+        Assert.Equal(0, r.Codigo);
+    }
+
     public static async Task<JsonElement> Pipe(string nomePipe, object pedido, int segundos = 5)
     {
         var json = await ClientePipe.EnviarAsync(nomePipe, JsonSerializer.Serialize(pedido), TimeSpan.FromSeconds(segundos));

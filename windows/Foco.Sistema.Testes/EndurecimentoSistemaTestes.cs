@@ -116,9 +116,10 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
             // 2. Alteração forçada como SYSTEM removendo o bloco do hosts deve ser revertida em <= 10 s pelo laço de 5 s
             var (codSys, saidaSys) = ExecutarComoSystem(
                 "$p = \"$env:SystemRoot\\System32\\drivers\\etc\\hosts\"; " +
-                "$t = [IO.File]::ReadAllText($p, [Text.Encoding]::Latin1); " +
+                "$enc = [Text.Encoding]::GetEncoding(28591); " +
+                "$t = [IO.File]::ReadAllText($p, $enc); " +
                 "$limpo = [regex]::Replace($t, '# FOCO-DEV-INICIO.*?# FOCO-DEV-FIM\\r?\\n?', '', 'Singleline'); " +
-                "[IO.File]::WriteAllText($p, $limpo, [Text.Encoding]::Latin1); " +
+                "[IO.File]::WriteAllText($p, $limpo, $enc); " +
                 "ipconfig.exe /flushdns | Out-Null");
             Assert.True(codSys == 0, saidaSys);
 

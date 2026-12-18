@@ -90,8 +90,8 @@ public class InterfaceSistemaTestes : IClassFixture<ServicoFixture>
             Capturar("app-3-sessao-ativa.png");
             Registrar("app-3b-dns-bloqueado.png", "Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; Get-Process Foco.App | Format-Table Name,Id,MainWindowTitle");
 
-            // 4. serviço parado: a janela avisa com clareza (usa SYSTEM porque W08 bloqueia sc stop para admin durante a sessão)
-            Assert.Equal(0, ExecutarComoSystem($"sc.exe stop {ServicoFixture.Nome} | Out-Null").Codigo);
+            // 4. serviço parado: a janela avisa com clareza (usa SYSTEM e pausa o vigia porque W08 bloqueia sc stop e religa o serviço)
+            PararServicoSemVigiaComoSystem(ServicoFixture.Nome, ConfigServico.Dev.NomeTarefaVigia);
             Assert.True(EsperarAte(() => _s.Estado() == "STOPPED", TimeSpan.FromSeconds(20)));
             var msg = Achar(janela!, "TextoServicoIndisponivel", 15);
             Assert.NotNull(msg);

@@ -121,7 +121,7 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
             Assert.False((await _s.Enviar(new { cmd = "salvar-agenda", horarios = Array.Empty<Horario>() })).GetProperty("ok").GetBoolean());
             if (reiniciar)
             {
-                Assert.Equal(0, ExecutarComoSystem($"sc.exe stop {ServicoFixture.Nome} | Out-Null").Codigo);
+                PararServicoSemVigiaComoSystem(ServicoFixture.Nome, ConfigServico.Dev.NomeTarefaVigia);
                 Assert.True(EsperarAte(() => _s.Estado() == "STOPPED", TimeSpan.FromSeconds(20)));
                 Assert.Equal(0, Executar("sc.exe", $"start {ServicoFixture.Nome}").Codigo);
                 Assert.True((await _s.Status()).GetProperty("soAgenda").GetBoolean());
@@ -219,14 +219,15 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
     {
         await _s.UsarListaDeProducao();
         await _s.GarantirSessao();
-        // "reinício": para o serviço e limpa o hosts via SYSTEM (W08 protege ambos contra admin comum); ao religar o bloqueio tem de voltar
-        Assert.Equal(0, ExecutarComoSystem($"sc.exe stop {ServicoFixture.Nome} | Out-Null").Codigo);
+        // "reinício": para o serviço (sem vigia) e limpa o hosts via SYSTEM (W08 protege ambos contra admin comum); ao religar o bloqueio tem de voltar
+        PararServicoSemVigiaComoSystem(ServicoFixture.Nome, ConfigServico.Dev.NomeTarefaVigia);
         Assert.True(EsperarAte(() => _s.Estado() == "STOPPED", TimeSpan.FromSeconds(20)));
         var (codHosts, saidaHosts) = ExecutarComoSystem(
             "$p = \"$env:SystemRoot\\System32\\drivers\\etc\\hosts\"; " +
-            "$t = [IO.File]::ReadAllText($p, [Text.Encoding]::Latin1); " +
+            "$enc = [Text.Encoding]::GetEncoding(28591); " +
+            "$t = [IO.File]::ReadAllText($p, $enc); " +
             "$limpo = [regex]::Replace($t, '# FOCO-DEV-INICIO.*?# FOCO-DEV-FIM\\r?\\n?', '', 'Singleline'); " +
-            "[IO.File]::WriteAllText($p, $limpo, [Text.Encoding]::Latin1); " +
+            "[IO.File]::WriteAllText($p, $limpo, $enc); " +
             "ipconfig.exe /flushdns | Out-Null");
         Assert.True(codHosts == 0, saidaHosts);
         Assert.False(EstaBloqueado("instagram.com"), "com o serviço parado e o hosts limpo, o site deveria abrir");
