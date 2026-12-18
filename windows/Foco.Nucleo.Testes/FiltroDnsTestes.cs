@@ -710,6 +710,44 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.True(rede.ObterInterface(10).Ipv4Dhcp);
     }
 
+    [Fact]
+    public async Task W09_ConsultaSemFiltroEnquantoFirewallPendente()
+    {
+        var mono = new MonotonicoFalso(TimeSpan.FromHours(1));
+        var sistema = new SistemaFalso { AgoraUtc = T0 };
+        var hora = new RedeFalsa { Hora = T0 };
+        var hosts = Path.Combine(_pasta, "hosts");
+        File.WriteAllText(hosts, "127.0.0.1 localhost\r\n");
+        var rede = new SistemaDnsRedeFalso([new(10, "{A}", "A", true, true, [], false, false, [])]);
+        var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados") };
+        var dns = new AplicadorDnsRede(Path.Combine(cfg.PastaDados, "dns.json"), cfg, @"C:\Foco\Foco.Servico.exe", rede);
+        var externo = new UpstreamFalso((dominio, tipo, familia) => familia ? null :
+            MontarRespostaSimulada(1, dominio, tipo, respostas: [(dominio, tipo, 30, [192, 0, 2, 80])]));
+        var lista = ListaPadrao.Carregar(false);
+        await using var srv = new ServidorDnsLocal(0, new RegrasFiltroDns(lista, null), externo, new CacheDns(mono));
+        var motor = new MotorServico(_pasta,
+            new AplicadorHosts(hosts, Path.Combine(_pasta, "bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
+            new Relogios(mono, sistema, hora), Limites.Producao, () => lista, _ => { },
+            servidorDns: srv, dnsRede: dns);
+        Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(10)).Aceita);
+        async Task<IPAddress?> Resolver() =>
+            Assert.Single((await ConsultarUdpAsync(srv.PortaUdp, "instagram.com", TipoRegistroDns.A)).Respostas).Endereco;
+        Assert.Equal(IPAddress.Any, await Resolver());
+        rede.IgnorarRemocao = true;
+        var tempo = TimeSpan.FromMinutes(11);
+        mono.Avancar(tempo);
+        sistema.AgoraUtc += tempo;
+        hora.Hora += tempo;
+        motor.Tick();
+        Assert.True(PlanejadorRedeDns.EstaApontandoParaFiltroLocal(rede.ObterInterface(10)));
+        Assert.Equal(IPAddress.Parse("192.0.2.80"), await Resolver());
+        rede.IgnorarRemocao = false;
+        motor.Tick();
+        Assert.True(rede.ObterInterface(10).Ipv4Dhcp);
+        Assert.False(srv.EstaAtivo);
+        Assert.False(dns.TemPendenciasDeLimpeza());
+    }
+
     [Theory]
     [InlineData("normal.example")]
     [InlineData("www.google.com")]
@@ -1013,8 +1051,10 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.False(File.Exists(atualizador.CaminhoHosts));
     }
 
-    [Fact]
-    public async Task W09_R2_AtualizarListas_SessaoIniciadaDuranteDownloadPreservaListaAnterior()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task W09_R2_AtualizarListas_SessaoIniciadaDuranteDownloadPreservaListaAnterior(bool agenda)
     {
         var hosts = Path.Combine(_pasta, "hosts");
         File.WriteAllText(hosts, "127.0.0.1 localhost\r\n");
@@ -1038,7 +1078,14 @@ public sealed class FiltroDnsTestes : IDisposable
         try
         {
             await iniciouDownload.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(30)).Aceita);
+            if (agenda)
+            {
+                var agora = T0.ToLocalTime();
+                Assert.Null(motor.AlterarAgenda([new Horario([1, 2, 3, 4, 5, 6, 7],
+                    agora.AddMinutes(-5).ToString("HH:mm"), agora.AddMinutes(30).ToString("HH:mm"), true)]));
+                Assert.True(motor.Status().SoAgenda);
+            }
+            else Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(30)).Aceita);
         }
         finally
         {

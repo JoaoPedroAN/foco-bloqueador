@@ -50,3 +50,9 @@ Com sessão simulada e adaptador de DNS em espera controlada, consultar status d
 Vermelho sobre 1bdd112. W09_StatusDuranteRedeLenta expirou em 1 segundo tanto no início como na restauração.
 Com sessão expirada e gravação do estado temporariamente indisponível, confirmar que a restauração do DNS simulado ocorre mesmo com erro de E/S. Liberar o arquivo e repetir o ciclo para gravar o fim.
 Verde após 4591863 nos dois cenários de espera. O teste adicional de falha na gravação identificou DHCP ainda desligado no primeiro protótipo. A persistência voltou ao fim do ciclo, depois da tentativa de limpeza. Regressão final isolada 522 Núcleo, 24 App e 8 unidades de Sistema.
+
+## Provas complementares
+
+1. Com encaminhador simulado e servidor UDP em porta efêmera, expirar a sessão enquanto uma regra persiste. Confirmar por consulta que o mesmo nome antes bloqueado recebe a resposta normal, e após remoção confirmar DHCP e desligamento. O vermelho de f355915 documenta a perda do caminho local anterior.
+2. Durante download simulado, iniciar uma janela por agenda e liberar a resposta. O arquivo não pode ser publicado. O teste amplia a prova da sessão manual para o caminho agendado. Não há mudança de produção prevista para este caso.
+Os três casos complementares passaram na primeira execução, sem novas mudanças de produção. Consulta UDP local com encaminhador simulado respondeu 192.0.2.80 após fim. Agenda e sessão impediram publicação. Compilação e regressão isolada 524 Núcleo, 24 App e 8 unidades de Sistema.
