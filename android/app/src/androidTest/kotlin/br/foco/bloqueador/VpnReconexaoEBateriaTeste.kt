@@ -62,13 +62,11 @@ class VpnReconexaoEBateriaTeste {
             assertNotNull("botão de isenção de bateria deve estar visível", botao)
             botao!!.click()
 
-            val permitir = device.wait(
-                Until.findObject(By.pkg("com.android.settings").text(Pattern.compile("Allow|Permitir", Pattern.CASE_INSENSITIVE))),
-                10_000,
-            )
+            val seletorPermitir = By.pkg("com.android.settings").text(Pattern.compile("Allow|Permitir", Pattern.CASE_INSENSITIVE))
+            val permitir = device.wait(Until.findObject(seletorPermitir), 10_000)
             Shell.foto("a05-bateria-dialogo")
             assertNotNull("diálogo oficial ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS deve abrir", permitir)
-            permitir!!.click()
+            (device.findObject(seletorPermitir) ?: permitir!!).click()
 
             val concedidaNaTela = device.wait(
                 Until.hasObject(By.pkg(ctx.packageName).text("Isenção de otimização da bateria: ativa")),
@@ -146,13 +144,11 @@ class VpnReconexaoEBateriaTeste {
                 assertNotNull("botão Reconectar VPN deve aparecer na orientação", btnReconectar)
                 btnReconectar!!.click()
 
-                val okConsentimento = device.wait(
-                    Until.findObject(By.pkg("com.android.vpndialogs").text(Pattern.compile("OK|Allow|Permitir", Pattern.CASE_INSENSITIVE))),
-                    10_000,
-                )
+                val seletorOk = By.pkg("com.android.vpndialogs").text(Pattern.compile("OK|Allow|Permitir", Pattern.CASE_INSENSITIVE))
+                val okConsentimento = device.wait(Until.findObject(seletorOk), 10_000)
                 Shell.foto("a05-vpn-consentimento-apos-revogacao")
                 assertNotNull("diálogo oficial de consentimento de VPN deve abrir", okConsentimento)
-                okConsentimento!!.click()
+                (device.findObject(seletorOk) ?: okConsentimento!!).click()
 
                 assertTrue("após consentimento oficial, túnel deve reconectar", esperar(25) {
                     Shell.executar("ip -4 addr show").contains("10.77.0.2/") && resolve("instagram.com") == null
