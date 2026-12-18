@@ -10,6 +10,7 @@ import androidx.test.uiautomator.Until
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import org.junit.Assert.assertFalse
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import br.foco.bloqueador.nucleo.ItemLista
@@ -79,14 +80,44 @@ class AcessibilidadeBloqueiaAppTeste {
         device.pressHome()
         assertTrue(device.wait(Until.gone(telaAlvo), 8000))
         val controle = ControleGlobal.obter(ctx)
-        androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-            assertTrue("tela inicial do Foco ao iniciar sessão", device.wait(Until.hasObject(By.pkg(ctx.packageName).text("Foco")), 10000))
-            assertTrue(controle.iniciar(Duration.ofMinutes(1)).aceita)
+        assertTrue(controle.iniciar(Duration.ofMinutes(1)).aceita)
+        dispensarAnr(device)
+        val fim = DateTimeFormatter.ofPattern("HH:mm").format(controle.fimUtc!!.atZone(ZoneId.systemDefault()))
+        val frio = medir(device, "frio", fim)
+        val voltar = device.findObject(By.pkg(ctx.packageName).text("Voltar ao início"))
+        assertTrue("botão de retorno ausente", voltar != null)
+        voltar!!.click()
+        assertTrue(device.wait(Until.gone(By.pkg(ctx.packageName)), 8000))
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            assertTrue("tela inicial do Foco", device.wait(Until.hasObject(By.pkg(ctx.packageName).text("Foco")), 10000))
         }
         device.pressHome()
         assertTrue(device.wait(Until.gone(By.pkg(ctx.packageName)), 8000))
         dispensarAnr(device)
-        val fim = DateTimeFormatter.ofPattern("HH:mm").format(controle.fimUtc!!.atZone(ZoneId.systemDefault()))
+        val aquecido = medir(device, "aquecido", fim)
+
+        device.pressHome()
+        Shell.executar("am start -a android.intent.action.VIEW -d https://example.com -p com.android.chrome")
+        assertTrue(device.wait(Until.hasObject(By.pkg("com.android.chrome")), 15000))
+        Shell.foto("03c-app-fora-da-lista-abre")
+        assertEquals("com.android.chrome", device.currentPackageName)
+        assertTrue(controle.bloqueioAtivo)
+        device.pressHome()
+
+        val limite = SystemClock.elapsedRealtime() + 75000
+        while (controle.bloqueioAtivo && SystemClock.elapsedRealtime() < limite) SystemClock.sleep(500)
+        assertFalse(controle.bloqueioAtivo)
+        abrir()
+        assertTrue("alvo após expirar", device.wait(Until.hasObject(telaAlvo), 10000))
+        Shell.foto("03d-app-depois-do-fim")
+        assertTrue(device.hasObject(telaAlvo))
+        assertEquals(alvo, device.currentPackageName)
+        assertTrue("frio: atraso ${frio / 1e6} ms (limite 1000 ms)", frio in 0L..1_000_000_000L)
+        assertTrue("aquecido: atraso ${aquecido / 1e6} ms (limite 1000 ms)", aquecido in 0L..1_000_000_000L)
+    }
+
+    private fun medir(device: UiDevice, caso: String, fim: String): Long {
         val textoEsperado = "Bloqueado até $fim"
         val titulo = By.pkg(ctx.packageName).text(textoEsperado)
         assertFalse(device.hasObject(titulo))
@@ -126,34 +157,18 @@ class AcessibilidadeBloqueiaAppTeste {
         val exibicao = quadro.get()
         assertTrue("título de bloqueio ausente", device.wait(Until.hasObject(titulo), 8000))
         val confirmado = SystemClock.elapsedRealtimeNanos()
-        Shell.foto("03-recurso-funcionando")
+        Shell.foto("03-recurso-funcionando-$caso")
         assertEquals(ctx.packageName, device.currentPackageName)
         assertTrue(device.hasObject(titulo))
         val abertura = Regex("""aberturaNs=(\d+)""").findAll(Shell.executar("logcat -d -s A03Alvo:I"))
             .map { it.groupValues[1].toLong() }.firstOrNull { it >= pedido }
             ?: error("aberturaNs do alvo não encontrada após pedidoNs=$pedido")
+        assertTrue("$caso: nenhum quadro confirmado", exibicao > 0L)
         val atraso = exibicao - abertura
         val atrasoUi = confirmado - abertura
-        Log.i("A03Prova", "pedidoNs=$pedido aberturaNs=$abertura quadroNs=$exibicao uiNs=$confirmado quadrosDescartados=${quadrosDescartados.get()} atrasoMs=${atraso / 1e6} atrasoUiMs=${atrasoUi / 1e6} limiteMs=1000 fim=$fim")
+        Log.i("A03Prova", "caso=$caso pedidoNs=$pedido aberturaNs=$abertura quadroNs=$exibicao uiNs=$confirmado quadrosDescartados=${quadrosDescartados.get()} atrasoMs=${atraso / 1e6} atrasoUiMs=${atrasoUi / 1e6} limiteMs=1000 fim=$fim")
 
-        device.pressHome()
-        Shell.executar("am start -a android.intent.action.VIEW -d https://example.com -p com.android.chrome")
-        assertTrue(device.wait(Until.hasObject(By.pkg("com.android.chrome")), 15000))
-        Shell.foto("03c-app-fora-da-lista-abre")
-        assertEquals("com.android.chrome", device.currentPackageName)
-        assertTrue(controle.bloqueioAtivo)
-        device.pressHome()
-
-        val limite = SystemClock.elapsedRealtime() + 75000
-        while (controle.bloqueioAtivo && SystemClock.elapsedRealtime() < limite) SystemClock.sleep(500)
-        assertFalse(controle.bloqueioAtivo)
-        abrir()
-        assertTrue("alvo após expirar", device.wait(Until.hasObject(telaAlvo), 10000))
-        Shell.foto("03d-app-depois-do-fim")
-        assertTrue(device.hasObject(telaAlvo))
-        assertEquals(alvo, device.currentPackageName)
-        assertTrue("nenhum quadro confirmado", exibicao > 0L)
-        assertTrue("atraso ${atraso / 1e6} ms (limite 1000 ms)", atraso in 0L..1_000_000_000L)
+        return atraso
     }
 
     private fun dispensarAnr(device: UiDevice) {
