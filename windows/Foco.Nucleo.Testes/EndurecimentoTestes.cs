@@ -210,6 +210,89 @@ public class EndurecimentoTestes : IDisposable
     }
 
     [Fact]
+    public void W08_Recuperacao_CondicoesPersistem()
+    {
+        const string servico = "O:SYD:(XA;;RP;;;BA;(@User.Department == \"TI\"))(A;;GA;;;SY)";
+        const string hosts = "D:(XA;;FW;;;BA;(@User.Department == \"TI\"))(A;;FA;;;SY)";
+        var falso = new SistemaEndurecimentoFalso(servico, hosts);
+        var arquivo = Path.Combine(_pasta, "manifesto.json");
+        AplicadorEndurecimento Novo() => new(arquivo, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        Assert.Equal(0, Novo().Aplicar().Erros);
+        Assert.Equal(0, Novo().Reverter().Erros);
+        Assert.Equal(servico, falso.SddlServico);
+        Assert.Equal(hosts, falso.SddlHosts);
+        Assert.False(File.Exists(arquivo + ".corrompido"));
+        Assert.True(EndurecimentoHosts.SddlEquivalente(hosts, hosts));
+        Assert.False(EndurecimentoHosts.SddlEquivalente(hosts, hosts.Replace("TI", "RH")));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void W08_Recuperacao_ReleituraDivergente(bool arquivo)
+    {
+        const string servico = "O:SYD:(A;;GA;;;SY)(A;CIIO;RP;;;BA)";
+        const string hosts = "D:(A;;FW;;;BA)(D;;FW;;;BA)(A;;FA;;;SY)";
+        var falso = new SistemaEndurecimentoFalso(servico, hosts);
+        var caminho = Path.Combine(_pasta, "manifesto.json");
+        var end = new AplicadorEndurecimento(caminho, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        Assert.Equal(0, end.Aplicar().Erros);
+        if (arquivo) falso.SddlHostsParcialNaReversao = "D:(D;;FW;;;BA)(A;;FW;;;BA)(A;;FA;;;SY)";
+        else falso.SddlServicoParcialNaReversao = servico.Replace("CIIO", "CI");
+        Assert.True(end.Reverter().Erros > 0);
+        Assert.True(File.Exists(caminho));
+        falso.SddlHostsParcialNaReversao = falso.SddlServicoParcialNaReversao = null;
+        Assert.Equal(0, end.Reverter().Erros);
+        Assert.Equal(hosts, falso.SddlHosts);
+        Assert.Equal(servico, falso.SddlServico);
+        Assert.True(MontadorEndurecimento.SddlServicoEquivalente(servico, servico.Replace("BA", "S-1-5-32-544")));
+    }
+
+    [Fact]
+    public void W08_Recuperacao_NaoRepeteCallback()
+    {
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:(A;;FA;;;SY)")
+        {
+            AoAplicarAclHosts = () => throw new IOException("E/S simulada")
+        };
+        var end = new AplicadorEndurecimento(Path.Combine(_pasta, "m.json"), ConfigServico.Dev,
+            @"C:\Foco\Foco.Servico.exe", falso, _log.Add) { TimeoutTravaCoordenacao = TimeSpan.FromMilliseconds(150) };
+        Assert.True(end.Aplicar().Erros > 0);
+        Assert.Equal(1, falso.ChamadasAplicarAclHosts);
+        falso.AoAplicarAclHosts = null;
+        Assert.Equal(0, end.Aplicar().Erros);
+        Assert.Equal(0, end.Reverter().Erros);
+    }
+
+    [Fact]
+    public void W08_MotorServico_Recuperacao_HostsIndisponivel()
+    {
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)");
+        var manifesto = Path.Combine(_pasta, "endurecimento-manifesto.json");
+        var end = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        var motor = new MotorServico(
+            _pasta,
+            new AplicadorHosts(_hosts, Path.Combine(_pasta, "bk"), new MontadorHosts(MarcadoresHosts.Producao), () => { }),
+            new Relogios(_mono, _sistema, _rede),
+            Limites.Producao,
+            () => ListaPadrao.Carregar(false),
+            _log.Add,
+            endurecimento: end);
+
+        Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(10)).Aceita);
+        _mono.Avancar(TimeSpan.FromMinutes(11));
+        _rede.Hora = _rede.Hora.Value.AddMinutes(11);
+        using (File.Open(_hosts, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            motor.Tick();
+            Assert.True(falso.TarefaVigiaAtiva);
+        }
+        motor.Tick();
+        Assert.False(falso.TarefaVigiaAtiva);
+        Assert.False(File.Exists(manifesto));
+    }
+
+    [Fact]
     public void W08_MotorServico_ProducaoNaoAplicaW08Pendente()
     {
         var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)");
