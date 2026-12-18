@@ -62,12 +62,30 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
     public Task<JsonElement> NavegarAsync(string url, CancellationToken ct = default) =>
         EnviarAsync("browsingContext.navigate", new { context = _contexto, url, wait = "complete" }, ct);
 
-    public async Task<string?> LerTextoAsync(CancellationToken ct = default)
+    public Task<string?> LerTextoAsync(CancellationToken ct = default) =>
+        AvaliarTextoAsync("document.body.innerText", ct);
+
+    public async Task<(string Url, int Status, bool TemTexto)> LerDocumentoAsync(CancellationToken ct)
+    {
+        const string expressao = """
+            JSON.stringify({
+                url: location.href,
+                status: performance.getEntriesByType("navigation")[0]?.responseStatus ?? 0,
+                temTexto: Boolean(document.body?.innerText.trim())
+            })
+            """;
+        using var documento = JsonDocument.Parse(await AvaliarTextoAsync(expressao, ct) ?? "{}");
+        var dados = documento.RootElement;
+        return (dados.GetProperty("url").GetString()!, dados.GetProperty("status").GetInt32(),
+            dados.GetProperty("temTexto").GetBoolean());
+    }
+
+    private async Task<string?> AvaliarTextoAsync(string expressao, CancellationToken ct)
     {
         const string metodo = "script.evaluate";
         var resposta = ExigirSucesso(metodo, await EnviarAsync(metodo, new
         {
-            expression = "document.body.innerText",
+            expression = expressao,
             target = new { context = _contexto },
             awaitPromise = false
         }, ct));

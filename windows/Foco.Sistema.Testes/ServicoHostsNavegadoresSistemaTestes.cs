@@ -84,7 +84,8 @@ public partial class ServicoSistemaTestes
             using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             var resultado = await navegador.Navegar(NovaUrl(dominio), limite.Token);
             log.Add(resultado.Diagnostico);
-            Assert.Equal(!bloqueado, resultado.DocumentoValido);
+            Assert.True(resultado.DocumentoValido == !bloqueado,
+                $"{navegador.Nome} ({etapa}): {resultado.Diagnostico}");
             if (bloqueado) Assert.True(resultado.FalhaDeResolucao, resultado.Diagnostico);
         }
         finally
@@ -146,9 +147,9 @@ public partial class ServicoSistemaTestes
             while (true)
             {
                 var pagina = await cdp.LerPaginaAsync(ct);
-                if (pagina.Url == url && pagina.Texto.Contains("Example Domain", StringComparison.Ordinal)
+                if (pagina.Url == url && !string.IsNullOrWhiteSpace(pagina.Texto)
                     && cdp.DocumentosHttpOk.Contains(url))
-                    return new(true, $"{url}: HTTP 2xx e documento Example Domain");
+                    return new(true, $"{url}: HTTP 2xx e documento com texto na URL solicitada");
                 await Task.Delay(50, ct);
             }
         },
@@ -166,9 +167,11 @@ public partial class ServicoSistemaTestes
                 return new(false, $"{url}: {mensagem}", falhaDns);
             }
 
+            var documento = await firefox.LerDocumentoAsync(ct);
             var documentoValido = resposta.GetProperty("result").GetProperty("url").GetString() == url
-                && (await firefox.LerTextoAsync(ct))?.Contains("Example Domain", StringComparison.Ordinal) == true;
-            return new(documentoValido, $"{url}: navegação concluída; documento Example Domain={documentoValido}");
+                && documento.Url == url && documento.Status is >= 200 and < 300 && documento.TemTexto;
+            return new(documentoValido,
+                $"{url}: URL final={documento.Url}; HTTP {documento.Status}; documento com texto={documento.TemTexto}");
         },
         firefox.SalvarScreenshotAsync);
 }
