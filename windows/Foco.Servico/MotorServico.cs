@@ -4,7 +4,7 @@ using Foco.Servico.Dns;
 
 namespace Foco.Servico;
 
-public sealed record StatusServico(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida, bool SoAgenda = false, DateTimeOffset? Proxima = null, AvisoBloqueioApp? UltimoBloqueioApp = null);
+public sealed record StatusServico(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida, bool SoAgenda = false, DateTimeOffset? Proxima = null, AvisoBloqueioApp? UltimoBloqueioApp = null, bool DnsIncompleto = false);
 public sealed record RespostaIniciar(bool Aceita, string? Motivo, StatusServico Status);
 
 /// <summary>
@@ -29,6 +29,7 @@ public sealed class MotorServico
     private readonly AplicadorEndurecimento? _endurecimento;
     private readonly IServidorDnsLocal? _servidorDns;
     private readonly AplicadorDnsRede? _dnsRede;
+    private readonly Func<bool>? _podeUsarDnsLocal;
     private readonly AtualizadorListasExternas? _atualizadorListas;
     private readonly RepositorioSessao _repoSessao;
     private readonly RepositorioLista _repoLista;
@@ -48,10 +49,12 @@ public sealed class MotorServico
     public MotorServico(string pastaDados, AplicadorHosts hosts, Relogios relogios, Limites limites,
         Func<ListaBloqueio> listaPadrao, Action<string> log, Action? atualizarRede = null, MonitorProcessos? monitorProcessos = null,
         AplicadorPoliticas? politicas = null, AplicadorEndurecimento? endurecimento = null,
-        IServidorDnsLocal? servidorDns = null, AplicadorDnsRede? dnsRede = null, AtualizadorListasExternas? atualizadorListas = null)
+        IServidorDnsLocal? servidorDns = null, AplicadorDnsRede? dnsRede = null, AtualizadorListasExternas? atualizadorListas = null,
+        Func<bool>? podeUsarDnsLocal = null)
     {
         (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede, _monitorProcessos, _politicas, _endurecimento, _servidorDns, _dnsRede, _atualizadorListas) =
             (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede, monitorProcessos, politicas, endurecimento, servidorDns, dnsRede, atualizadorListas);
+        _podeUsarDnsLocal = podeUsarDnsLocal;
         _agenda = new(pastaDados, relogios, log);
         _repoSessao = new RepositorioSessao(CaminhoSessao);
         _repoLista = new RepositorioLista(Path.Combine(pastaDados, "lista.json"));
@@ -129,12 +132,12 @@ public sealed class MotorServico
         var situacao = r.Agenda.Consultar(r.UltimaHora, TimeZoneInfo.Local, manual);
         if (situacao.Ativa && r.Agenda.Horarios.Length > 0)
             return new(true, (situacao.Fim - r.UltimaHora)?.TotalSeconds ?? 0, situacao.Fim?.ToUniversalTime(),
-                _sessao?.Provisoria == true, CorrompidaAtiva(), manual == TimeSpan.Zero, situacao.Proxima, _ultimoBloqueioApp);
+                _sessao?.Provisoria == true, CorrompidaAtiva(), manual == TimeSpan.Zero, situacao.Proxima, _ultimoBloqueioApp, _dnsIncompleto);
         if (SessaoAtiva())
-            return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false, false, null, _ultimoBloqueioApp);
+            return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false, false, null, _ultimoBloqueioApp, _dnsIncompleto);
         if (CorrompidaAtiva())
-            return new(true, (_corrompidaAte!.Value - Agora()).TotalSeconds, _corrompidaAte, false, true, false, null, _ultimoBloqueioApp);
-        return new(false, 0, _sessao?.FimUtc, false, false, false, situacao.Proxima, _ultimoBloqueioApp);
+            return new(true, (_corrompidaAte!.Value - Agora()).TotalSeconds, _corrompidaAte, false, true, false, null, _ultimoBloqueioApp, _dnsIncompleto);
+        return new(false, 0, _sessao?.FimUtc, false, false, false, situacao.Proxima, _ultimoBloqueioApp, _dnsIncompleto);
     }
 
     public StatusServico Status() { lock (_trava) { Carregar(); return MontarStatus(); } }
@@ -231,28 +234,43 @@ public sealed class MotorServico
     private IReadOnlySet<string> DominiosPornoAtuais() =>
         _dominiosPorno ??= _atualizadorListas?.CarregarConjuntoAtual() ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-    public ResultadoAtualizacaoLista AtualizarListas(string? sha256Esperado = null, string? origemLocalDev = null)
+    private readonly SemaphoreSlim _travaAtualizacaoListas = new(1, 1);
+
+    public ResultadoAtualizacaoLista AtualizarListas()
     {
-        lock (_trava)
-        {
-            Carregar();
-            if (BloqueioAtivo())
-                return new(false, 0, null, "Atualização de listas travada durante o bloqueio.");
-            if (_atualizadorListas is null)
-                return new(false, 0, null, "Atualizador de listas não configurado.");
-        }
+        if (!_travaAtualizacaoListas.Wait(0))
+            return new(false, 0, null, "Já há uma atualização de listas em andamento.");
 
-        var r = _atualizadorListas.AtualizarAsync(sha256Esperado, origemLocalDev).GetAwaiter().GetResult();
-        if (!r.Sucesso) return r;
-
-        lock (_trava)
+        try
         {
-            _dominiosPorno = _atualizadorListas.CarregarConjuntoAtual();
-            _servidorDns?.AtualizarRegras(new RegrasFiltroDns(ListaAtual(), _dominiosPorno, _listaPadrao()));
+            lock (_trava)
+            {
+                Carregar();
+                if (BloqueioAtivo())
+                    return new(false, 0, null, "Atualização de listas travada durante o bloqueio.");
+                if (_atualizadorListas is null)
+                    return new(false, 0, null, "Atualizador de listas não configurado.");
+            }
+
+            var preparada = _atualizadorListas.PrepararAsync().GetAwaiter().GetResult();
+            if (!preparada.Resultado.Sucesso) return preparada.Resultado;
+
+            lock (_trava)
+            {
+                Carregar();
+                if (BloqueioAtivo())
+                    return new(false, 0, null, "Atualização de listas travada durante o bloqueio.");
+
+                var resultado = _atualizadorListas.Publicar(preparada);
+                _dominiosPorno = _atualizadorListas.CarregarConjuntoAtual();
+                return resultado;
+            }
         }
-        return r;
+        finally
+        {
+            _travaAtualizacaoListas.Release();
+        }
     }
-
     // ---- ciclo ----
     private void AplicarBloqueiosRede()
     {
@@ -261,9 +279,20 @@ public sealed class MotorServico
         try { _hosts.Aplicar(dominios); }
         catch (Exception e) { _log($"falha ao aplicar hosts: {e.Message}"); }
 
-        if (_servidorDns is not null)
+        if (_servidorDns is not null && _podeUsarDnsLocal?.Invoke() == false)
         {
-            _servidorDns.AtualizarRegras(new RegrasFiltroDns(lista, DominiosPornoAtuais(), _listaPadrao()));
+            _dnsIncompleto = true;
+            RestaurarDnsDepoisDaSessao();
+        }
+        else if (_servidorDns is not null)
+        {
+            var externa = DominiosPornoAtuais();
+            if (!ReferenceEquals(lista, _listaDnsAplicada) || !ReferenceEquals(externa, _listaExternaAplicada))
+            {
+                _servidorDns.AtualizarRegras(new RegrasFiltroDns(lista, externa, _listaPadrao()));
+                _listaDnsAplicada = lista;
+                _listaExternaAplicada = externa;
+            }
             var dnsOk = _servidorDns.EstaAtivo;
             if (!dnsOk)
             {
@@ -279,12 +308,17 @@ public sealed class MotorServico
                 }
             }
 
+            _dnsIncompleto = !dnsOk;
             if (dnsOk)
             {
                 if (_dnsRede is not null)
                 {
-                    try { _dnsRede.Aplicar(); }
-                    catch (Exception e) { _log($"falha ao aplicar DNS/firewall de rede: {e.Message}"); }
+                    try { _dnsIncompleto = _dnsRede.Aplicar().Erros != 0; }
+                    catch (Exception e)
+                    {
+                        _dnsIncompleto = true;
+                        _log($"falha ao aplicar DNS/firewall de rede: {e.Message}");
+                    }
                 }
             }
             else if (_dnsRede is not null)
@@ -309,6 +343,33 @@ public sealed class MotorServico
             try { _endurecimento.Aplicar(); }
             catch (Exception e) { _log($"falha ao aplicar endurecimento: {e.Message}"); }
         }
+    }
+
+    private bool _dnsIncompleto;
+    private ListaBloqueio? _listaDnsAplicada;
+    private IReadOnlySet<string>? _listaExternaAplicada;
+
+    private static readonly RegrasFiltroDns DnsSemBloqueio = new(new ListaBloqueio(), null);
+
+    private bool RestaurarDnsDepoisDaSessao()
+    {
+        var restaurado = false;
+        try
+        {
+            _servidorDns?.AtualizarRegras(DnsSemBloqueio);
+            _listaDnsAplicada = null;
+            _listaExternaAplicada = null;
+            restaurado = _dnsRede?.Reverter().Erros is null or 0;
+            if (restaurado)
+                _servidorDns?.Parar();
+            else
+                _servidorDns?.GarantirIniciado();
+        }
+        catch (Exception e)
+        {
+            _log($"falha no ciclo de restauração DNS/firewall: {e.Message}");
+        }
+        return restaurado;
     }
 
     /// <summary>Uma volta de conferência (a cada 5 s): restaura/ressincroniza a sessão, reaplica ou remove o hosts, grava o estado.</summary>
@@ -348,11 +409,8 @@ public sealed class MotorServico
             {
                 try { _hosts.Remover(); }
                 catch (Exception e) { _log($"falha ao remover bloco do hosts: {e.Message}"); }
-                try { _dnsRede?.Reverter(); }
-                catch (Exception e) { _log($"falha ao reverter DNS/firewall: {e.Message}"); }
-                try { _servidorDns?.Parar(); }
-                catch (Exception e) { _log($"falha ao parar servidor DNS local: {e.Message}"); }
-                try { _endurecimento?.Reverter(); }
+                var dnsRestaurado = RestaurarDnsDepoisDaSessao();
+                try { _endurecimento?.Reverter(podeRemoverTarefaVigia: dnsRestaurado); }
                 catch (Exception e) { _log($"falha ao reverter endurecimento: {e.Message}"); }
                 // W04 está isolada. Só o manifesto de instalações anteriores autoriza a recuperação.
                 try { _politicas?.Reverter(); }

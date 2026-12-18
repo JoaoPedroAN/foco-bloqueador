@@ -1,4 +1,4 @@
-﻿using Foco.Nucleo;
+using Foco.Nucleo;
 using Foco.Nucleo.Dns;
 using Foco.Servico;
 using Foco.Servico.Dns;
@@ -57,9 +57,12 @@ builder.Services.AddSingleton(sp =>
         exeServico,
         new SistemaDnsRedeWindows(),
         log.Escrever);
+    Func<bool>? podeUsarDnsLocal = cfg.EhDev
+        ? () => !new AcoesVigiaWindows().ExisteServico(ConfigServico.Producao.NomeServico)
+        : null;
     return new MotorServico(cfg.PastaDados, hosts, new Relogios(mono, new RelogioSistemaReal(), rede),
         Limites.Atual, () => ListaPadrao.Atual, log.Escrever, Atualizar, monitor, politicas, endurecimento,
-        servidorDns, dnsRede, atualizadorListas);
+        servidorDns, dnsRede, atualizadorListas, podeUsarDnsLocal);
 });
 builder.Services.AddSingleton(sp => new ProcessadorComandos(sp.GetRequiredService<MotorServico>(), sp.GetRequiredService<LogArquivo>().Escrever));
 builder.Services.AddSingleton(sp => new ServidorPipe(cfg.NomePipe, sp.GetRequiredService<ProcessadorComandos>(), sp.GetRequiredService<LogArquivo>().Escrever));

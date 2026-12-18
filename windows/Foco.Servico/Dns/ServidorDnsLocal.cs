@@ -64,8 +64,12 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
 
     public void AtualizarRegras(RegrasFiltroDns regras)
     {
-        _regras = regras;
-        _cache.Limpar();
+        lock (_trava)
+        {
+            if (ReferenceEquals(_regras, regras)) return;
+            _cache.Limpar();
+            _regras = regras;
+        }
     }
 
     public void GarantirIniciado()
@@ -78,39 +82,23 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
             if (EstaAtivo) return;
             PararInterno();
 
-            var cts = new CancellationTokenSource();
+            var cts = _cts = new CancellationTokenSource();
             try
             {
-                var udp4 = CriarUdp(IPAddress.Loopback, _porta);
+                var udp4 = _udp4 = CriarUdp(IPAddress.Loopback, _porta);
                 var portaReal = ((IPEndPoint)udp4.Client.LocalEndPoint!).Port;
-                var tcp4 = new TcpListener(IPAddress.Loopback, portaReal);
+                var tcp4 = _tcp4 = new TcpListener(IPAddress.Loopback, portaReal) { ExclusiveAddressUse = true };
                 tcp4.Start();
 
                 UdpClient? udp6 = null;
                 TcpListener? tcp6 = null;
                 if (_vincularIpv6 && Socket.OSSupportsIPv6)
                 {
-                    try
-                    {
-                        udp6 = CriarUdp(IPAddress.IPv6Loopback, portaReal);
-                        tcp6 = new TcpListener(IPAddress.IPv6Loopback, portaReal);
-                        tcp6.Start();
-                    }
-                    catch (SocketException e)
-                    {
-                        _log($"dns: [::1]:{portaReal} indisponível ({e.Message}); seguindo apenas em 127.0.0.1.");
-                        try { udp6?.Dispose(); } catch { }
-                        try { tcp6?.Stop(); } catch { }
-                        udp6 = null;
-                        tcp6 = null;
-                    }
+                    udp6 = _udp6 = CriarUdp(IPAddress.IPv6Loopback, portaReal);
+                    tcp6 = _tcp6 = new TcpListener(IPAddress.IPv6Loopback, portaReal) { ExclusiveAddressUse = true };
+                    tcp6.Start();
                 }
 
-                _cts = cts;
-                _udp4 = udp4;
-                _tcp4 = tcp4;
-                _udp6 = udp6;
-                _tcp6 = tcp6;
                 PortaUdp = portaReal;
                 PortaTcp = portaReal;
                 _ativo = true;
@@ -272,8 +260,20 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
         if (!PacoteDns.TentarLer(consulta, out var req) || req is null || req.Perguntas.Count == 0)
             return PacoteDns.CriarRespostaErro(consulta, 1);
 
+        while (true)
+        {
+            ct.ThrowIfCancellationRequested();
+            var regras = _regras;
+            var resposta = await ResolverConsultaAsync(consulta, req, viaTcp, regras, ct);
+            if (ReferenceEquals(regras, _regras))
+                return resposta;
+        }
+    }
+
+    private async Task<byte[]> ResolverConsultaAsync(
+        byte[] consulta, PacoteDns req, bool viaTcp, RegrasFiltroDns regras, CancellationToken ct)
+    {
         var q = req.Perguntas[0];
-        var regras = _regras;
         var decisao = regras.Decidir(q.Nome);
 
         if (decisao.Acao == AcaoFiltroDns.Bloquear)
@@ -285,7 +285,7 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
                 return PacoteDns.CriarRespostaRedirecionamento(consulta, destino, [], rcodeDestino: 0, ttlCname: 1);
 
             var tipoDestino = q.Tipo == TipoRegistroDns.CNAME ? TipoRegistroDns.A : q.Tipo;
-            var respDestino = await ResolverUpstreamComCacheAsync(destino, tipoDestino, decisao.ModoFamilia, ct);
+            var respDestino = await ResolverUpstreamComCacheAsync(destino, tipoDestino, decisao.ModoFamilia, regras, ct);
             if (respDestino is null)
                 return PacoteDns.CriarRespostaErro(consulta, 2);
 
@@ -305,14 +305,14 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
         {
             var ttl = pUp.MenorTtlRespostas(0);
             if (ttl > 0)
-                _cache.Armazenar(q.Nome, q.Tipo, decisao.ModoFamilia, respostaUp, ttl);
+                ArmazenarSeRegrasAtuais(regras, q.Nome, q.Tipo, decisao.ModoFamilia, respostaUp, ttl);
         }
 
         var final = PacoteDns.AlterarIdETtl(respostaUp, req.Id);
         return viaTcp ? final : PacoteDns.TruncarParaUdpSeNecessario(final, req.TamanhoUdpEdns);
     }
 
-    private async Task<PacoteDns?> ResolverUpstreamComCacheAsync(string dominio, TipoRegistroDns tipo, bool modoFamilia, CancellationToken ct)
+    private async Task<PacoteDns?> ResolverUpstreamComCacheAsync(string dominio, TipoRegistroDns tipo, bool modoFamilia, RegrasFiltroDns regras, CancellationToken ct)
     {
         var id = (ushort)((Interlocked.Increment(ref _seqId) & 0xFFFF) | 1);
         if (_cache.TentarObter(dominio, tipo, modoFamilia, id, out var cached)
@@ -330,9 +330,19 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
         {
             var ttl = pUp.MenorTtlRespostas(0);
             if (ttl > 0)
-                _cache.Armazenar(dominio, tipo, modoFamilia, respBytes, ttl);
+                ArmazenarSeRegrasAtuais(regras, dominio, tipo, modoFamilia, respBytes, ttl);
         }
         return pUp;
+    }
+
+    private void ArmazenarSeRegrasAtuais(
+        RegrasFiltroDns regras, string nome, TipoRegistroDns tipo, bool modoFamilia, byte[] resposta, uint ttl)
+    {
+        lock (_trava)
+        {
+            if (ReferenceEquals(regras, _regras))
+                _cache.Armazenar(nome, tipo, modoFamilia, resposta, ttl);
+        }
     }
 
     public void Dispose() => Parar();

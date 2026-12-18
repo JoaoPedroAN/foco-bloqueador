@@ -96,6 +96,9 @@
                     <!-- sessão em andamento: só mostra o tempo; não há como parar -->
                     <StackPanel Visibility="{Binding MostrarAtiva, Converter={StaticResource Bool}}" HorizontalAlignment="Center">
                         <TextBlock Text="Sessão em andamento" Style="{StaticResource Titulo}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="O filtro DNS está indisponível ou incompleto. O serviço tentará reativá-lo."
+                                   Foreground="#A24716" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Visibility="{Binding Status.DnsIncompleto, Converter={StaticResource Bool}}"/>
                         <TextBlock x:Name="TextoContagem" AutomationProperties.AutomationId="TextoContagem" Text="{Binding Status.RestanteTexto}"
                                    FontSize="72" FontWeight="Bold" Foreground="#1F4E79" HorizontalAlignment="Center" FontFamily="Consolas"/>
                         <TextBlock x:Name="TextoBloqueioAte" AutomationProperties.AutomationId="TextoBloqueioAte"

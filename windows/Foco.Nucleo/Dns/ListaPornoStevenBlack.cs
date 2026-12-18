@@ -17,7 +17,9 @@ public sealed record ResultadoParseListaExterna(
 /// </summary>
 public static class ListaPornoStevenBlack
 {
-    public const string UrlPadrao = "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn/hosts";
+    public const string UrlPadrao = "https://raw.githubusercontent.com/StevenBlack/hosts/a32cbe1bc579091a6250b3907702669ad879bd1b/alternates/porn/hosts";
+
+    public const string Sha256Padrao = "ce421d61af4600138cd0fb2218a1466f1ae2937d6e21d8f935f15ddc7c724682";
 
     private static readonly HashSet<string> NomesSistemaIgnorados = new(StringComparer.OrdinalIgnoreCase)
     {

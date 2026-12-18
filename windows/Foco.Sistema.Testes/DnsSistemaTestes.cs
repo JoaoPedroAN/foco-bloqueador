@@ -1,7 +1,4 @@
-using System.Net.NetworkInformation;
-using System.Net.Sockets;
-using System.Text;
-using System.Text.Json;
+using static Foco.Sistema.Testes.PoliticasSistemaTestes;
 using Foco.Nucleo;
 using Foco.Nucleo.Dns;
 using Foco.Servico;
@@ -28,6 +25,17 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
     private static IReadOnlyList<ConfiguracaoDnsInterface> CapturarDnsAtualDasPlacas() =>
         new SistemaDnsRedeWindows().ObterInterfacesAtivas();
 
+    private static string LerConfigEfetivaDns()
+    {
+        var comando = "-NoProfile -Command \"$ErrorActionPreference = 'Stop'; " +
+            "$dns = Get-DnsClientServerAddress | Sort-Object InterfaceIndex,AddressFamily | Select-Object InterfaceIndex,AddressFamily,ServerAddresses; " +
+            "$registro = Get-DnsClient | Sort-Object InterfaceIndex | Select-Object InterfaceIndex,RegisterThisConnectionsAddress,UseSuffixWhenRegistering; " +
+            "@{dns=@($dns); registro=@($registro)} | ConvertTo-Json -Depth 5 -Compress\"";
+        var (codigo, saida) = Executar("powershell.exe", comando);
+        Assert.True(codigo == 0, saida);
+        return saida.Trim();
+    }
+
     private static void RestaurarRedeEmergencia(IReadOnlyList<ConfiguracaoDnsInterface> originais)
     {
         try
@@ -46,33 +54,27 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
         try
         {
             await _s.EsperarSemBloqueioAsync();
-            EsperarAte(() => !File.Exists(CaminhoManifestoDns), TimeSpan.FromSeconds(15));
+            Assert.True(EsperarAte(() => !File.Exists(CaminhoManifestoDns)
+                && !new SistemaDnsRedeWindows().AlgumaRegraFirewallPresente(GrupoFirewall), TimeSpan.FromSeconds(15)),
+                "A limpeza de DNS, manifesto e firewall não foi confirmada.");
         }
         catch
         {
+            ServicoFixture.CopiarLogDoServico("w09-limpeza-falhou.log");
             RestaurarRedeEmergencia(originais);
-        }
-        finally
-        {
-            if (new SistemaDnsRedeWindows().AlgumaRegraFirewallPresente(GrupoFirewall))
-                RestaurarRedeEmergencia(originais);
+            throw;
         }
     }
-
     [FatoSistema, Trait("Categoria", "Sistema")]
     public async Task Dns_DominioDaListaPorno_Bloqueado()
     {
         var originais = CapturarDnsAtualDasPlacas();
-        var arqPornoExemplo = Path.Combine(Path.GetTempPath(), $"foco-stevenblack-{Guid.NewGuid():N}.hosts");
         try
         {
             await _s.UsarListaDeProducao();
-            var dominioPorno = "w09-porno-exemplo.foco.local";
-            var conteudo = $"# StevenBlack sample\n0.0.0.0 {dominioPorno}\n";
-            File.WriteAllText(arqPornoExemplo, conteudo, Encoding.UTF8);
-            var sha = ListaPornoStevenBlack.CalcularSha256(File.ReadAllBytes(arqPornoExemplo));
-
-            var upd = await _s.Enviar(new { cmd = "atualizar-listas", origem = arqPornoExemplo, sha256 = sha });
+            // Domínio de anúncios conhecido na revisão pública fixada da lista.
+            const string dominioPorno = "ad.doubleclick.net";
+            var upd = await _s.Enviar(new { cmd = "atualizar-listas" });
             Assert.True(upd.GetProperty("ok").GetBoolean(), upd.ToString());
             Assert.True(File.Exists(ConfigServico.Dev.ArquivoListaPorno));
             // Nunca vai para o arquivo hosts do Windows
@@ -92,12 +94,11 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             Assert.False(EstaBloqueado("pubmed.ncbi.nlm.nih.gov"));
 
             // Atualizar listas deve ser recusado durante sessão ativa
-            var updNaSessao = await _s.Enviar(new { cmd = "atualizar-listas", origem = arqPornoExemplo, sha256 = sha });
+            var updNaSessao = await _s.Enviar(new { cmd = "atualizar-listas" });
             Assert.False(updNaSessao.GetProperty("ok").GetBoolean());
         }
         finally
         {
-            try { if (File.Exists(arqPornoExemplo)) File.Delete(arqPornoExemplo); } catch { }
             await GarantirFimLimpoAsync(originais);
         }
     }
@@ -124,8 +125,21 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             Assert.NotEmpty(esperados);
             Assert.Contains(esperados, ip => googleIps.Saida.Contains(ip, StringComparison.Ordinal));
 
+            var bing = Executar("powershell.exe", "-NoProfile -Command \"Resolve-DnsName www.bing.com -Type A -ErrorAction Stop | Out-String\"");
+            Assert.Equal(0, bing.Codigo);
+            Assert.Contains("strict.bing.com", bing.Saida, StringComparison.OrdinalIgnoreCase);
+
             Registrar("03-recurso-funcionando.png",
-                "nslookup instagram.com; nslookup www.google.com; Resolve-DnsName www.google.com -Type A | Format-Table Name,Type,NameHost,IPAddress; Get-NetFirewallRule -Group '" + GrupoFirewall + "' | Format-Table Name,Enabled,Direction,Action");
+                "nslookup instagram.com; nslookup www.google.com; nslookup www.bing.com; Get-NetFirewallRule -Group '" + GrupoFirewall + "' | Format-Table Name,Enabled,Direction,Action");
+
+            await using var chrome = await CdpSessao.IniciarAsync(Chrome());
+            await chrome.NavegarAsync("https://www.google.com/safesearch?hl=en");
+            var pagina = await chrome.LerPaginaAsync();
+            await chrome.SalvarScreenshotAsync("03b-chrome-busca-segura.png");
+            Assert.True(Uri.TryCreate(pagina.Url, UriKind.Absolute, out var uri) && uri.Host == "www.google.com",
+                "O Chrome não chegou às preferências públicas de busca segura do Google.");
+            Assert.Contains("SafeSearch", pagina.Texto, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("lock", pagina.Texto, StringComparison.OrdinalIgnoreCase);
         }
         finally
         {
@@ -140,16 +154,25 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
         try
         {
             await _s.UsarListaDeProducao();
+            const string consultaExterna = "-NoProfile -Command \"Resolve-DnsName example.com -Server 8.8.8.8 -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop\"";
+            var antes = Executar("powershell.exe", consultaExterna);
+            Assert.True(antes.Codigo == 0, $"DNS externo indisponível antes da sessão: {antes.Saida}");
+
             await _s.GarantirSessao();
-            Assert.True(EsperarAte(() => new SistemaDnsRedeWindows().AlgumaRegraFirewallPresente(GrupoFirewall), TimeSpan.FromSeconds(15)));
+            Assert.True(EsperarAte(() => new SistemaDnsRedeWindows().RegrasFirewallAtivas(GrupoFirewall, _s.Exe!), TimeSpan.FromSeconds(15)));
 
             // Servidor externo (8.8.8.8) tem de falhar pelo firewall durante a sessão
-            var ext = Executar("powershell.exe", "-NoProfile -Command \"Resolve-DnsName instagram.com -Server 8.8.8.8 -DnsOnly -ErrorAction Stop\"");
+            var ext = Executar("powershell.exe", consultaExterna);
             Assert.NotEqual(0, ext.Codigo);
 
             // Consulta local (via 127.0.0.1) para domínio livre funciona normalmente
             var local = Executar("powershell.exe", "-NoProfile -Command \"Resolve-DnsName example.com -Type A -ErrorAction Stop\"");
             Assert.Equal(0, local.Codigo);
+
+            await _s.EsperarSemBloqueioAsync();
+            Assert.True(EsperarAte(() => !new SistemaDnsRedeWindows().AlgumaRegraFirewallPresente(GrupoFirewall), TimeSpan.FromSeconds(15)));
+            var depois = Executar("powershell.exe", consultaExterna);
+            Assert.True(depois.Codigo == 0, $"DNS externo indisponível após a sessão: {depois.Saida}");
         }
         finally
         {
@@ -162,6 +185,7 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
     {
         var originais = CapturarDnsAtualDasPlacas();
         Assert.NotEmpty(originais);
+        var originalEfetivo = LerConfigEfetivaDns();
         try
         {
             await _s.UsarListaDeProducao();
@@ -179,10 +203,11 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             Assert.True(EsperarAte(() => !new SistemaDnsRedeWindows().AlgumaRegraFirewallPresente(GrupoFirewall) && !File.Exists(CaminhoManifestoDns), TimeSpan.FromSeconds(15)),
                 "Regras de firewall e manifesto DNS devem sumir fora da sessão (R4).");
 
+            Assert.Equal(originalEfetivo, LerConfigEfetivaDns());
             var atuais = CapturarDnsAtualDasPlacas();
             foreach (var orig in originais)
             {
-                var atual = atuais.Single(a => a.Indice == orig.Indice);
+                var atual = atuais.Single(a => a.IdInterface == orig.IdInterface);
                 Assert.Equal(orig.Ipv4Dhcp, atual.Ipv4Dhcp);
                 Assert.Equal(orig.ServidoresIpv4, atual.ServidoresIpv4);
                 Assert.Equal(orig.Ipv6Dhcp, atual.Ipv6Dhcp);

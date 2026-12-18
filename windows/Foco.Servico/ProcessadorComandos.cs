@@ -36,6 +36,7 @@ public sealed class ProcessadorComandos
         ["fimUtc"] = s.FimUtc?.ToString("o"),
         ["provisoria"] = s.Provisoria,
         ["corrompida"] = s.Corrompida,
+        ["dnsIncompleto"] = s.DnsIncompleto,
         ["ultimoBloqueioApp"] = s.UltimoBloqueioApp is { } u ? new JsonObject
         {
             ["sequencia"] = u.Sequencia,
@@ -106,9 +107,9 @@ public sealed class ProcessadorComandos
                     }
                 case "atualizar-listas":
                     {
-                        var sha256 = pedido["sha256"]?.GetValue<string>();
-                        var origem = pedido["origem"]?.GetValue<string>();
-                        var r = _motor.AtualizarListas(sha256, origem);
+                        if (pedido.ContainsKey("origem") || pedido.ContainsKey("sha256"))
+                            return Erro("A origem e o SHA-256 da lista são definidos pelo serviço.");
+                        var r = _motor.AtualizarListas();
                         return r.Sucesso
                             ? Ok(new JsonObject { ["dominios"] = r.Dominios, ["sha256"] = r.Sha256 })
                             : Erro(r.Erro ?? "falha_atualizar_listas");

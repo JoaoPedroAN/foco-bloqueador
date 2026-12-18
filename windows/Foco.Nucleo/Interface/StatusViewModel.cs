@@ -15,6 +15,7 @@ public sealed class StatusViewModel : Observavel
     private string _mensagem = "";
     private TimeSpan _restante;
     private bool _provisoria;
+    private bool _dnsIncompleto;
 
     public StatusViewModel(IClienteServico cliente, IRelogioMonotonico monotonico, TimeZoneInfo? fuso = null)
     {
@@ -32,6 +33,7 @@ public sealed class StatusViewModel : Observavel
     public TimeSpan Restante { get => _restante; private set { if (Definir(ref _restante, value)) Notificar(nameof(RestanteTexto)); } }
     public string RestanteTexto => SessaoAtiva && _fimUtc == null ? "Contínuo" : Textos.Contagem(Restante);
     public bool Provisoria { get => _provisoria; private set => Definir(ref _provisoria, value); }
+    public bool DnsIncompleto { get => _dnsIncompleto; private set => Definir(ref _dnsIncompleto, value); }
     public AvisoBloqueioApp? UltimoBloqueioApp { get; private set; }
     public string BloqueioAteTexto => _fimUtc is { } f ? Textos.Hora(f, _fuso) : "sem intervalo";
 
@@ -47,6 +49,7 @@ public sealed class StatusViewModel : Observavel
             Notificar(nameof(Proxima)); Notificar(nameof(SoAgenda));
             Notificar(nameof(BloqueioAteTexto)); Notificar(nameof(UltimoBloqueioApp));
             Provisoria = s.Provisoria;
+            DnsIncompleto = s.Ativa && s.DnsIncompleto;
             if (s.Ativa)
             {
                 _restanteNaConsulta = TimeSpan.FromSeconds(Math.Max(0, s.RestanteSegundos));
@@ -73,6 +76,7 @@ public sealed class StatusViewModel : Observavel
 
     private void Indisponivel(string mensagem)
     {
+        DnsIncompleto = false;
         MensagemIndisponivel = mensagem;
         Estado = EstadoServico.Indisponivel;
     }

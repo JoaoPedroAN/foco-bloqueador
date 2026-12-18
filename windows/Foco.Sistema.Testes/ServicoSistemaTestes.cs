@@ -245,9 +245,16 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
             "$limpo = [regex]::Replace($t, '# FOCO-DEV-INICIO.*?# FOCO-DEV-FIM\\r?\\n?', '', 'Singleline'); " +
             "[IO.File]::WriteAllText($p, $limpo, $enc); " +
             "ipconfig.exe /flushdns | Out-Null");
-        Assert.True(codHosts == 0, saidaHosts);
-        Assert.False(EstaBloqueado("instagram.com"), "com o serviço parado e o hosts limpo, o site deveria abrir");
-        Assert.Equal(0, Executar("sc.exe", $"start {ServicoFixture.Nome}").Codigo);
+        try
+        {
+            Assert.True(codHosts == 0, saidaHosts);
+            Assert.DoesNotContain("# FOCO-DEV-INICIO", File.ReadAllText(CaminhoHosts));
+        }
+        finally
+        {
+            var iniciou = Executar("sc.exe", $"start {ServicoFixture.Nome}");
+            Assert.True(iniciou.Codigo == 0, iniciou.Saida);
+        }
         Assert.True(EsperarAte(() => EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(15)), "o bloqueio deveria voltar em até 15 s");
         Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
         Registrar("servico-5-reiniciado-reaplicou.png", $"Get-Service {ServicoFixture.Nome} | Format-Table Name,Status; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");

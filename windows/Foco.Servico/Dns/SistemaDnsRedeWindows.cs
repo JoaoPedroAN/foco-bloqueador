@@ -10,6 +10,7 @@ namespace Foco.Servico.Dns;
 public interface ISistemaDnsRede
 {
     IReadOnlyList<ConfiguracaoDnsInterface> ObterInterfacesAtivas();
+    IReadOnlyList<ConfiguracaoDnsInterface> ObterInterfacesDisponiveis() => ObterInterfacesAtivas();
     void AplicarDnsLoopback(ConfiguracaoDnsInterface iface);
     void RestaurarDnsInterface(ConfiguracaoDnsInterface iface);
     void LimparCacheDns();
@@ -20,7 +21,7 @@ public interface ISistemaDnsRede
 }
 
 /// <summary>
-/// Adaptador real de placas de rede (netsh + registro Tcpip/Tcpip6) e firewall do Windows (COM HNetCfg.FwPolicy2).
+/// Adaptador real de placas de rede (DNSClient + registro Tcpip/Tcpip6) e firewall do Windows (COM HNetCfg.FwPolicy2).
 /// Impõe guarda estrita via ContextoExecucao em sua construção e em cada operação real.
 /// </summary>
 public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
@@ -31,14 +32,18 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
     private const int NetFwActionAllow = 1;
     private const int ProtocolTcp = 6;
     private const int ProtocolUdp = 17;
-    private const string EnderecosExternos = "0.0.0.0-126.255.255.255,128.0.0.0-255.255.255.255,::/128,::2-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff";
+    private const string EnderecosExternos = "1.0.0.0-126.255.255.255,128.0.0.0-255.255.255.254,::2-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff";
 
     public SistemaDnsRedeWindows()
     {
         ContextoExecucao.ExigirAutorizacaoSistemaReal("operações reais de DNS de rede e firewall");
     }
 
-    public IReadOnlyList<ConfiguracaoDnsInterface> ObterInterfacesAtivas()
+    public IReadOnlyList<ConfiguracaoDnsInterface> ObterInterfacesAtivas() => ObterInterfaces(somenteAtivas: true);
+
+    public IReadOnlyList<ConfiguracaoDnsInterface> ObterInterfacesDisponiveis() => ObterInterfaces(somenteAtivas: false);
+
+    private static IReadOnlyList<ConfiguracaoDnsInterface> ObterInterfaces(bool somenteAtivas)
     {
         ContextoExecucao.ExigirAutorizacaoSistemaReal("consulta de interfaces de rede");
         var resultado = new List<ConfiguracaoDnsInterface>();
@@ -46,7 +51,7 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
 
         foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
         {
-            if (ni.OperationalStatus != OperationalStatus.Up) continue;
+            if (somenteAtivas && ni.OperationalStatus != OperationalStatus.Up) continue;
             if (ni.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) continue;
 
             var props = ni.GetIPProperties();
@@ -91,62 +96,46 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
 
     public void AplicarDnsLoopback(ConfiguracaoDnsInterface iface)
     {
-        ContextoExecucao.ExigirAutorizacaoSistemaReal("aplicação de DNS 127.0.0.1 na placa de rede");
-        if (iface.Ipv4Suportado)
+        ContextoExecucao.ExigirAutorizacaoSistemaReal("aplicação de DNS local na placa de rede");
+        ConfigurarDnsInterface(iface with
         {
-            var r4 = ExecutarNetsh($"interface ipv4 set dnsservers name={iface.Indice} source=static address=127.0.0.1 register=none validate=no");
-            if (r4.Codigo != 0)
-                throw new InvalidOperationException($"Falha ao apontar DNS IPv4 da interface {iface.Nome} ({iface.Indice}) para 127.0.0.1: {r4.Saida}");
-        }
-        if (iface.Ipv6Suportado)
-        {
-            // Melhor esforço para IPv6 (algumas placas virtuais têm IPv6 parcial)
-            ExecutarNetsh($"interface ipv6 set dnsservers name={iface.Indice} source=static address=::1 validate=no");
-        }
+            Ipv4Dhcp = false,
+            ServidoresIpv4 = ["127.0.0.1"],
+            Ipv6Dhcp = false,
+            ServidoresIpv6 = ["::1"],
+        });
     }
 
     public void RestaurarDnsInterface(ConfiguracaoDnsInterface iface)
     {
         ContextoExecucao.ExigirAutorizacaoSistemaReal("restauração de DNS original da placa de rede");
-        if (iface.Ipv4Suportado)
-        {
-            if (iface.Ipv4Dhcp || iface.ServidoresIpv4.Length == 0)
-            {
-                var r4 = ExecutarNetsh($"interface ipv4 set dnsservers name={iface.Indice} source=dhcp");
-                if (r4.Codigo != 0)
-                    throw new InvalidOperationException($"Falha ao restaurar DNS IPv4 DHCP da interface {iface.Nome} ({iface.Indice}): {r4.Saida}");
-            }
-            else
-            {
-                var primeiro = IPAddress.Parse(iface.ServidoresIpv4[0]).ToString();
-                var r4 = ExecutarNetsh($"interface ipv4 set dnsservers name={iface.Indice} source=static address={primeiro} register=none validate=no");
-                if (r4.Codigo != 0)
-                    throw new InvalidOperationException($"Falha ao restaurar DNS IPv4 estático da interface {iface.Nome} ({iface.Indice}): {r4.Saida}");
-                for (var i = 1; i < iface.ServidoresIpv4.Length; i++)
-                {
-                    var extra = IPAddress.Parse(iface.ServidoresIpv4[i]).ToString();
-                    ExecutarNetsh($"interface ipv4 add dnsservers name={iface.Indice} address={extra} index={i + 1} validate=no");
-                }
-            }
-        }
+        ConfigurarDnsInterface(iface);
+    }
 
-        if (iface.Ipv6Suportado)
+    private static void ConfigurarDnsInterface(ConfiguracaoDnsInterface iface)
+    {
+        var guid = Guid.Parse(iface.IdInterface);
+        var comandos = new List<string>
         {
-            if (iface.Ipv6Dhcp || iface.ServidoresIpv6.Length == 0)
-            {
-                ExecutarNetsh($"interface ipv6 set dnsservers name={iface.Indice} source=dhcp");
-            }
-            else
-            {
-                var primeiro = IPAddress.Parse(iface.ServidoresIpv6[0]).ToString();
-                ExecutarNetsh($"interface ipv6 set dnsservers name={iface.Indice} source=static address={primeiro} validate=no");
-                for (var i = 1; i < iface.ServidoresIpv6.Length; i++)
-                {
-                    var extra = IPAddress.Parse(iface.ServidoresIpv6[i]).ToString();
-                    ExecutarNetsh($"interface ipv6 add dnsservers name={iface.Indice} address={extra} index={i + 1} validate=no");
-                }
-            }
-        }
+            "$ErrorActionPreference = 'Stop'",
+            $"$placa = Get-NetAdapter -IncludeHidden | Where-Object {{ [guid]$_.InterfaceGuid -eq [guid]'{guid:D}' }}",
+            $"if (@($placa).Count -ne 1 -or $placa.ifIndex -ne {iface.Indice}) {{ throw 'A interface DNS mudou antes da configuração.' }}",
+        };
+        if (iface.Ipv4Suportado)
+            comandos.Add(ConfigurarFamilia("IPv4", iface.Ipv4Dhcp, iface.ServidoresIpv4, iface.Indice));
+        if (iface.Ipv6Suportado)
+            comandos.Add(ConfigurarFamilia("IPv6", iface.Ipv6Dhcp, iface.ServidoresIpv6, iface.Indice));
+        ExecutarConfiguracao(string.Join(Environment.NewLine, comandos));
+    }
+
+    private static string ConfigurarFamilia(string familia, bool dhcp, string[] servidores, int indice)
+    {
+        var opcoes = dhcp
+            ? "-ResetServerAddresses"
+            : "-ServerAddresses @(" + string.Join(",", servidores.Select(ip => $"'{IPAddress.Parse(ip)}'")) + ")";
+        return $"$dns = Get-DnsClientServerAddress -InterfaceIndex {indice} -AddressFamily {familia}\n" +
+            $"if (@($dns).Count -ne 1) {{ throw 'Configuração DNS {familia} indisponível.' }}\n" +
+            $"Set-DnsClientServerAddress -InputObject $dns {opcoes}";
     }
 
     public void LimparCacheDns()
@@ -156,17 +145,17 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
     }
 
     private sealed record EspecificacaoRegraFw(
-        string Sufixo,
+        string Nome,
         int Acao,
         int Protocolo,
         string PortaRemota,
         string EnderecosRemotos,
         string? Programa);
 
-    private static IReadOnlyList<EspecificacaoRegraFw> EspecificarRegras(string nomeGrupo, string exeServico)
+    private static IReadOnlyList<EspecificacaoRegraFw> EspecificarRegras(string nomeGrupo, string? exeServico = null)
     {
         PlanejadorRedeDns.ValidarGrupoFirewallPermitido(nomeGrupo);
-        var exe = Path.GetFullPath(exeServico);
+        var exe = exeServico is null ? null : Path.GetFullPath(exeServico);
         return
         [
             new($"{nomeGrupo}-Allow-Loopback-UDP53", NetFwActionAllow, ProtocolUdp, "53", "127.0.0.1,::1", null),
@@ -175,6 +164,7 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
             new($"{nomeGrupo}-Block-Ext-UDP53", NetFwActionBlock, ProtocolUdp, "53", EnderecosExternos, null),
             new($"{nomeGrupo}-Block-Ext-TCP53", NetFwActionBlock, ProtocolTcp, "53", EnderecosExternos, null),
             new($"{nomeGrupo}-Block-Ext-DoT853", NetFwActionBlock, ProtocolTcp, "853", EnderecosExternos, null),
+            new($"{nomeGrupo}-Block-Ext-UDP853", NetFwActionBlock, ProtocolUdp, "853", EnderecosExternos, null),
         ];
     }
 
@@ -182,16 +172,16 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
     {
         ContextoExecucao.ExigirAutorizacaoSistemaReal("verificação de regras de firewall");
         PlanejadorRedeDns.ValidarGrupoFirewallPermitido(nomeGrupo);
-        var esperadas = EspecificarRegras(nomeGrupo, exeServico).Select(e => e.Sufixo).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var esperadas = EspecificarRegras(nomeGrupo, exeServico).ToDictionary(e => e.Nome, StringComparer.OrdinalIgnoreCase);
         var encontradas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         dynamic fw = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")!)!;
         foreach (dynamic regra in fw.Rules)
         {
             string? grupo = regra.Grouping;
             string? nome = regra.Name;
-            bool habilitada = regra.Enabled;
-            if (habilitada && string.Equals(grupo, nomeGrupo, StringComparison.OrdinalIgnoreCase) && nome is not null && esperadas.Contains(nome))
-                encontradas.Add(nome);
+            if (string.Equals(grupo, nomeGrupo, StringComparison.OrdinalIgnoreCase) &&
+                nome is not null && esperadas.TryGetValue(nome, out var esp) && Corresponde((object)regra, esp))
+                encontradas.Add(esp.Nome);
         }
         return encontradas.Count == esperadas.Count;
     }
@@ -202,36 +192,73 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         var especificacoes = EspecificarRegras(nomeGrupo, exeServico);
         dynamic fw = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")!)!;
         var existentes = new Dictionary<string, dynamic>(StringComparer.OrdinalIgnoreCase);
+        var nomesDeTerceiros = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (dynamic r in fw.Rules)
         {
             string? g = r.Grouping;
             string? n = r.Name;
             if (string.Equals(g, nomeGrupo, StringComparison.OrdinalIgnoreCase) && n is not null)
                 existentes[n] = r;
+            else if (n is not null) nomesDeTerceiros.Add(n);
         }
 
         var tipoRegra = Type.GetTypeFromProgID("HNetCfg.FWRule")!;
         foreach (var esp in especificacoes)
         {
-            if (existentes.TryGetValue(esp.Sufixo, out var atual))
+            if (nomesDeTerceiros.Contains(esp.Nome))
+                throw new InvalidOperationException($"Outra regra de firewall usa o nome {esp.Nome}.");
+            if (existentes.TryGetValue(esp.Nome, out var atual))
             {
-                if (atual.Enabled && atual.Action == esp.Acao) continue;
-                fw.Rules.Remove(esp.Sufixo);
+                if (Corresponde((object)atual, esp)) continue;
+                fw.Rules.Remove(esp.Nome);
             }
             dynamic nova = Activator.CreateInstance(tipoRegra)!;
-            nova.Name = esp.Sufixo;
+            nova.Name = esp.Nome;
             nova.Description = "Filtro DNS do Foco Bloqueador durante sessão ou janela ativa.";
             nova.Grouping = nomeGrupo;
             nova.Direction = NetFwDirOut;
             nova.Action = esp.Acao;
             nova.Protocol = esp.Protocolo;
             nova.RemotePorts = esp.PortaRemota;
-            nova.RemoteAddresses = esp.EnderecosRemotos;
+            try { nova.RemoteAddresses = esp.EnderecosRemotos; }
+            catch (Exception e)
+            {
+                throw new InvalidOperationException($"O firewall recusou os endereços da regra {esp.Nome}: {e.Message}", e);
+            }
             if (esp.Programa is not null) nova.ApplicationName = esp.Programa;
             nova.Profiles = NetFwProfileAll;
             nova.Enabled = true;
-            fw.Rules.Add(nova);
+            try { fw.Rules.Add(nova); }
+            catch (Exception e)
+            {
+                throw new InvalidOperationException($"O firewall recusou a inclusão da regra {esp.Nome}: {e.Message}", e);
+            }
         }
+    }
+
+    private static bool Corresponde(dynamic regra, EspecificacaoRegraFw esp) =>
+        (bool)regra.Enabled && (int)regra.Action == esp.Acao && (int)regra.Protocol == esp.Protocolo &&
+        (int)regra.Direction == NetFwDirOut && (int)regra.Profiles == NetFwProfileAll &&
+        string.Equals((string?)regra.ApplicationName ?? "", esp.Programa ?? "", StringComparison.OrdinalIgnoreCase) &&
+        string.Equals((string?)regra.RemotePorts, esp.PortaRemota, StringComparison.Ordinal) &&
+        EnderecosEquivalentes((string?)regra.RemoteAddresses, esp.EnderecosRemotos) &&
+        string.Equals((string?)regra.LocalAddresses, "*", StringComparison.Ordinal) &&
+        string.Equals((string?)regra.LocalPorts, "*", StringComparison.Ordinal) &&
+        string.IsNullOrWhiteSpace((string?)regra.serviceName);
+
+    private static bool EnderecosEquivalentes(string? atuais, string esperados)
+    {
+        if (atuais is null) return false;
+        static string Normalizar(string endereco)
+        {
+            if (endereco.EndsWith("/128", StringComparison.Ordinal)) endereco = endereco[..^4];
+            if (endereco.EndsWith("/32", StringComparison.Ordinal)) endereco = endereco[..^3];
+            return string.Join("-", endereco.Split('-').Select(p => IPAddress.TryParse(p, out var ip) ? ip.ToString() : p));
+        }
+
+        return atuais.Split(',', StringSplitOptions.TrimEntries).Select(Normalizar)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase)
+            .SetEquals(esperados.Split(',').Select(Normalizar));
     }
 
     public void RemoverRegrasFirewall(string nomeGrupo)
@@ -239,17 +266,21 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         ContextoExecucao.ExigirAutorizacaoSistemaReal("remoção de regras de firewall");
         PlanejadorRedeDns.ValidarGrupoFirewallPermitido(nomeGrupo);
         dynamic fw = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")!)!;
-        var nomesParaRemover = new List<string>();
+        var nomesParaRemover = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var nomesDeTerceiros = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var nomesEsperados = EspecificarRegras(nomeGrupo).Select(r => r.Nome).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (dynamic regra in fw.Rules)
         {
             string? grupo = regra.Grouping;
             string? nome = regra.Name;
-            if (nome is not null && (string.Equals(grupo, nomeGrupo, StringComparison.OrdinalIgnoreCase)
-                || nome.StartsWith(nomeGrupo + "-", StringComparison.OrdinalIgnoreCase)))
-            {
+            if (nome is null || !nomesEsperados.Contains(nome)) continue;
+            if (string.Equals(grupo, nomeGrupo, StringComparison.OrdinalIgnoreCase))
                 nomesParaRemover.Add(nome);
-            }
+            else
+                nomesDeTerceiros.Add(nome);
         }
+        if (nomesParaRemover.Overlaps(nomesDeTerceiros))
+            throw new InvalidOperationException("Existem nomes de regras de firewall do Foco duplicados em outro grupo.");
         foreach (var nome in nomesParaRemover)
             fw.Rules.Remove(nome);
     }
@@ -257,14 +288,13 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
     public bool AlgumaRegraFirewallPresente(string nomeGrupo)
     {
         ContextoExecucao.ExigirAutorizacaoSistemaReal("detecção residual de regras de firewall");
-        PlanejadorRedeDns.ValidarGrupoFirewallPermitido(nomeGrupo);
+        var nomesEsperados = EspecificarRegras(nomeGrupo).Select(r => r.Nome).ToHashSet(StringComparer.OrdinalIgnoreCase);
         dynamic fw = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")!)!;
         foreach (dynamic regra in fw.Rules)
         {
             string? grupo = regra.Grouping;
             string? nome = regra.Name;
-            if (string.Equals(grupo, nomeGrupo, StringComparison.OrdinalIgnoreCase)
-                || (nome is not null && nome.StartsWith(nomeGrupo + "-", StringComparison.OrdinalIgnoreCase)))
+            if (nome is not null && nomesEsperados.Contains(nome) && string.Equals(grupo, nomeGrupo, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
@@ -272,18 +302,28 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         return false;
     }
 
-    private static (int Codigo, string Saida) ExecutarNetsh(string args)
+    private static void ExecutarConfiguracao(string comandos)
     {
-        using var p = Process.Start(new ProcessStartInfo("netsh.exe", args)
+        var inicio = new ProcessStartInfo("powershell.exe")
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true,
             UseShellExecute = false,
-        })!;
-        var o = p.StandardOutput.ReadToEndAsync();
-        var e = p.StandardError.ReadToEndAsync();
-        if (!p.WaitForExit(15_000)) { try { p.Kill(true); } catch { } }
-        return (p.ExitCode, o.Result + e.Result);
+        };
+        inicio.ArgumentList.Add("-NoProfile");
+        inicio.ArgumentList.Add("-NonInteractive");
+        inicio.ArgumentList.Add("-EncodedCommand");
+        inicio.ArgumentList.Add(Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(comandos)));
+        using var p = Process.Start(inicio) ?? throw new InvalidOperationException("Não foi possível iniciar a configuração DNS.");
+        var saida = p.StandardOutput.ReadToEndAsync();
+        var erro = p.StandardError.ReadToEndAsync();
+        if (!p.WaitForExit(15_000))
+        {
+            p.Kill(true);
+            throw new TimeoutException("O Windows excedeu o prazo para configurar o DNS.");
+        }
+        if (p.ExitCode != 0)
+            throw new InvalidOperationException($"O Windows recusou a configuração DNS: {erro.GetAwaiter().GetResult()} {saida.GetAwaiter().GetResult()}");
     }
 }

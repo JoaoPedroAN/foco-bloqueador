@@ -52,7 +52,8 @@ public sealed class ClienteServico : IClienteServico, IClienteAgenda, IClienteLi
             o["corrompida"]?.GetValue<bool>() ?? false,
             o["soAgenda"]?.GetValue<bool>() ?? false,
             o["proxima"]?.GetValue<string>() is { } p ? DateTimeOffset.Parse(p) : null,
-            aviso);
+            aviso,
+            o["dnsIncompleto"]?.GetValue<bool>() ?? false);
     }
 
     public async Task<StatusRemoto> StatusAsync() => LerStatus((await EnviarAsync(new { cmd = "status" }))["status"]);

@@ -7,7 +7,7 @@ public class ServicoIndisponivelException : Exception
 }
 
 public sealed record AvisoBloqueioApp(long Sequencia, string Aplicativo, DateTimeOffset? FimUtc, DateTimeOffset MomentoUtc);
-public sealed record StatusRemoto(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida, bool SoAgenda = false, DateTimeOffset? Proxima = null, AvisoBloqueioApp? UltimoBloqueioApp = null);
+public sealed record StatusRemoto(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida, bool SoAgenda = false, DateTimeOffset? Proxima = null, AvisoBloqueioApp? UltimoBloqueioApp = null, bool DnsIncompleto = false);
 public sealed record RespostaRemota(bool Ok, string? Erro);
 public sealed record RespostaIniciarRemota(bool Ok, string? Erro, StatusRemoto? Status);
 

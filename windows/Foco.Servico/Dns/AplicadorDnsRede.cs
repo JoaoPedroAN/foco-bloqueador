@@ -11,7 +11,7 @@ public sealed record ResultadoDnsRede(bool Alterou, int Erros);
 /// <summary>
 /// Aplica e restaura a configuração DNS das placas de rede (127.0.0.1 / ::1 <-> DHCP ou estático original)
 /// e as regras de firewall (FocoBloqueador / FocoBloqueadorDev), com manifesto atômico, backup imutável,
-/// coordenação PROD/DEV e falha segura para DHCP caso o sistema fique apontando para loopback sem manifesto.
+/// coordenação PROD/DEV. A restauração só altera interfaces identificadas no manifesto.
 /// </summary>
 public sealed class AplicadorDnsRede
 {
@@ -25,7 +25,6 @@ public sealed class AplicadorDnsRede
     private readonly string _caminhoExe;
     private readonly ISistemaDnsRede _sistema;
     private readonly Action<string> _log;
-    private bool _limpezaConfirmada;
 
     public AplicadorDnsRede(
         string caminhoManifesto,
@@ -74,17 +73,11 @@ public sealed class AplicadorDnsRede
             return true;
         if (_sistema.AlgumaRegraFirewallPresente(_config.NomeGrupoFirewall))
             return true;
+        if (!File.Exists(_caminhoCoordenacao))
+            return false;
         try
         {
-            return ComTravaCoordenacao(() =>
-            {
-                var coord = CarregarCoordenacao();
-                if (coord is not null && coord.AmbientesAtivos.Contains(AmbienteAtual))
-                    return true;
-                if (coord is not null && coord.AmbientesAtivos.Count > 0)
-                    return false;
-                return _sistema.ObterInterfacesAtivas().Any(PlanejadorRedeDns.ConfiguracaoTemLoopback);
-            });
+            return ComTravaCoordenacao(() => CarregarCoordenacao()?.AmbientesAtivos.Contains(AmbienteAtual) == true);
         }
         catch (TimeoutException)
         {
@@ -95,7 +88,6 @@ public sealed class AplicadorDnsRede
     public ResultadoDnsRede Aplicar()
     {
         ExigirAutorizacaoSeReal();
-        _limpezaConfirmada = false;
         var backup = CarregarBackup();
         var manifesto = CarregarManifesto() ?? NovoManifestoVazio();
         var alterou = false;
@@ -107,24 +99,24 @@ public sealed class AplicadorDnsRede
             ComTravaCoordenacao(() =>
             {
                 var coord = CarregarCoordenacao() ?? new CoordenacaoDnsData();
-                var originaisPorIndice = (manifesto.Interfaces ?? []).ToDictionary(i => i.Indice);
+                var originaisPorGuid = (manifesto.Interfaces ?? []).ToDictionary(i => i.IdInterface, StringComparer.OrdinalIgnoreCase);
                 if (backup?.Interfaces is not null)
-                    foreach (var bi in backup.Interfaces) originaisPorIndice.TryAdd(bi.Indice, bi);
+                    foreach (var bi in backup.Interfaces) originaisPorGuid.TryAdd(bi.IdInterface, bi);
                 if (coord.Interfaces is not null)
-                    foreach (var ci in coord.Interfaces) originaisPorIndice.TryAdd(ci.Indice, ci);
+                    foreach (var ci in coord.Interfaces) originaisPorGuid.TryAdd(ci.IdInterface, ci);
 
                 var ativas = _sistema.ObterInterfacesAtivas();
                 var novasOriginais = false;
                 foreach (var iface in ativas)
                 {
-                    if (!originaisPorIndice.ContainsKey(iface.Indice))
+                    if (!originaisPorGuid.ContainsKey(iface.IdInterface))
                     {
-                        originaisPorIndice[iface.Indice] = PlanejadorRedeDns.SanitizarParaBackup(iface);
+                        originaisPorGuid[iface.IdInterface] = iface;
                         novasOriginais = true;
                     }
                 }
 
-                var listaOriginais = originaisPorIndice.Values.OrderBy(i => i.Indice).ToList();
+                var listaOriginais = originaisPorGuid.Values.OrderBy(i => i.Indice).ToList();
                 if (novasOriginais || backup is null || !coord.AmbientesAtivos.Contains(AmbienteAtual))
                 {
                     backup = GarantirBackup(backup, listaOriginais);
@@ -146,6 +138,10 @@ public sealed class AplicadorDnsRede
                         _sistema.AplicarDnsLoopback(iface);
                         mudouPlaca = true;
                         alterou = true;
+                        var aplicada = _sistema.ObterInterfacesAtivas().FirstOrDefault(i =>
+                            string.Equals(i.IdInterface, iface.IdInterface, StringComparison.OrdinalIgnoreCase));
+                        if (aplicada is null || !PlanejadorRedeDns.EstaApontandoParaFiltroLocal(aplicada))
+                            throw new InvalidOperationException($"O Windows não confirmou a mudança de DNS da interface {iface.Nome}.");
                     }
                 }
                 if (mudouPlaca) _sistema.LimparCacheDns();
@@ -183,11 +179,7 @@ public sealed class AplicadorDnsRede
     public ResultadoDnsRede Reverter()
     {
         ExigirAutorizacaoSeReal();
-        if (!File.Exists(_caminhoManifesto) && !File.Exists(_caminhoBackup) && _limpezaConfirmada
-            && !_sistema.AlgumaRegraFirewallPresente(_config.NomeGrupoFirewall))
-        {
-            return new(false, 0);
-        }
+        if (!TemPendenciasDeLimpeza()) return new(false, 0);
 
         var backup = CarregarBackup();
         var manifesto = CarregarManifesto();
@@ -238,43 +230,46 @@ public sealed class AplicadorDnsRede
                     return;
                 }
 
-                var alvos = new Dictionary<int, ConfiguracaoDnsInterface>();
+                var alvos = new Dictionary<string, ConfiguracaoDnsInterface>(StringComparer.OrdinalIgnoreCase);
                 foreach (var lista in new[] { coord?.Interfaces, backup?.Interfaces, manifesto?.Interfaces })
                 {
                     if (lista is null) continue;
-                    foreach (var i in lista) alvos.TryAdd(i.Indice, i);
+                    foreach (var i in lista) alvos.TryAdd(i.IdInterface, i);
                 }
 
-                var ativas = _sistema.ObterInterfacesAtivas().ToDictionary(i => i.Indice);
+                var placas = _sistema.ObterInterfacesDisponiveis()
+                    .ToDictionary(i => i.IdInterface, StringComparer.OrdinalIgnoreCase);
+                var houveFalha = false;
                 var mudouPlaca = false;
-
-                foreach (var (idx, alvoOrig) in alvos)
+                foreach (var (id, original) in alvos)
                 {
-                    if (!ativas.TryGetValue(idx, out var atual)) continue;
-                    var alvoSeguro = PlanejadorRedeDns.EhConfiguracaoValida(alvoOrig)
-                        ? alvoOrig
-                        : PlanejadorRedeDns.FallbackDhcpSeguro(atual);
-                    if (!PlanejadorRedeDns.ConfiguracaoEquivalente(atual, alvoSeguro))
+                    try
                     {
-                        _sistema.RestaurarDnsInterface(alvoSeguro);
+                        if (!placas.TryGetValue(id, out var atual))
+                            throw new InvalidOperationException("interface indisponível para restauração");
+                        if (!PlanejadorRedeDns.EhConfiguracaoValida(original))
+                            throw new InvalidDataException("configuração DNS original inválida");
+                        if (PlanejadorRedeDns.ConfiguracaoEquivalente(atual, original))
+                            continue;
+
+                        _sistema.RestaurarDnsInterface(original with { Indice = atual.Indice });
                         mudouPlaca = true;
                         alterou = true;
+                        var lida = _sistema.ObterInterfacesDisponiveis().FirstOrDefault(i =>
+                            string.Equals(i.IdInterface, id, StringComparison.OrdinalIgnoreCase));
+                        if (lida is null || !PlanejadorRedeDns.ConfiguracaoEquivalente(lida, original))
+                            throw new InvalidOperationException("o Windows não confirmou a configuração DNS original");
                     }
-                }
-
-                // Falha segura (R4): qualquer placa ainda apontando para 127.0.0.1/::1 sem registro no manifesto volta a DHCP
-                foreach (var atual in ativas.Values)
-                {
-                    if (!alvos.ContainsKey(atual.Indice) && PlanejadorRedeDns.ConfiguracaoTemLoopback(atual))
+                    catch (Exception e)
                     {
-                        _sistema.RestaurarDnsInterface(PlanejadorRedeDns.FallbackDhcpSeguro(atual));
-                        mudouPlaca = true;
-                        alterou = true;
-                        _log($"dns-rede: interface {atual.Nome} estava em loopback sem manifesto; restaurada para DHCP.");
+                        erros++;
+                        houveFalha = true;
+                        _log($"dns-rede: restauração pendente para {original.Nome}: {e.Message}.");
                     }
                 }
 
                 if (mudouPlaca) _sistema.LimparCacheDns();
+                if (houveFalha) return;
 
                 if (File.Exists(_caminhoCoordenacao)) File.Delete(_caminhoCoordenacao);
                 if (manifesto is not null)
@@ -297,7 +292,6 @@ public sealed class AplicadorDnsRede
                 try { File.Delete(_caminhoBackup); }
                 catch (IOException ex) { erros++; _log($"dns-rede: falha ao remover backup: {ex.Message}"); }
             }
-            if (erros == 0) _limpezaConfirmada = true;
         }
 
         return new(alterou, erros);
@@ -347,8 +341,8 @@ public sealed class AplicadorDnsRede
     private BackupDnsData GarantirBackup(BackupDnsData? atual, IReadOnlyList<ConfiguracaoDnsInterface> interfaces)
     {
         if (atual is not null && atual.Interfaces.Count >= interfaces.Count) return atual;
-        var merged = (atual?.Interfaces ?? []).ToDictionary(i => i.Indice);
-        foreach (var i in interfaces) merged.TryAdd(i.Indice, i);
+        var merged = (atual?.Interfaces ?? []).ToDictionary(i => i.IdInterface, StringComparer.OrdinalIgnoreCase);
+        foreach (var i in interfaces) merged.TryAdd(i.IdInterface, i);
         var proximo = new BackupDnsData
         {
             Versao = VersaoSchema,
@@ -432,13 +426,18 @@ public sealed class AplicadorDnsRede
         var sw = Stopwatch.StartNew();
         while (true)
         {
+            FileStream fs;
             try
             {
-                using var fs = new FileStream(travaArq, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-                return func();
+                fs = new FileStream(travaArq, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
             }
-            catch (IOException) when (sw.Elapsed < TimeSpan.FromSeconds(5)) { Thread.Sleep(25); }
+            catch (IOException) when (sw.Elapsed < TimeSpan.FromSeconds(5))
+            {
+                Thread.Sleep(25);
+                continue;
+            }
             catch (IOException e) { throw new TimeoutException($"Timeout ao aguardar trava de coordenação DNS: {e.Message}", e); }
+            using (fs) return func();
         }
     }
 

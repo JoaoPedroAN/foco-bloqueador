@@ -1,75 +1,66 @@
-using System.Text;
-using System.Text.Json;
-using Foco.Nucleo;
 using Foco.Nucleo.Dns;
 
 namespace Foco.Servico.Dns;
 
 public sealed record ResultadoAtualizacaoLista(bool Sucesso, int Dominios, string? Sha256, string? Erro);
 
-/// <summary>
-/// Baixa/valida e armazena atomicamente a lista pornô externa (StevenBlack/hosts extensão porn, licença MIT)
-/// na pasta de dados do serviço (NUNCA no hosts do Windows), com conferência SHA-256 e quarentena em corrupção.
-/// </summary>
+/// <summary>Baixa a revisão publicada da lista StevenBlack e valida seu SHA-256 antes da promoção atômica.</summary>
 public sealed class AtualizadorListasExternas
 {
     private const string NomeArquivoHosts = "stevenblack-porn.hosts";
-    private const string NomeArquivoMeta = "stevenblack-porn.meta.json";
-    private static readonly JsonSerializerOptions OpcoesJson = new() { WriteIndented = true };
-
+    private const int MaximoBytesLista = 10 * 1024 * 1024;
     private readonly string _pastaListas;
-    private readonly Func<CancellationToken, Task<byte[]>> _baixarPadrao;
+    private readonly Func<CancellationToken, Task<byte[]>> _baixar;
+    private readonly string _sha256Esperado;
     private readonly Action<string> _log;
 
     public AtualizadorListasExternas(
         string pastaListas,
         Func<CancellationToken, Task<byte[]>>? baixarPadrao = null,
-        Action<string>? log = null)
+        Action<string>? log = null,
+        string? sha256Esperado = null)
     {
         _pastaListas = Path.GetFullPath(pastaListas);
-        _baixarPadrao = baixarPadrao ?? BaixarViaHttpAsync;
+        _baixar = baixarPadrao ?? BaixarViaHttpAsync;
+        _sha256Esperado = sha256Esperado ?? ListaPornoStevenBlack.Sha256Padrao;
         _log = log ?? (_ => { });
     }
 
     public string CaminhoHosts => Path.Combine(_pastaListas, NomeArquivoHosts);
-    public string CaminhoMeta => Path.Combine(_pastaListas, NomeArquivoMeta);
+    internal sealed record ListaPreparada(ResultadoAtualizacaoLista Resultado, byte[]? Bytes);
 
-    public async Task<ResultadoAtualizacaoLista> AtualizarAsync(
-        string? sha256Esperado = null,
-        string? origemLocalDev = null,
-        CancellationToken ct = default)
+    public async Task<ResultadoAtualizacaoLista> AtualizarAsync(CancellationToken ct = default)
     {
-        byte[] dados;
+        var preparada = await PrepararAsync(ct);
+        return Publicar(preparada);
+    }
+
+    internal async Task<ListaPreparada> PrepararAsync(CancellationToken ct = default)
+    {
         try
         {
-            if (!string.IsNullOrWhiteSpace(origemLocalDev))
-            {
-                if (!Limites.EhBuildDev)
-                    return new(false, 0, null, "Origem local de lista só é permitida no build DEV.");
-                dados = origemLocalDev.StartsWith("http://127.0.0.1:", StringComparison.OrdinalIgnoreCase)
-                    ? await BaixarUrlAsync(origemLocalDev, ct)
-                    : await File.ReadAllBytesAsync(origemLocalDev, ct);
-            }
-            else
-            {
-                dados = await _baixarPadrao(ct);
-            }
-        }
-        catch (Exception e)
-        {
-            return new(false, 0, null, $"Falha ao baixar lista externa: {e.Message}");
-        }
+            var dados = await _baixar(ct);
+            var analise = Analisar(dados);
+            if (!analise.Valida)
+                return new(new(false, 0, null, analise.Erro ?? "Lista externa inválida."), null);
 
-        var analise = ListaPornoStevenBlack.Analisar(dados, sha256Esperado);
-        if (!analise.Valida)
-            return new(false, 0, analise.Sha256, analise.Erro ?? "Lista externa inválida.");
+            return new(new(true, analise.Dominios.Count, analise.Sha256, null), dados);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            return new(new(false, 0, null, $"Falha ao baixar lista externa: {e.Message}"), null);
+        }
+    }
+
+    internal ResultadoAtualizacaoLista Publicar(ListaPreparada preparada)
+    {
+        if (preparada.Bytes is null) return preparada.Resultado;
 
         Directory.CreateDirectory(_pastaListas);
-        GravarAtomicoBytes(CaminhoHosts, dados);
-        var meta = new MetaListaExterna(analise.Sha256, analise.Dominios.Count, DateTimeOffset.UtcNow);
-        GravarAtomicoBytes(CaminhoMeta, new UTF8Encoding(false).GetBytes(JsonSerializer.Serialize(meta, OpcoesJson)));
-        _log($"listas: stevenblack-porn atualizada ({analise.Dominios.Count} domínios, sha256={analise.Sha256[..12]}...).");
-        return new(true, analise.Dominios.Count, analise.Sha256, null);
+        GravarAtomicoBytes(CaminhoHosts, preparada.Bytes);
+        var r = preparada.Resultado;
+        _log($"listas: stevenblack-porn atualizada ({r.Dominios} domínios, SHA-256 conferido).");
+        return r;
     }
 
     public IReadOnlySet<string> CarregarConjuntoAtual()
@@ -79,59 +70,71 @@ public sealed class AtualizadorListasExternas
 
         try
         {
-            string? shaEsperado = null;
-            if (File.Exists(CaminhoMeta))
-            {
-                var meta = JsonSerializer.Deserialize<MetaListaExterna>(File.ReadAllText(CaminhoMeta, Encoding.UTF8));
-                shaEsperado = meta?.Sha256;
-            }
-            var dados = File.ReadAllBytes(CaminhoHosts);
-            var analise = ListaPornoStevenBlack.Analisar(dados, shaEsperado);
-            if (!analise.Valida)
-            {
-                _log($"listas: arquivo {NomeArquivoHosts} inválido/adulterado ({analise.Erro}); movendo para .corrompido.");
-                try { File.Move(CaminhoHosts, CaminhoHosts + ".corrompido", overwrite: true); } catch { }
-                return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            }
-            return analise.Dominios;
+            using var arquivo = new FileStream(CaminhoHosts, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            if (arquivo.Length > MaximoBytesLista)
+                throw new InvalidDataException("A lista externa excede o tamanho aceito.");
+            var dados = new byte[arquivo.Length];
+            arquivo.ReadExactly(dados);
+            var analise = Analisar(dados);
+            if (analise.Valida) return analise.Dominios;
+
+            _log($"listas: {NomeArquivoHosts} inválido ({analise.Erro}).");
+            File.Move(CaminhoHosts, CaminhoHosts + ".corrompido", overwrite: true);
         }
         catch (Exception e)
         {
-            _log($"listas: erro ao ler {NomeArquivoHosts} ({e.Message}); ignorando lista externa.");
-            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            _log($"listas: erro ao ler {NomeArquivoHosts} ({e.Message}).");
         }
+        return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     }
 
-    private static Task<byte[]> BaixarViaHttpAsync(CancellationToken ct) =>
-        BaixarUrlAsync(ListaPornoStevenBlack.UrlPadrao, ct);
-
-    private static async Task<byte[]> BaixarUrlAsync(string url, CancellationToken ct)
+    private ResultadoParseListaExterna Analisar(byte[] dados)
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
+        if (dados.Length > MaximoBytesLista)
+            throw new InvalidDataException("A lista externa excede o tamanho aceito.");
+        return ListaPornoStevenBlack.Analisar(dados, _sha256Esperado);
+    }
+
+    private static async Task<byte[]> BaixarViaHttpAsync(CancellationToken ct)
+    {
+        using var prazo = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        prazo.CancelAfter(TimeSpan.FromSeconds(25));
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
         http.DefaultRequestHeaders.UserAgent.ParseAdd("FocoBloqueador/1.0");
-        return await http.GetByteArrayAsync(url, ct);
+        using var resposta = await http.GetAsync(
+            ListaPornoStevenBlack.UrlPadrao, HttpCompletionOption.ResponseHeadersRead, prazo.Token);
+        resposta.EnsureSuccessStatusCode();
+        if (resposta.Content.Headers.ContentLength > MaximoBytesLista)
+            throw new InvalidDataException("A lista externa excede o tamanho aceito.");
+
+        using var origem = await resposta.Content.ReadAsStreamAsync(prazo.Token);
+        using var destino = new MemoryStream();
+        var bloco = new byte[8192];
+        int lidos;
+        while ((lidos = await origem.ReadAsync(bloco, prazo.Token)) != 0)
+        {
+            if (destino.Length + lidos > MaximoBytesLista)
+                throw new InvalidDataException("A lista externa excede o tamanho aceito.");
+            destino.Write(bloco, 0, lidos);
+        }
+        return destino.ToArray();
     }
 
     private static void GravarAtomicoBytes(string caminho, byte[] bytes)
     {
-        var tmp = caminho + ".foco.tmp";
-        var criado = false;
+        var temporario = caminho + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var fs = new FileStream(temporario, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                criado = true;
                 fs.Write(bytes);
                 fs.Flush(true);
             }
-            if (File.Exists(caminho)) File.Replace(tmp, caminho, null);
-            else File.Move(tmp, caminho);
+            File.Move(temporario, caminho, overwrite: true);
         }
         finally
         {
-            if (criado && File.Exists(tmp)) try { File.Delete(tmp); } catch { }
+            File.Delete(temporario);
         }
     }
-
-    private sealed record MetaListaExterna(string Sha256, int Dominios, DateTimeOffset AtualizadaEmUtc);
 }
