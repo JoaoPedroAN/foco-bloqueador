@@ -2,18 +2,23 @@ package br.foco.bloqueador
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import br.foco.bloqueador.nucleo.AcaoApp
 import br.foco.bloqueador.nucleo.DecisorDeApps
+import br.foco.bloqueador.nucleo.DecisorDeUrl
+import br.foco.bloqueador.nucleo.Navegadores
 
-/**
- * A03: ouve a mudança de janela. Se o app que ganhou a tela está na lista e há sessão, mostra
- * a tela de bloqueio. Só olha o nome do pacote (não lê o conteúdo das telas).
- */
+/** Cobre apps da lista e, durante a sessão, endereços bloqueados nos navegadores da tabela. */
 class FocoAcessibilidade : AccessibilityService() {
+    private val controle by lazy { ControleGlobal.obter(this) }
     private val decisor by lazy {
-        val controle = ControleGlobal.obter(this)
         if (controle.bloqueioAtivo) controle.lista()
         DecisorDeApps(
             controle,
@@ -28,24 +33,102 @@ class FocoAcessibilidade : AccessibilityService() {
         )
     }
 
+    private data class JanelaNavegador(val pacote: String, val id: Int, val idsDaBarra: List<String>)
+
+    private val decisorDeUrl by lazy { DecisorDeUrl(controle, SystemClock::uptimeMillis) }
+    private val ui = Handler(Looper.getMainLooper())
+    private var janelaPendente: JanelaNavegador? = null
+    private val verificarBarra = Runnable {
+        val janela = janelaPendente
+        janelaPendente = null
+        if (janela != null && controle.bloqueioAtivo && enderecoBloqueado(janela) && controle.bloqueioAtivo) {
+            if (BuildConfig.EH_DEV) Log.i("A04Prova", "decisão de bloqueio pela barra de endereço")
+            abrirTelaDeBloqueio()
+        }
+    }
+
     override fun onServiceConnected() {
         decisor
         BloqueioActivity.prepararRecursos(this)
     }
 
     override fun onAccessibilityEvent(evento: AccessibilityEvent?) {
-        if (evento?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        val recebidoNs = if (BuildConfig.EH_DEV) SystemClock.elapsedRealtimeNanos() else 0L
-        val acao = decisor.aoAbrirJanela(evento.packageName?.toString())
-        if (acao is AcaoApp.Bloquear) {
-            if (BuildConfig.EH_DEV) android.util.Log.i("A03Prova",
-                "eventoMs=${evento.eventTime} recebidoNs=$recebidoNs decisaoMs=${SystemClock.uptimeMillis()} decisaoNs=${SystemClock.elapsedRealtimeNanos()}")
-            startActivity(
-                Intent(this, BloqueioActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
+        evento ?: return
+        val tipo = evento.eventType
+        if (tipo != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            tipo != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+        ) return
+        val pacote = evento.packageName?.toString() ?: return
+        if (tipo == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val recebidoNs = if (BuildConfig.EH_DEV) SystemClock.elapsedRealtimeNanos() else 0L
+            if (decisor.aoAbrirJanela(pacote) is AcaoApp.Bloquear) {
+                cancelarLeitura()
+                if (BuildConfig.EH_DEV) Log.i("A03Prova",
+                    "eventoMs=${evento.eventTime} recebidoNs=$recebidoNs decisaoMs=${SystemClock.uptimeMillis()} decisaoNs=${SystemClock.elapsedRealtimeNanos()}")
+                abrirTelaDeBloqueio()
+                return
+            }
+        }
+        val idsDaBarra = Navegadores.idsDaBarra(pacote)
+        if (idsDaBarra.isEmpty() || !controle.bloqueioAtivo) return
+        // Agrupar a rajada de eventos da página sem adiar a leitura a cada novo evento.
+        if (janelaPendente == null) ui.postDelayed(verificarBarra, 150L)
+        janelaPendente = JanelaNavegador(pacote, evento.windowId, idsDaBarra)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun enderecoBloqueado(janela: JanelaNavegador): Boolean {
+        // Checar a janela ativa pelos metadados antes de pedir qualquer nó. O evento pode ser antigo.
+        val abertas = windows
+        val ativa = try {
+            abertas.any { it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.id == janela.id }
+        } finally {
+            if (Build.VERSION.SDK_INT < 33) abertas.forEach { it.recycle() }
+        }
+        if (!ativa || !controle.bloqueioAtivo) return false
+        val raiz = rootInActiveWindow ?: return false
+        return try {
+            raiz.windowId == janela.id && raiz.packageName?.toString() == janela.pacote &&
+                janela.idsDaBarra.any { id ->
+                    controle.bloqueioAtivo &&
+                        verificarNos(janela.pacote, raiz.findAccessibilityNodeInfosByViewId(id).orEmpty())
+                }
+        } finally {
+            reciclar(raiz)
         }
     }
 
-    override fun onInterrupt() {}
+    private fun verificarNos(pacote: String, nos: List<AccessibilityNodeInfo>): Boolean = try {
+        nos.any { no ->
+            no.isVisibleToUser && !no.isPassword && !(no.isEditable && no.isFocused) &&
+                decisorDeUrl.deveBloquear(pacote, no.text?.toString())
+        }
+    } finally {
+        nos.forEach(::reciclar)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun reciclar(no: AccessibilityNodeInfo) {
+        if (Build.VERSION.SDK_INT < 33) no.recycle()
+    }
+
+    private fun abrirTelaDeBloqueio() {
+        startActivity(
+            Intent(this, BloqueioActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
+    private fun cancelarLeitura() {
+        if (janelaPendente == null) return
+        janelaPendente = null
+        ui.removeCallbacks(verificarBarra)
+    }
+
+    override fun onInterrupt() = cancelarLeitura()
+
+    override fun onDestroy() {
+        cancelarLeitura()
+        super.onDestroy()
+    }
 }

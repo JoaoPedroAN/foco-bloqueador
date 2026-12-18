@@ -59,7 +59,7 @@ jobs:
 
   emulador:
     runs-on: ubuntu-latest
-    # No commit vermelho do A04, provar também a falha no Chrome.
+    needs: unitarios
     defaults:
       run:
         working-directory: android

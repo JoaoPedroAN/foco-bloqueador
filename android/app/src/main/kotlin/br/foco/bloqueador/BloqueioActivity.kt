@@ -129,6 +129,10 @@ class BloqueioActivity : Activity() {
     override fun onResume() {
         if (BuildConfig.EH_DEV) Log.i("A03Prova", "bloqueioResumeNs=${SystemClock.elapsedRealtimeNanos()}")
         super.onResume()
+        if (!ControleGlobal.obter(this).bloqueioAtivo) {
+            finish()
+            return
+        }
         val novo = textoAte()
         if (titulo.text.toString() != novo) titulo.text = novo
         ui.postDelayed(verificar, 1000)

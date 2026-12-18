@@ -1,16 +1,23 @@
 package br.foco.bloqueador.nucleo
 
-object Navegadores {
-    fun idsDaBarra(pacote: String?): List<String> = emptyList()
-}
-
-object UrlDaBarra {
-    fun host(texto: String?): String? = null
-}
-
+/** Consulta a lista em vigor a cada decisão e suprime eventos repetidos do mesmo bloqueio. */
 class DecisorDeUrl(
     private val controle: ControleSessao,
     private val agoraMs: () -> Long,
 ) {
-    fun deveBloquear(pacote: String, texto: String?): Boolean = false
+    private data class UltimoBloqueio(val host: String, val quandoMs: Long)
+
+    private val ultimoPorNavegador = mutableMapOf<String, UltimoBloqueio>()
+
+    fun deveBloquear(pacote: String, texto: String?): Boolean {
+        if (Navegadores.idsDaBarra(pacote).isEmpty() || !controle.bloqueioAtivo) return false
+        val host = UrlDaBarra.host(texto) ?: return false
+        if (!controle.lista().bloqueia(host)) return false
+
+        val agora = agoraMs()
+        val ultimo = ultimoPorNavegador[pacote]
+        if (ultimo != null && ultimo.host == host && agora - ultimo.quandoMs in 0 until 750L) return false
+        ultimoPorNavegador[pacote] = UltimoBloqueio(host, agora)
+        return true
+    }
 }
