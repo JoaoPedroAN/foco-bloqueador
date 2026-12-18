@@ -30,14 +30,21 @@ import br.foco.bloqueador.nucleo.TipoItem
 import java.io.File
 
 class MainActivity : ComponentActivity() {
-    private var minutosPendentes = 0
+    private var minutosPendentesDev = 0
+    private var vpnConferida: Boolean? = null
     private var painel by mutableStateOf(EstadoPainel())
     private val controle by lazy { ControleGlobal.obter(this) }
     private var erroPermissao: String? = null
 
     private val consentimentoVpn = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        val minutos = minutosPendentes
-        minutosPendentes = 0
+        vpnConferida = it.resultCode == RESULT_OK
+        if (vpnConferida == false) erroPermissao = "A VPN do Foco ainda aguarda autorização."
+        atualizarPainel()
+    }
+
+    private val consentimentoDev = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val minutos = minutosPendentesDev
+        minutosPendentesDev = 0
         if (it.resultCode == RESULT_OK && minutos > 0) FocoVpnService.iniciar(this, minutos)
         atualizarPainel()
     }
@@ -65,14 +72,14 @@ class MainActivity : ComponentActivity() {
             val repo = RepositorioLista(File(filesDir, "lista.json"))
             repo.salvar(extras.fold(repo.carregar() ?: ListaPadrao.atual) { l, item -> l.comItem(item) })
         }
-        minutosPendentes = minutos
+        minutosPendentesDev = minutos
         if (FocoVpnService.usaDnsParticularEstrito(this)) {
             FocoVpnService.iniciar(this, minutos)
             abrirOrientacao()
             return
         }
         val precisa = VpnService.prepare(this)
-        if (precisa == null) FocoVpnService.iniciar(this, minutos) else consentimentoVpn.launch(precisa)
+        if (precisa == null) FocoVpnService.iniciar(this, minutos) else consentimentoDev.launch(precisa)
     }
 
     override fun onResume() {
@@ -85,7 +92,7 @@ class MainActivity : ComponentActivity() {
             .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
             .any { it.resolveInfo.serviceInfo.packageName == packageName }
         val permissoes = linkedMapOf<PermissaoPainel, Boolean?>(
-            PermissaoPainel.VPN to (VpnService.prepare(this) == null),
+            PermissaoPainel.VPN to vpnConferida,
             PermissaoPainel.ACESSIBILIDADE to acessibilidade,
             PermissaoPainel.ADMIN to FocoAdminReceiver.ativo(this),
             PermissaoPainel.BATERIA to IsencaoDeBateria.concedida(this),
@@ -93,12 +100,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) {
             permissoes[PermissaoPainel.RESTRITAS] = true.takeIf { acessibilidade }
         }
-        val impedimento = when {
-            !BuildConfig.EH_DEV -> "Início indisponível enquanto a proteção Android aguarda validação."
-            FocoVpnService.usaDnsParticularEstrito(this) -> "Altere o DNS particular para Automático ou Desativado antes da sessão."
-            !acessibilidade -> "Ative a Acessibilidade do Foco antes da sessão."
-            else -> null
-        }
+        val impedimento = impedimentoInicio(acessibilidade)
         painel = EstadoPainel(
             permissoes = permissoes,
             lista = controle.lista(),
@@ -109,10 +111,18 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private fun impedimentoInicio(acessibilidade: Boolean): String? = impedimentoInicioPainel(
+        dev = BuildConfig.EH_DEV,
+        dnsEstrito = FocoVpnService.usaDnsParticularEstrito(this),
+        acessibilidade = acessibilidade,
+        vpnConferida = vpnConferida == true,
+        horaDisponivel = controle.horaParaConfirmar() != null,
+    )
+
     private fun conferirPermissao(permissao: PermissaoPainel) {
         erroPermissao = null
         val pedido = when (permissao) {
-            PermissaoPainel.VPN -> VpnService.prepare(this)
+            PermissaoPainel.VPN -> VpnService.prepare(this).also { vpnConferida = it == null }
             PermissaoPainel.ACESSIBILIDADE -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
             PermissaoPainel.ADMIN -> FocoAdminReceiver.pedido(this)
             PermissaoPainel.BATERIA -> IsencaoDeBateria.pedido(this)
@@ -123,7 +133,6 @@ class MainActivity : ComponentActivity() {
         }
         try {
             if (permissao == PermissaoPainel.VPN && pedido != null) {
-                minutosPendentes = 0
                 consentimentoVpn.launch(pedido)
             } else if (pedido != null) {
                 startActivity(pedido)
@@ -134,16 +143,22 @@ class MainActivity : ComponentActivity() {
         atualizarPainel()
     }
 
-    private fun confirmarSessao(minutos: Int) {
+    private fun confirmarSessao(minutos: Int, minutoConfirmado: Long) {
         atualizarPainel()
         if (!BuildConfig.EH_DEV || !painel.inicioDisponivel || painel.segundosRestantes != null) return
-        val pedido = VpnService.prepare(this)
-        if (pedido == null) {
-            FocoVpnService.iniciar(this, minutos)
-        } else {
-            minutosPendentes = minutos
-            consentimentoVpn.launch(pedido)
+        if (VpnService.prepare(this) != null) {
+            vpnConferida = false
+            erroPermissao = "A autorização mudou. Confira a VPN antes de confirmar uma nova sessão."
+            atualizarPainel()
+            return
         }
+        FocoVpnService.iniciar(this, minutos, minutoConfirmado)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        vpnConferida?.let { outState.putBoolean("vpn_conferida", it) }
+        outState.putInt("minutos_pendentes_dev", minutosPendentesDev)
     }
 
     private fun abrirOrientacao() {
@@ -152,7 +167,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        tratarPedidoDeDesenvolvimento(intent)
+        if (savedInstanceState == null) {
+            tratarPedidoDeDesenvolvimento(intent)
+        } else {
+            if (savedInstanceState.containsKey("vpn_conferida")) vpnConferida = savedInstanceState.getBoolean("vpn_conferida")
+            minutosPendentesDev = savedInstanceState.getInt("minutos_pendentes_dev")
+        }
         if (BuildConfig.EH_DEV && intent?.getBooleanExtra("orientar_vpn", false) == true) abrirOrientacao()
         setContent {
             MaterialTheme {
@@ -161,12 +181,19 @@ class MainActivity : ComponentActivity() {
                         while (true) {
                             delay(1_000)
                             val restante = controle.tempoRestante()?.seconds
-                            if (painel.segundosRestantes != restante) painel = painel.copy(segundosRestantes = restante)
+                            val impedimento = impedimentoInicio(painel.permissoes[PermissaoPainel.ACESSIBILIDADE] == true)
+                            if (painel.segundosRestantes != restante || painel.inicioIndisponivelMotivo != impedimento) {
+                                painel = painel.copy(
+                                    segundosRestantes = restante,
+                                    inicioDisponivel = impedimento == null,
+                                    inicioIndisponivelMotivo = impedimento,
+                                )
+                            }
                         }
                     }
                     PainelFoco(
                         estado = painel,
-                        agora = Instant::now,
+                        agora = { controle.horaParaConfirmar() ?: Instant.now() },
                         fuso = ZoneId.systemDefault(),
                         aoAbrirPermissao = ::conferirPermissao,
                         aoConfirmar = ::confirmarSessao,

@@ -1,6 +1,14 @@
 package br.foco.bloqueador
 
-import androidx.compose.ui.test.assertIsDisplayed
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextInput
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.io.File
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -25,6 +33,8 @@ class PainelFocoIntegradoTeste {
         val ativoOriginal = Shell.executar("settings get $ativoChave").trim()
         val vpnOriginal = Regex("ACTIVATE_VPN: (allow|ignore|deny|default)")
             .find(Shell.executar("appops get $pacote ACTIVATE_VPN"))?.groupValues?.get(1) ?: "default"
+        val arquivoLista = File(contexto.filesDir, "lista.json")
+        val listaOriginal = arquivoLista.takeIf { it.isFile }?.readBytes()
         val controle = ControleGlobal.obter(contexto)
         assertFalse("teste precisa começar fora da sessão", controle.bloqueioAtivo)
 
@@ -34,25 +44,62 @@ class PainelFocoIntegradoTeste {
             Shell.executar("settings put $servicosChave ${servicos.joinToString(":")}")
             Shell.executar("settings put $ativoChave 1")
             Shell.executar("appops set $pacote ACTIVATE_VPN allow")
+            val acessibilidade = contexto.getSystemService(AccessibilityManager::class.java)
+            regra.waitUntil(15_000) {
+                acessibilidade.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+                    .any { it.resolveInfo.serviceInfo.packageName == pacote }
+            }
+            regra.activityRule.scenario.recreate()
+            regra.onNodeWithText("VPN: verificar se necessário").performScrollTo().performClick()
+            regra.onNodeWithText("Continuar para VPN").performClick()
+            regra.waitUntil(30_000) {
+                controle.horaParaConfirmar() != null &&
+                    regra.onAllNodesWithText("VPN: concluído").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertFalse(controle.bloqueioAtivo)
             regra.activityRule.scenario.recreate()
 
-            regra.onNodeWithText("1 min").performClick()
+            regra.onNodeWithText("1 min").performScrollTo().performClick()
             regra.onNodeWithText("Revisar sessão").performScrollTo().performClick()
             assertFalse(controle.bloqueioAtivo)
+            fun aviso() = regra.onNodeWithText("Não será possível parar até", substring = true)
+                .fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
+            var mensagemConfirmada = aviso()
             regra.onNodeWithText("Confirmar").performClick()
+            // Se a leitura atravessou a virada do minuto, o painel solicita nova confirmação.
+            if (regra.onAllNodesWithText("Confirmar").fetchSemanticsNodes().isNotEmpty()) {
+                mensagemConfirmada = aviso()
+                regra.onNodeWithText("Confirmar").performClick()
+            }
             regra.waitUntil(25_000) {
                 controle.bloqueioAtivo && Shell.executar("ip -4 addr show").contains("10.77.0.2/")
             }
-            regra.onNodeWithText("Sessão em andamento").assertIsDisplayed()
+            regra.waitUntil(5_000) {
+                regra.onAllNodesWithText("Sessão em andamento").fetchSemanticsNodes().isNotEmpty()
+            }
+            val fim = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(controle.fimUtc)
+            assertTrue(mensagemConfirmada.contains("até $fim."))
+            val primeiraContagem = regra.onNodeWithTag("contagem").fetchSemanticsNode().config[SemanticsProperties.Text]
+            regra.waitUntil(5_000) {
+                regra.onNodeWithTag("contagem").fetchSemanticsNode().config[SemanticsProperties.Text] != primeiraContagem
+            }
             Shell.foto("a06-05-sessao-real-dev")
+            regra.onNodeWithTag("item").performScrollTo().performTextInput("a06-example.org")
+            regra.onNodeWithText("Adicionar").performScrollTo().performClick()
+            assertTrue(controle.lista().bloqueia("a06-example.org"))
             regra.waitUntil(95_000) {
                 !controle.bloqueioAtivo && !Shell.executar("ip -4 addr show").contains("10.77.0.2/")
             }
-            regra.onNodeWithText("Sessão de foco").assertIsDisplayed()
+            regra.waitUntil(5_000) {
+                regra.onAllNodesWithText("Sessão de foco").fetchSemanticsNodes().isNotEmpty()
+            }
+            regra.onNodeWithText("Remover a06-example.org").performScrollTo().performClick()
+            assertFalse(controle.lista().bloqueia("a06-example.org"))
         } finally {
             try {
                 regra.waitUntil(95_000) { !controle.bloqueioAtivo }
             } finally {
+                if (listaOriginal == null) arquivoLista.delete() else arquivoLista.writeBytes(listaOriginal)
                 restaurar(servicosChave, servicosOriginais)
                 restaurar(ativoChave, ativoOriginal)
                 Shell.executar("appops set $pacote ACTIVATE_VPN $vpnOriginal")

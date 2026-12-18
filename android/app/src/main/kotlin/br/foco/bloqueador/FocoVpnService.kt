@@ -41,6 +41,7 @@ class FocoVpnService : VpnService() {
         private const val TAG = "FocoVpn"
         const val ACAO_INICIAR = "br.foco.bloqueador.INICIAR"
         const val EXTRA_MINUTOS = "minutos"
+        private const val EXTRA_MINUTO_CONFIRMADO = "minuto_confirmado"
         private const val CANAL = "foco_sessao"
         private const val ID_NOTIFICACAO = 1
         private val DNS_VIRTUAL = byteArrayOf(10, 77, 0, 1)
@@ -51,8 +52,9 @@ class FocoVpnService : VpnService() {
             Settings.Global.getString(contexto.contentResolver, "private_dns_mode") == "hostname"
 
         /** Inicia uma sessão de [minutos] (ou só restaura a que estiver gravada, se [minutos] for 0). */
-        fun iniciar(contexto: Context, minutos: Int) {
+        fun iniciar(contexto: Context, minutos: Int, minutoConfirmado: Long? = null) {
             val i = Intent(contexto, FocoVpnService::class.java).setAction(ACAO_INICIAR).putExtra(EXTRA_MINUTOS, minutos)
+            minutoConfirmado?.let { i.putExtra(EXTRA_MINUTO_CONFIRMADO, it) }
             contexto.startForegroundService(i)
         }
     }
@@ -83,11 +85,13 @@ class FocoVpnService : VpnService() {
         iniciarPrimeiroPlano("Foco: preparando a sessão…")
         rodando = true
         principal = Executors.newSingleThreadExecutor { r -> Thread(r, "foco-sessao") }
-        principal!!.execute { executar(minutos) }
+        val minutoConfirmado = intent?.getLongExtra(EXTRA_MINUTO_CONFIRMADO, Long.MIN_VALUE)
+            ?.takeUnless { it == Long.MIN_VALUE }
+        principal!!.execute { executar(minutos, minutoConfirmado) }
         return START_STICKY // se o sistema matar o serviço, ele volta e restaura a sessão do arquivo
     }
 
-    private fun executar(minutos: Int) {
+    private fun executar(minutos: Int, minutoConfirmado: Long?) {
         try {
             val c = ControleGlobal.obter(this)
             controle = c
@@ -96,8 +100,17 @@ class FocoVpnService : VpnService() {
                     Log.i(TAG, "iniciar($minutos min): aceita=false motivo=dns_particular_estrito")
                     return
                 }
-                val r = c.iniciar(Duration.ofMinutes(minutos.toLong()))
+                val r = c.iniciar(Duration.ofMinutes(minutos.toLong()), minutoConfirmado)
                 Log.i(TAG, "iniciar($minutos min): aceita=${r.aceita} motivo=${r.motivo}")
+                if (!r.aceita && minutoConfirmado != null) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        android.widget.Toast.makeText(
+                            this,
+                            "Confirme novamente o horário antes de iniciar a sessão.",
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                }
             }
             var ultimaNotificacao = ""
             while (rodando && c.bloqueioAtivo) {

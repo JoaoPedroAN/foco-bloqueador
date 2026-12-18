@@ -46,7 +46,7 @@ class PainelFocoTeste {
                     agora = agora,
                     fuso = ZoneOffset.UTC,
                     aoAbrirPermissao = {},
-                    aoConfirmar = aoConfirmar,
+                    aoConfirmar = { minutos, _ -> aoConfirmar(minutos) },
                     aoAdicionar = aoAdicionar,
                     aoAlterarGrupo = { _, _ -> null },
                     aoRemover = { _, _ -> null },

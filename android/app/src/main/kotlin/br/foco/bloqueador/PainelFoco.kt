@@ -21,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,13 +58,28 @@ internal data class EstadoPainel(
     val detalhes: String? = null,
 )
 
+internal fun impedimentoInicioPainel(
+    dev: Boolean,
+    dnsEstrito: Boolean,
+    acessibilidade: Boolean,
+    vpnConferida: Boolean,
+    horaDisponivel: Boolean,
+): String? = when {
+    !dev -> "Início indisponível enquanto a proteção Android aguarda validação."
+    dnsEstrito -> "Altere o DNS particular para Automático ou Desativado antes da sessão."
+    !acessibilidade -> "Ative a Acessibilidade do Foco antes da sessão."
+    !vpnConferida -> "Confira e autorize a VPN antes de confirmar o início."
+    !horaDisponivel -> "Aguardando a hora de rede para confirmar o fim da sessão."
+    else -> null
+}
+
 @Composable
 internal fun PainelFoco(
     estado: EstadoPainel,
     agora: () -> Instant,
     fuso: ZoneId,
     aoAbrirPermissao: (PermissaoPainel) -> Unit,
-    aoConfirmar: (Int) -> Unit,
+    aoConfirmar: (Int, Long) -> Unit,
     aoAdicionar: (ItemLista) -> String?,
     aoAlterarGrupo: (String, Boolean) -> String?,
     aoRemover: (String, ItemLista) -> String?,
@@ -74,8 +90,11 @@ internal fun PainelFoco(
     val minima = limites.minima.toMinutes()
     val maxima = limites.maxima.toMinutes()
     var duracao by rememberSaveable { mutableStateOf("") }
-    var minutosConfirmar by rememberSaveable { mutableStateOf<Int?>(null) }
-    var fimConfirmar by rememberSaveable { mutableStateOf("") }
+    var minutosConfirmar by remember { mutableStateOf<Int?>(null) }
+    var fimConfirmar by remember { mutableStateOf<Long?>(null) }
+    var orientarVpn by rememberSaveable { mutableStateOf(false) }
+    val formatoHora = DateTimeFormatter.ofPattern("HH:mm").withZone(fuso)
+    fun calcularMinutoFim(minutos: Int): Long = Math.floorDiv(agora().plusSeconds(minutos * 60L).epochSecond, 60L)
     var entrada by rememberSaveable { mutableStateOf("") }
     var pacote by rememberSaveable { mutableStateOf(false) }
     var mensagem by rememberSaveable { mutableStateOf<String?>(null) }
@@ -90,6 +109,7 @@ internal fun PainelFoco(
             Text("Sessão em andamento", style = MaterialTheme.typography.titleLarge)
             Text(
                 String.format(Locale.ROOT, "%02d:%02d:%02d", restante / 3600, restante / 60 % 60, restante % 60),
+                modifier = Modifier.testTag("contagem"),
                 style = MaterialTheme.typography.displayMedium,
             )
         }
@@ -116,7 +136,7 @@ internal fun PainelFoco(
             )
             Button(enabled = minutos != null, onClick = {
                 minutos?.let {
-                    fimConfirmar = DateTimeFormatter.ofPattern("HH:mm").format(agora().plusSeconds(it * 60L).atZone(fuso))
+                    fimConfirmar = calcularMinutoFim(it)
                     minutosConfirmar = it
                 }
             }) { Text("Revisar sessão") }
@@ -130,7 +150,9 @@ internal fun PainelFoco(
                 false -> "pendente"
                 null -> "verificar se necessário"
             }
-            TextButton(onClick = { aoAbrirPermissao(permissao) }, enabled = !ativa && concedida != true) {
+            TextButton(onClick = {
+                if (permissao == PermissaoPainel.VPN) orientarVpn = true else aoAbrirPermissao(permissao)
+            }, enabled = !ativa && concedida != true) {
                 val cor = when (concedida) {
                     true -> Color(0xFF166534)
                     false -> MaterialTheme.colorScheme.error
@@ -138,6 +160,17 @@ internal fun PainelFoco(
                 }
                 Text("${permissao.nome}: $rotulo", color = cor)
             }
+        }
+        if (estado.permissoes[PermissaoPainel.ADMIN] == false) {
+            Text("O administrador adiciona proteção contra desinstalação no dispositivo.")
+        }
+        if (estado.permissoes[PermissaoPainel.BATERIA] == false) {
+            Text("A isenção de bateria ajuda o Android a manter o serviço em segundo plano.")
+        }
+        if (estado.permissoes.containsKey(PermissaoPainel.RESTRITAS) &&
+            estado.permissoes[PermissaoPainel.RESTRITAS] == null
+        ) {
+            Text("Se o Android impedir a ativação da Acessibilidade, permita configurações restritas no menu de Informações do app.")
         }
         abrirOrientacaoVpn?.let { abrir ->
             TextButton(onClick = abrir) { Text("VPN sempre ativa") }
@@ -187,15 +220,44 @@ internal fun PainelFoco(
         }
     }
 
-    minutosConfirmar?.takeUnless { ativa }?.let { confirmar ->
+    if (orientarVpn) {
+        AlertDialog(
+            onDismissRequest = { orientarVpn = false },
+            title = { Text("Configurar VPN") },
+            text = { Text("Ao preparar a VPN do Foco, o Android pode substituir uma VPN que você já usa.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    orientarVpn = false
+                    aoAbrirPermissao(PermissaoPainel.VPN)
+                }) { Text("Continuar para VPN") }
+            },
+            dismissButton = { TextButton(onClick = { orientarVpn = false }) { Text("Cancelar") } },
+        )
+    }
+
+    val minutoApresentado = fimConfirmar
+    minutosConfirmar?.takeUnless { ativa || minutoApresentado == null }?.let { confirmar ->
+        val hora = formatoHora.format(Instant.ofEpochSecond(minutoApresentado!! * 60L))
         AlertDialog(
             onDismissRequest = { minutosConfirmar = null },
             title = { Text("Confirmar sessão") },
-            text = { Text("Não será possível parar até $fimConfirmar. Confirmar?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Não será possível parar até $hora. Confirmar?")
+                    if (estado.permissoes[PermissaoPainel.ADMIN] == false) Text("Sem proteção adicional contra desinstalação.")
+                    if (estado.permissoes[PermissaoPainel.BATERIA] == false) Text("O Android pode limitar o serviço em segundo plano.")
+                    estado.inicioIndisponivelMotivo?.let { Text(it) }
+                }
+            },
             confirmButton = {
                 TextButton(enabled = estado.inicioDisponivel, onClick = {
-                    minutosConfirmar = null
-                    aoConfirmar(confirmar)
+                    val atualizado = calcularMinutoFim(confirmar)
+                    if (atualizado != minutoApresentado) {
+                        fimConfirmar = atualizado
+                    } else {
+                        minutosConfirmar = null
+                        aoConfirmar(confirmar, atualizado)
+                    }
                 }) { Text("Confirmar") }
             },
             dismissButton = { TextButton(onClick = { minutosConfirmar = null }) { Text("Cancelar") } },

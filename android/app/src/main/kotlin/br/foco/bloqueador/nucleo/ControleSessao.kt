@@ -65,10 +65,18 @@ class ControleSessao(
     /** Quando o bloqueio acaba (sessão normal ou o teto de 12 h da sessão corrompida). */
     val fimUtc: Instant? get() = synchronized(trava) { if (sessao?.ativa == true) sessao!!.fimUtc else corrompidaAte ?: sessao?.fimUtc }
 
-    fun iniciar(duracao: Duration): RespostaIniciar = synchronized(trava) {
+    fun horaParaConfirmar(): Instant? = relogios.rede.obterHoraUtc()
+
+    fun iniciar(duracao: Duration, minutoConfirmado: Long? = null): RespostaIniciar = synchronized(trava) {
         if (bloqueioAtivo) return RespostaIniciar(false, "ja_ativa")
         val r = Sessao.iniciar(duracao, relogios, limites)
         val nova = r.sessao ?: return RespostaIniciar(false, r.motivo!!.paraTexto())
+        if (minutoConfirmado != null) {
+            if (nova.iniciadaSemRede) return RespostaIniciar(false, "hora_indisponivel")
+            if (Math.floorDiv(nova.fimUtc.epochSecond, 60L) != minutoConfirmado) {
+                return RespostaIniciar(false, "fim_confirmado_mudou")
+            }
+        }
         lista() // Preparar a lista da sessão antes da primeira abertura de app.
         sessao = nova
         corrompidaAte = null
