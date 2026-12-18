@@ -73,6 +73,17 @@ public sealed class AcoesVigiaWindows : IAcoesVigia
 /// </summary>
 public static class VigiaServico
 {
+    public static ResultadoVigia Executar(ConfigServico cfg) =>
+        Executar(
+            cfg,
+            caminhoExe: null,
+            acoes: null,
+            relogios: null,
+            limites: null,
+            permitirSistemaReal: false,
+            valorGithubActions: Environment.GetEnvironmentVariable("GITHUB_ACTIONS"),
+            ehSystem: OperatingSystem.IsWindows() && WindowsIdentity.GetCurrent().IsSystem);
+
     public static ResultadoVigia Executar(
         ConfigServico cfg,
         string? caminhoExe = null,
@@ -81,11 +92,10 @@ public static class VigiaServico
         Limites? limites = null,
         bool permitirSistemaReal = false,
         string? valorGithubActions = null,
-        bool? ehSystem = null)
+        bool ehSystem = false)
     {
-        var rodandoComoSystem = ehSystem ?? (OperatingSystem.IsWindows() && WindowsIdentity.GetCurrent().IsSystem);
-        var noActions = (valorGithubActions ?? Environment.GetEnvironmentVariable("GITHUB_ACTIONS")) == "true";
-        if (!permitirSistemaReal && !rodandoComoSystem && !noActions)
+        var noActions = valorGithubActions == "true";
+        if (!permitirSistemaReal && !ehSystem && !noActions)
             throw new InvalidOperationException("Recusado: o vigia do serviço só pode executar como SYSTEM ou no GitHub Actions.");
 
         MontadorEndurecimento.ValidarNomeServicoPermitido(cfg.NomeServico);
