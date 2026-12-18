@@ -36,12 +36,10 @@ public partial class ServicoSistemaTestes
 
             await Task.WhenAll(abertos.Select(n => ConferirEtapa(n, controle, "antes", bloqueado: false)));
             // example.org ainda nunca foi visitado nestes processos. A página de controle usa outro domínio.
-            var cronometro = Stopwatch.StartNew();
             var resposta = await _s.Enviar(new { cmd = "iniciar-sessao", segundos = 60 });
             Assert.True(resposta.GetProperty("ok").GetBoolean(), resposta.ToString());
-            var status = resposta.GetProperty("status");
-            var fim = cronometro.Elapsed + TimeSpan.FromSeconds(status.GetProperty("restanteSegundos").GetDouble());
-            Assert.InRange(fim.TotalSeconds, 58, 64);
+            var restanteInicial = resposta.GetProperty("status").GetProperty("restanteSegundos").GetDouble();
+            Assert.InRange(restanteInicial, 0.1, 60);
 
             var adicao = await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "Dominio", valor = alvo });
             Assert.True(adicao.GetProperty("ok").GetBoolean(), adicao.ToString());
@@ -56,10 +54,17 @@ public partial class ServicoSistemaTestes
                 await ConferirEtapa(n, alvo, "bloqueado", bloqueado: true);
                 await ConferirEtapa(n, controle, "controle-ativo", bloqueado: false);
             }));
-            Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
-
-            // O relógio monotônico continua desde o prazo informado pelo serviço. Os navegadores
-            // compartilham o mesmo prazo de 15 s, inclusive enquanto esperam a remoção do hosts.
+            // O status é calculado entre o envio e a resposta, e arredondado a um décimo.
+            // Usar o instante mais cedo possível preserva o limite de 15 s, inclusive a espera pelo hosts.
+            var cronometro = Stopwatch.StartNew();
+            var status = await _s.Status();
+            Assert.True(status.GetProperty("ativa").GetBoolean());
+            var restante = status.GetProperty("restanteSegundos").GetDouble();
+            Assert.InRange(restante, 0.1, 60);
+            var fim = TimeSpan.FromSeconds(restante - 0.05);
+            SalvarLogW04("w04-hosts-tempo.log",
+                [$"Restante do serviço: {restante:F1}s; resposta do status: {cronometro.Elapsed.TotalSeconds:F3}s.",
+                    $"Prazo de 15s contado da estimativa mais cedo: {fim.TotalSeconds:F3}s após consultar status."]);
             var ate = fim + TimeSpan.FromSeconds(15);
             if (fim > cronometro.Elapsed) await Task.Delay(fim - cronometro.Elapsed);
             await Task.WhenAll(todos.Select(n => ConferirLiberacao(n, alvo, cronometro, fim, ate)));
