@@ -1,5 +1,9 @@
 ﻿# Contexto do projeto — Foco Bloqueador
 
+## Resumo Android · 18/12/2026
+
+A06 rodada 3 e A08 em DEV, sem aprovação. Em d9fcc67 passaram 467 testes JVM (1 ignorado) e 18 instrumentados. A prova externa da A05 falhou em Informações do Foco. Produção e A07 bloqueadas. Não instalar. [Provas, limites e pendências de validação](evidencias/A08/VALIDACAO.md).
+
 > Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
 > Última atualização: 16/12/2026 (sessão de planejamento, Opus 5.5).
 
