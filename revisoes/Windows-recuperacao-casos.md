@@ -19,3 +19,7 @@ Em runner sem dados DEV nem coordenação preexistentes, ambas as pastas devem d
 ## Exclusão entre ambientes e confirmação final da tarefa
 
 Com um ambiente já redirecionado, o segundo deve recusar a sobreposição de responsáveis, sem criar regras. Após devolução confirmada, repetir o ciclo inverso. Com o backup aberto sem permissão de exclusão ou remoção simulada da tarefa sem efeito, a limpeza deve falhar, manter a tarefa e terminar na retentativa.
+
+## Recuperação do pacote no runner
+
+Com o serviço DEV instalado e parado, injetar os bytes de um bloco real anterior e exigir que o script retome o serviço, confirme inatividade e restauração e só então use o desinstalador. Recusar se o estado estiver ativo, sem referência ou em caso de resíduo estranho ao pacote. O comparador precisa reprovar alterações independentes de proprietário, grupo e DACL mesmo se o resumo agregado não mudar. Repetir a medição após a remoção.

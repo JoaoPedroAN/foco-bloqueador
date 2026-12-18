@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\recuperacao.lib.ps1')
 function New-FocoEstadoSimulado {
     [pscustomobject]@{
@@ -6,13 +6,16 @@ function New-FocoEstadoSimulado {
         Ambiente = 'Dev'
         Hosts = 'a' * 64
         Permissoes = 'b' * 64
+        Proprietario = '1' * 64
+        Grupo = '2' * 64
+        Dacl = '3' * 64
         Dns = 'c' * 64
         Politicas = 'd' * 64
         Residuos = @()
     }
 }
 $falhas = @()
-foreach ($item in 'Igual','Hosts','Permissoes','Dns','Politicas','Residuos','Ambiente','Versao','Ausente','Incompleta','BaseSuja') {
+foreach ($item in 'Igual','Hosts','Permissoes','Proprietario','Grupo','Dacl','Dns','Politicas','Residuos','Ambiente','Versao','Ausente','Incompleta','BaseSuja') {
     $depois = New-FocoEstadoSimulado
     $antes = New-FocoEstadoSimulado
     $esperado = 2
@@ -34,4 +37,4 @@ $estado = New-FocoEstadoSimulado
 $copia = $estado | ConvertTo-Json -Compress | ConvertFrom-Json
 if ((Compare-FocoEstado $estado $copia) -ne 0) { throw 'Referência perdeu dados no JSON' }
 if ((Get-FocoResumo @()) -eq (Get-FocoResumo @('novo'))) { throw 'Resumo não diferencia dados' }
-'13 casos simulados passaram'
+'16 casos simulados passaram'
