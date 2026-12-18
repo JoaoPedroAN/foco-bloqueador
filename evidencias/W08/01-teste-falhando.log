@@ -1,0 +1,21 @@
+﻿> dotnet test windows/Foco.sln --configuration Release --filter 'Categoria!=Sistema&Categoria!=PoliticasExperimental&Categoria!=HostsFirefoxExperimental&FullyQualifiedName!~Ferramentas_CapturarTela&FullyQualifiedName~W08_'
+  (18/12/2026 01:54:27)
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  Foco.Nucleo -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.App -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App\bin\Release\net10.0-windows\Foco.App.dll
+  Foco.Servico -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Servico\bin\Release\net10.0\Foco.Servico.dll
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\EndurecimentoTestes.cs(319,106): error CS0246: O nome do tipo ou do namespace "ISistemaEndurecimento" não pode ser encontrado (está faltando uma diretiva using ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\EndurecimentoTestes.cs(360,45): error CS0246: O nome do tipo ou do namespace "IAcoesVigia" não pode ser encontrado (está faltando uma diretiva using ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+  Foco.App.Testes -> C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\bin\Release\net10.0-windows\Foco.App.Testes.dll
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\EndurecimentoSistemaTestes.cs(24,64): error CS1061: ‘ConfigServico’ não contém uma definição para "NomeTarefaVigia" e não foi possível encontrar nenhum método de extensão "NomeTarefaVigia" que aceite um primeiro argumento do tipo ‘ConfigServico’ (você está se esquecendo de usar uma diretiva ou uma referência de assembly?) [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\EndurecimentoSistemaTestes.cs(120,42): error CS0103: O nome "MontadorEndurecimento" não existe no contexto atual [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\EndurecimentoSistemaTestes.cs(149,76): error CS0103: O nome "MontadorEndurecimento" não existe no contexto atual [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj]
+C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\EndurecimentoSistemaTestes.cs(268,17): error CS0103: O nome "MontadorEndurecimento" não existe no contexto atual [C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj]
+Execução de teste para C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\bin\Release\net10.0-windows\Foco.App.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+Nenhum teste corresponde ao filtro de testcase `Categoria!=Sistema&Categoria!=PoliticasExperimental&Categoria!=HostsFirefoxExperimental&FullyQualifiedName!~Ferramentas_CapturarTela&FullyQualifiedName~W08_` determinado no C:\Users\usuario\Documents\claude code\foco-bloqueador\windows\Foco.App.Testes\bin\Release\net10.0-windows\Foco.App.Testes.dll
+
+
+[código de saída: 1]
