@@ -1,0 +1,171 @@
+package br.foco.bloqueador.nucleo
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private class NoFalso(
+    override val texto: String? = null,
+    override val viewId: String = "",
+    override val paneTitle: String? = null,
+    override val visivel: Boolean = true,
+    override val senha: Boolean = false,
+    override val editavel: Boolean = false,
+    override val clicavel: Boolean = false,
+    override val ehCabecalho: Boolean = false,
+    override val ehColecao: Boolean = false,
+    private val filhosLista: List<NoFalso> = emptyList(),
+    private val aoLer: () -> Unit = {},
+) : NoTela {
+    override val quantidadeFilhos: Int get() = filhosLista.size
+    override fun filho(indice: Int): NoTela? {
+        aoLer()
+        return filhosLista.getOrNull(indice)
+    }
+}
+
+class ExtratorEReconexaoTeste {
+    private val settings = "com.android.settings"
+    private val extrator = ExtratorConfiguracoes(DecisorDeConfiguracoes("br.foco.bloqueador.dev", "Foco (dev)"))
+
+    @Test fun recusaPaneTitleDeNoArbitrario() {
+        val raiz = NoFalso(
+            filhosLista = listOf(
+                NoFalso(viewId = "action_bar", filhosLista = listOf(NoFalso(viewId = "action_bar_title", texto = "Display"))),
+                NoFalso(paneTitle = "VPN", texto = "Atalho"),
+            ),
+        )
+        assertFalse(extrator.telaSensivel({ true }, settings, null, null, raiz))
+    }
+
+    @Test fun recusaTituloIncidentalECabecalhoSecundarioHomonimo() {
+        val raizCompose = NoFalso(
+            filhosLista = listOf(
+                NoFalso(texto = "Network & internet", ehCabecalho = true),
+                NoFalso(texto = "Internet", clicavel = true),
+                NoFalso(texto = "VPN", ehCabecalho = true),
+                NoFalso(texto = "Private DNS", ehCabecalho = true),
+            ),
+        )
+        assertFalse(extrator.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, raizCompose))
+    }
+
+    @Test fun recusaIdentidadeSecundariaEmAppInfoDeOutroApp() {
+        val raizComposeOutroApp = NoFalso(
+            filhosLista = listOf(
+                NoFalso(texto = "App info", ehCabecalho = true),
+                NoFalso(texto = "Chrome"),
+                NoFalso(texto = "Uninstall", clicavel = true),
+                NoFalso(texto = "Force stop", clicavel = true),
+                NoFalso(
+                    ehColecao = true,
+                    filhosLista = listOf(
+                        NoFalso(texto = "Foco (dev)", clicavel = true),
+                        NoFalso(texto = "br.foco.bloqueador.dev"),
+                    ),
+                ),
+            ),
+        )
+        assertFalse(extrator.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, raizComposeOutroApp))
+
+        val raizXmlOutroApp = NoFalso(
+            filhosLista = listOf(
+                NoFalso(viewId = "action_bar_title", texto = "Informações do app"),
+                NoFalso(viewId = "entity_header_title", texto = "Chrome"),
+                NoFalso(texto = "Foco (dev)"),
+            ),
+        )
+        assertFalse(extrator.telaSensivel({ true }, settings, null, null, raizXmlOutroApp))
+    }
+
+    @Test fun bloqueiaAppInfoDoFocoEmComposeSpaActivity() {
+        val raizFocoSpa = NoFalso(
+            filhosLista = listOf(
+                NoFalso(texto = "App info", ehCabecalho = true),
+                NoFalso(texto = "Foco (dev)"),
+                NoFalso(texto = "Uninstall", clicavel = true),
+                NoFalso(texto = "Force stop", clicavel = true),
+            ),
+        )
+        assertTrue(extrator.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, raizFocoSpa))
+        assertFalse(extrator.telaSensivel({ false }, settings, "com.android.settings.spa.SpaActivity", null, raizFocoSpa))
+    }
+
+    @Test fun naoLeArvoreDeConfiguracoesForaDaSessao() {
+        var leituras = 0
+        val raiz = NoFalso(
+            filhosLista = listOf(
+                NoFalso(viewId = "action_bar_title", texto = "VPN", aoLer = { leituras++ }),
+            ),
+            aoLer = { leituras++ },
+        )
+        assertFalse(extrator.telaSensivel({ false }, settings, null, "VPN") { leituras++; raiz })
+        assertEquals(0, leituras)
+    }
+
+    @Test fun dialogoForcarParadaDependeDoContextoDoFoco() {
+        val dialogo = NoFalso(
+            filhosLista = listOf(
+                NoFalso(viewId = "alertTitle", texto = "Force stop?"),
+                NoFalso(texto = "If you force stop an app, it may misbehave."),
+            ),
+        )
+        val appInfoFoco = NoFalso(
+            filhosLista = listOf(
+                NoFalso(texto = "App info", ehCabecalho = true),
+                NoFalso(texto = "Foco (dev)"),
+            ),
+        )
+        val appInfoChrome = NoFalso(
+            filhosLista = listOf(
+                NoFalso(texto = "App info", ehCabecalho = true),
+                NoFalso(texto = "Chrome"),
+            ),
+        )
+        val controle = ExtratorConfiguracoes(DecisorDeConfiguracoes("br.foco.bloqueador.dev", "Foco (dev)"))
+        assertFalse(controle.telaSensivel({ true }, settings, "androidx.appcompat.app.AlertDialog", "Force stop?", dialogo))
+        assertTrue(controle.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, appInfoFoco))
+        assertTrue(controle.telaSensivel({ true }, settings, "androidx.appcompat.app.AlertDialog", "Force stop?", dialogo))
+        assertFalse(controle.telaSensivel({ true }, settings, "com.android.settings.spa.SpaActivity", null, appInfoChrome))
+        assertFalse(controle.telaSensivel({ true }, settings, "androidx.appcompat.app.AlertDialog", "Force stop?", dialogo))
+    }
+
+    @Test fun revogacaoComConsentimentoPreservaSessaoEReconecta() {
+        val estado = EstadoReconexaoVpn()
+        estado.aoAbrirTunel()
+        assertEquals("Sessão até 14:30", estado.textoNotificacao("14:30"))
+
+        estado.aoRevogar()
+        val passo = estado.avaliar(sessaoAtiva = true, agoraMs = 1_000L, temConsentimento = true)
+        assertTrue(passo.fecharTunel)
+        assertTrue(passo.gravarSessao)
+        assertTrue(passo.tentarReligar)
+        assertFalse(passo.encerrar)
+
+        estado.aoAbrirTunel()
+        assertEquals("Sessão até 14:30", estado.textoNotificacao("14:30"))
+    }
+
+    @Test fun revogacaoSemConsentimentoPreservaSessaoEAguardaConsentimento() {
+        val estado = EstadoReconexaoVpn()
+        estado.aoAbrirTunel()
+        estado.aoRevogar()
+
+        val semPermissao = estado.avaliar(sessaoAtiva = true, agoraMs = 1_000L, temConsentimento = false)
+        assertTrue(semPermissao.fecharTunel)
+        assertTrue(semPermissao.gravarSessao)
+        assertFalse(semPermissao.tentarReligar)
+        assertFalse(semPermissao.encerrar)
+        assertEquals("Sessão até 14:30 · toque para reconectar a VPN", estado.textoNotificacao("14:30"))
+
+        estado.aoSolicitarReconexao()
+        val comPermissao = estado.avaliar(sessaoAtiva = true, agoraMs = 2_000L, temConsentimento = true)
+        assertFalse(comPermissao.fecharTunel)
+        assertTrue(comPermissao.tentarReligar)
+        assertFalse(comPermissao.encerrar)
+
+        estado.aoAbrirTunel()
+        assertEquals("Sessão até 14:30", estado.textoNotificacao("14:30"))
+    }
+}

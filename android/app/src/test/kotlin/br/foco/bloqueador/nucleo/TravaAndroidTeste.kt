@@ -13,6 +13,7 @@ class TravaAndroidTeste {
         val titulos = listOf(
             "Accessibility" to "Acessibilidade",
             "Device admin apps" to "Apps de administrador do dispositivo",
+            "Device admin app" to "App de administrador do dispositivo",
             "VPN" to "VPN",
             "Private DNS" to "DNS particular",
             "Developer options" to "Opções do desenvolvedor",
