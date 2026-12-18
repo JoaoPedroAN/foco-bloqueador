@@ -11,3 +11,7 @@ Base caa124d. R4 exige devolver o estado original e preservar mudanças posterio
 * A05/W04. Comparar antes, durante e depois por protocolo e porta, DoH externo e abas pré-abertas nos quatro navegadores. Ausência de controle positivo é inconclusiva. Conferir Bing e reprodução real separadamente.
 * W10. Em runner limpo comparar retratos antes e depois de instalar, registrar e remover. Recusar remoção manual, agendada, sobreposta ou com estado incerto. Recuperar sujeira fora da sessão antes de excluir o serviço. Preservar diagnóstico em falha.
 * W11 depende de aprovação e autorização explícita. W04 e W08 seguem suspensas. Nenhuma prova DEV libera produção.
+
+## Refinamento após o primeiro ensaio W10
+
+Em runner sem dados DEV nem coordenação preexistentes, ambas as pastas devem desaparecer. Qualquer arquivo ou diretório remanescente reprova. Proteger conteúdo desconhecido e recusar o pacote se as pastas já existirem. Medir também a presença da chave de desinstalação, atalho, binários e serviço.

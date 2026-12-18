@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Runner descartável obrigatório' }
 . "$PSScriptRoot\..\pipe-dev.ps1"
 $dados = Join-Path $env:ProgramData FocoDev
@@ -30,7 +30,8 @@ function Testar-Recusa([string]$Etapa) {
 function Definir-Hora([string]$horaDev) {
     [IO.File]::WriteAllText("$dados\hora-agenda-dev.txt","2026-12-$horaDev+00:00")
 }
-if ((Test-Path $dados) -or (Test-Path $chave) -or (Test-Path $destino)) { throw 'Ambiente ocupado' }
+$compartilhado = Join-Path $env:ProgramData FocoCompartilhado
+if ((Test-Path $compartilhado) -or (Test-Path $dados) -or (Test-Path $chave) -or (Test-Path $destino)) { throw 'Ambiente ocupado' }
 $p = Start-Process -WindowStyle Hidden -FilePath '.\pacote-dev\FocoInstalar.exe' -ArgumentList '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES' -Wait -PassThru
 if ($p.ExitCode -ne 0 -or (Get-ItemProperty $chave).DisplayName -notlike 'Foco Bloqueador DEV*') { throw "Instalação falhou $($p.ExitCode)" }
 Confirmar-Estado { (Get-Service FocoServicoDev).Status -eq 'Running' }
@@ -59,5 +60,10 @@ $p = Start-Process -WindowStyle Hidden -FilePath "$destino\unins000.exe" -Argume
 if ($p.ExitCode -ne 0) { throw "Desinstalação falhou $($p.ExitCode)" }
 Confirmar-Estado { !(Test-Path $chave) -and !(Test-Path $destino) -and !(Get-Service FocoServicoDev -ErrorAction SilentlyContinue) }
 Registrar-Etapa 'Instalador_InstalaEDesinstalaSemResiduos cadastro, binários e serviço ausentes'
-Get-ChildItem $dados -File -Recurse | ForEach-Object { Registrar-Etapa ("Dados DEV restantes " + $_.Name) }
+foreach ($dir in $dados,$compartilhado) {
+    if (Test-Path $dir) {
+        Get-ChildItem $dir -Force -Recurse | ForEach-Object { Registrar-Etapa ("Dados DEV restantes " + $_.Name) }
+        throw 'Restaram dados da instalação DEV'
+    }
+}
 & "$PSScriptRoot\..\print-teste.ps1" -Comando "Get-Content '$provas\etapas.log'" -Saida "$provas\depois.png"
