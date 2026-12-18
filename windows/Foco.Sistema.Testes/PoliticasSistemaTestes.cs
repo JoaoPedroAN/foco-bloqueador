@@ -28,8 +28,8 @@ public class PoliticasSistemaTestes
             .FirstOrDefault(File.Exists) ?? throw new FileNotFoundException($"{navegador} não encontrado no runner.");
     }
 
-    private static string Chrome() => LocalizarChromium(@"Google\Chrome\Application\chrome.exe", "Chrome");
-    private static string Edge() => LocalizarChromium(@"Microsoft\Edge\Application\msedge.exe", "Edge");
+    internal static string Chrome() => LocalizarChromium(@"Google\Chrome\Application\chrome.exe", "Chrome");
+    internal static string Edge() => LocalizarChromium(@"Microsoft\Edge\Application\msedge.exe", "Edge");
 
     private static int PortaLivre()
     {
@@ -38,7 +38,7 @@ public class PoliticasSistemaTestes
         return ((IPEndPoint)l.LocalEndpoint).Port;
     }
 
-    private sealed class CdpSessao : IAsyncDisposable
+    internal sealed class CdpSessao : IAsyncDisposable
     {
         private readonly Process _proc;
         private readonly ClientWebSocket _ws = new();
@@ -89,19 +89,24 @@ public class PoliticasSistemaTestes
 
         public async Task<JsonElement> EnviarAsync(string metodo, object? parametros = null, int timeoutMs = 20_000)
         {
+            using var cts = new CancellationTokenSource(timeoutMs);
+            return await EnviarAsync(metodo, parametros, cts.Token);
+        }
+
+        public async Task<JsonElement> EnviarAsync(string metodo, object? parametros, CancellationToken ct)
+        {
             var id = Interlocked.Increment(ref _seq);
             var payload = JsonSerializer.Serialize(new { id, method = metodo, @params = parametros ?? new { } });
-            await _ws.SendAsync(Encoding.UTF8.GetBytes(payload), WebSocketMessageType.Text, true, CancellationToken.None);
+            await _ws.SendAsync(Encoding.UTF8.GetBytes(payload), WebSocketMessageType.Text, true, ct);
 
-            using var cts = new CancellationTokenSource(timeoutMs);
             var buffer = new byte[64 * 1024];
-            while (!cts.IsCancellationRequested)
+            while (!ct.IsCancellationRequested)
             {
                 using var ms = new MemoryStream();
                 WebSocketReceiveResult r;
                 do
                 {
-                    r = await _ws.ReceiveAsync(buffer, cts.Token);
+                    r = await _ws.ReceiveAsync(buffer, ct);
                     if (r.MessageType == WebSocketMessageType.Close) throw new IOException("CDP fechou");
                     ms.Write(buffer, 0, r.Count);
                 } while (!r.EndOfMessage);
@@ -128,13 +133,14 @@ public class PoliticasSistemaTestes
             throw new TimeoutException($"Timeout CDP em {metodo}");
         }
 
-        public async Task<(string Url, string Title, string Texto)> LerPaginaAsync()
+        public async Task<(string Url, string Title, string Texto)> LerPaginaAsync(CancellationToken ct = default)
         {
+            using var limite = ct.CanBeCanceled ? null : new CancellationTokenSource(TimeSpan.FromSeconds(20));
             var r = await EnviarAsync("Runtime.evaluate", new
             {
                 expression = "JSON.stringify({ url: location.href, title: document.title, text: document.body ? document.body.innerText : '' })",
                 returnByValue = true
-            });
+            }, limite?.Token ?? ct);
             if (!r.TryGetProperty("result", out var res) || !res.TryGetProperty("result", out var inner) || !inner.TryGetProperty("value", out var val))
                 return ("", "", "");
             var obj = JsonDocument.Parse(val.GetString() ?? "{}").RootElement;

@@ -1,0 +1,51 @@
+> dotnet test windows/Foco.Nucleo.Testes -c Release --filter 'FullyQualifiedName~W04_MotorServico|FullyQualifiedName~W04_Recuperacao_ConservaManifestoIlegivel' --logger 'console;verbosity=normal'
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  Foco.Nucleo -> <repo>\windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> <repo>\windows\Foco.Servico\bin\Release\net10.0\Foco.Servico.dll
+  Foco.Nucleo.Testes -> <repo>\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll
+Execução de teste para <repo>\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:00.02] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.38]   Discovering: Foco.Nucleo.Testes
+[xUnit.net 00:00:01.10]   Discovered:  Foco.Nucleo.Testes
+[xUnit.net 00:00:01.25]   Starting:    Foco.Nucleo.Testes
+[xUnit.net 00:00:02.05]     Foco.Nucleo.Testes.PoliticasTestes.W04_MotorServico_SobreposicaoAgendaEManual_AdicaoR3_ReaplicacaoEReinicioSemResiduos [FAIL]
+[xUnit.net 00:00:02.06]       O motor criou um manifesto de políticas.
+[xUnit.net 00:00:02.06]       Stack Trace:
+[xUnit.net 00:00:02.06]         <repo>\windows\Foco.Nucleo.Testes\PoliticasTestes.cs(535,0): at Foco.Nucleo.Testes.PoliticasTestes.<>c__DisplayClass19_0.<W04_MotorServico_SobreposicaoAgendaEManual_AdicaoR3_ReaplicacaoEReinicioSemResiduos>g__ConferirIsolamento|1()
+[xUnit.net 00:00:02.06]         <repo>\windows\Foco.Nucleo.Testes\PoliticasTestes.cs(562,0): at Foco.Nucleo.Testes.PoliticasTestes.W04_MotorServico_SobreposicaoAgendaEManual_AdicaoR3_ReaplicacaoEReinicioSemResiduos()
+[xUnit.net 00:00:02.06]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:02.06]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:02.09]     Foco.Nucleo.Testes.PoliticasTestes.W04_Recuperacao_ConservaManifestoIlegivelQuandoQuarentenaFalha(original: "null") [FAIL]
+[xUnit.net 00:00:02.09]       O manifesto foi apagado antes de ser colocado em quarentena.
+[xUnit.net 00:00:02.09]       Stack Trace:
+[xUnit.net 00:00:02.09]         <repo>\windows\Foco.Nucleo.Testes\PoliticasTestes.cs(486,0): at Foco.Nucleo.Testes.PoliticasTestes.W04_Recuperacao_ConservaManifestoIlegivelQuandoQuarentenaFalha(String original)
+[xUnit.net 00:00:02.09]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:02.09]            at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+[xUnit.net 00:00:02.12]   Finished:    Foco.Nucleo.Testes
+  Com falha Foco.Nucleo.Testes.PoliticasTestes.W04_MotorServico_SobreposicaoAgendaEManual_AdicaoR3_ReaplicacaoEReinicioSemResiduos [620 ms]
+  Mensagem de erro:
+   O motor criou um manifesto de políticas.
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.PoliticasTestes.<>c__DisplayClass19_0.<W04_MotorServico_SobreposicaoAgendaEManual_AdicaoR3_ReaplicacaoEReinicioSemResiduos>g__ConferirIsolamento|1() in <repo>\windows\Foco.Nucleo.Testes\PoliticasTestes.cs:line 535
+   at Foco.Nucleo.Testes.PoliticasTestes.W04_MotorServico_SobreposicaoAgendaEManual_AdicaoR3_ReaplicacaoEReinicioSemResiduos() in <repo>\windows\Foco.Nucleo.Testes\PoliticasTestes.cs:line 562
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Com falha Foco.Nucleo.Testes.PoliticasTestes.W04_Recuperacao_ConservaManifestoIlegivelQuandoQuarentenaFalha(original: "null") [33 ms]
+  Mensagem de erro:
+   O manifesto foi apagado antes de ser colocado em quarentena.
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.PoliticasTestes.W04_Recuperacao_ConservaManifestoIlegivelQuandoQuarentenaFalha(String original) in <repo>\windows\Foco.Nucleo.Testes\PoliticasTestes.cs:line 486
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_Recuperacao_ConservaManifestoIlegivelQuandoQuarentenaFalha(original: "{incompleto") [26 ms]
+
+Falha na Execução de Teste.
+Total de testes: 3
+     Aprovados: 1
+     Com falha: 2
+Tempo total: 4,5824 Segundos
+
+[código de saída: 1]

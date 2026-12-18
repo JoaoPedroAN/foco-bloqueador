@@ -470,6 +470,31 @@ public class PoliticasTestes
             MontadorPoliticas.ReverterDePoliciesJson(json, aplicado.Manifesto));
     }
 
+    [Theory]
+    [InlineData("{incompleto")]
+    [InlineData("null")]
+    public void W04_Recuperacao_ConservaManifestoIlegivelQuandoQuarentenaFalha(string original)
+    {
+        var pasta = Directory.CreateTempSubdirectory("foco-w04-quarentena-");
+        var manifesto = Path.Combine(pasta.FullName, "manifesto.json");
+        try
+        {
+            File.WriteAllText(manifesto, original);
+            using var quarentenaOcupada = new FileStream(manifesto + ".corrompido", FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            var aplicador = new AplicadorPoliticas(manifesto, new RegistroFalsoPoliticas(), () => []);
+            var erro = Record.Exception(() => aplicador.Reverter());
+            Assert.True(File.Exists(manifesto), "O manifesto foi apagado antes de ser colocado em quarentena.");
+            Assert.Equal(original, File.ReadAllText(manifesto));
+            Assert.NotNull(erro);
+
+            quarentenaOcupada.Dispose();
+            aplicador.Reverter();
+            Assert.False(File.Exists(manifesto));
+            Assert.Equal(original, File.ReadAllText(manifesto + ".corrompido"));
+        }
+        finally { pasta.Delete(recursive: true); }
+    }
+
     // ---- 3. Integração MotorServico (sessão, agenda, sobreposição, R3, reinício, reaplicação) ----
 
     [Fact]
@@ -499,64 +524,72 @@ public class PoliticasTestes
             logs.Add,
             politicas: new AplicadorPoliticas(manifesto, reg, () => [dirFirefox], logs.Add));
 
+        var chrome = MontadorPoliticas.AlvosChromium[0].CaminhoChaveBase;
+        reg.GarantirChave(chrome);
+        reg.DefinirValor(chrome, "DnsOverHttpsMode", new(TipoValorRegistro.String, "automatic"));
+        var policies = Path.Combine(dirFirefox, "distribution", "policies.json");
+        var hostsOriginal = File.ReadAllText(hostsPath);
+
+        void ConferirIsolamento()
+        {
+            Assert.False(File.Exists(manifesto), "O motor criou um manifesto de políticas.");
+            Assert.Equal("automatic", reg.LerValores(chrome)["DnsOverHttpsMode"].Valor);
+            Assert.False(reg.ChaveExiste(chrome + @"\URLBlocklist"));
+            Assert.False(File.Exists(policies));
+        }
+
+        void Avancar(TimeSpan tempo)
+        {
+            mono.Avancar(tempo);
+            rede.Hora = rede.Hora!.Value + tempo;
+            sistema.AgoraUtc = rede.Hora.Value;
+        }
+
         try
         {
             var motor = CriarMotor();
-            // Agenda todos os dias 22:00-22:10 no fuso local (usamos hora local equivalente ao sistema)
-            var agoraLocal = TimeZoneInfo.ConvertTime(t0, TimeZoneInfo.Local);
-            var ini = agoraLocal.AddMinutes(5);
-            var fim = agoraLocal.AddMinutes(15);
-            var diaIso = ini.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)ini.DayOfWeek;
-            Assert.Null(motor.AlterarAgenda([new Horario([diaIso], ini.ToString("HH:mm"), fim.ToString("HH:mm"), true)]));
-
+            var inicio = TimeZoneInfo.ConvertTime(t0, TimeZoneInfo.Local).AddMinutes(5);
+            var diaIso = inicio.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)inicio.DayOfWeek;
+            Assert.Null(motor.AlterarAgenda([new Horario([diaIso], inicio.ToString("HH:mm"),
+                inicio.AddMinutes(10).ToString("HH:mm"), true)]));
             motor.Tick();
-            Assert.False(File.Exists(manifesto)); // ainda fora da janela
+            ConferirIsolamento();
 
-            // Entra na janela agendada -> políticas aplicadas
-            mono.Avancar(TimeSpan.FromMinutes(5));
-            rede.Hora = t0.AddMinutes(5);
-            sistema.AgoraUtc = rede.Hora.Value;
+            Avancar(TimeSpan.FromMinutes(5));
             motor.Tick();
-            Assert.True(File.Exists(manifesto));
-            Assert.Equal("off", reg.LerValores(@"SOFTWARE\Policies\Google\Chrome")["DnsOverHttpsMode"].Valor);
+            Assert.True(motor.Status().SoAgenda);
+            Assert.Contains("instagram.com", File.ReadAllText(hostsPath));
+            ConferirIsolamento();
 
-            // Adição R3 durante bloqueio ativo -> entra na hora nas políticas
             Assert.True(motor.AdicionarALista(ItemLista.Criar(TipoItem.Dominio, "r3-politica.example")!).Aceita);
-            Assert.Contains(reg.LerValores(@"SOFTWARE\Policies\Google\Chrome\URLBlocklist").Values, v => Equals(v.Valor, "r3-politica.example"));
+            Assert.Contains("r3-politica.example", File.ReadAllText(hostsPath));
+            ConferirIsolamento();
 
-            // Inicia sessão manual de 20 min dentro da janela (sobreposição: termina depois da janela)
             Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(20)).Aceita);
+            ConferirIsolamento();
 
-            // Alguém apaga política no registro -> Tick reaplica
-            reg.RemoverValor(@"SOFTWARE\Policies\Google\Chrome", "DnsOverHttpsMode");
-            mono.Avancar(TimeSpan.FromSeconds(5));
-            rede.Hora = rede.Hora.Value.AddSeconds(5);
-            sistema.AgoraUtc = rede.Hora.Value;
+            File.WriteAllText(hostsPath, hostsOriginal);
             motor.Tick();
-            Assert.Equal("off", reg.LerValores(@"SOFTWARE\Policies\Google\Chrome")["DnsOverHttpsMode"].Valor);
+            Assert.Contains("r3-politica.example", File.ReadAllText(hostsPath));
+            ConferirIsolamento();
 
-            // Janela agendada termina, mas sessão manual segue ativa -> políticas CONTINUAM aplicadas!
-            mono.Avancar(TimeSpan.FromMinutes(11));
-            rede.Hora = rede.Hora.Value.AddMinutes(11);
-            sistema.AgoraUtc = rede.Hora.Value;
+            motor = CriarMotor();
             motor.Tick();
             Assert.True(motor.Status().Ativa);
-            Assert.True(File.Exists(manifesto));
-            Assert.Equal("off", reg.LerValores(@"SOFTWARE\Policies\Google\Chrome")["DnsOverHttpsMode"].Valor);
+            ConferirIsolamento();
 
-            // Simula reinício do serviço depois que a sessão manual já expirou -> novo MotorServico reverte tudo no primeiro Tick!
-            rede.Hora = rede.Hora.Value.AddMinutes(15);
-            sistema.AgoraUtc = rede.Hora.Value;
-            var motorPosReinicio = CriarMotor(new MonotonicoFalso(TimeSpan.Zero));
-            motorPosReinicio.Tick();
+            Avancar(TimeSpan.FromMinutes(11));
+            motor.Tick();
+            Assert.True(motor.Status().Ativa);
+            Assert.Contains("r3-politica.example", File.ReadAllText(hostsPath));
+            ConferirIsolamento();
 
-            Assert.False(motorPosReinicio.Status().Ativa);
-            Assert.False(File.Exists(manifesto));
-            Assert.False(reg.ChaveExiste(@"SOFTWARE\Policies\Google\Chrome"));
-            Assert.False(reg.ChaveExiste(@"SOFTWARE\Policies\Microsoft\Edge"));
-            Assert.False(reg.ChaveExiste(@"SOFTWARE\Policies\BraveSoftware\Brave"));
-            Assert.False(File.Exists(Path.Combine(dirFirefox, "distribution", "policies.json")));
+            Avancar(TimeSpan.FromMinutes(10));
+            motor.Tick();
+            Assert.False(motor.Status().Ativa);
+            Assert.Equal(hostsOriginal, File.ReadAllText(hostsPath));
+            ConferirIsolamento();
         }
-        finally { try { Directory.Delete(pasta, true); } catch { } }
+        finally { Directory.Delete(pasta, true); }
     }
 }

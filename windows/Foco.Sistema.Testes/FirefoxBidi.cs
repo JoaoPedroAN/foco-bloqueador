@@ -59,10 +59,10 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
         }
     }
 
-    public Task<JsonElement> NavegarAsync(string url) =>
-        EnviarAsync("browsingContext.navigate", new { context = _contexto, url, wait = "complete" });
+    public Task<JsonElement> NavegarAsync(string url, CancellationToken ct = default) =>
+        EnviarAsync("browsingContext.navigate", new { context = _contexto, url, wait = "complete" }, ct);
 
-    public async Task<string?> LerTextoAsync()
+    public async Task<string?> LerTextoAsync(CancellationToken ct = default)
     {
         const string metodo = "script.evaluate";
         var resposta = ExigirSucesso(metodo, await EnviarAsync(metodo, new
@@ -70,13 +70,24 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
             expression = "document.body.innerText",
             target = new { context = _contexto },
             awaitPromise = false
-        }));
+        }, ct));
         return resposta.GetProperty("result").GetProperty("value").GetString();
     }
 
-    private async Task<JsonElement> EnviarAsync(string metodo, object parametros)
+    public async Task SalvarScreenshotAsync(string nome)
     {
-        using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        if (ProvasDoRunner.PastaEvidencias is not { } pasta) return;
+        var resultado = ExigirSucesso("browsingContext.captureScreenshot", await EnviarAsync(
+            "browsingContext.captureScreenshot", new { context = _contexto }));
+        Directory.CreateDirectory(pasta);
+        await File.WriteAllBytesAsync(Path.Combine(pasta, nome),
+            Convert.FromBase64String(resultado.GetProperty("data").GetString()!));
+    }
+
+    private async Task<JsonElement> EnviarAsync(string metodo, object parametros, CancellationToken ct = default)
+    {
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limite.CancelAfter(TimeSpan.FromSeconds(20));
         var id = ++_sequencia;
         var bytes = JsonSerializer.SerializeToUtf8Bytes(new { id, method = metodo, @params = parametros });
         await _socket.SendAsync(bytes, WebSocketMessageType.Text, true, limite.Token);
