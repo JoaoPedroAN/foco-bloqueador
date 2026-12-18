@@ -35,6 +35,7 @@ class PainelFocoTeste {
 
     private fun montar(
         dados: EstadoPainel = estado,
+        agora: () -> Instant = { Instant.parse("2026-12-18T17:00:00Z") },
         aoConfirmar: (Int) -> Unit = {},
         aoAdicionar: (ItemLista) -> String? = { null },
     ) {
@@ -42,7 +43,7 @@ class PainelFocoTeste {
             MaterialTheme {
                 PainelFoco(
                     estado = dados,
-                    agora = { Instant.parse("2026-12-18T17:00:00Z") },
+                    agora = agora,
                     fuso = ZoneOffset.UTC,
                     aoAbrirPermissao = {},
                     aoConfirmar = aoConfirmar,
@@ -72,6 +73,21 @@ class PainelFocoTeste {
         regra.onNodeWithText("Cancelar").performClick()
         regra.runOnIdle { assertNull(pedido) }
         regra.onNodeWithText("Revisar sessão").performScrollTo().performClick()
+        regra.onNodeWithText("Confirmar").performClick()
+        regra.runOnIdle { assertEquals(5, pedido) }
+    }
+
+    @Test fun Inicio_ExigeReconfirmacaoQuandoHorarioMuda() {
+        var agora = Instant.parse("2026-12-18T17:00:00Z")
+        var pedido: Int? = null
+        montar(agora = { agora }, aoConfirmar = { pedido = it })
+        regra.onNodeWithTag("duracao").performScrollTo().performTextInput("5")
+        regra.onNodeWithText("Revisar sessão").performScrollTo().performClick()
+        regra.onNodeWithText("Não será possível parar até 17:05. Confirmar?").assertIsDisplayed()
+        regra.runOnIdle { agora = agora.plusSeconds(180) }
+        regra.onNodeWithText("Confirmar").performClick()
+        regra.onNodeWithText("Não será possível parar até 17:08. Confirmar?").assertIsDisplayed()
+        regra.runOnIdle { assertNull(pedido) }
         regra.onNodeWithText("Confirmar").performClick()
         regra.runOnIdle { assertEquals(5, pedido) }
     }

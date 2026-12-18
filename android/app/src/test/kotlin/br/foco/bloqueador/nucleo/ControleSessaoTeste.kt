@@ -40,6 +40,51 @@ class ControleSessaoTeste {
         return controle().also { it.carregar() }
     }
 
+    @Test fun naoGravaSessaoComHorarioDiferenteDaConfirmacao() {
+        val c = controle()
+        val duracao = Duration.ofMinutes(5)
+        val aprovado = t0.plus(duracao).epochSecond / 60
+        avancar(Duration.ofMinutes(3))
+        assertEquals("fim_confirmado_mudou", c.iniciar(duracao, aprovado).motivo)
+        assertFalse(File(pasta, "sessao.json").exists())
+        assertFalse(c.bloqueioAtivo)
+        val atualizado = t0.plus(Duration.ofMinutes(8))
+        assertTrue(c.iniciar(duracao, atualizado.epochSecond / 60).aceita)
+        assertEquals(atualizado, c.fimUtc)
+    }
+
+    @Test fun naoIniciaConfirmacaoQuandoHoraDeRedeDesaparece() {
+        val c = controle()
+        val prazo = t0.plusSeconds(300).epochSecond / 60
+        rede.hora = null
+        assertEquals("hora_indisponivel", c.iniciar(Duration.ofMinutes(5), prazo).motivo)
+        assertFalse(File(pasta, "sessao.json").exists())
+    }
+
+    @Test fun adicaoPersisteMasRemocaoOuDesativacaoSoForaDaSessao() {
+        val c = controle()
+        val arq = File(pasta, "lista.json")
+        val dominio = ItemLista(TipoItem.DOMINIO, "b.com")
+        val pacote = ItemLista(TipoItem.PACOTE_ANDROID, "br.foco.alvo")
+        assertNull(c.editarLista { it.comGrupoAtivo("g", false) })
+        assertFalse(c.lista().bloqueia("a.com"))
+        assertNull(c.editarLista { it.comGrupoAtivo("g", true) })
+        assertTrue(c.iniciar(Duration.ofMinutes(5)).aceita)
+        assertNull(c.adicionarItem(dominio))
+        assertNull(c.adicionarItem(pacote))
+        assertTrue(c.lista().bloqueia("b.com"))
+        assertTrue(controle().lista().bloqueiaPacote("br.foco.alvo"))
+        val antes = arq.readText()
+        assertNotNull(c.editarLista { it.semDominio("b.com") })
+        assertNotNull(c.editarLista { it.comGrupoAtivo("g", false) })
+        assertEquals(antes, arq.readText())
+        avancar(Duration.ofMinutes(6))
+        assertNull(c.editarLista { it.semDominio("b.com").comGrupoAtivo("g", false) })
+        assertFalse(c.lista().bloqueia("a.com"))
+        assertFalse(controle().lista().bloqueia("b.com"))
+        assertTrue(c.lista().bloqueiaPacote("br.foco.alvo"))
+    }
+
     @Test
     fun iniciarGravaOEstadoNaHora() {
         val c = controle()
