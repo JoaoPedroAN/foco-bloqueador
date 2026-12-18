@@ -40,6 +40,34 @@ class ControleSessaoTeste {
         return controle().also { it.carregar() }
     }
 
+    private fun janela(de: Int, ate: Int): Horario {
+        val local = t0.atZone(java.time.ZoneId.systemDefault()).plusMinutes(de.toLong())
+        val minuto = local.hour * 60 + local.minute
+        return Horario(setOf(local.dayOfWeek.value), minuto, (minuto + ate - de) % 1440, true)
+    }
+
+    @Test fun confirmacaoIncluiJanelaFuturaEContigua() {
+        val c = controle()
+        assertTrue(c.salvarAgenda(listOf(janela(10, 40), janela(40, 70))))
+        val fim = t0.plusSeconds(70 * 60)
+        assertTrue("deve aceitar o fim efetivo", c.iniciar(Duration.ofMinutes(25), fim.epochSecond / 60).aceita)
+        assertEquals(fim, c.fimUtc)
+    }
+
+    @Test fun confirmacaoAnteriorNaoAutorizaNovaAgenda() {
+        val c = controle()
+        val anterior = t0.epochSecond / 60 + 25
+        assertTrue(c.salvarAgenda(listOf(janela(10, 70))))
+        assertEquals("fim_confirmado_mudou", c.iniciar(Duration.ofMinutes(25), anterior).motivo)
+        assertFalse(File(pasta, "sessao.json").exists())
+    }
+
+    @Test fun confirmacaoDuranteJanela() {
+        val c = controle()
+        assertTrue(c.salvarAgenda(listOf(janela(-10, 70))))
+        assertTrue(c.iniciar(Duration.ofMinutes(25), t0.epochSecond / 60 + 70).aceita)
+    }
+
     @Test fun agendaNaoAtivaQuandoDesabilitada() {
         val c = ControleSessao(pasta, Relogios(mono, sistema, rede), Limites.Producao,
             { listaBase }, {}, agendaHabilitada = false)

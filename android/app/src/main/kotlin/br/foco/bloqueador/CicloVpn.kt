@@ -1,0 +1,28 @@
+package br.foco.bloqueador
+
+internal inline fun lerConsultas(
+    ativo: () -> Boolean, ler: () -> Int, receber: (Int) -> Unit,
+    erro: (Exception) -> Unit, interrompido: () -> Unit,
+) {
+    try {
+        while (ativo()) {
+            val n = ler()
+            if (n < 0) break
+            if (n > 0) receber(n)
+        }
+    } catch (e: Exception) {
+        if (ativo()) erro(e)
+    }
+}
+
+internal enum class ResultadoAgenda { OCIOSA, SOLICITADA, REPETIR, FALHA }
+
+internal fun solicitarJanela(ativa: Boolean, tentativa: Int, erro: (Exception) -> Unit, iniciar: () -> Unit): ResultadoAgenda {
+    if (!ativa) return ResultadoAgenda.OCIOSA
+    try {
+        iniciar()
+    } catch (e: Exception) {
+        erro(e)
+    }
+    return ResultadoAgenda.SOLICITADA
+}

@@ -204,11 +204,7 @@ class FocoVpnService : VpnService() {
         val entrada = FileInputStream(tun.descritor.fileDescriptor)
         Thread({
             val buf = ByteArray(32767)
-            try {
-                while (rodando && tun.aberto) {
-                    val n = entrada.read(buf)
-                    if (n < 0) break
-                    if (n == 0) continue
+            lerConsultas({ rodando && tun.aberto }, { entrada.read(buf) }, { n ->
                     val pacote = buf.copyOf(n)
                     val lista = controle!!.lista()
                     when (val d = resolvedor.decidir(pacote, n, lista)) {
@@ -219,10 +215,8 @@ class FocoVpnService : VpnService() {
                         }
                         Decisao.Ignorar -> {}
                     }
-                }
-            } catch (e: Exception) {
-                if (rodando && tun.aberto) Log.w(TAG, "laço de consultas terminou: ${e.message}")
-            }
+            }, { Log.w(TAG, "laço de consultas terminou: ${it.message}") }, {})
+
         }, "foco-tun").apply { isDaemon = true }.start()
     }
 

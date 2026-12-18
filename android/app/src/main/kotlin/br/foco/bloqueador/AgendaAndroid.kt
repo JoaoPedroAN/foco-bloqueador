@@ -45,8 +45,9 @@ object AgendaAndroid {
                 alarme.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, quando, evento)
             }
         }
-        if (ativa) runCatching { FocoVpnService.iniciar(ctx, 0) }
-            .onFailure { Log.w("FocoAgenda", "Falha ao restaurar VPN da janela", it) }
+        solicitarJanela(ativa, 0, { Log.w("FocoAgenda", "Falha ao restaurar VPN da janela", it) }) {
+            FocoVpnService.iniciar(ctx, 0)
+        }
     }
 }
 
