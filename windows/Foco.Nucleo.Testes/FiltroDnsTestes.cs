@@ -566,6 +566,72 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.NotEqual(ConfigServico.Producao.PastaListasExternas, ConfigServico.Dev.PastaListasExternas);
     }
 
+    [Fact]
+    public async Task W09_UpstreamDns_RetryTcpQuandoUdpTruncado()
+    {
+        using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        var porta = ((IPEndPoint)udp.Client.LocalEndPoint!).Port;
+        using var tcp = new TcpListener(IPAddress.Loopback, porta);
+        tcp.Start();
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var tUdp = Task.Run(async () =>
+        {
+            var r = await udp.ReceiveAsync(cts.Token);
+            var req = PacoteDns.Ler(r.Buffer);
+            var trunc = MontarRespostaSimulada(req.Id, req.Perguntas[0].Nome, req.Perguntas[0].Tipo, tc: true);
+            await udp.SendAsync(trunc, r.RemoteEndPoint, cts.Token);
+        });
+        var tTcp = Task.Run(async () =>
+        {
+            using var cli = await tcp.AcceptTcpClientAsync(cts.Token);
+            using var s = cli.GetStream();
+            var lenBuf = new byte[2];
+            await s.ReadExactlyAsync(lenBuf, cts.Token);
+            var reqBuf = new byte[PacoteDns.LerTamanhoTcp(lenBuf)];
+            await s.ReadExactlyAsync(reqBuf, cts.Token);
+            var req = PacoteDns.Ler(reqBuf);
+            var completa = MontarRespostaSimulada(req.Id, req.Perguntas[0].Nome, req.Perguntas[0].Tipo,
+                respostas: [(req.Perguntas[0].Nome, TipoRegistroDns.A, 42, [93, 184, 216, 34])]);
+            await s.WriteAsync(PacoteDns.EnquadrarTcp(completa), cts.Token);
+        });
+
+        using var upstream = new UpstreamDnsCloudflare(upstreamsUdpTcp: [new IPEndPoint(IPAddress.Loopback, porta)]);
+        var consulta = PacoteDns.CriarConsulta(0x7788, "example.com", TipoRegistroDns.A);
+        var respBytes = await upstream.ConsultarAsync(consulta, modoFamilia: true, cts.Token);
+        await Task.WhenAll(tUdp, tTcp);
+
+        Assert.NotNull(respBytes);
+        var resp = PacoteDns.Ler(respBytes!);
+        Assert.False(resp.Truncado);
+        Assert.Equal(IPAddress.Parse("93.184.216.34"), resp.Respostas[0].Endereco);
+    }
+
+    [Fact]
+    public async Task W09_AtualizadorListasExternas_PreservaListaValidaSeHashFalharEQuarentenaCorrupcao()
+    {
+        var pastaListas = Path.Combine(_pasta, "listas-ext");
+        var valida = Encoding.UTF8.GetBytes("# StevenBlack\n0.0.0.0 adulto-valido.example\n");
+        var shaValido = ListaPornoStevenBlack.CalcularSha256(valida);
+
+        var atualizadorOk = new AtualizadorListasExternas(pastaListas, _ => Task.FromResult(valida), _ => { });
+        var r1 = await atualizadorOk.AtualizarAsync(shaValido);
+        Assert.True(r1.Sucesso);
+        Assert.Contains("adulto-valido.example", atualizadorOk.CarregarConjuntoAtual());
+
+        // Tentativa com hash errado não sobrescreve o arquivo válido existente
+        var invalida = Encoding.UTF8.GetBytes("0.0.0.0 outro-site.example\n");
+        var atualizadorRuim = new AtualizadorListasExternas(pastaListas, _ => Task.FromResult(invalida), _ => { });
+        var r2 = await atualizadorRuim.AtualizarAsync(new string('f', 64));
+        Assert.False(r2.Sucesso);
+        Assert.Contains("adulto-valido.example", atualizadorOk.CarregarConjuntoAtual());
+
+        // Adulteração do arquivo em disco é detectada pelo SHA-256 do meta e colocada em quarentena (.corrompido)
+        File.WriteAllText(atualizadorOk.CaminhoHosts, "0.0.0.0 adulterado.example\n");
+        Assert.Empty(atualizadorOk.CarregarConjuntoAtual());
+        Assert.True(File.Exists(atualizadorOk.CaminhoHosts + ".corrompido"));
+    }
+
     private static async Task<PacoteDns> ConsultarUdpAsync(int porta, string dominio, TipoRegistroDns tipo)
     {
         using var udp = new UdpClient();
@@ -618,6 +684,7 @@ public sealed class FiltroDnsTestes : IDisposable
         }
         public void Parar() => EstaAtivo = false;
         public void SimularQueda() => EstaAtivo = false;
+        public void Dispose() => EstaAtivo = false;
         public ValueTask DisposeAsync() { EstaAtivo = false; return ValueTask.CompletedTask; }
     }
 

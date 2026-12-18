@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Foco.Nucleo;
 
 /// <summary>Cliente de verdade: fala com o serviço pelo named pipe e confere que o servidor do cano é o processo do serviço.</summary>
-public sealed class ClienteServico : IClienteServico, IClienteAgenda
+public sealed class ClienteServico : IClienteServico, IClienteAgenda, IClienteListasExternas
 {
     private readonly string _pipe;
     private readonly Func<int, bool>? _validar;
@@ -87,4 +87,7 @@ public sealed class ClienteServico : IClienteServico, IClienteAgenda
 
     public async Task<RespostaRemota> SalvarListaAsync(ListaBloqueio lista) =>
         Simples(await EnviarAsync(new { cmd = "salvar-lista", lista = JsonNode.Parse(lista.ParaJson()) }));
+
+    public async Task<RespostaRemota> AtualizarListasExternasAsync() =>
+        Simples(await EnviarAsync(new { cmd = "atualizar-listas" }, TimeSpan.FromSeconds(30)));
 }

@@ -156,6 +156,11 @@
                                 IsEnabled="{Binding Lista.PodeAdicionar}"/>
                         <TextBox x:Name="CampoNovoItem" AutomationProperties.AutomationId="CampoNovoItem" AutomationProperties.Name="Novo endereço" Text="{Binding Lista.NovoItem, UpdateSourceTrigger=PropertyChanged}" Padding="8,6"/>
                     </DockPanel>
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button x:Name="BotaoAtualizarListas" AutomationProperties.AutomationId="BotaoAtualizarListas" Content="Atualizar listas" Click="AoAtualizarListas" Padding="10,4"
+                                IsEnabled="{Binding Lista.PodeRemover}"/>
+                        <TextBlock Text="{Binding Lista.AtualizacaoMensagem}" Foreground="#1F4E79" FontSize="14" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </WrapPanel>
                     <TextBlock Text="{Binding Lista.Erro}" Style="{StaticResource Erro}"/>
                 </StackPanel>
             </Grid>

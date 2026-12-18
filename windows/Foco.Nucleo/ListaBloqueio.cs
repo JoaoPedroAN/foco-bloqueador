@@ -111,6 +111,16 @@ public sealed class ListaBloqueio
                 var v = ItemLista.ValorRedirecionamento(r.De, r.Para);
                 if (ItemLista.Criar(TipoItem.Redirecionamento, v)?.Valor != v) erros.Add($"Redirecionamento inválido: '{r.De}' ⇒ '{r.Para}'.");
             }
+            foreach (var dup in g.Redirecionamentos.GroupBy(r => r.De.Trim().ToLowerInvariant()).Where(x => x.Count() > 1))
+                erros.Add($"Redirecionamento duplicado para '{dup.Key}'.");
+        }
+        foreach (var dupAtivo in Grupos.Where(g => g.Ativo)
+                     .SelectMany(g => g.Redirecionamentos)
+                     .GroupBy(r => r.De.Trim().ToLowerInvariant())
+                     .Where(x => x.Count() > 1))
+        {
+            var msg = $"Redirecionamento duplicado para '{dupAtivo.Key}'.";
+            if (!erros.Contains(msg)) erros.Add(msg);
         }
         return erros;
     }

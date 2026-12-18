@@ -1,4 +1,6 @@
 using Foco.Nucleo;
+using Foco.Nucleo.Dns;
+using Foco.Servico.Dns;
 
 namespace Foco.Servico;
 
@@ -25,6 +27,9 @@ public sealed class MotorServico
     private readonly MonitorProcessos? _monitorProcessos;
     private readonly AplicadorPoliticas? _politicas;
     private readonly AplicadorEndurecimento? _endurecimento;
+    private readonly IServidorDnsLocal? _servidorDns;
+    private readonly AplicadorDnsRede? _dnsRede;
+    private readonly AtualizadorListasExternas? _atualizadorListas;
     private readonly RepositorioSessao _repoSessao;
     private readonly RepositorioLista _repoLista;
     private readonly ServicoLista _servicoLista = new();
@@ -34,6 +39,7 @@ public sealed class MotorServico
     private Sessao? _sessao;
     private DateTimeOffset? _corrompidaAte;
     private ListaBloqueio? _lista;
+    private IReadOnlySet<string>? _dominiosPorno;
     private bool _fimRegistrado;
     private AvisoBloqueioApp? _ultimoBloqueioApp;
     private long _seqBloqueioApp;
@@ -41,10 +47,11 @@ public sealed class MotorServico
 
     public MotorServico(string pastaDados, AplicadorHosts hosts, Relogios relogios, Limites limites,
         Func<ListaBloqueio> listaPadrao, Action<string> log, Action? atualizarRede = null, MonitorProcessos? monitorProcessos = null,
-        AplicadorPoliticas? politicas = null, AplicadorEndurecimento? endurecimento = null)
+        AplicadorPoliticas? politicas = null, AplicadorEndurecimento? endurecimento = null,
+        IServidorDnsLocal? servidorDns = null, AplicadorDnsRede? dnsRede = null, AtualizadorListasExternas? atualizadorListas = null)
     {
-        (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede, _monitorProcessos, _politicas, _endurecimento) =
-            (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede, monitorProcessos, politicas, endurecimento);
+        (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede, _monitorProcessos, _politicas, _endurecimento, _servidorDns, _dnsRede, _atualizadorListas) =
+            (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede, monitorProcessos, politicas, endurecimento, servidorDns, dnsRede, atualizadorListas);
         _agenda = new(pastaDados, relogios, log);
         _repoSessao = new RepositorioSessao(CaminhoSessao);
         _repoLista = new RepositorioLista(Path.Combine(pastaDados, "lista.json"));
@@ -221,12 +228,82 @@ public sealed class MotorServico
         }
     }
 
+    private IReadOnlySet<string> DominiosPornoAtuais() =>
+        _dominiosPorno ??= _atualizadorListas?.CarregarConjuntoAtual() ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    public ResultadoAtualizacaoLista AtualizarListas(string? sha256Esperado = null, string? origemLocalDev = null)
+    {
+        lock (_trava)
+        {
+            Carregar();
+            if (BloqueioAtivo())
+                return new(false, 0, null, "Atualização de listas travada durante o bloqueio.");
+            if (_atualizadorListas is null)
+                return new(false, 0, null, "Atualizador de listas não configurado.");
+        }
+
+        var r = _atualizadorListas.AtualizarAsync(sha256Esperado, origemLocalDev).GetAwaiter().GetResult();
+        if (!r.Sucesso) return r;
+
+        lock (_trava)
+        {
+            _dominiosPorno = _atualizadorListas.CarregarConjuntoAtual();
+            _servidorDns?.AtualizarRegras(new RegrasFiltroDns(ListaAtual(), _dominiosPorno, _listaPadrao()));
+        }
+        return r;
+    }
+
     // ---- ciclo ----
     private void AplicarBloqueiosRede()
     {
-        var dominios = ListaAtual().ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray();
+        var lista = ListaAtual();
+        var dominios = lista.ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray();
         try { _hosts.Aplicar(dominios); }
         catch (Exception e) { _log($"falha ao aplicar hosts: {e.Message}"); }
+
+        if (_servidorDns is not null)
+        {
+            _servidorDns.AtualizarRegras(new RegrasFiltroDns(lista, DominiosPornoAtuais(), _listaPadrao()));
+            var dnsOk = _servidorDns.EstaAtivo;
+            if (!dnsOk)
+            {
+                try
+                {
+                    _servidorDns.GarantirIniciado();
+                    dnsOk = _servidorDns.EstaAtivo;
+                }
+                catch (Exception e)
+                {
+                    _log($"falha ao iniciar servidor DNS local: {e.Message}");
+                    dnsOk = false;
+                }
+            }
+
+            if (dnsOk)
+            {
+                if (_dnsRede is not null)
+                {
+                    try { _dnsRede.Aplicar(); }
+                    catch (Exception e) { _log($"falha ao aplicar DNS/firewall de rede: {e.Message}"); }
+                }
+            }
+            else if (_dnsRede is not null)
+            {
+                try
+                {
+                    _dnsRede.Reverter();
+                    _log("falha segura (R4): DNS original e firewall restaurados porque o filtro DNS local não pôde iniciar.");
+                }
+                catch (Exception e) { _log($"falha ao reverter DNS/firewall em falha segura: {e.Message}"); }
+            }
+        }
+        else if (_dnsRede is not null)
+        {
+            // Sem servidor DNS ativo configurado, garante que não fiquem resíduos em placas/firewall
+            try { _dnsRede.Reverter(); }
+            catch (Exception e) { _log($"falha ao limpar DNS/firewall sem servidor DNS: {e.Message}"); }
+        }
+
         if (_endurecimento is not null)
         {
             try { _endurecimento.Aplicar(); }
@@ -271,6 +348,10 @@ public sealed class MotorServico
             {
                 try { _hosts.Remover(); }
                 catch (Exception e) { _log($"falha ao remover bloco do hosts: {e.Message}"); }
+                try { _dnsRede?.Reverter(); }
+                catch (Exception e) { _log($"falha ao reverter DNS/firewall: {e.Message}"); }
+                try { _servidorDns?.Parar(); }
+                catch (Exception e) { _log($"falha ao parar servidor DNS local: {e.Message}"); }
                 try { _endurecimento?.Reverter(); }
                 catch (Exception e) { _log($"falha ao reverter endurecimento: {e.Message}"); }
                 // W04 está isolada. Só o manifesto de instalações anteriores autoriza a recuperação.

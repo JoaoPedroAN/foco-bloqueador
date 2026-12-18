@@ -1,5 +1,7 @@
 ﻿using Foco.Nucleo;
+using Foco.Nucleo.Dns;
 using Foco.Servico;
+using Foco.Servico.Dns;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.WindowsServices;
@@ -41,8 +43,23 @@ builder.Services.AddSingleton(sp =>
         exeServico,
         new SistemaEndurecimentoWindows(),
         log.Escrever);
+    var atualizadorListas = new AtualizadorListasExternas(cfg.PastaListasExternas, log: log.Escrever);
+    var servidorDns = new ServidorDnsLocal(
+        53,
+        new RegrasFiltroDns(ListaPadrao.Atual, atualizadorListas.CarregarConjuntoAtual(), ListaPadrao.Atual),
+        new UpstreamDnsCloudflare(),
+        new CacheDns(mono),
+        log.Escrever,
+        vincularIpv6: true);
+    var dnsRede = new AplicadorDnsRede(
+        Path.Combine(cfg.PastaDados, "dns-manifesto.json"),
+        cfg,
+        exeServico,
+        new SistemaDnsRedeWindows(),
+        log.Escrever);
     return new MotorServico(cfg.PastaDados, hosts, new Relogios(mono, new RelogioSistemaReal(), rede),
-        Limites.Atual, () => ListaPadrao.Atual, log.Escrever, Atualizar, monitor, politicas, endurecimento);
+        Limites.Atual, () => ListaPadrao.Atual, log.Escrever, Atualizar, monitor, politicas, endurecimento,
+        servidorDns, dnsRede, atualizadorListas);
 });
 builder.Services.AddSingleton(sp => new ProcessadorComandos(sp.GetRequiredService<MotorServico>(), sp.GetRequiredService<LogArquivo>().Escrever));
 builder.Services.AddSingleton(sp => new ServidorPipe(cfg.NomePipe, sp.GetRequiredService<ProcessadorComandos>(), sp.GetRequiredService<LogArquivo>().Escrever));

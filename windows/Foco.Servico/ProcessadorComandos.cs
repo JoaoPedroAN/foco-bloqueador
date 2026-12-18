@@ -6,7 +6,7 @@ namespace Foco.Servico;
 
 /// <summary>
 /// Protocolo do named pipe (uma linha JSON por pedido, uma por resposta). Comandos: ler-agenda, salvar-agenda, cancelar-pendencia,
-/// status, iniciar-sessao, ler-lista, adicionar-a-lista, salvar-lista. Qualquer outro (incluindo "parar") é recusado.
+/// status, iniciar-sessao, ler-lista, adicionar-a-lista, salvar-lista, atualizar-listas. Qualquer outro (incluindo "parar") é recusado.
 /// </summary>
 public sealed class ProcessadorComandos
 {
@@ -103,6 +103,15 @@ public sealed class ProcessadorComandos
                         catch (JsonException) { return Erro("lista_invalida"); }
                         var r = _motor.SalvarLista(nova);
                         return r.Aceita ? Ok() : Erro(r.Mensagem ?? "recusado");
+                    }
+                case "atualizar-listas":
+                    {
+                        var sha256 = pedido["sha256"]?.GetValue<string>();
+                        var origem = pedido["origem"]?.GetValue<string>();
+                        var r = _motor.AtualizarListas(sha256, origem);
+                        return r.Sucesso
+                            ? Ok(new JsonObject { ["dominios"] = r.Dominios, ["sha256"] = r.Sha256 })
+                            : Erro(r.Erro ?? "falha_atualizar_listas");
                     }
                 default:
                     return Erro("comando_desconhecido");

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Foco.Nucleo;
+using Foco.Servico.Dns;
 
 namespace Foco.Servico;
 
@@ -101,6 +102,13 @@ public static class VigiaServico
             new MontadorHosts(cfg.EhDev ? MarcadoresHosts.Dev : MarcadoresHosts.Producao),
             AplicadorHosts.LimparCacheDns,
             permitirSistemaReal: ContextoExecucao.EhAutorizadoSistemaReal());
+        var logDns = new LogArquivo(cfg.ArquivoLog);
+        var dnsRede = new AplicadorDnsRede(
+            Path.Combine(cfg.PastaDados, "dns-manifesto.json"),
+            cfg,
+            exe,
+            new SistemaDnsRedeWindows(),
+            logDns.Escrever);
 
         var res = Executar(
             cfg,
@@ -108,7 +116,8 @@ public static class VigiaServico
             new AcoesVigiaWindows(),
             new SistemaEndurecimentoWindows(),
             hosts,
-            relogios);
+            relogios,
+            dnsRede: dnsRede);
 
         if (!res.BloqueioAtivo)
         {
@@ -144,7 +153,8 @@ public static class VigiaServico
         ISistemaEndurecimento sistemaEndurecimento,
         AplicadorHosts hosts,
         Relogios relogios,
-        string? caminhoCoordenacaoHosts = null)
+        string? caminhoCoordenacaoHosts = null,
+        AplicadorDnsRede? dnsRede = null)
     {
         if (acoes is AcoesVigiaWindows || sistemaEndurecimento is SistemaEndurecimentoWindows || hosts.EhHostsReal)
             ContextoExecucao.ExigirAutorizacaoSistemaReal("execução real do vigia do serviço");
@@ -174,14 +184,14 @@ public static class VigiaServico
                 var recheckInstalar = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever);
                 if (recheckInstalar == EstadoLeituraBloqueio.Inconclusivo) return new(false, false);
                 if (recheckInstalar == EstadoLeituraBloqueio.Inativo)
-                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, relogios, log.Escrever);
+                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, dnsRede, relogios, log.Escrever);
 
                 acoes.InstalarServico(cfg.NomeServico, exe);
 
                 var recheckIniciar = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever);
                 if (recheckIniciar == EstadoLeituraBloqueio.Inconclusivo) return new(false, false);
                 if (recheckIniciar == EstadoLeituraBloqueio.Inativo)
-                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, relogios, log.Escrever);
+                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, dnsRede, relogios, log.Escrever);
 
                 acoes.IniciarServico(cfg.NomeServico);
                 agiu = true;
@@ -192,7 +202,7 @@ public static class VigiaServico
                 var recheckIniciar = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever);
                 if (recheckIniciar == EstadoLeituraBloqueio.Inconclusivo) return new(false, false);
                 if (recheckIniciar == EstadoLeituraBloqueio.Inativo)
-                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, relogios, log.Escrever);
+                    return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, dnsRede, relogios, log.Escrever);
 
                 acoes.IniciarServico(cfg.NomeServico);
                 agiu = true;
@@ -202,7 +212,7 @@ public static class VigiaServico
             return new(true, agiu);
         }
 
-        return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, relogios, log.Escrever);
+        return ExecutarLimpezaInativa(cfg, acoes, hosts, endurecimento, dnsRede, relogios, log.Escrever);
     }
 
     private static ResultadoVigia ExecutarLimpezaInativa(
@@ -210,11 +220,12 @@ public static class VigiaServico
         IAcoesVigia acoes,
         AplicadorHosts hosts,
         AplicadorEndurecimento endurecimento,
+        AplicadorDnsRede? dnsRede,
         Relogios relogios,
         Action<string> log)
     {
         var servicoAtivo = acoes.ExisteServico(cfg.NomeServico) && acoes.ServicoEstaRodando(cfg.NomeServico);
-        if (servicoAtivo && !hosts.EstaAplicado() && !endurecimento.TemPendenciasDeLimpeza())
+        if (servicoAtivo && !hosts.EstaAplicado() && !endurecimento.TemPendenciasDeLimpeza() && dnsRede?.TemPendenciasDeLimpeza() != true)
             return new(false, false);
 
         var agiu = false;
@@ -234,6 +245,25 @@ public static class VigiaServico
             log($"vigia: falha ao remover bloco do hosts fora de bloqueio: {e.Message}");
         }
 
+        var dnsOk = true;
+        if (dnsRede is not null)
+        {
+            var antesDns = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log);
+            if (antesDns != EstadoLeituraBloqueio.Inativo)
+                return new(antesDns == EstadoLeituraBloqueio.Ativo, agiu);
+            try
+            {
+                var rDns = dnsRede.Reverter();
+                if (rDns.Alterou) agiu = true;
+                dnsOk = rDns.Erros == 0;
+            }
+            catch (Exception e)
+            {
+                dnsOk = false;
+                log($"vigia: falha ao restaurar DNS/firewall fora de bloqueio: {e.Message}");
+            }
+        }
+
         var antesEndurecimento = ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log);
         if (antesEndurecimento != EstadoLeituraBloqueio.Inativo)
             return new(antesEndurecimento == EstadoLeituraBloqueio.Ativo, agiu);
@@ -241,7 +271,7 @@ public static class VigiaServico
         var endurecimentoOk = false;
         try
         {
-            var res = endurecimento.Reverter(podeRemoverTarefaVigia: hostsOk);
+            var res = endurecimento.Reverter(podeRemoverTarefaVigia: hostsOk && dnsOk);
             if (res.Alterou) agiu = true;
             endurecimentoOk = res.Erros == 0;
         }
@@ -250,14 +280,14 @@ public static class VigiaServico
             log($"vigia: falha ao reverter endurecimento fora de bloqueio: {e.Message}");
         }
 
-        if (hostsOk && endurecimentoOk)
+        if (hostsOk && dnsOk && endurecimentoOk)
         {
             if (agiu)
                 log($"vigia: limpeza concluída fora de bloqueio para {cfg.NomeServico}.");
         }
         else
         {
-            log($"vigia: limpeza pendente para {cfg.NomeServico} (hostsOk={hostsOk}, endurecimentoOk={endurecimentoOk}); tarefa vigia preservada.");
+            log($"vigia: limpeza pendente para {cfg.NomeServico} (hostsOk={hostsOk}, dnsOk={dnsOk}, endurecimentoOk={endurecimentoOk}); tarefa vigia preservada.");
         }
 
         return new(false, agiu);

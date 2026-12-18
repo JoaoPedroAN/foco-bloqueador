@@ -17,6 +17,7 @@ public sealed class ListaViewModel : Observavel
     private ListaBloqueio? _lista;
     private IReadOnlyList<GrupoNaTela> _grupos = [];
     private string? _erro;
+    private string? _atualizacaoMensagem;
     private string _novoItem = "";
     private bool _adicionarComoApp;
 
@@ -31,6 +32,7 @@ public sealed class ListaViewModel : Observavel
 
     public IReadOnlyList<GrupoNaTela> Grupos { get => _grupos; private set => Definir(ref _grupos, value); }
     public string? Erro { get => _erro; private set => Definir(ref _erro, value); }
+    public string? AtualizacaoMensagem { get => _atualizacaoMensagem; private set => Definir(ref _atualizacaoMensagem, value); }
     public string NovoItem { get => _novoItem; set => Definir(ref _novoItem, value); }
     public bool AdicionarComoApp { get => _adicionarComoApp; set => Definir(ref _adicionarComoApp, value); }
     public bool PodeAdicionar => _status.ServicoDisponivel;
@@ -97,6 +99,32 @@ public sealed class ListaViewModel : Observavel
         var g = _lista?.Grupos.FirstOrDefault(x => x.Id == id);
         if (g is null) return false;
         return await SalvarAsync(_lista!.ComGrupoAtivo(id, !g.Ativo));
+    }
+
+    public async Task<bool> AtualizarListasExternasAsync()
+    {
+        if (!PodeRemover) { Erro = MensagemTravada; return false; }
+        if (_cliente is not IClienteListasExternas clienteExterno) return false;
+        try
+        {
+            AtualizacaoMensagem = "Atualizando lista...";
+            var r = await clienteExterno.AtualizarListasExternasAsync();
+            if (!r.Ok)
+            {
+                AtualizacaoMensagem = null;
+                Erro = Textos.MensagemDoServico(r.Erro);
+                return false;
+            }
+            Erro = null;
+            AtualizacaoMensagem = "Listas externas atualizadas.";
+            return true;
+        }
+        catch (ServicoIndisponivelException)
+        {
+            AtualizacaoMensagem = null;
+            Erro = "Não foi possível falar com o serviço do Foco.";
+            return false;
+        }
     }
 
     private async Task<bool> SalvarAsync(ListaBloqueio nova)

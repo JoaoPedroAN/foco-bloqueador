@@ -11,9 +11,11 @@ using Foco.Nucleo;
 namespace Foco.App.Testes;
 
 /// <summary>Cliente do serviço falso para a janela (nada de pipe, nada de serviço).</summary>
-public sealed class ClienteDeTela : IClienteServico, IClienteAgenda
+public sealed class ClienteDeTela : IClienteServico, IClienteAgenda, IClienteListasExternas
 {
     public Agenda Agenda { get; set; } = new([]);
+    public bool ListasAtualizadas { get; private set; }
+    public Task<RespostaRemota> AtualizarListasExternasAsync() { C(); ListasAtualizadas = true; return Task.FromResult(new RespostaRemota(true, null)); }
     public Task<Agenda> LerAgendaAsync() { C(); return Task.FromResult(Agenda); }
     public Task<RespostaRemota> SalvarAgendaAsync(Horario[] horarios)
     {
@@ -289,6 +291,16 @@ public class TelaTestes
     {
         var r = Inspecionar(_ => { }, async vm => { await vm.Lista.CarregarAsync(); }, aba: 1);
         Assert.Contains("Remover", r.Habilitados);
+        Assert.Contains("Atualizar listas", r.Habilitados);
+    }
+
+    [Fact]
+    public void W09_Tela_AtualizarListas_DesabilitadoDuranteSessao()
+    {
+        var r = Inspecionar(c => c.Status = new(true, 3000, DateTimeOffset.UtcNow.AddSeconds(3000), false, false),
+            async vm => { await vm.Lista.CarregarAsync(); }, aba: 1);
+        Assert.Contains("Atualizar listas", r.Botoes);
+        Assert.DoesNotContain("Atualizar listas", r.Habilitados);
     }
 
     [Fact]

@@ -14,4 +14,7 @@ public sealed record ConfigServico(string NomeServico, string NomePipe, string P
     public string ArquivoSessao => Path.Combine(PastaDados, "sessao.json");
     public string ArquivoLog => Path.Combine(PastaDados, "servico.log");
     public string NomeTarefaVigia => EhDev ? "FocoVigiaDev" : "FocoVigia";
+    public string NomeGrupoFirewall => EhDev ? "FocoBloqueadorDev" : "FocoBloqueador";
+    public string PastaListasExternas => Path.Combine(PastaDados, "listas-externas");
+    public string ArquivoListaPorno => Path.Combine(PastaListasExternas, "stevenblack-porn.hosts");
 }

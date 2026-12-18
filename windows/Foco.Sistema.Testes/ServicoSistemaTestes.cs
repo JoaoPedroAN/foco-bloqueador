@@ -80,6 +80,7 @@ public sealed class ServicoFixture : IDisposable
         EsperarAte(() => HashHosts() == HashOriginal, TimeSpan.FromSeconds(15));
         EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "politicas-manifesto.json")), TimeSpan.FromSeconds(15));
         EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "endurecimento-manifesto.json")), TimeSpan.FromSeconds(15));
+        EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "dns-manifesto.json")), TimeSpan.FromSeconds(15));
         CopiarLogDoServico("servico.log");
         var script = Path.Combine(RaizDoRepositorio(), "ferramentas", "instalar-servico.ps1");
         Executar("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Exe x -Nome {Nome} -Desinstalar");

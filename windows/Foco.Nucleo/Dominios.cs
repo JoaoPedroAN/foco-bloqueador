@@ -17,7 +17,13 @@ public static partial class Dominios
     /// "https://www.Instagram.com/" ⇒ "instagram.com". Tira esquema, usuário:senha, porta, caminho, "www.",
     /// "*." e pontos das pontas; converte acentos (IDN) para punycode. Devolve null para lixo, IP, "localhost" etc.
     /// </summary>
-    public static string? Normalizar(string? entrada)
+    public static string? Normalizar(string? entrada) =>
+        NormalizarInterno(entrada, removerWww: true);
+
+    public static string? NormalizarSemRemoverWww(string? entrada) =>
+        NormalizarInterno(entrada, removerWww: false);
+
+    private static string? NormalizarInterno(string? entrada, bool removerWww)
     {
         if (string.IsNullOrWhiteSpace(entrada)) return null;
         var s = entrada.Trim().ToLowerInvariant();
@@ -29,7 +35,7 @@ public static partial class Dominios
         s = Porta().Replace(s, "");
         if (s.StartsWith("*.")) s = s[2..];
         s = s.Trim('.');
-        if (s.StartsWith("www.") && s.IndexOf('.', 4) > 0) s = s[4..];
+        if (removerWww && s.StartsWith("www.") && s.IndexOf('.', 4) > 0) s = s[4..];
         if (s.Length == 0 || s.Any(char.IsWhiteSpace)) return null;
         try { s = Idn.GetAscii(s); } catch (ArgumentException) { return null; }
         s = s.ToLowerInvariant();

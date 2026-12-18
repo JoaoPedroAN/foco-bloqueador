@@ -1,0 +1,179 @@
+namespace Foco.Nucleo.Dns;
+
+public enum AcaoFiltroDns
+{
+    Bloquear,
+    RedirecionarBuscaSegura,
+    RepassarUpstream,
+}
+
+public sealed record DecisaoFiltroDns(
+    AcaoFiltroDns Acao,
+    string? DestinoRedirecionamento = null,
+    bool ModoFamilia = true);
+
+/// <summary>
+/// Domínios essenciais que nunca podem ser bloqueados pelo filtro DNS (PLANO §5, Q2, Q3),
+/// mesmo que apareçam em listas externas ou adições acidentais.
+/// Apenas "www.google.com" pode sofrer redirecionamento SafeSearch para "forcesafesearch.google.com".
+/// </summary>
+public static class DominiosEssenciais
+{
+    private static readonly string[] RaizesSubdominioProtegidas =
+    [
+        "drive.google.com",
+        "docs.google.com",
+        "googleusercontent.com",
+        "gmail.com",
+        "whatsapp.com",
+        "pubmed.ncbi.nlm.nih.gov",
+    ];
+
+    private static readonly HashSet<string> DominiosExatosProtegidos = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "google.com",
+        "www.google.com",
+        "accounts.google.com",
+        "mail.google.com",
+        "forcesafesearch.google.com",
+        "strict.bing.com",
+    };
+
+    public static bool EhEssencial(string? host)
+    {
+        var h = Dominios.NormalizarSemRemoverWww(host);
+        if (h is null) return false;
+        if (DominiosExatosProtegidos.Contains(h)) return true;
+        foreach (var raiz in RaizesSubdominioProtegidas)
+        {
+            if (string.Equals(h, raiz, StringComparison.Ordinal) || h.EndsWith("." + raiz, StringComparison.Ordinal))
+                return true;
+        }
+        return false;
+    }
+}
+
+/// <summary>
+/// Regras puras do filtro DNS local (W09):
+/// 1) Redirecionamentos de busca segura (ex.: www.google.com -> forcesafesearch.google.com, www.bing.com -> strict.bing.com),
+///    com resolução segura de conflito (só destinos permitidos; prefere lista padrão ou mais antigo).
+/// 2) Proteção incondicional de domínios essenciais.
+/// 3) Bloqueio da lista ativa (incluindo subdomínios e R3) e da lista pornô local (quando ligada).
+/// 4) Categoria pornografia via Cloudflare for Families (1.1.1.3 / 1.0.0.3).
+/// </summary>
+public sealed class RegrasFiltroDns
+{
+    public const string IdCategoriaPornografia = "pornografia";
+    public const string IdListaPornoStevenBlack = "stevenblack-porn";
+
+    private static readonly HashSet<string> DestinosBuscaSeguraPermitidos = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "forcesafesearch.google.com",
+        "strict.bing.com",
+        "safe.duckduckgo.com",
+        "restrict.youtube.com",
+        "restrictmoderate.youtube.com",
+    };
+
+    private readonly ListaBloqueio _lista;
+    private readonly IReadOnlySet<string> _dominiosPorno;
+    private readonly Dictionary<string, string> _redirecionamentos;
+
+    public bool UsarCategoriaPornografia { get; }
+    public bool UsarListaPornoLocal { get; }
+
+    public RegrasFiltroDns(
+        ListaBloqueio listaAtiva,
+        IReadOnlySet<string>? dominiosPornoLocal,
+        ListaBloqueio? listaPadrao = null)
+    {
+        _lista = listaAtiva;
+        _dominiosPorno = dominiosPornoLocal ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        var ativos = listaAtiva.ItensAtivos();
+        UsarCategoriaPornografia = ativos.Contains(new ItemLista(TipoItem.Categoria, IdCategoriaPornografia));
+        UsarListaPornoLocal = ativos.Contains(new ItemLista(TipoItem.ListaExterna, IdListaPornoStevenBlack));
+        _redirecionamentos = ResolverRedirecionamentos(listaAtiva, listaPadrao);
+    }
+
+    private static Dictionary<string, string> ResolverRedirecionamentos(ListaBloqueio listaAtiva, ListaBloqueio? listaPadrao)
+    {
+        var padraoPorOrigem = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (listaPadrao is not null)
+        {
+            foreach (var g in listaPadrao.Grupos.Where(g => g.Ativo))
+                foreach (var r in g.Redirecionamentos)
+                {
+                    var de = NormalizarOrigem(r.De);
+                    var para = NormalizarDestinoSeguro(r.Para);
+                    if (de is not null && para is not null && !padraoPorOrigem.ContainsKey(de))
+                        padraoPorOrigem[de] = para;
+                }
+        }
+
+        var mapa = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var g in listaAtiva.Grupos.Where(g => g.Ativo))
+        {
+            foreach (var r in g.Redirecionamentos)
+            {
+                var de = NormalizarOrigem(r.De);
+                var para = NormalizarDestinoSeguro(r.Para);
+                if (de is null || para is null) continue;
+
+                // Se a lista padrão define um destino para este 'de' e ele também está ativo na lista atual,
+                // ou se já há um registro mais antigo, mantém o da lista padrão / mais antigo.
+                if (mapa.ContainsKey(de))
+                {
+                    if (padraoPorOrigem.TryGetValue(de, out var alvoPadrao) && string.Equals(para, alvoPadrao, StringComparison.Ordinal))
+                        mapa[de] = para;
+                    continue;
+                }
+                mapa[de] = para;
+            }
+        }
+        return mapa;
+    }
+
+    private static string? NormalizarOrigem(string? de) =>
+        Dominios.NormalizarSemRemoverWww(de);
+
+    private static string? NormalizarDestinoSeguro(string? para)
+    {
+        var p = Dominios.NormalizarSemRemoverWww(para);
+        return p is not null && DestinosBuscaSeguraPermitidos.Contains(p) ? p : null;
+    }
+
+    public DecisaoFiltroDns Decidir(string? dominio)
+    {
+        var hostExato = Dominios.NormalizarSemRemoverWww(dominio);
+        if (hostExato is null)
+            return new DecisaoFiltroDns(AcaoFiltroDns.RepassarUpstream, null, UsarCategoriaPornografia);
+
+        if (_redirecionamentos.TryGetValue(hostExato, out var destino))
+            return new DecisaoFiltroDns(AcaoFiltroDns.RedirecionarBuscaSegura, destino, UsarCategoriaPornografia);
+
+        if (DominiosEssenciais.EhEssencial(hostExato))
+            return new DecisaoFiltroDns(AcaoFiltroDns.RepassarUpstream, null, UsarCategoriaPornografia);
+
+        if (_lista.Bloqueia(hostExato))
+            return new DecisaoFiltroDns(AcaoFiltroDns.Bloquear, null, UsarCategoriaPornografia);
+
+        if (UsarListaPornoLocal && ContemComSubdominio(_dominiosPorno, hostExato))
+            return new DecisaoFiltroDns(AcaoFiltroDns.Bloquear, null, UsarCategoriaPornografia);
+
+        return new DecisaoFiltroDns(AcaoFiltroDns.RepassarUpstream, null, UsarCategoriaPornografia);
+    }
+
+    private static bool ContemComSubdominio(IReadOnlySet<string> conjunto, string host)
+    {
+        if (conjunto.Count == 0) return false;
+        var h = host;
+        while (true)
+        {
+            if (conjunto.Contains(h)) return true;
+            var ponto = h.IndexOf('.');
+            if (ponto < 0) return false;
+            h = h[(ponto + 1)..];
+        }
+    }
+}

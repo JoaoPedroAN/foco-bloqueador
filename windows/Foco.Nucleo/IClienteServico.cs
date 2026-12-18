@@ -19,6 +19,11 @@ public interface IClienteAgenda
     Task<RespostaRemota> CancelarPendenciaAsync();
 }
 
+public interface IClienteListasExternas
+{
+    Task<RespostaRemota> AtualizarListasExternasAsync();
+}
+
 public interface IClienteServico
 {
     Task<StatusRemoto> StatusAsync();

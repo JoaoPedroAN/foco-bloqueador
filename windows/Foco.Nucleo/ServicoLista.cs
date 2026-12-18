@@ -19,7 +19,10 @@ public sealed class ServicoLista
         // Um ItemLista montado na marra (sem passar por ItemLista.Criar) não entra na lista.
         if (ItemLista.Criar(item.Tipo, item.Valor)?.Valor != item.Valor)
             return new(false, atual, "Item inválido.", []);
-        return new(true, atual.ComItem(item), null, []);
+        var proxima = atual.ComItem(item);
+        if (item.Tipo == TipoItem.Redirecionamento && proxima.Validar().Count > 0)
+            return new(false, atual, "Já existe redirecionamento ativo para esse domínio.", []);
+        return new(true, proxima, null, []);
     }
 
     /// <summary>
