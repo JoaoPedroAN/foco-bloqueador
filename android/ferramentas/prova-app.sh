@@ -6,8 +6,10 @@ saida="$1"
 mkdir -p "$saida"
 adb shell mkdir -p /data/local/tmp/a03
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+adb shell settings put secure anr_show_background 0 >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 resultado=0
 gradle --console=plain connectedDevDebugAndroidTest 2>&1 | tee "$saida/instrumentados.log" || resultado=$?
 adb logcat -d -s A03Alvo:I A03Prova:I FocoVpn:I FocoSessao:I AndroidRuntime:E | tee "$saida/logcat-app.txt"

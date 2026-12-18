@@ -63,8 +63,14 @@ class AcessibilidadeBloqueiaAppTeste {
         RepositorioLista(File(ctx.filesDir, "lista.json"))
             .salvar(ListaPadrao.atual.comItem(ItemLista.criar(TipoItem.PACOTE_ANDROID, alvo)!!))
 
+        dispensarAnr(device)
         abrir()
-        if (!device.wait(Until.hasObject(telaAlvo), 15000)) {
+        val limiteAntes = SystemClock.elapsedRealtime() + 15000
+        while (!device.hasObject(telaAlvo) && SystemClock.elapsedRealtime() < limiteAntes) {
+            dispensarAnr(device)
+            SystemClock.sleep(300)
+        }
+        if (!device.hasObject(telaAlvo)) {
             Log.e("A03Prova", "alvo antes da sessão ausente: pkg=${device.currentPackageName}")
             Shell.foto("erro-antes-da-sessao")
             org.junit.Assert.fail("alvo antes da sessão (pkg=${device.currentPackageName})")
@@ -79,6 +85,7 @@ class AcessibilidadeBloqueiaAppTeste {
         }
         device.pressHome()
         assertTrue(device.wait(Until.gone(By.pkg(ctx.packageName)), 8000))
+        dispensarAnr(device)
         val fim = DateTimeFormatter.ofPattern("HH:mm").format(controle.fimUtc!!.atZone(ZoneId.systemDefault()))
         val textoEsperado = "Bloqueado até $fim"
         val titulo = By.pkg(ctx.packageName).text(textoEsperado)
@@ -147,6 +154,10 @@ class AcessibilidadeBloqueiaAppTeste {
         assertEquals(alvo, device.currentPackageName)
         assertTrue("nenhum quadro confirmado", exibicao > 0L)
         assertTrue("atraso ${atraso / 1e6} ms (limite 1000 ms)", atraso in 0L..1_000_000_000L)
+    }
+
+    private fun dispensarAnr(device: UiDevice) {
+        device.findObject(By.pkg("android").text("Wait"))?.click()
     }
 
     private fun temTextoVisivel(view: android.view.View, texto: String): Boolean {
