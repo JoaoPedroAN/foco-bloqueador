@@ -307,6 +307,10 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
                 && EstaBloqueado("instagram.com")
                 && File.Exists(CaminhoManifesto), TimeSpan.FromSeconds(15)));
 
+            // Aguarda passar o primeiro disparo imediato da tarefa (T+5 s) antes de parar o serviço,
+            // garantindo que ele permaneça parado na expiração da sessão (~60 s) para o próximo disparo (T+65 s) limpar tudo.
+            Assert.True(EsperarAte(() => _s.Status().GetAwaiter().GetResult().GetProperty("restanteSegundos").GetDouble() <= 35, TimeSpan.FromSeconds(35), 500));
+
             // Para APENAS o serviço como SYSTEM mantendo a tarefa vigia ativa.
             // Ao expirar o bloqueio com o serviço parado, o próprio vigia deve limpar tudo e remover a si mesmo.
             var (codStop, saidaStop) = ExecutarComoSystem($"sc.exe stop {NomeServico} | Out-Null");
@@ -365,10 +369,21 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
                 && TarefaVigiaExiste()
                 && File.Exists(CaminhoManifesto), TimeSpan.FromSeconds(15)));
 
-            // Exclui o serviço como SYSTEM; o vigia o recria (sc create usa SDDL padrão, não o personalizado),
+            // Exclui o serviço como SYSTEM (aguardando parada efetiva para não entrar em MARKED_FOR_DELETE se o vigia disparar no meio);
+            // o vigia o recria (sc create usa SDDL padrão, não o personalizado),
             // o serviço re-endurece preservando o manifesto/backup e ao fim restaura o SDDL personalizado exato.
-            var (codDel, saidaDel) = ExecutarComoSystem($"sc.exe stop {NomeServico} | Out-Null; Start-Sleep -Seconds 2; sc.exe delete {NomeServico} | Out-Null");
+            var (codDel, saidaDel) = ExecutarComoSystem(
+                $"schtasks.exe /Change /TN \"{NomeTarefaVigia}\" /DISABLE | Out-Null; " +
+                $"schtasks.exe /End /TN \"{NomeTarefaVigia}\" 2>$null; " +
+                $"Get-CimInstance Win32_Process -Filter \"Name='Foco.Servico.exe'\" | Where-Object {{ $_.CommandLine -like '*--vigia*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}; " +
+                $"sc.exe stop {NomeServico} | Out-Null; " +
+                $"$t = [DateTime]::UtcNow.AddSeconds(15); while ((Get-Service '{NomeServico}' -ErrorAction SilentlyContinue).Status -ne 'Stopped' -and [DateTime]::UtcNow -lt $t) {{ Start-Sleep -Milliseconds 200 }}; " +
+                $"sc.exe delete {NomeServico} | Out-Null; " +
+                $"$t2 = [DateTime]::UtcNow.AddSeconds(10); while ((Get-Service '{NomeServico}' -ErrorAction SilentlyContinue) -and [DateTime]::UtcNow -lt $t2) {{ Start-Sleep -Milliseconds 200 }}; " +
+                $"schtasks.exe /Change /TN \"{NomeTarefaVigia}\" /ENABLE | Out-Null");
             Assert.True(codDel == 0, saidaDel);
+            Assert.True(EsperarAte(() => Executar("sc.exe", $"query {NomeServico}").Codigo != 0, TimeSpan.FromSeconds(15)),
+                "O serviço deveria ter sido removido antes da atuação do vigia.");
 
             Assert.True(EsperarAte(() =>
                 _s.Estado() == "RUNNING" && MontadorEndurecimento.EhSddlServicoEndurecido(ObterSddlServico()),

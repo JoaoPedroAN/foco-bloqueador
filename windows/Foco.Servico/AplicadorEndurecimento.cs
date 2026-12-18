@@ -128,7 +128,10 @@ public sealed class SistemaEndurecimentoWindows : ISistemaEndurecimento
             ComServico(nomeServico, acesso, svc =>
             {
                 if (!SetServiceObjectSecurity(svc, secoes, sdPtr))
-                    throw new Win32Exception(Marshal.GetLastWin32Error(), $"Falha ao aplicar SDDL no serviço {nomeServico}.");
+                {
+                    var err = Marshal.GetLastWin32Error();
+                    throw new Win32Exception(err, $"Falha ao aplicar SDDL no serviço {nomeServico} (Win32 {err}: {new Win32Exception(err).Message}).");
+                }
                 return true;
             });
 

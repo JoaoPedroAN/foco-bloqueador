@@ -142,8 +142,8 @@ public static class ProvasDoRunner
     }
 
     /// <summary>
-    /// Executa um comando usando um token restrito (DISABLE_MAX_PRIVILEGE, removendo SeDebugPrivilege)
-    /// para validar negações de acesso sem privilégio de depuração no runner do Actions.
+    /// Executa um comando usando um token restrito do processo atual (DISABLE_MAX_PRIVILEGE, removendo SeDebugPrivilege)
+    /// via CreateProcessAsUserW sob LocalSystem, validando negação de acesso sem depender do serviço seclogon.
     /// </summary>
     public static (int Codigo, string Saida) ExecutarSemDebugPrivilege(string comando, int timeoutMs = 15_000)
     {
@@ -152,99 +152,115 @@ public static class ProvasDoRunner
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException();
 
-        const uint tokenDuplicate = 0x0002;
-        const uint tokenAssignPrimary = 0x0001;
-        const uint tokenQuery = 0x0008;
-        const uint disableMaxPrivilege = 0x0001;
-
-        if (!OpenProcessToken(GetCurrentProcess(), tokenDuplicate | tokenAssignPrimary | tokenQuery, out var tokenAtual))
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Falha ao abrir token do processo atual.");
-
+        var runnerPid = Environment.ProcessId;
         var saidaArq = Path.Combine(Path.GetTempPath(), $"foco-semdebug-{Guid.NewGuid():N}.log");
+        var codigoArq = Path.Combine(Path.GetTempPath(), $"foco-semdebug-{Guid.NewGuid():N}.exit");
+        var cmdEsc = comando.Replace("\"", "`\"");
+        var script = $$"""
+            $src = @"
+            using System;
+            using System.ComponentModel;
+            using System.Runtime.InteropServices;
+
+            public static class FocoTokenRestrito
+            {
+                [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+                struct STARTUPINFOW
+                {
+                    public int cb;
+                    public string lpReserved, lpDesktop, lpTitle;
+                    public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
+                    public short wShowWindow, cbReserved2;
+                    public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
+                }
+                [StructLayout(LayoutKind.Sequential)]
+                struct PROCESS_INFORMATION { public IntPtr hProcess, hThread; public int dwProcessId, dwThreadId; }
+                [StructLayout(LayoutKind.Sequential)]
+                struct LUID { public uint LowPart; public int HighPart; }
+                [StructLayout(LayoutKind.Sequential)]
+                struct LUID_AND_ATTRIBUTES { public LUID Luid; public uint Attributes; }
+                [StructLayout(LayoutKind.Sequential)]
+                struct TOKEN_PRIVILEGES { public uint PrivilegeCount; public LUID_AND_ATTRIBUTES Privileges; }
+
+                [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr GetCurrentProcess();
+                [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+                [DllImport("advapi32.dll", SetLastError = true)] static extern bool OpenProcessToken(IntPtr hProc, uint access, out IntPtr hTok);
+                [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool LookupPrivilegeValueW(string sys, string name, out LUID luid);
+                [DllImport("advapi32.dll", SetLastError = true)] static extern bool AdjustTokenPrivileges(IntPtr tok, bool disableAll, ref TOKEN_PRIVILEGES newState, int bufLen, IntPtr prev, IntPtr retLen);
+                [DllImport("advapi32.dll", SetLastError = true)] static extern bool CreateRestrictedToken(IntPtr tok, uint flags, uint dsc, IntPtr dsd, uint dpc, IntPtr dpd, uint rsc, IntPtr rsd, out IntPtr newTok);
+                [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool CreateProcessAsUserW(IntPtr tok, string app, string cmd, IntPtr pa, IntPtr ta, bool inherit, uint flags, IntPtr env, string dir, ref STARTUPINFOW si, out PROCESS_INFORMATION pi);
+                [DllImport("kernel32.dll", SetLastError = true)] static extern uint WaitForSingleObject(IntPtr h, uint ms);
+                [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetExitCodeProcess(IntPtr h, out uint code);
+                [DllImport("kernel32.dll", SetLastError = true)] static extern bool CloseHandle(IntPtr h);
+
+                static void HabilitarPrivilegio(IntPtr hSysTok, string nome)
+                {
+                    if (!LookupPrivilegeValueW(null, nome, out var luid)) return;
+                    var tp = new TOKEN_PRIVILEGES { PrivilegeCount = 1, Privileges = new LUID_AND_ATTRIBUTES { Luid = luid, Attributes = 2 } };
+                    AdjustTokenPrivileges(hSysTok, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero);
+                }
+
+                public static int Executar(int pidAlvo, string cmdLine, int timeoutMs)
+                {
+                    if (!OpenProcessToken(GetCurrentProcess(), 0x0020 | 0x0008, out var hSys))
+                        throw new Win32Exception(Marshal.GetLastWin32Error(), "OpenProcessToken(SYSTEM)");
+                    try
+                    {
+                        HabilitarPrivilegio(hSys, "SeAssignPrimaryTokenPrivilege");
+                        HabilitarPrivilegio(hSys, "SeIncreaseQuotaPrivilege");
+                    }
+                    finally { CloseHandle(hSys); }
+
+                    var hProc = OpenProcess(0x1000, false, pidAlvo);
+                    if (hProc == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error(), "OpenProcess(runner)");
+                    try
+                    {
+                        if (!OpenProcessToken(hProc, 0x0002 | 0x0001 | 0x0008, out var hTok))
+                            throw new Win32Exception(Marshal.GetLastWin32Error(), "OpenProcessToken(runner)");
+                        try
+                        {
+                            if (!CreateRestrictedToken(hTok, 1, 0, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, out var hRest))
+                                throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateRestrictedToken");
+                            try
+                            {
+                                var si = new STARTUPINFOW { cb = Marshal.SizeOf<STARTUPINFOW>(), dwFlags = 1, wShowWindow = 0 };
+                                if (!CreateProcessAsUserW(hRest, null, cmdLine, IntPtr.Zero, IntPtr.Zero, false, 0x08000000, IntPtr.Zero, null, ref si, out var pi))
+                                    throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateProcessAsUserW");
+                                try
+                                {
+                                    WaitForSingleObject(pi.hProcess, (uint)timeoutMs);
+                                    return GetExitCodeProcess(pi.hProcess, out var code) ? unchecked((int)code) : 1;
+                                }
+                                finally { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
+                            }
+                            finally { CloseHandle(hRest); }
+                        }
+                        finally { CloseHandle(hTok); }
+                    }
+                    finally { CloseHandle(hProc); }
+                }
+            }
+            "@
+            Add-Type -TypeDefinition $src -Language CSharp
+            $cmdLine = 'cmd.exe /c {{cmdEsc}} > "{{saidaArq}}" 2>&1'
+            $c = [FocoTokenRestrito]::Executar({{runnerPid}}, $cmdLine, {{timeoutMs}})
+            Set-Content -LiteralPath '{{codigoArq}}' -Value $c
+            $LASTEXITCODE = 0
+            """;
+
         try
         {
-            if (!CreateRestrictedToken(tokenAtual, disableMaxPrivilege, 0, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, out var tokenRestrito))
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "Falha ao criar token restrito sem SeDebugPrivilege.");
-            try
-            {
-                var si = new STARTUPINFOW { cb = Marshal.SizeOf<STARTUPINFOW>(), dwFlags = 0x00000001, wShowWindow = 0 };
-                var cmd = $"cmd.exe /c {comando} > \"{saidaArq}\" 2>&1";
-                if (!CreateProcessWithTokenW(tokenRestrito, 0, null, cmd, 0x08000000, IntPtr.Zero, null, ref si, out var pi))
-                    throw new Win32Exception(Marshal.GetLastWin32Error(), "Falha ao iniciar processo com token restrito.");
-                try
-                {
-                    WaitForSingleObject(pi.hProcess, (uint)timeoutMs);
-                    if (!GetExitCodeProcess(pi.hProcess, out var codigo))
-                        codigo = 1;
-                    var texto = File.Exists(saidaArq) ? File.ReadAllText(saidaArq) : "";
-                    return (unchecked((int)codigo), texto);
-                }
-                finally
-                {
-                    CloseHandle(pi.hThread);
-                    CloseHandle(pi.hProcess);
-                }
-            }
-            finally
-            {
-                CloseHandle(tokenRestrito);
-            }
+            var (codSys, saidaSys) = ExecutarComoSystem(script);
+            if (codSys != 0 || !File.Exists(codigoArq))
+                throw new InvalidOperationException($"Falha ao executar comando com token restrito (sys={codSys}): {saidaSys}");
+            var codigo = int.Parse(File.ReadAllText(codigoArq).Trim());
+            var saida = File.Exists(saidaArq) ? File.ReadAllText(saidaArq) : "";
+            return (codigo, saida);
         }
         finally
         {
-            CloseHandle(tokenAtual);
             try { if (File.Exists(saidaArq)) File.Delete(saidaArq); } catch { }
+            try { if (File.Exists(codigoArq)) File.Delete(codigoArq); } catch { }
         }
     }
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct STARTUPINFOW
-    {
-        public int cb;
-        public string? lpReserved;
-        public string? lpDesktop;
-        public string? lpTitle;
-        public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
-        public short wShowWindow, cbReserved2;
-        public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct PROCESS_INFORMATION
-    {
-        public IntPtr hProcess, hThread;
-        public int dwProcessId, dwThreadId;
-    }
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern IntPtr GetCurrentProcess();
-
-    [DllImport("advapi32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool OpenProcessToken(IntPtr processHandle, uint desiredAccess, out IntPtr tokenHandle);
-
-    [DllImport("advapi32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CreateRestrictedToken(
-        IntPtr existingTokenHandle, uint flags, uint disableSidCount, IntPtr sidsToDisable,
-        uint deletePrivilegeCount, IntPtr privilegesToDelete, uint restrictedSidCount, IntPtr sidsToRestrict,
-        out IntPtr newTokenHandle);
-
-    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CreateProcessWithTokenW(
-        IntPtr hToken, int dwLogonFlags, string? lpApplicationName, string lpCommandLine,
-        uint dwCreationFlags, IntPtr lpEnvironment, string? lpCurrentDirectory,
-        ref STARTUPINFOW lpStartupInfo, out PROCESS_INFORMATION lpProcessInformation);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern uint WaitForSingleObject(IntPtr hHandle, uint dwMilliseconds);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetExitCodeProcess(IntPtr hProcess, out uint lpExitCode);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CloseHandle(IntPtr hObject);
 }
