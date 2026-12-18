@@ -68,26 +68,38 @@ public sealed class AplicadorDnsRede
 
     public bool TemPendenciasDeLimpeza()
     {
-        ExigirAutorizacaoSeReal();
-        if (File.Exists(_caminhoManifesto) || File.Exists(_caminhoBackup))
-            return true;
-        if (_sistema.AlgumaRegraFirewallPresente(_config.NomeGrupoFirewall))
-            return true;
-        if (!File.Exists(_caminhoCoordenacao))
-            return false;
-        try
+        try { return ComTravaCoordenacao(Pendente); }
+        catch (Exception e)
         {
-            return ComTravaCoordenacao(() => CarregarCoordenacao()?.AmbientesAtivos.Contains(AmbienteAtual) == true);
-        }
-        catch (TimeoutException)
-        {
+            _log($"dns-rede: inventário pendente: {e.Message}");
             return true;
         }
     }
 
-    public ResultadoDnsRede Aplicar()
+    private bool Pendente()
     {
         ExigirAutorizacaoSeReal();
+        return File.Exists(_caminhoManifesto) || File.Exists(_caminhoBackup)
+            || _sistema.AlgumaRegraFirewallPresente(_config.NomeGrupoFirewall)
+            || CarregarCoordenacao()?.AmbientesAtivos.Contains(AmbienteAtual) == true;
+    }
+
+    public ResultadoDnsRede Aplicar() => Executar(AplicarSobTrava);
+    public ResultadoDnsRede Reverter() => Executar(ReverterSobTrava);
+
+    private ResultadoDnsRede Executar(Func<ResultadoDnsRede> operacao)
+    {
+        ExigirAutorizacaoSeReal();
+        try { return ComTravaCoordenacao(operacao); }
+        catch (Exception e)
+        {
+            _log($"dns-rede: operação pendente: {e.Message}");
+            return new(false, 1);
+        }
+    }
+
+    private ResultadoDnsRede AplicarSobTrava()
+    {
         var backup = CarregarBackup();
         var manifesto = CarregarManifesto() ?? NovoManifestoVazio();
         var alterou = false;
@@ -96,56 +108,49 @@ public sealed class AplicadorDnsRede
         // 1. Trocar DNS das placas ativas para 127.0.0.1 / ::1 salvando originais antes
         try
         {
-            ComTravaCoordenacao(() =>
+            var existente = CarregarCoordenacao();
+            var coord = existente ?? new CoordenacaoDnsData();
+            var originaisPorGuid = Originais(existente, backup, manifesto);
+            var ativas = _sistema.ObterInterfacesAtivas();
+            var novasOriginais = false;
+            foreach (var iface in ativas)
             {
-                var coord = CarregarCoordenacao() ?? new CoordenacaoDnsData();
-                var originaisPorGuid = (manifesto.Interfaces ?? []).ToDictionary(i => i.IdInterface, StringComparer.OrdinalIgnoreCase);
-                if (backup?.Interfaces is not null)
-                    foreach (var bi in backup.Interfaces) originaisPorGuid.TryAdd(bi.IdInterface, bi);
-                if (coord.Interfaces is not null)
-                    foreach (var ci in coord.Interfaces) originaisPorGuid.TryAdd(ci.IdInterface, ci);
-
-                var ativas = _sistema.ObterInterfacesAtivas();
-                var novasOriginais = false;
-                foreach (var iface in ativas)
+                if (!originaisPorGuid.ContainsKey(iface.IdInterface))
                 {
-                    if (!originaisPorGuid.ContainsKey(iface.IdInterface))
-                    {
-                        originaisPorGuid[iface.IdInterface] = iface;
-                        novasOriginais = true;
-                    }
+                    originaisPorGuid[iface.IdInterface] = iface;
+                    novasOriginais = true;
                 }
+            }
 
-                var listaOriginais = originaisPorGuid.Values.OrderBy(i => i.Indice).ToList();
-                if (novasOriginais || backup is null || !coord.AmbientesAtivos.Contains(AmbienteAtual))
+            var listaOriginais = originaisPorGuid.Values.OrderBy(i => i.Indice).ToList();
+            if (novasOriginais || backup is null || !coord.AmbientesAtivos.Contains(AmbienteAtual))
+            {
+                backup = GarantirBackup(backup, listaOriginais);
+                manifesto = manifesto with { Interfaces = listaOriginais };
+                SalvarManifesto(manifesto);
+                coord = coord with
                 {
-                    backup = GarantirBackup(backup, listaOriginais);
-                    manifesto = manifesto with { Interfaces = listaOriginais };
-                    SalvarManifesto(manifesto);
-                    coord = coord with
-                    {
-                        Interfaces = listaOriginais,
-                        AmbientesAtivos = [.. coord.AmbientesAtivos, AmbienteAtual]
-                    };
-                    SalvarCoordenacao(coord);
-                }
+                    Interfaces = listaOriginais,
+                    AmbientesAtivos = [.. coord.AmbientesAtivos, AmbienteAtual]
+                };
+                SalvarCoordenacao(coord);
+            }
 
-                var mudouPlaca = false;
-                foreach (var iface in ativas)
+            var mudouPlaca = false;
+            foreach (var iface in ativas)
+            {
+                if (!PlanejadorRedeDns.EstaApontandoParaFiltroLocal(iface))
                 {
-                    if (!PlanejadorRedeDns.EstaApontandoParaFiltroLocal(iface))
-                    {
-                        _sistema.AplicarDnsLoopback(iface);
-                        mudouPlaca = true;
-                        alterou = true;
-                        var aplicada = _sistema.ObterInterfacesAtivas().FirstOrDefault(i =>
-                            string.Equals(i.IdInterface, iface.IdInterface, StringComparison.OrdinalIgnoreCase));
-                        if (aplicada is null || !PlanejadorRedeDns.EstaApontandoParaFiltroLocal(aplicada))
-                            throw new InvalidOperationException($"O Windows não confirmou a mudança de DNS da interface {iface.Nome}.");
-                    }
+                    _sistema.AplicarDnsLoopback(iface);
+                    mudouPlaca = true;
+                    alterou = true;
+                    var aplicada = _sistema.ObterInterfacesAtivas().FirstOrDefault(i =>
+                        string.Equals(i.IdInterface, iface.IdInterface, StringComparison.OrdinalIgnoreCase));
+                    if (aplicada is null || !PlanejadorRedeDns.EstaApontandoParaFiltroLocal(aplicada))
+                        throw new InvalidOperationException($"O Windows não confirmou a mudança de DNS da interface {iface.Nome}.");
                 }
-                if (mudouPlaca) _sistema.LimparCacheDns();
-            });
+            }
+            if (mudouPlaca) _sistema.LimparCacheDns();
         }
         catch (Exception e)
         {
@@ -155,7 +160,7 @@ public sealed class AplicadorDnsRede
 
         if (erros > 0)
         {
-            var reversao = Reverter();
+            var reversao = ReverterSobTrava();
             return new(alterou || reversao.Alterou, erros + reversao.Erros);
         }
 
@@ -182,10 +187,10 @@ public sealed class AplicadorDnsRede
         return new(alterou, erros);
     }
 
-    public ResultadoDnsRede Reverter()
+    private ResultadoDnsRede ReverterSobTrava()
     {
         ExigirAutorizacaoSeReal();
-        if (!TemPendenciasDeLimpeza()) return new(false, 0);
+        if (!Pendente()) return new(false, 0);
 
         var backup = CarregarBackup();
         var manifesto = CarregarManifesto();
@@ -220,46 +225,42 @@ public sealed class AplicadorDnsRede
         // 2. Restaurar DNS original das placas (se nenhum outro ambiente ainda estiver ativo)
         try
         {
-            ComTravaCoordenacao(() =>
+            var coord = CarregarCoordenacao();
+            var restantes = coord is null
+                ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                : new HashSet<string>(coord.AmbientesAtivos.Where(a => !string.Equals(a, AmbienteAtual, StringComparison.OrdinalIgnoreCase)),
+                    StringComparer.OrdinalIgnoreCase);
+
+            // Sem prova de transferência, manter pendência até obter exclusividade.
+            foreach (var outro in restantes)
             {
-                var coord = CarregarCoordenacao();
-                var restantes = coord is null
-                    ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                    : new HashSet<string>(coord.AmbientesAtivos.Where(a => !string.Equals(a, AmbienteAtual, StringComparison.OrdinalIgnoreCase)),
-                        StringComparer.OrdinalIgnoreCase);
-
-                if (restantes.Count > 0)
+                var cfg = outro switch
                 {
-                    SalvarCoordenacao(coord! with { AmbientesAtivos = restantes });
-                    if (manifesto is not null)
+                    "Dev" => ConfigServico.Dev,
+                    "Producao" => ConfigServico.Producao,
+                    _ => throw new InvalidDataException("Ambiente DNS desconhecido.")
+                };
+                if (_sistema.AlgumaRegraFirewallPresente(cfg.NomeGrupoFirewall)
+                    || (_sistema is SistemaDnsRedeWindows && new AcoesVigiaWindows().ServicoEstaRodando(cfg.NomeServico)))
+                    throw new IOException("Coordenação DNS concorrente sem entrega confirmada.");
+            }
+            var alvos = Originais(coord, backup, manifesto);
+            coord = new CoordenacaoDnsData { AmbientesAtivos = [AmbienteAtual], Interfaces = [.. alvos.Values] };
+            SalvarCoordenacao(coord);
+            var placas = _sistema.ObterInterfacesDisponiveis()
+                .ToDictionary(i => i.IdInterface, StringComparer.OrdinalIgnoreCase);
+            var pendentes = new List<ConfiguracaoDnsInterface>();
+            var mudouPlaca = false;
+            foreach (var (id, original) in alvos.ToArray())
+            {
+                try
+                {
+                    if (!placas.TryGetValue(id, out var atual))
+                        throw new InvalidOperationException("interface indisponível para restauração");
+                    if (!PlanejadorRedeDns.EhConfiguracaoValida(original))
+                        throw new InvalidDataException("configuração DNS original inválida");
+                    if (!PlanejadorRedeDns.ConfiguracaoEquivalente(atual, original))
                     {
-                        manifesto = manifesto with { Interfaces = [] };
-                        SalvarManifestoOuApagar(manifesto);
-                    }
-                    return;
-                }
-
-                var alvos = new Dictionary<string, ConfiguracaoDnsInterface>(StringComparer.OrdinalIgnoreCase);
-                foreach (var lista in new[] { coord?.Interfaces, backup?.Interfaces, manifesto?.Interfaces })
-                {
-                    if (lista is null) continue;
-                    foreach (var i in lista) alvos.TryAdd(i.IdInterface, i);
-                }
-
-                var placas = _sistema.ObterInterfacesDisponiveis()
-                    .ToDictionary(i => i.IdInterface, StringComparer.OrdinalIgnoreCase);
-                var pendentes = new List<ConfiguracaoDnsInterface>();
-                var mudouPlaca = false;
-                foreach (var (id, original) in alvos)
-                {
-                    try
-                    {
-                        if (!placas.TryGetValue(id, out var atual))
-                            throw new InvalidOperationException("interface indisponível para restauração");
-                        if (!PlanejadorRedeDns.EhConfiguracaoValida(original))
-                            throw new InvalidDataException("configuração DNS original inválida");
-                        if (PlanejadorRedeDns.ConfiguracaoEquivalente(atual, original))
-                            continue;
 
                         _sistema.RestaurarDnsInterface(original with { Indice = atual.Indice });
                         mudouPlaca = true;
@@ -269,32 +270,35 @@ public sealed class AplicadorDnsRede
                         if (lida is null || !PlanejadorRedeDns.ConfiguracaoEquivalente(lida, original))
                             throw new InvalidOperationException("o Windows não confirmou a configuração DNS original");
                     }
-                    catch (Exception e)
-                    {
-                        erros++;
-                        pendentes.Add(original);
-                        _log($"dns-rede: restauração pendente para {original.Nome}: {e.Message}.");
-                    }
                 }
-
-                // Não importar de volta placas já liberadas na próxima tentativa.
-                if (pendentes.Count > 0)
+                catch (Exception e)
                 {
-                    if (coord is not null) SalvarCoordenacao(coord with { Interfaces = pendentes });
-                    if (manifesto is not null) SalvarManifesto(manifesto with { Interfaces = pendentes });
-                    if (backup is not null) GravarJsonAtomico(_caminhoBackup, backup with { Interfaces = pendentes });
-                    if (mudouPlaca) _sistema.LimparCacheDns();
-                    return;
+                    erros++;
+                    pendentes.Add(original);
+                    _log($"dns-rede: restauração pendente para {original.Nome}: {e.Message}.");
+                    continue;
                 }
+                alvos.Remove(id);
+                SalvarCoordenacao(coord with { Interfaces = [.. alvos.Values] });
+            }
+
+            // Não importar de volta placas já liberadas na próxima tentativa.
+            if (pendentes.Count > 0)
+            {
+                if (coord is not null) SalvarCoordenacao(coord with { Interfaces = pendentes });
+                if (manifesto is not null) SalvarManifesto(manifesto with { Interfaces = pendentes });
+                if (backup is not null) GravarJsonAtomico(_caminhoBackup, backup with { Interfaces = pendentes });
                 if (mudouPlaca) _sistema.LimparCacheDns();
+                return new(alterou, erros);
+            }
+            if (mudouPlaca) _sistema.LimparCacheDns();
 
-                if (File.Exists(_caminhoCoordenacao)) File.Delete(_caminhoCoordenacao);
-                if (manifesto is not null)
-                {
-                    manifesto = manifesto with { Interfaces = [] };
-                    SalvarManifestoOuApagar(manifesto);
-                }
-            });
+
+            if (manifesto is not null)
+            {
+                manifesto = manifesto with { Interfaces = [] };
+                SalvarManifestoOuApagar(manifesto);
+            }
         }
         catch (Exception e)
         {
@@ -311,7 +315,19 @@ public sealed class AplicadorDnsRede
             }
         }
 
+        if (erros == 0) File.Delete(_caminhoCoordenacao);
         return new(alterou, erros);
+    }
+
+    private static Dictionary<string, ConfiguracaoDnsInterface> Originais(
+        CoordenacaoDnsData? coord, BackupDnsData? backup, ManifestoDnsData? manifesto)
+    {
+        // Até apagar as réplicas, inclusive uma lista vazia é autoritativa.
+        if (coord != null) return coord.Interfaces.ToDictionary(i => i.IdInterface, StringComparer.OrdinalIgnoreCase);
+        var lista = new Dictionary<string, ConfiguracaoDnsInterface>(StringComparer.OrdinalIgnoreCase);
+        foreach (var i in backup?.Interfaces ?? []) lista.TryAdd(i.IdInterface, i);
+        foreach (var i in manifesto?.Interfaces ?? []) lista.TryAdd(i.IdInterface, i);
+        return lista;
     }
 
     private ManifestoDnsData NovoManifestoVazio() =>
@@ -357,15 +373,12 @@ public sealed class AplicadorDnsRede
 
     private BackupDnsData GarantirBackup(BackupDnsData? atual, IReadOnlyList<ConfiguracaoDnsInterface> interfaces)
     {
-        if (atual is not null && atual.Interfaces.Count >= interfaces.Count) return atual;
-        var merged = (atual?.Interfaces ?? []).ToDictionary(i => i.IdInterface, StringComparer.OrdinalIgnoreCase);
-        foreach (var i in interfaces) merged.TryAdd(i.IdInterface, i);
         var proximo = new BackupDnsData
         {
             Versao = VersaoSchema,
             Ambiente = AmbienteAtual,
             GrupoFirewall = _config.NomeGrupoFirewall,
-            Interfaces = [.. merged.Values.OrderBy(i => i.Indice)]
+            Interfaces = [.. interfaces.OrderBy(i => i.Indice)]
         };
         GravarJsonAtomico(_caminhoBackup, proximo);
         return proximo;
@@ -433,7 +446,6 @@ public sealed class AplicadorDnsRede
         }
     }
 
-    private void ComTravaCoordenacao(Action acao) => ComTravaCoordenacao(() => { acao(); return true; });
 
     private T ComTravaCoordenacao<T>(Func<T> func)
     {
@@ -448,7 +460,7 @@ public sealed class AplicadorDnsRede
             {
                 fs = new FileStream(travaArq, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
             }
-            catch (IOException) when (sw.Elapsed < TimeSpan.FromSeconds(5))
+            catch (IOException) when (sw.Elapsed < TimeSpan.FromSeconds(30))
             {
                 Thread.Sleep(25);
                 continue;

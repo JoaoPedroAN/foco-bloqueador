@@ -419,7 +419,11 @@ public sealed class FiltroDnsTestes : IDisposable
                 SistemaDnsRedeWindows.SelecionarParaRemocao(grupo, new object[] { regra, propria }, "marca"));
             return;
         }
+        Assert.Throws<InvalidOperationException>(() =>
+            SistemaDnsRedeWindows.SelecionarParaRemocao(grupo, inventario, caso));
+        regra.Grouping = "Terceiro";
         Assert.Empty(SistemaDnsRedeWindows.SelecionarParaRemocao(grupo, inventario, caso));
+        regra.Grouping = grupo;
         regra.Description = "marca";
         Assert.Single(SistemaDnsRedeWindows.SelecionarParaRemocao(grupo, inventario, "marca"));
     }

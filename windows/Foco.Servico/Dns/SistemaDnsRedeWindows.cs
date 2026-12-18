@@ -326,11 +326,15 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
     {
         var nomesParaRemover = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var nomesDeTerceiros = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (string.IsNullOrEmpty(marca)) return nomesParaRemover;
+
         var nomesEsperados = EspecificarRegras(nomeGrupo).Select(r => r.Nome).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (dynamic regra in regras)
         {
             string? nome = regra.Name;
+            if (string.Equals((string?)regra.Grouping, nomeGrupo, StringComparison.OrdinalIgnoreCase)
+                && (string.IsNullOrEmpty(marca) || !string.Equals((string?)regra.Description, marca, StringComparison.Ordinal)
+                    || nome is null || !nomesEsperados.Contains(nome)))
+                throw new InvalidOperationException("Regra do grupo DNS sem propriedade comprovada. Recuperação pendente.");
             if (nome is null || !nomesEsperados.Contains(nome)) continue;
             if (!string.Equals((string?)regra.Grouping, nomeGrupo, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals((string?)regra.Description, marca, StringComparison.Ordinal)
@@ -346,7 +350,6 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
     {
         ContextoExecucao.ExigirAutorizacaoSistemaReal("detecção residual de regras de firewall");
         var marca = MarcaFirewall(nomeGrupo, false);
-        if (marca is null) return false;
         dynamic fw = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")!)!;
         return SelecionarParaRemocao(nomeGrupo, (object)fw.Rules, marca).Count > 0;
     }
