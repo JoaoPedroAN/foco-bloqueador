@@ -144,7 +144,7 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         AplicadorHosts.LimparCacheDns();
     }
 
-    private sealed record EspecificacaoRegraFw(
+    internal sealed record EspecificacaoRegraFw(
         string Nome,
         int Acao,
         int Protocolo,
@@ -235,7 +235,7 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         }
     }
 
-    private static bool Corresponde(dynamic regra, EspecificacaoRegraFw esp) =>
+    internal static bool Corresponde(dynamic regra, EspecificacaoRegraFw esp) =>
         (bool)regra.Enabled && (int)regra.Action == esp.Acao && (int)regra.Protocol == esp.Protocolo &&
         (int)regra.Direction == NetFwDirOut && (int)regra.Profiles == NetFwProfileAll &&
         string.Equals((string?)regra.ApplicationName ?? "", esp.Programa ?? "", StringComparison.OrdinalIgnoreCase) &&
@@ -265,12 +265,18 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         ContextoExecucao.ExigirAutorizacaoSistemaReal("remoção de regras de firewall");
         PlanejadorRedeDns.ValidarGrupoFirewallPermitido(nomeGrupo);
         dynamic fw = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")!)!;
+        foreach (var nome in SelecionarParaRemocao(nomeGrupo, fw.Rules, null))
+            fw.Rules.Remove(nome);
+    }
+
+    internal static HashSet<string> SelecionarParaRemocao(string nomeGrupo, System.Collections.IEnumerable regras, string? marca)
+    {
         var nomesParaRemover = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var nomesDeTerceiros = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var nomesEsperados = EspecificarRegras(nomeGrupo).Select(r => r.Nome).ToHashSet(StringComparer.OrdinalIgnoreCase);
         nomesEsperados.Add($"{nomeGrupo}-Allow-Loopback-UDP53");
         nomesEsperados.Add($"{nomeGrupo}-Allow-Loopback-TCP53");
-        foreach (dynamic regra in fw.Rules)
+        foreach (dynamic regra in regras)
         {
             string? grupo = regra.Grouping;
             string? nome = regra.Name;
@@ -282,8 +288,7 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         }
         if (nomesParaRemover.Overlaps(nomesDeTerceiros))
             throw new InvalidOperationException("Existem nomes de regras de firewall do Foco duplicados em outro grupo.");
-        foreach (var nome in nomesParaRemover)
-            fw.Rules.Remove(nome);
+        return nomesParaRemover;
     }
 
     public bool AlgumaRegraFirewallPresente(string nomeGrupo)

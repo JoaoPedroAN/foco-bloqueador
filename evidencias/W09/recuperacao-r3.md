@@ -37,3 +37,8 @@ Verde após ac926ea. Passaram 515 Núcleo, 24 App e 8 unidades de Sistema. O sta
 
 Com a versão fixada pelo hash, usar um domínio adulto constante que pertença à fonte, ausente no hosts e fora da lista padrão. Exigir que sem a fonte a regra local encaminhe e com a fonte bloqueie. Consultar somente DNS no runner e conferir subdomínio, essenciais e restauração. Falhar se a amostra deixar de pertencer à fonte. Nunca abrir o domínio.
 Checagem estática da amostra com o conteúdo fixado e SHA-256 confirmado. Falhou para ad.doubleclick.net e passou para pornhub.com. A solução compilou e a regressão isolada manteve 547 testes passando. O teste de sistema depende do Actions.
+
+## Propriedade e escopo de firewall
+
+Com inventário sintético, confrontar regras de mesmo nome e grupo com e sem o identificador registrado pelo Foco. Sem identidade persistida ou com descrição divergente, preservar a regra e recusar substituição. Se os nomes forem ambíguos, nunca remover pelo nome. Para uma regra própria, confirmar todas as interfaces e tipos de interface, rejeitar escopo parcial e reler após criação. A marca identifica propriedade operacional, sem pretensão de resistir a falsificação por administrador. Regras legadas sem marca exigem conferência manual.
+Vermelho sobre 0902d56 após extrair a seleção de nomes do adaptador. As cinco regressões W09_Propriedade falharam. Seleção indevida com identificação ausente ou divergente, colisão não recusada e dois escopos restritos aceitos.

@@ -397,6 +397,59 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.False(File.Exists(Path.Combine(cfg.PastaDados, "dns-manifesto.backup.json")));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("outra")]
+    [InlineData("duplicada")]
+    public void W09_Propriedade_PreservaTerceiros(string? caso)
+    {
+        const string grupo = "FocoBloqueadorDev";
+        dynamic regra = new System.Dynamic.ExpandoObject();
+        regra.Grouping = grupo;
+        regra.Name = grupo + "-Block-Ext-UDP53";
+        regra.Description = "terceiro";
+        object[] inventario = [regra];
+        if (caso == "duplicada")
+        {
+            dynamic propria = new System.Dynamic.ExpandoObject();
+            propria.Name = regra.Name;
+            propria.Grouping = grupo;
+            propria.Description = "marca";
+            Assert.Throws<InvalidOperationException>(() =>
+                SistemaDnsRedeWindows.SelecionarParaRemocao(grupo, new object[] { regra, propria }, "marca"));
+            return;
+        }
+        Assert.Empty(SistemaDnsRedeWindows.SelecionarParaRemocao(grupo, inventario, caso));
+        regra.Description = "marca";
+        Assert.Single(SistemaDnsRedeWindows.SelecionarParaRemocao(grupo, inventario, "marca"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void W09_Propriedade_Escopo(bool restringirTipo)
+    {
+        dynamic regra = new System.Dynamic.ExpandoObject();
+        regra.Enabled = true;
+        regra.Action = 0;
+        regra.Protocol = 17;
+        regra.Direction = 2;
+        regra.Profiles = int.MaxValue;
+        regra.ApplicationName = null;
+        regra.RemotePorts = "53";
+        regra.RemoteAddresses = "192.0.2.53";
+        regra.LocalAddresses = "*";
+        regra.LocalPorts = "*";
+        regra.serviceName = null;
+        regra.InterfaceTypes = "All";
+        regra.Interfaces = null;
+        var esp = new SistemaDnsRedeWindows.EspecificacaoRegraFw("teste", 0, 17, "53", "192.0.2.53", null);
+        Assert.True(SistemaDnsRedeWindows.Corresponde((object)regra, esp));
+        if (restringirTipo) regra.InterfaceTypes = "Wireless";
+        else regra.Interfaces = new[] { "outra" };
+        Assert.False(SistemaDnsRedeWindows.Corresponde((object)regra, esp));
+    }
+
     [Fact]
     public void W09_AplicadorDnsRede_SemManifestoRemoveRegraFocoEPreservaLoopback()
     {
