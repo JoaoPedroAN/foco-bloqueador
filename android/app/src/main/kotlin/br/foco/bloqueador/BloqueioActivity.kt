@@ -1,11 +1,13 @@
 package br.foco.bloqueador
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
@@ -17,6 +19,28 @@ import java.time.format.DateTimeFormatter
 class BloqueioActivity : Activity() {
     companion object {
         private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
+        private const val VOLTAR = "Voltar ao início"
+
+        // Carrega estilos nativos, tipografia e formato de hora durante a conexão do serviço.
+        fun prepararRecursos(contexto: Context) {
+            val tema = ContextThemeWrapper(contexto, R.style.TemaBloqueio)
+            criarTitulo(tema).paint.measureText("Bloqueado até 00:00")
+            criarBotao(tema).paint.measureText(VOLTAR)
+            ZoneId.systemDefault()
+        }
+
+        private fun criarTitulo(contexto: Context) = TextView(contexto, null, 0).apply {
+            textSize = 26f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+
+        private fun criarBotao(contexto: Context) = Button(contexto, null, 0).apply {
+            setTextColor(Color.WHITE)
+            text = VOLTAR
+            setPadding(48, 24, 48, 24)
+            minHeight = (48 * resources.displayMetrics.density).toInt()
+        }
     }
 
     private val ui = Handler(Looper.getMainLooper())
@@ -45,22 +69,12 @@ class BloqueioActivity : Activity() {
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
             ) { irParaInicio() }
         }
-        titulo = TextView(this).apply { textSize = 26f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; text = textoAte() }
-        val subtitulo = TextView(this).apply {
-            textSize = 16f; setTextColor(Color.LTGRAY); gravity = Gravity.CENTER
-            text = "Este app está na sua lista de foco. Volte aos estudos."
-            setPadding(48, 24, 48, 48)
-        }
-        val voltar = Button(this).apply {
-            background = null
-            setTextColor(Color.WHITE)
-            text = "Voltar ao início"
-            setPadding(48, 24, 48, 24)
-            setOnClickListener { irParaInicio() }
-        }
+        titulo = criarTitulo(this)
+        val voltar = criarBotao(this).apply { setOnClickListener { irParaInicio() } }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            addView(titulo); addView(subtitulo); addView(voltar)
+            addView(titulo)
+            addView(voltar)
         })
     }
 

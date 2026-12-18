@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # As capturas vêm das mesmas sessões dos testes. Preservar a saída mesmo se o Gradle falhar.
 set -eu -o pipefail
-: "${GITHUB_ACTIONS:?Somente no emulador do Actions}"
+if [[ "${GITHUB_ACTIONS:-}" != "true" ]]; then
+  echo "Somente no emulador do Actions" >&2
+  exit 1
+fi
 saida="$1"
 mkdir -p "$saida"
 adb shell mkdir -p /data/local/tmp/a03
@@ -15,7 +18,9 @@ gradle --console=plain connectedDevDebugAndroidTest 2>&1 | tee "$saida/instrumen
 adb logcat -d -s A03Alvo:I A03Prova:I FocoVpn:I FocoSessao:I AndroidRuntime:E | tee "$saida/logcat-app.txt"
 adb pull /data/local/tmp/a03/. "$saida/"
 if (( resultado )); then exit "$resultado"; fi
-grep -q 'atrasoMs=' "$saida/logcat-app.txt"
-for nome in 03a-app-antes-da-sessao 03-recurso-funcionando 03b-notificacao-sessao 03c-app-fora-da-lista-abre 03d-app-depois-do-fim; do
+for caso in frio aquecido; do
+  grep -q "caso=$caso .*atrasoMs=" "$saida/logcat-app.txt"
+done
+for nome in 03a-app-antes-da-sessao 03-recurso-funcionando-frio 03-recurso-funcionando-aquecido 03b-notificacao-sessao 03c-app-fora-da-lista-abre 03d-app-depois-do-fim; do
   test -s "$saida/$nome.png"
 done
