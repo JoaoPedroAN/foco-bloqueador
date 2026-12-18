@@ -99,6 +99,86 @@ class DecisorDeUrlTeste {
         assertTrue(decidir.deveBloquear(chrome, "instagram.com/novo"))
     }
 
+    @Test
+    fun bloqueiaNaLeituraDaReentradaRapida() {
+        for (destino in listOf("br.foco.bloqueador", "outro.app")) {
+            val ambiente = cenario()
+            ambiente.iniciar()
+            ambiente.mudarJanela(chrome)
+            assertTrue(ambiente.ler(chrome, "instagram.com")) // t=0
+            ambiente.mudarJanela(destino)
+            ambiente.avancar(400)
+            ambiente.mudarJanela(chrome)
+            ambiente.avancar(150)
+            assertTrue("retorno de $destino, leitura em t=550 ms", ambiente.ler(chrome, "instagram.com"))
+        }
+    }
+
+    @Test
+    fun rajadaNaMesmaVisitaNaoRelancaBloqueio() {
+        val ambiente = cenario()
+        ambiente.iniciar()
+        ambiente.mudarJanela(chrome)
+        assertTrue(ambiente.ler(chrome, "instagram.com"))
+        for (intervalo in listOf(100L, 300L, 150L, 199L)) {
+            ambiente.avancar(intervalo)
+            ambiente.mudarJanela(chrome)
+            assertFalse(ambiente.ler(chrome, "instagram.com"))
+        }
+    }
+
+    @Test
+    fun saidaAntesDaLeituraDaReentradaIgnoraBarraAntiga() {
+        val ambiente = cenario()
+        ambiente.iniciar()
+        ambiente.mudarJanela(chrome)
+        assertTrue(ambiente.ler(chrome, "instagram.com"))
+        ambiente.mudarJanela("br.foco.bloqueador")
+        ambiente.avancar(400)
+        ambiente.mudarJanela(chrome)
+        ambiente.avancar(100)
+        ambiente.mudarJanela("outro.app")
+        ambiente.avancar(250)
+        assertFalse("callback antigo em t=750 ms", ambiente.ler(chrome, "instagram.com"))
+    }
+
+    @Test
+    fun sessaoExpiradaAntesDaLeituraDaReentradaLiberaDominio() {
+        val ambiente = cenario()
+        ambiente.iniciar()
+        ambiente.avancar(59_500)
+        ambiente.mudarJanela(chrome)
+        assertTrue(ambiente.ler(chrome, "instagram.com"))
+        ambiente.mudarJanela("br.foco.bloqueador")
+        ambiente.avancar(400)
+        ambiente.mudarJanela(chrome)
+        ambiente.avancar(150)
+        assertFalse(ambiente.ler(chrome, "instagram.com"))
+    }
+
+    @Test
+    fun barraInvertidaNaConsultaComOuSemEsquemaPreservaOHost() {
+        confereBarraInvertidaNaUrl("?q=a\\b")
+    }
+
+    @Test
+    fun barraInvertidaNoFragmentoComOuSemEsquemaPreservaOHost() {
+        confereBarraInvertidaNaUrl("#a\\b")
+    }
+
+    private fun confereBarraInvertidaNaUrl(sufixo: String) {
+        for (prefixo in listOf("https://", "")) {
+            val ambiente = cenario()
+            ambiente.iniciar()
+            val livre = "${prefixo}example.com/$sufixo"
+            val bloqueada = "${prefixo}instagram.com/$sufixo"
+            assertEquals(livre, "example.com", UrlDaBarra.host(livre))
+            assertFalse(livre, ambiente.ler(chrome, livre))
+            assertEquals(bloqueada, "instagram.com", UrlDaBarra.host(bloqueada))
+            assertTrue(bloqueada, ambiente.ler(chrome, bloqueada))
+        }
+    }
+
     private fun cenario() = Cenario(pasta.newFolder())
 
     private class Cenario(pasta: File) {
@@ -122,6 +202,9 @@ class DecisorDeUrlTeste {
         )
         val decisor = DecisorDeUrl(controle) { ms }
 
+        // Antes da correção, passar a mudança ao decisor não registra a visita.
+        fun mudarJanela(pacote: String) { decisor.deveBloquear(pacote, null) }
+        fun ler(pacote: String, texto: String) = decisor.deveBloquear(pacote, texto)
         fun iniciar() = assertTrue(controle.iniciar(Duration.ofMinutes(1)).aceita)
         fun avancar(intervaloMs: Long) { ms += intervaloMs }
         fun adicionar(item: ItemLista) = RepositorioLista(arquivo).salvar(listaInicial.comItem(item))
