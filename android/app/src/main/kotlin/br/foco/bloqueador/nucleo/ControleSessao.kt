@@ -3,6 +3,7 @@ package br.foco.bloqueador.nucleo
 import java.io.File
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 
 data class RespostaIniciar(val aceita: Boolean, val motivo: String?)
 
@@ -20,6 +21,7 @@ class ControleSessao(
     /** Pede ao relógio de rede para buscar a hora da internet (pode demorar; quem chama decide a thread). */
     private val atualizarRede: (() -> Unit)? = null,
     private val intervaloGravacao: Duration = Duration.ofMinutes(1),
+    private val agendaHabilitada: Boolean = true,
     private val intervaloRede: Duration = Duration.ofSeconds(30),
 ) {
     companion object {
@@ -28,9 +30,43 @@ class ControleSessao(
     }
 
     @Volatile internal var instanteSimulado: Instant? = null
-    fun agenda(): Agenda = Agenda()
-    fun salvarAgenda(regras: List<Horario>?): Boolean = false
-    val janelaAtiva: Boolean get() = false
+    private val repoAgenda = RepositorioAgenda(File(pasta, "agenda.json"))
+    private var horarios: Agenda? = null
+    private val zona get() = ZoneId.systemDefault()
+
+    private fun gravarAgenda(nova: Agenda): Boolean = try {
+        repoAgenda.salvar(nova)
+        horarios = nova
+        true
+    } catch (_: java.io.IOException) {
+        log("Falha ao salvar agenda.")
+        false
+    }
+
+    fun agenda(): Agenda = synchronized(trava) {
+        if (!agendaHabilitada) return Agenda()
+        val atual = horarios ?: runCatching { repoAgenda.carregar() }.getOrElse {
+            log("Agenda ilegível. Revise os horários.")
+            Agenda()
+        }.also { horarios = it }
+        val vigente = atual.vigente(agora())
+        if (vigente !== atual) gravarAgenda(vigente)
+        vigente
+    }
+
+    fun salvarAgenda(regras: List<Horario>?): Boolean = synchronized(trava) {
+        if (!agendaHabilitada) return false
+        val atual = agenda()
+        val nova = if (regras == null) atual.cancelar() else atual.salvar(regras, agora(), zona) ?: return false
+        gravarAgenda(nova)
+    }
+
+    val janelaAtiva: Boolean get() = synchronized(trava) {
+        val a = agenda()
+        a.regras.isNotEmpty() && a.consultar(agora(), zona).first
+    }
+
+    val manualAtiva: Boolean get() = synchronized(trava) { sessao?.ativa == true || corrompida }
 
     private val arquivoSessao = File(pasta, "sessao.json")
     private val arquivoLista = File(pasta, "lista.json")
@@ -46,7 +82,7 @@ class ControleSessao(
     private var listaCache: ListaBloqueio? = null
     private var listaModificada = -1L
 
-    private fun agora(): Instant = relogios.rede.obterHoraUtc() ?: relogios.sistema.agoraUtc
+    private fun agora(): Instant = instanteSimulado ?: relogios.rede.obterHoraUtc() ?: relogios.sistema.agoraUtc
 
     /** Lê sessao.json. Ilegível ⇒ bloqueio por no máximo 12 h depois da última gravação (nunca vira "sem sessão"). */
     fun carregar() = synchronized(trava) {
@@ -65,17 +101,22 @@ class ControleSessao(
 
     val corrompida: Boolean get() = synchronized(trava) { corrompidaAte != null && agora() < corrompidaAte!! }
 
-    val bloqueioAtivo: Boolean get() = synchronized(trava) { sessao?.ativa == true || corrompida }
+    val bloqueioAtivo: Boolean get() = synchronized(trava) { manualAtiva || janelaAtiva }
 
     /** Quando o bloqueio acaba (sessão normal ou o teto de 12 h da sessão corrompida). */
-    val fimUtc: Instant? get() = synchronized(trava) { if (sessao?.ativa == true) sessao!!.fimUtc else corrompidaAte ?: sessao?.fimUtc }
+    val fimUtc: Instant? get() = synchronized(trava) {
+        val fim = if (sessao?.ativa == true) sessao!!.fimUtc else corrompidaAte ?: sessao?.fimUtc
+        if (agenda().regras.isEmpty()) return fim
+        val (ativa, ate) = agenda().consultar(agora(), zona, fim?.takeIf { manualAtiva })
+        if (ativa) ate else fim
+    }
 
     fun horaParaConfirmar(): Instant = agora()
 
     fun usaHoraLocal(): Boolean = relogios.rede.obterHoraUtc() == null
 
     fun iniciar(duracao: Duration, minutoConfirmado: Long? = null): RespostaIniciar = synchronized(trava) {
-        if (bloqueioAtivo) return RespostaIniciar(false, "ja_ativa")
+        if (manualAtiva) return RespostaIniciar(false, "ja_ativa")
         val r = Sessao.iniciar(duracao, relogios, limites)
         val nova = r.sessao ?: return RespostaIniciar(false, r.motivo!!.paraTexto())
         if (minutoConfirmado != null) {
@@ -117,7 +158,11 @@ class ControleSessao(
 
     fun tempoRestante(): Duration? = synchronized(trava) {
         if (!bloqueioAtivo) return null
-        sessao?.tempoRestante ?: Duration.between(agora(), corrompidaAte!!)
+        val manual = if (corrompida) Duration.between(agora(), corrompidaAte!!) else sessao?.tempoRestante
+        if (agenda().regras.isEmpty()) return manual
+        val inicio = agora()
+        val (ativa, ate) = agenda().consultar(inicio, zona, manual?.let { inicio.plus(it) })
+        if (ativa) Duration.between(inicio, ate) else manual
     }
 
     fun adicionarItem(item: ItemLista): String? = synchronized(trava) {

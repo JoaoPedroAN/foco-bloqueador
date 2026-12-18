@@ -25,6 +25,7 @@ object ControleGlobal {
         val c = ControleSessao(
             contexto.applicationContext.filesDir, Relogios(RelogioMonotonicoAndroid(), RelogioSistemaReal(), rede),
             Limites.atual, { ListaPadrao.atual }, { Log.i("FocoSessao", it) },
+            agendaHabilitada = BuildConfig.EH_DEV,
             atualizarRede = { Thread({ rede.atualizar() }, "foco-hora").start() },
         )
         c.carregar()
