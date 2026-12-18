@@ -53,11 +53,31 @@ class ControleSessaoTeste {
         assertEquals(atualizado, c.fimUtc)
     }
 
-    @Test fun naoIniciaConfirmacaoQuandoHoraDeRedeDesaparece() {
+    @Test fun confirmaOfflineUsaRelogioLocalERessincronizaSemAmpliarDuracao() {
         val c = controle()
-        val prazo = t0.plusSeconds(300).epochSecond / 60
+        val duracao = Duration.ofMinutes(5)
         rede.hora = null
-        assertEquals("hora_indisponivel", c.iniciar(Duration.ofMinutes(5), prazo).motivo)
+        val prazo = t0.plus(duracao).epochSecond / 60
+        assertTrue(c.iniciar(duracao, prazo).aceita)
+        assertEquals(t0.plus(duracao), c.fimUtc)
+        assertTrue(File(pasta, "sessao.json").isFile)
+        sistema.agoraUtc = t0.plus(Duration.ofHours(3))
+        assertTrue(c.bloqueioAtivo)
+        mono.avancar(Duration.ofMinutes(2))
+        rede.hora = t0.plus(Duration.ofMinutes(2))
+        c.tick()
+        assertTrue(c.bloqueioAtivo)
+        assertEquals(Duration.ofMinutes(3), c.tempoRestante())
+        assertEquals(t0.plus(duracao), c.fimUtc)
+    }
+
+    @Test fun confirmaOfflineRecusaQuandoMudouOMinutoApresentado() {
+        val c = controle()
+        rede.hora = null
+        val duracao = Duration.ofMinutes(5)
+        val prazo = t0.plus(duracao).epochSecond / 60
+        avancar(Duration.ofMinutes(1))
+        assertEquals("fim_confirmado_mudou", c.iniciar(duracao, prazo).motivo)
         assertFalse(File(pasta, "sessao.json").exists())
     }
 

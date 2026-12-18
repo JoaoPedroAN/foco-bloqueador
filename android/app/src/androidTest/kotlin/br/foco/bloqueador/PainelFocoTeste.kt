@@ -29,7 +29,13 @@ class PainelFocoTeste {
     @get:Rule val regra = createComposeRule()
 
     private val estado = EstadoPainel(
-        permissoes = mapOf(PermissaoPainel.VPN to true, PermissaoPainel.ACESSIBILIDADE to false),
+        permissoes = mapOf(
+            PermissaoPainel.VPN to true,
+            PermissaoPainel.ACESSIBILIDADE to false,
+            PermissaoPainel.ADMIN to false,
+            PermissaoPainel.BATERIA to false,
+            PermissaoPainel.RESTRITAS to null,
+        ),
         lista = ListaBloqueio(grupos = listOf(GrupoBloqueio("teste", "Grupo de teste", dominios = listOf("example.org")))),
     )
 
@@ -59,6 +65,10 @@ class PainelFocoTeste {
         montar()
         regra.onNodeWithText("VPN: concluído").performScrollTo().assertIsDisplayed()
         regra.onNodeWithText("Acessibilidade: pendente").performScrollTo().assertIsDisplayed()
+        regra.onNodeWithText("Administrador do dispositivo: pendente").performScrollTo().assertIsDisplayed()
+        regra.onNodeWithText("Isenção de bateria: pendente").performScrollTo().assertIsDisplayed()
+        regra.onNodeWithText("Configurações restritas: verificar se necessário").performScrollTo().assertIsDisplayed()
+        regra.onNodeWithText("Se o Android impedir a ativação", substring = true).performScrollTo().assertIsDisplayed()
         Shell.foto("a06-01-permissoes")
     }
 
@@ -68,6 +78,8 @@ class PainelFocoTeste {
         regra.onNodeWithTag("duracao").performScrollTo().performTextInput("5")
         regra.onNodeWithText("Revisar sessão").performScrollTo().performClick()
         regra.onNodeWithText("Não será possível parar até 17:05. Confirmar?").assertIsDisplayed()
+        regra.onNodeWithText("Sem proteção adicional contra desinstalação.").assertIsDisplayed()
+        regra.onNodeWithText("O Android pode limitar o serviço em segundo plano.").assertIsDisplayed()
         regra.runOnIdle { assertNull(pedido) }
         Shell.foto("a06-02-confirmacao")
         regra.onNodeWithText("Cancelar").performClick()
@@ -90,6 +102,12 @@ class PainelFocoTeste {
         regra.runOnIdle { assertNull(pedido) }
         regra.onNodeWithText("Confirmar").performClick()
         regra.runOnIdle { assertEquals(5, pedido) }
+    }
+
+    @Test fun Onboarding_PermiteReconferirVpnAposVerificacao() {
+        montar()
+        regra.onNodeWithText("VPN: concluído").performScrollTo().performClick()
+        regra.onNodeWithText("Continuar para VPN").assertIsDisplayed()
     }
 
     @Test fun Tela_SemBotaoParar() {
