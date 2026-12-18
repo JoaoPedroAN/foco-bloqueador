@@ -1,0 +1,24 @@
+--------- beginning of main
+12-18 05:59:32.014  5697  5697 I A03Alvo : aberturaNs=562707765596
+12-18 05:59:33.317  5628  5686 I A03Prova: renderPreparadoNs=564191623187 renderResultado=0
+12-18 05:59:37.849  5697  5697 I A03Alvo : aberturaNs=568723839446
+12-18 05:59:38.266  5628  5628 I A03Prova: eventoMs=568760 recebidoNs=569075201272 decisaoMs=569141 decisaoNs=569075518815
+12-18 05:59:38.357  5628  5628 I A03Prova: bloqueioCreateNs=569232460205
+12-18 05:59:38.398  5628  5628 I A03Prova: bloqueioResumeNs=569273140158
+12-18 05:59:40.370  5628  5642 I A03Prova: caso=frio pedidoNs=568691423395 aberturaNs=568723839446 quadroNs=569620913101 uiNs=569756293476 quadrosDescartados=0 atrasoMs=897.073655 atrasoUiMs=1032.45403 limiteMs=1000 fim=06:00
+12-18 05:59:45.018  5697  5697 I A03Alvo : aberturaNs=575892666510
+12-18 05:59:45.410  5628  5628 I A03Prova: eventoMs=575914 recebidoNs=576191508305 decisaoMs=576285 decisaoNs=576191777849
+12-18 05:59:45.459  5628  5628 I A03Prova: bloqueioCreateNs=576334428907
+12-18 05:59:45.496  5628  5628 I A03Prova: bloqueioResumeNs=576370867169
+12-18 05:59:47.478  5628  5642 I A03Prova: caso=aquecido pedidoNs=575822393123 aberturaNs=575892666510 quadroNs=576520787939 uiNs=576834818943 quadrosDescartados=0 atrasoMs=628.121429 atrasoUiMs=942.152433 limiteMs=1000 fim=06:00
+12-18 06:00:38.038  5697  5697 I A03Alvo : aberturaNs=628909602148
+12-18 06:00:45.774  5628  5642 I A04Prova: sessão ativa sem VPN; site livre renderizado no Chrome
+12-18 06:00:48.774  5628  5628 I A04Prova: decisão de bloqueio pela barra de endereço
+12-18 06:00:48.985  5628  5628 I A03Prova: bloqueioCreateNs=639860146551
+12-18 06:00:49.023  5628  5628 I A03Prova: bloqueioResumeNs=639897838116
+12-18 06:00:52.406  5628  5642 I A04Prova: sessão ativa sem VPN; tela de bloqueio confirmada
+12-18 06:01:52.404  5628  5642 I A04Prova: sessão expirada; Chrome segue em primeiro plano no Instagram
+12-18 06:01:52.532  5628  5628 I A03Prova: bloqueioResumeNs=703406846138
+12-18 06:01:57.372  5628  6642 I FocoVpn : iniciar(1 min): aceita=true motivo=null
+12-18 06:01:57.409  5628  6642 I FocoVpn : túnel DNS ativo
+12-18 06:02:57.443  5628  6642 I FocoVpn : sessão terminou: desligando a VPN

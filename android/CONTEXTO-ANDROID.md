@@ -31,6 +31,12 @@
 - **A04 rodada 2.** A supressão de 750 ms passa a valer por visita ao navegador. Uma mudança confirmada do pacote em primeiro plano cancela a leitura anterior. Na volta, uma nova leitura após o agrupamento de 150 ms revalida sessão, janela e barra. O extrator passou a aceitar barra invertida após a autoridade, incluindo em consultas e fragmentos. A [resposta à revisão](../revisoes/android/A04-resposta-rodada1.md) registra os testes e as evidências.
 - [Run 50211463752](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50211463752), commit `e030cb5`: 347 JVM aprovados de 348 (um ignorado intencionalmente no prod), 4/4 instrumentados no Android 17 e zero falhas. A03 no mesmo run: primeiro quadro em **847,38 ms a frio** e **522,25 ms a quente**, sob o limite de 1.000 ms. A confirmação separada do título levou 1.068,85 ms e 635,65 ms. [Evidências da rodada 2](../evidencias/A04/rodada2-50211463752/).
 
+- **A05 rodada 1 validada no [run 50234299693](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50234299693)**, commit `58308b8`, Android 17. Os jobs `unitarios` (5m8s) e `emulador` (18m56s) passaram. O Foco tem receiver de administrador opcional (`FocoAdminReceiver`), bloqueio de páginas sensíveis de Configurações durante a sessão (`LeitorConfiguracoes` / `DecisorDeConfiguracoes`, com suporte AOSP/Compose `SpaActivity` e One UI em português e inglês), restauração após boot (`FocoBootReceiver`) e tela de orientação de VPN e bateria (`OrientacaoVpnActivity`), além de reconexão em `onRevoke`.
+- JVM dev/prod: **362 testes** reportados, **361 passaram**, **0 falharam**, **1 ignorado** intencionalmente no `prod` (`listaDevUsaDominiosDeTesteFocoLocal`). Instrumentados: **5 de 5 passaram** (`AppAbreTeste`, `VpnBloqueiaInstagramTeste`, `AcessibilidadeBloqueiaAppTeste`, `AcessibilidadeBloqueiaUrlTeste`, `TravaManifestoTeste`).
+- A03 no mesmo run: primeiro quadro em **897,07 ms a frio** e **628,12 ms a quente**, sob o limite de 1.000 ms (UI Automator: **1.032,45 ms** e **942,15 ms**).
+- Provas A05 (`prova-a05.sh`): `Trava_AbrirInfoDoApp_Fechada PASSOU`, `Trava_AbrirAcessibilidade_Fechada PASSOU`, `Trava_DesinstalarFalha PASSOU` (`DELETE_FAILED_DEVICE_POLICY_MANAGER`), `Trava_RebootReaplica PASSOU` (`FocoBoot: sessão ativa restaurada no boot`, `reboot_ms=58825`, `boot_ate_vpn_ms=40393`, `boot_ate_bloqueio_verificado_ms=48567`), `Fim_TudoLiberado PASSOU` e desinstalação limpa após remoção do admin fora da sessão (`Success`). P2 DNS particular (`private_dns_mode=hostname`, `dns.google` validado em `wlan0`): antes da sessão `instagram.com` resolveu (`57.144.220.34`); com a VPN ativa (`tun0`, `DnsAddresses: [ /10.77.0.1 ]`), retornou `ping: unknown host instagram.com` (`nao_resolveu`).
+- Histórico da rodada 1 em [evidencias/A05](../evidencias/A05/): vermelho inicial no [run 50214860123](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50214860123) (`300523d`); compilação em `50215477405` (`11f3899`); latência A03 e ajustes intermediários em `50223058016` (`4a68d25`), `50225877712` (`68de2c9`), `50228690318` (`d775d96`) e `50231589673` (`13ae413`); evidências completas da execução verde em [`evidencias/A05/runner-50234299693/`](../evidencias/A05/runner-50234299693/).
+
 ## Comandos (só no Actions, `.github/workflows/android.yml`; nada instalado no notebook)
 - JVM: `gradle testDevDebugUnitTest testProdDebugUnitTest` (dentro de `android/`)
 - APK dev: `gradle assembleDevDebug`
@@ -51,4 +57,4 @@
 - `org.json` do Android é só stub nos testes JVM: por isso `testImplementation("org.json:json")`.
 
 ## Próximos passos
-Encaminhar a rodada 2 do A04 para revisão independente.
+Encaminhar a rodada 1 do A05 para revisão independente (após aprovação, seguir para A06).

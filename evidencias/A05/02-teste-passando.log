@@ -1,0 +1,32 @@
+﻿Run verde: https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50234299693 (commit 58308b8)
+JVM: 362 testes, 361 passaram, 0 falharam, 1 ignorados
+Instrumentados: 5 testes, 5 passaram, 0 falharam, 0 ignorados
+
+=== A03 latência ===
+12-18 05:59:40.370  5628  5642 I A03Prova: caso=frio pedidoNs=568691423395 aberturaNs=568723839446 quadroNs=569620913101 uiNs=569756293476 quadrosDescartados=0 atrasoMs=897.073655 atrasoUiMs=1032.45403 limiteMs=1000 fim=06:00
+12-18 05:59:47.478  5628  5642 I A03Prova: caso=aquecido pedidoNs=575822393123 aberturaNs=575892666510 quadroNs=576520787939 uiNs=576834818943 quadrosDescartados=0 atrasoMs=628.121429 atrasoUiMs=942.152433 limiteMs=1000 fim=06:00
+
+=== A05 provas no emulador ===
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+Success: Active admin set to component br.foco.bloqueador.dev/br.foco.bloqueador.FocoAdminReceiver
+P2 antes (hostname=dns.google): PING instagram.com (57.144.220.34) 56(84) bytes of data.
+
+--- instagram.com ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+P2 durante: ping: unknown host instagram.com
+P2 resultado: nao_resolveu
+Trava_AbrirInfoDoApp_Fechada PASSOU
+Trava_AbrirAcessibilidade_Fechada PASSOU
+Failure [DELETE_FAILED_DEVICE_POLICY_MANAGER]
+Trava_DesinstalarFalha PASSOU
+12-18 06:05:25.950  2007  2007 I FocoBoot: sessão ativa restaurada no boot
+Trava_RebootReaplica PASSOU reboot_ms=58825 boot_ate_vpn_ms=40393 boot_ate_bloqueio_verificado_ms=48567
+Fim_TudoLiberado PASSOU
+Success
+Cleanup: desinstalação sem administrador PASSOU
+
+=== A05 logcat pós-reboot ===
+--------- beginning of main
+12-18 06:05:25.950  2007  2007 I FocoBoot: sessão ativa restaurada no boot
+12-18 06:05:26.463  2007  3180 I FocoSessao: sessão provisória ressincronizada com a hora da internet.
+12-18 06:05:27.145  2007  3180 I FocoVpn : túnel DNS ativo

@@ -1,0 +1,4 @@
+--------- beginning of main
+12-18 06:05:25.950  2007  2007 I FocoBoot: sessão ativa restaurada no boot
+12-18 06:05:26.463  2007  3180 I FocoSessao: sessão provisória ressincronizada com a hora da internet.
+12-18 06:05:27.145  2007  3180 I FocoVpn : túnel DNS ativo
