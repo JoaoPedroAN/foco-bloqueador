@@ -33,3 +33,7 @@ Verde depois de 7d0d70f. Regressão local isolada 513 Núcleo, 24 App e 8 unidad
 Com servidor em porta efêmera e interfaces simuladas, iniciar sessão e fazer consulta liberada sem resposta externa. Esperar SERVFAIL, listeners ativos e proteção incompleta no status. Consulta local bloqueada não deve apagar o aviso. Resposta externa NXDOMAIN prova disponibilidade do encaminhamento, assim como sucesso. Em nova falha, terminar a sessão, devolver DHCP, desligar servidor e retirar o aviso após limpeza. Sem sondagem externa no notebook.
 Vermelho sobre 5b4c364. W09_SaudeDoEncaminhamento recebeu SERVFAIL nos dois caminhos com servidor ativo, mas DnsIncompleto permaneceu falso.
 Verde após ac926ea. Passaram 515 Núcleo, 24 App e 8 unidades de Sistema. O status representa a última resposta externa das regras atuais, sem garantia de conectividade antes da primeira consulta.
+## Categoria da lista no runner
+
+Com a versão fixada pelo hash, usar um domínio adulto constante que pertença à fonte, ausente no hosts e fora da lista padrão. Exigir que sem a fonte a regra local encaminhe e com a fonte bloqueie. Consultar somente DNS no runner e conferir subdomínio, essenciais e restauração. Falhar se a amostra deixar de pertencer à fonte. Nunca abrir o domínio.
+Checagem estática da amostra com o conteúdo fixado e SHA-256 confirmado. Falhou para ad.doubleclick.net e passou para pornhub.com. A solução compilou e a regressão isolada manteve 547 testes passando. O teste de sistema depende do Actions.

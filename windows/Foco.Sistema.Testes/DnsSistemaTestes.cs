@@ -72,11 +72,18 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
         try
         {
             await _s.UsarListaDeProducao();
-            // Domínio de anúncios conhecido na revisão pública fixada da lista.
-            const string dominioPorno = "ad.doubleclick.net";
+            // Amostra da categoria adulta na revisão fixada. Somente consulta DNS.
+            const string dominioPorno = "pornhub.com";
             var upd = await _s.Enviar(new { cmd = "atualizar-listas" });
             Assert.True(upd.GetProperty("ok").GetBoolean(), upd.ToString());
             Assert.True(File.Exists(ConfigServico.Dev.ArquivoListaPorno));
+            var fonte = ListaPornoStevenBlack.Analisar(File.ReadAllBytes(ConfigServico.Dev.ArquivoListaPorno),
+                ListaPornoStevenBlack.Sha256Padrao);
+            Assert.True(fonte.Valida, fonte.Erro);
+            Assert.Contains(dominioPorno, fonte.Dominios);
+            var padrao = ListaPadrao.Carregar(false);
+            Assert.Equal(AcaoFiltroDns.RepassarUpstream, new RegrasFiltroDns(padrao, null, padrao).Decidir(dominioPorno).Acao);
+            Assert.Equal(AcaoFiltroDns.Bloquear, new RegrasFiltroDns(padrao, fonte.Dominios, padrao).Decidir(dominioPorno).Acao);
             // Nunca vai para o arquivo hosts do Windows
             Assert.DoesNotContain(dominioPorno, File.ReadAllText(CaminhoHosts));
 
