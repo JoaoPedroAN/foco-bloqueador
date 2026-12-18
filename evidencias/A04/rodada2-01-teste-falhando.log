@@ -1,0 +1,13 @@
+GitHub Actions | android | run 50210923009 | commit 2af8c76
+unitarios: falhou | emulador: ignorado pela dependência
+
+JVM: 174 testes, 170 passaram, 4 falharam, 0 ignorados
+ERRO: 4 teste(s) falharam
+FALHOU barraInvertidaNaConsultaComOuSemEsquemaPreservaOHost
+  https://example.com/?q=a\b expected:<example.com> but was:<null>
+FALHOU saidaAntesDaLeituraDaReentradaIgnoraBarraAntiga
+  callback antigo em t=750 ms
+FALHOU bloqueiaNaLeituraDaReentradaRapida
+  retorno de br.foco.bloqueador, leitura em t=550 ms
+FALHOU barraInvertidaNoFragmentoComOuSemEsquemaPreservaOHost
+  https://example.com/#a\b expected:<example.com> but was:<null>

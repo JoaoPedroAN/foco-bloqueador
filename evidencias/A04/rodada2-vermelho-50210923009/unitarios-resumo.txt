@@ -1,0 +1,68 @@
+JVM: 174 testes, 170 passaram, 4 falharam, 0 ignorados
+ERRO: 4 teste(s) falharam
+FALHOU br.foco.bloqueador.nucleo.DecisorDeUrlTeste.barraInvertidaNaConsultaComOuSemEsquemaPreservaOHost: java.lang.AssertionError: https://example.com/?q=a\b expected:<example.com> but was:<null>
+java.lang.AssertionError: https://example.com/?q=a\b expected:<example.com> but was:<null>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at br.foco.bloqueador.nucleo.DecisorDeUrlTeste.confereBarraInvertidaNaUrl(DecisorDeUrlTeste.kt:175)
+	at br.foco.bloqueador.nucleo.DecisorDeUrlTeste.barraInvertidaNaConsultaComOuSemEsquemaPreservaOHost(DecisorDeUrlTeste.kt:161)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRu
+FALHOU br.foco.bloqueador.nucleo.DecisorDeUrlTeste.saidaAntesDaLeituraDaReentradaIgnoraBarraAntiga: java.lang.AssertionError: callback antigo em t=750 ms
+java.lang.AssertionError: callback antigo em t=750 ms
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertFalse(Assert.java:65)
+	at br.foco.bloqueador.nucleo.DecisorDeUrlTeste.saidaAntesDaLeituraDaReentradaIgnoraBarraAntiga(DecisorDeUrlTeste.kt:142)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4Cla
+FALHOU br.foco.bloqueador.nucleo.DecisorDeUrlTeste.bloqueiaNaLeituraDaReentradaRapida: java.lang.AssertionError: retorno de br.foco.bloqueador, leitura em t=550 ms
+java.lang.AssertionError: retorno de br.foco.bloqueador, leitura em t=550 ms
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at br.foco.bloqueador.nucleo.DecisorDeUrlTeste.bloqueiaNaLeituraDaReentradaRapida(DecisorDeUrlTeste.kt:113)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runner
+FALHOU br.foco.bloqueador.nucleo.DecisorDeUrlTeste.barraInvertidaNoFragmentoComOuSemEsquemaPreservaOHost: java.lang.AssertionError: https://example.com/#a\b expected:<example.com> but was:<null>
+java.lang.AssertionError: https://example.com/#a\b expected:<example.com> but was:<null>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at br.foco.bloqueador.nucleo.DecisorDeUrlTeste.confereBarraInvertidaNaUrl(DecisorDeUrlTeste.kt:175)
+	at br.foco.bloqueador.nucleo.DecisorDeUrlTeste.barraInvertidaNoFragmentoComOuSemEsquemaPreservaOHost(DecisorDeUrlTeste.kt:166)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRun
