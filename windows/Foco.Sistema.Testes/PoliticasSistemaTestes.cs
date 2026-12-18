@@ -47,6 +47,8 @@ public class PoliticasSistemaTestes
         public List<string> FalhasRede { get; } = [];
         public HashSet<string> DocumentosHttpOk { get; } = [];
         public Dictionary<string, int> DocumentosHttpStatus { get; } = [];
+        public Dictionary<string, string> DocumentosFalhas { get; } = [];
+        private readonly Dictionary<string, string> _requisicoesDocumento = [];
 
         private CdpSessao(Process proc, string perfil) => (_proc, _perfil) = (proc, perfil);
 
@@ -116,8 +118,27 @@ public class PoliticasSistemaTestes
                 if (doc.TryGetProperty("method", out var mProp))
                 {
                     var m = mProp.GetString();
+                    if (m == "Network.requestWillBeSent" && doc.TryGetProperty("params", out var reqParams)
+                        && reqParams.TryGetProperty("type", out var reqTipo) && reqTipo.GetString() == "Document"
+                        && reqParams.TryGetProperty("requestId", out var reqIdProp)
+                        && reqParams.TryGetProperty("request", out var reqObj)
+                        && reqObj.TryGetProperty("url", out var reqUrlProp)
+                        && reqIdProp.GetString() is { } rId && reqUrlProp.GetString() is { } rUrl)
+                    {
+                        _requisicoesDocumento[rId] = rUrl;
+                    }
                     if (m == "Network.loadingFailed" && doc.TryGetProperty("params", out var p) && p.TryGetProperty("errorText", out var err))
-                        FalhasRede.Add(err.GetString() ?? "");
+                    {
+                        var textoErro = err.GetString() ?? "";
+                        FalhasRede.Add(textoErro);
+                        if (p.TryGetProperty("type", out var fTipo) && fTipo.GetString() == "Document"
+                            && p.TryGetProperty("requestId", out var fIdProp)
+                            && fIdProp.GetString() is { } fId
+                            && _requisicoesDocumento.TryGetValue(fId, out var fUrl))
+                        {
+                            DocumentosFalhas[fUrl] = textoErro;
+                        }
+                    }
                     if (m == "Network.responseReceived" && doc.TryGetProperty("params", out var resposta)
                         && resposta.GetProperty("type").GetString() == "Document")
                     {
@@ -161,6 +182,7 @@ public class PoliticasSistemaTestes
             FalhasRede.Clear();
             DocumentosHttpOk.Clear();
             DocumentosHttpStatus.Clear();
+            DocumentosFalhas.Clear();
             var resposta = await EnviarAsync("Page.navigate", new { url });
             if (resposta.TryGetProperty("result", out var resultado) && resultado.TryGetProperty("errorText", out var erro))
                 FalhasRede.Add(erro.GetString() ?? "");
@@ -173,6 +195,7 @@ public class PoliticasSistemaTestes
             FalhasRede.Clear();
             DocumentosHttpOk.Clear();
             DocumentosHttpStatus.Clear();
+            DocumentosFalhas.Clear();
             await EnviarAsync("Page.reload", new { ignoreCache = true });
             await Task.Delay(esperaMs);
             await LerPaginaAsync();

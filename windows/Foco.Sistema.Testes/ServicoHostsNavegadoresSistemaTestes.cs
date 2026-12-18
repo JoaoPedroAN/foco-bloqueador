@@ -181,6 +181,7 @@ public partial class ServicoSistemaTestes
             cdp.FalhasRede.Clear();
             cdp.DocumentosHttpOk.Clear();
             cdp.DocumentosHttpStatus.Clear();
+            cdp.DocumentosFalhas.Clear();
             var resposta = await cdp.EnviarAsync("Page.navigate", new { url }, ct);
             if (resposta.GetProperty("result").TryGetProperty("errorText", out var erro))
             {
@@ -204,11 +205,10 @@ public partial class ServicoSistemaTestes
                         return new(false, $"{url}: HTTP {status}");
                     }
                 }
-                if (cdp.FalhasRede.Count > 0)
+                if (cdp.DocumentosFalhas.TryGetValue(url, out var falha))
                 {
-                    var motivos = string.Join(", ", cdp.FalhasRede);
-                    return new(false, $"{url}: {motivos}",
-                        cdp.FalhasRede.Any(m => m is "net::ERR_ADDRESS_INVALID" or "net::ERR_NAME_NOT_RESOLVED" or "net::ERR_CONNECTION_REFUSED"));
+                    return new(false, $"{url}: {falha}",
+                        falha is "net::ERR_ADDRESS_INVALID" or "net::ERR_NAME_NOT_RESOLVED" or "net::ERR_CONNECTION_REFUSED");
                 }
                 await Task.Delay(50, ct);
             }
