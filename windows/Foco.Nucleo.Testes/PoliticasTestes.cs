@@ -380,6 +380,94 @@ public class PoliticasTestes
         finally { try { Directory.Delete(pasta, true); } catch { } }
     }
 
+    [Fact]
+    public void W04_Manifesto_CriacaoInicialUsaTemporarioESemResiduo()
+    {
+        var pasta = Directory.CreateTempSubdirectory("foco-w04-atomico-");
+        try
+        {
+            var manifesto = Path.Combine(pasta.FullName, "manifesto.json");
+            var temporario = manifesto + ".foco.tmp";
+            var registro = new RegistroFalsoPoliticas();
+            var aplicador = new AplicadorPoliticas(manifesto, registro, () => []);
+            Directory.CreateDirectory(temporario);
+
+            Record.Exception(() => aplicador.Aplicar([]));
+            Assert.False(File.Exists(manifesto));
+
+            Directory.Delete(temporario);
+            Assert.Equal(0, aplicador.Aplicar([]).Erros);
+            using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(manifesto));
+            Assert.NotEmpty(json.RootElement.GetProperty("Registros").EnumerateObject());
+            Assert.False(File.Exists(temporario));
+        }
+        finally { pasta.Delete(recursive: true); }
+    }
+
+    [Theory]
+    [InlineData(@"SOFTWARE\Policies\Google\Chrome\URLBlocklist")]
+    [InlineData(@"SOFTWARE\Policies\Mozilla\Firefox\WebsiteFilter\Block")]
+    public void W04_Manifesto_SegundaAplicacaoInterrompidaRastreiaSubchaveCriada(string subchave)
+    {
+        var pasta = Directory.CreateTempSubdirectory("foco-w04-subchave-");
+        try
+        {
+            var manifesto = Path.Combine(pasta.FullName, "manifesto.json");
+            var registro = new RegistroFalsoPoliticas();
+            registro.SemearChave(MontadorPoliticas.CaminhoRegistroFirefox);
+            var aplicador = new AplicadorPoliticas(manifesto, registro, () => [],
+                _ => throw new IOException("Interrupção simulada antes da gravação final."));
+            Assert.Equal(0, aplicador.Aplicar([]).Erros);
+            Assert.False(registro.ChaveExiste(subchave));
+
+            registro.CaminhoQueFalhaNaLeitura = subchave;
+            Assert.Throws<IOException>(() => aplicador.Aplicar(["example.com"]));
+            Assert.True(registro.ChaveExiste(subchave));
+
+            registro.CaminhoQueFalhaNaLeitura = null;
+            var reiniciado = new AplicadorPoliticas(manifesto, registro, () => []);
+            Assert.Equal(0, reiniciado.Reverter().Erros);
+            Assert.False(registro.ChaveExiste(subchave));
+            Assert.False(reiniciado.TemManifesto);
+        }
+        finally { pasta.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public void W04_Registro_TipoDesconhecidoPermaneceIntacto()
+    {
+        var pasta = Directory.CreateTempSubdirectory("foco-w04-tipo-");
+        try
+        {
+            const string chave = @"SOFTWARE\Policies\Google\Chrome";
+            const string nome = "DnsOverHttpsMode";
+            var registro = new RegistroFalsoPoliticas();
+            var original = new ValorRegistroPolitica(TipoValorRegistro.Outro, new byte[] { 1, 2 });
+            registro.DefinirValor(chave, nome, original);
+            var aplicador = new AplicadorPoliticas(Path.Combine(pasta.FullName, "manifesto.json"), registro, () => []);
+
+            Assert.Equal(1, aplicador.Aplicar(["example.com"]).Erros);
+            Assert.Equal(original, registro.LerValores(chave)[nome]);
+            Assert.Equal(0, aplicador.Reverter().Erros);
+            Assert.Equal(original, registro.LerValores(chave)[nome]);
+        }
+        finally { pasta.Delete(recursive: true); }
+    }
+
+    [Theory]
+    [InlineData("123")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    public void W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(string item)
+    {
+        var json = "{\"policies\":{\"WebsiteFilter\":{\"Block\":[" + item + "]}}}";
+        var aplicado = MontadorPoliticas.AplicarEmPoliciesJson("{}", null, ["*://*.example.com/*"]);
+        Assert.Throws<PoliticaExternaInvalidaException>(() =>
+            MontadorPoliticas.AplicarEmPoliciesJson(json, null, ["*://*.example.com/*"]));
+        Assert.Throws<PoliticaExternaInvalidaException>(() =>
+            MontadorPoliticas.ReverterDePoliciesJson(json, aplicado.Manifesto));
+    }
+
     // ---- 3. Integração MotorServico (sessão, agenda, sobreposição, R3, reinício, reaplicação) ----
 
     [Fact]

@@ -1,0 +1,117 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Text.Json;
+
+namespace Foco.Sistema.Testes;
+
+/// <summary>Controle WebDriver BiDi de um Firefox headless com perfil descartável do runner.</summary>
+internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
+{
+    private readonly ClientWebSocket _socket = new();
+    private int _sequencia;
+    private string _contexto = "";
+
+    public static async Task<FirefoxBidi> IniciarAsync(string exe, string pasta)
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var porta = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+
+        var destino = Directory.CreateDirectory(Path.Combine(pasta, $"perfil-{Guid.NewGuid():N}")).FullName;
+        var inicio = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true };
+        foreach (var arg in new[] { "-headless", "-no-remote", "-profile", destino, $"--remote-debugging-port={porta}", "about:blank" })
+            inicio.ArgumentList.Add(arg);
+
+        var processo = Process.Start(inicio) ?? throw new InvalidOperationException("Firefox não iniciou.");
+        var firefox = new FirefoxBidi(processo);
+        try
+        {
+            using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            while (true)
+            {
+                using var teste = new TcpClient();
+                try
+                {
+                    await teste.ConnectAsync(IPAddress.Loopback, porta, limite.Token);
+                    break;
+                }
+                catch (SocketException) when (!processo.HasExited)
+                {
+                    await Task.Delay(200, limite.Token);
+                }
+            }
+            await firefox._socket.ConnectAsync(new Uri($"ws://127.0.0.1:{porta}/session"), limite.Token);
+            ExigirSucesso("session.new", await firefox.EnviarAsync("session.new", new { capabilities = new { } }));
+            var arvore = ExigirSucesso("browsingContext.getTree",
+                await firefox.EnviarAsync("browsingContext.getTree", new { maxDepth = 0 }));
+            firefox._contexto = arvore.GetProperty("contexts")[0].GetProperty("context").GetString()!;
+            return firefox;
+        }
+        catch
+        {
+            await firefox.DisposeAsync();
+            throw;
+        }
+    }
+
+    public Task<JsonElement> NavegarAsync(string url) =>
+        EnviarAsync("browsingContext.navigate", new { context = _contexto, url, wait = "complete" });
+
+    public async Task<string?> LerTextoAsync()
+    {
+        const string metodo = "script.evaluate";
+        var resposta = ExigirSucesso(metodo, await EnviarAsync(metodo, new
+        {
+            expression = "document.body.innerText",
+            target = new { context = _contexto },
+            awaitPromise = false
+        }));
+        return resposta.GetProperty("result").GetProperty("value").GetString();
+    }
+
+    private async Task<JsonElement> EnviarAsync(string metodo, object parametros)
+    {
+        using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var id = ++_sequencia;
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new { id, method = metodo, @params = parametros });
+        await _socket.SendAsync(bytes, WebSocketMessageType.Text, true, limite.Token);
+
+        var buffer = new byte[4096];
+        while (true)
+        {
+            using var mensagem = new MemoryStream();
+            WebSocketReceiveResult recebido;
+            do
+            {
+                recebido = await _socket.ReceiveAsync(new ArraySegment<byte>(buffer), limite.Token);
+                if (recebido.MessageType == WebSocketMessageType.Close) throw new IOException("Firefox fechou o WebDriver BiDi.");
+                mensagem.Write(buffer, 0, recebido.Count);
+            } while (!recebido.EndOfMessage);
+
+            using var doc = JsonDocument.Parse(mensagem.ToArray());
+            var resposta = doc.RootElement;
+            if (resposta.TryGetProperty("id", out var atual) && atual.GetInt32() == id)
+                return resposta.Clone();
+        }
+    }
+
+    private static JsonElement ExigirSucesso(string metodo, JsonElement resposta) =>
+        resposta.TryGetProperty("result", out var resultado)
+            ? resultado
+            : throw new InvalidOperationException($"{metodo}: {resposta}");
+
+    public async ValueTask DisposeAsync()
+    {
+        _socket.Dispose();
+        using (processo)
+        {
+            if (processo.HasExited) return;
+            processo.Kill(entireProcessTree: true);
+            using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            await processo.WaitForExitAsync(limite.Token);
+        }
+    }
+}

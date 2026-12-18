@@ -9,6 +9,8 @@ public sealed class RegistroFalsoPoliticas : IRegistroPoliticas
 
     public string? CaminhoQueFalha { get; set; }
 
+    public string? CaminhoQueFalhaNaLeitura { get; set; }
+
     private void VerificarFalha(string caminho)
     {
         if (CaminhoQueFalha is not null && (string.Equals(caminho, CaminhoQueFalha, StringComparison.OrdinalIgnoreCase)
@@ -73,6 +75,8 @@ public sealed class RegistroFalsoPoliticas : IRegistroPoliticas
         if (!RegistroWindowsPoliticas.CaminhoPermitidoParaValor(c))
             throw new InvalidOperationException($"Caminho fora do escopo: {caminho}");
         VerificarFalha(c);
+        if (string.Equals(c, CaminhoQueFalhaNaLeitura, StringComparison.OrdinalIgnoreCase))
+            throw new UnauthorizedAccessException($"Falha simulada de leitura em {c}");
         return _chaves.TryGetValue(c, out var vals)
             ? new Dictionary<string, ValorRegistroPolitica>(vals, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, ValorRegistroPolitica>(StringComparer.OrdinalIgnoreCase);

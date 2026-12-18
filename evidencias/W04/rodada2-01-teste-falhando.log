@@ -1,0 +1,228 @@
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  Foco.Nucleo -> windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> windows\Foco.Servico\bin\Release\net10.0\Foco.Servico.dll
+  Foco.App -> windows\Foco.App\bin\Release\net10.0-windows\Foco.App.dll
+  Foco.App.Testes -> windows\Foco.App.Testes\bin\Release\net10.0-windows\Foco.App.Testes.dll
+Execução de teste para windows\Foco.App.Testes\bin\Release\net10.0-windows\Foco.App.Testes.dll (.NETCoreApp,Version=v10.0)
+  Foco.Sistema.Testes -> windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll
+Execução de teste para windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(113,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule.PipeAccessRights' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(106,9): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessControlType' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(107,9): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'IdentityReference' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(106,46): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(111,21): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule.PipeAccessRights' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(110,9): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessControlType' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(102,45): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'WellKnownSidType.BuiltinAdministratorsSid' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(104,24): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(104,24): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(109,39): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AuthorizationRule.IdentityReference' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(98,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(98,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(105,9): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(118,21): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(102,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'SecurityIdentifier' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(106,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessControlType.Deny' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(109,39): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'IdentityReference.Equals(object?)' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(100,51): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'WellKnownSidType.AuthenticatedUserSid' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(120,25): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule.PipeAccessRights' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(104,42): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AuthorizationRule.IdentityReference' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(118,40): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'IdentityReference.Equals(object?)' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(112,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule.PipeAccessRights' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(106,46): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessRule.AccessControlType' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(100,28): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'SecurityIdentifier' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(99,43): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'WellKnownSidType.NetworkSid' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(118,40): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AuthorizationRule.IdentityReference' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(104,42): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'IdentityReference.Equals(object?)' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(114,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule.PipeAccessRights' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(119,26): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessControlType.Allow' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(119,51): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessRule.AccessControlType' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(101,46): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'WellKnownSidType.LocalSystemSid' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(99,20): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'SecurityIdentifier' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(101,23): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'SecurityIdentifier' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(98,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'CommonObjectSecurity.GetAccessRules(bool, bool, Type)' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(110,47): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessRule.AccessControlType' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(107,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(107,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AuthorizationRule.IdentityReference' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(119,13): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessControlType' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(110,22): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'AccessControlType.Allow' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+windows\Foco.Nucleo.Testes\PipeClienteSegurancaTestes.cs(109,20): warning CA1416: Este site de chamada pode ser acessado em todas as plataformas. Só há suporte para 'PipeAccessRule' em: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [windows\Foco.Nucleo.Testes\Foco.Nucleo.Testes.csproj]
+1 arquivos de teste no total corresponderam ao padrão especificado.
+  Foco.Nucleo.Testes -> windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll
+1 arquivos de teste no total corresponderam ao padrão especificado.
+Execução de teste para windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:00.02] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.01] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:02.32]   Discovering: Foco.Sistema.Testes
+[xUnit.net 00:00:00.03] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:02.66]   Discovered:  Foco.Sistema.Testes
+[xUnit.net 00:00:02.38]   Discovering: Foco.App.Testes
+Nenhum teste corresponde ao filtro de testcase `Categoria!=Sistema&FullyQualifiedName!~Ferramentas_CapturarTela&FullyQualifiedName~PoliticasTestes` determinado no windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll
+[xUnit.net 00:00:02.67]   Discovered:  Foco.App.Testes
+Nenhum teste corresponde ao filtro de testcase `Categoria!=Sistema&FullyQualifiedName!~Ferramentas_CapturarTela&FullyQualifiedName~PoliticasTestes` determinado no windows\Foco.App.Testes\bin\Release\net10.0-windows\Foco.App.Testes.dll
+
+
+[xUnit.net 00:00:02.50]   Discovering: Foco.Nucleo.Testes
+[xUnit.net 00:00:03.40]   Discovered:  Foco.Nucleo.Testes
+[xUnit.net 00:00:03.52]   Starting:    Foco.Nucleo.Testes
+[xUnit.net 00:00:04.92]     Foco.Nucleo.Testes.PoliticasTestes.W04_Manifesto_CriacaoInicialUsaTemporarioESemResiduo [FAIL]
+[xUnit.net 00:00:04.92]       Assert.False() Failure
+[xUnit.net 00:00:04.92]       Expected: False
+[xUnit.net 00:00:04.92]       Actual:   True
+[xUnit.net 00:00:04.92]       Stack Trace:
+[xUnit.net 00:00:04.93]         windows\Foco.Nucleo.Testes\PoliticasTestes.cs(396,0): at Foco.Nucleo.Testes.PoliticasTestes.W04_Manifesto_CriacaoInicialUsaTemporarioESemResiduo()
+[xUnit.net 00:00:04.93]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:04.93]            at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:05.11]     Foco.Nucleo.Testes.PoliticasTestes.W04_Manifesto_SegundaAplicacaoInterrompidaRastreiaSubchaveCriada(subchave: "SOFTWARE\\Policies\\Google\\Chrome\\URLBlocklist") [FAIL]
+[xUnit.net 00:00:05.11]       Assert.False() Failure
+[xUnit.net 00:00:05.11]       Expected: False
+[xUnit.net 00:00:05.11]       Actual:   True
+[xUnit.net 00:00:05.11]       Stack Trace:
+[xUnit.net 00:00:05.11]         windows\Foco.Nucleo.Testes\PoliticasTestes.cs(430,0): at Foco.Nucleo.Testes.PoliticasTestes.W04_Manifesto_SegundaAplicacaoInterrompidaRastreiaSubchaveCriada(String subchave)
+[xUnit.net 00:00:05.11]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:05.11]            at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_MotorServico_SobreposicaoAgendaEManual_AdicaoR3_ReaplicacaoEReinicioSemResiduos [1 s]
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_MontadorPoliticas_PlanejarReversaoLista_PreservaAlteracaoExternaEmSlotDoFoco [17 ms]
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_Regressao_RegistroWindowsPoliticas_PermiteChavePaiFornecedorParaLimpezaVaziaENegaValoresForaDoNavegador [< 1 ms]
+  Com falha Foco.Nucleo.Testes.PoliticasTestes.W04_Manifesto_CriacaoInicialUsaTemporarioESemResiduo [31 ms]
+  Mensagem de erro:
+   Assert.False() Failure
+Expected: False
+Actual:   True
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.PoliticasTestes.W04_Manifesto_CriacaoInicialUsaTemporarioESemResiduo() in windows\Foco.Nucleo.Testes\PoliticasTestes.cs:line 396
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_MontadorPoliticas_PlanejarAplicacaoLista_PreservaPreexistentesESlotsExternos [17 ms]
+  Com falha Foco.Nucleo.Testes.PoliticasTestes.W04_Manifesto_SegundaAplicacaoInterrompidaRastreiaSubchaveCriada(subchave: "SOFTWARE\\Policies\\Google\\Chrome\\URLBlocklist") [180 ms]
+  Mensagem de erro:
+   Assert.False() Failure
+Expected: False
+Actual:   True
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.PoliticasTestes.W04_Manifesto_SegundaAplicacaoInterrompidaRastreiaSubchaveCriada(String subchave) in windows\Foco.Nucleo.Testes\PoliticasTestes.cs:line 430
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+[xUnit.net 00:00:05.37]     Foco.Nucleo.Testes.PoliticasTestes.W04_Manifesto_SegundaAplicacaoInterrompidaRastreiaSubchaveCriada(subchave: "SOFTWARE\\Policies\\Mozilla\\Firefox\\WebsiteFilte"···) [FAIL]
+[xUnit.net 00:00:05.37]       Assert.False() Failure
+[xUnit.net 00:00:05.37]       Expected: False
+[xUnit.net 00:00:05.37]       Actual:   True
+[xUnit.net 00:00:05.37]       Stack Trace:
+[xUnit.net 00:00:05.37]         windows\Foco.Nucleo.Testes\PoliticasTestes.cs(430,0): at Foco.Nucleo.Testes.PoliticasTestes.W04_Manifesto_SegundaAplicacaoInterrompidaRastreiaSubchaveCriada(String subchave)
+[xUnit.net 00:00:05.37]            at InvokeStub_PoliticasTestes.W04_Manifesto_SegundaAplicacaoInterrompidaRastreiaSubchaveCriada(Object, Span`1)
+[xUnit.net 00:00:05.37]            at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:05.41]     Foco.Nucleo.Testes.PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(item: "123") [FAIL]
+[xUnit.net 00:00:05.41]       Assert.Throws() Failure: Exception type was not an exact match
+[xUnit.net 00:00:05.41]       Expected: typeof(Foco.Nucleo.PoliticaExternaInvalidaException)
+[xUnit.net 00:00:05.41]       Actual:   typeof(System.InvalidOperationException)
+[xUnit.net 00:00:05.41]       ---- System.InvalidOperationException : An element of type 'Number' cannot be converted to a 'System.String'.
+[xUnit.net 00:00:05.41]       Stack Trace:
+[xUnit.net 00:00:05.41]         windows\Foco.Nucleo.Testes\PoliticasTestes.cs(465,0): at Foco.Nucleo.Testes.PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(String item)
+[xUnit.net 00:00:05.41]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:05.41]            at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+[xUnit.net 00:00:05.41]         ----- Inner Stack Trace -----
+[xUnit.net 00:00:05.41]            at System.Text.Json.ThrowHelper.ThrowInvalidOperationException_NodeUnableToConvertElement(JsonValueKind valueKind, Type destinationType)
+[xUnit.net 00:00:05.41]            at System.Text.Json.Nodes.JsonValueOfElement.GetValue[TypeToConvert]()
+[xUnit.net 00:00:05.41]         windows\Foco.Nucleo\MontadorPoliticas.cs(294,0): at Foco.Nucleo.MontadorPoliticas.AplicarEmPoliciesJson(String jsonAtual, ManifestoFirefoxArquivo manifestoAnterior, IReadOnlyList`1 padroesDesejados)
+[xUnit.net 00:00:05.41]         windows\Foco.Nucleo.Testes\PoliticasTestes.cs(466,0): at Foco.Nucleo.Testes.PoliticasTestes.<>c__DisplayClass17_0.<W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto>b__0()
+[xUnit.net 00:00:05.41]     Foco.Nucleo.Testes.PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(item: "null") [FAIL]
+[xUnit.net 00:00:05.41]       Assert.Throws() Failure: No exception was thrown
+[xUnit.net 00:00:05.41]       Expected: typeof(Foco.Nucleo.PoliticaExternaInvalidaException)
+[xUnit.net 00:00:05.41]       Stack Trace:
+[xUnit.net 00:00:05.41]         windows\Foco.Nucleo.Testes\PoliticasTestes.cs(465,0): at Foco.Nucleo.Testes.PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(String item)
+[xUnit.net 00:00:05.41]            at InvokeStub_PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(Object, Span`1)
+[xUnit.net 00:00:05.41]            at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:05.42]     Foco.Nucleo.Testes.PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(item: "{}") [FAIL]
+[xUnit.net 00:00:05.42]       Assert.Throws() Failure: Exception type was not an exact match
+[xUnit.net 00:00:05.42]       Expected: typeof(Foco.Nucleo.PoliticaExternaInvalidaException)
+[xUnit.net 00:00:05.42]       Actual:   typeof(System.InvalidOperationException)
+[xUnit.net 00:00:05.42]       ---- System.InvalidOperationException : The node must be of type 'JsonValue'.
+[xUnit.net 00:00:05.42]       Stack Trace:
+[xUnit.net 00:00:05.42]         windows\Foco.Nucleo.Testes\PoliticasTestes.cs(465,0): at Foco.Nucleo.Testes.PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(String item)
+[xUnit.net 00:00:05.42]            at InvokeStub_PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(Object, Span`1)
+[xUnit.net 00:00:05.42]            at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:05.42]         ----- Inner Stack Trace -----
+[xUnit.net 00:00:05.42]            at System.Text.Json.Nodes.JsonNode.GetValue[T]()
+[xUnit.net 00:00:05.42]         windows\Foco.Nucleo\MontadorPoliticas.cs(294,0): at Foco.Nucleo.MontadorPoliticas.AplicarEmPoliciesJson(String jsonAtual, ManifestoFirefoxArquivo manifestoAnterior, IReadOnlyList`1 padroesDesejados)
+[xUnit.net 00:00:05.42]         windows\Foco.Nucleo.Testes\PoliticasTestes.cs(466,0): at Foco.Nucleo.Testes.PoliticasTestes.<>c__DisplayClass17_0.<W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto>b__0()
+  Com falha Foco.Nucleo.Testes.PoliticasTestes.W04_Manifesto_SegundaAplicacaoInterrompidaRastreiaSubchaveCriada(subchave: "SOFTWARE\\Policies\\Mozilla\\Firefox\\WebsiteFilte"···) [261 ms]
+  Mensagem de erro:
+   Assert.False() Failure
+Expected: False
+Actual:   True
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.PoliticasTestes.W04_Manifesto_SegundaAplicacaoInterrompidaRastreiaSubchaveCriada(String subchave) in windows\Foco.Nucleo.Testes\PoliticasTestes.cs:line 430
+   at InvokeStub_PoliticasTestes.W04_Manifesto_SegundaAplicacaoInterrompidaRastreiaSubchaveCriada(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_Guarda_AplicadorRecusaCaminhoFirefoxRealForaDoActionsSemPermissao [4 ms]
+  Com falha Foco.Nucleo.Testes.PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(item: "123") [15 ms]
+  Mensagem de erro:
+   Assert.Throws() Failure: Exception type was not an exact match
+Expected: typeof(Foco.Nucleo.PoliticaExternaInvalidaException)
+Actual:   typeof(System.InvalidOperationException)
+---- System.InvalidOperationException : An element of type 'Number' cannot be converted to a 'System.String'.
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(String item) in windows\Foco.Nucleo.Testes\PoliticasTestes.cs:line 465
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+----- Inner Stack Trace -----
+   at System.Text.Json.ThrowHelper.ThrowInvalidOperationException_NodeUnableToConvertElement(JsonValueKind valueKind, Type destinationType)
+   at System.Text.Json.Nodes.JsonValueOfElement.GetValue[TypeToConvert]()
+   at Foco.Nucleo.MontadorPoliticas.AplicarEmPoliciesJson(String jsonAtual, ManifestoFirefoxArquivo manifestoAnterior, IReadOnlyList`1 padroesDesejados) in windows\Foco.Nucleo\MontadorPoliticas.cs:line 294
+   at Foco.Nucleo.Testes.PoliticasTestes.<>c__DisplayClass17_0.<W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto>b__0() in windows\Foco.Nucleo.Testes\PoliticasTestes.cs:line 466
+  Com falha Foco.Nucleo.Testes.PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(item: "null") [3 ms]
+  Mensagem de erro:
+   Assert.Throws() Failure: No exception was thrown
+Expected: typeof(Foco.Nucleo.PoliticaExternaInvalidaException)
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(String item) in windows\Foco.Nucleo.Testes\PoliticasTestes.cs:line 465
+   at InvokeStub_PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha Foco.Nucleo.Testes.PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(item: "{}") [< 1 ms]
+  Mensagem de erro:
+   Assert.Throws() Failure: Exception type was not an exact match
+Expected: typeof(Foco.Nucleo.PoliticaExternaInvalidaException)
+Actual:   typeof(System.InvalidOperationException)
+---- System.InvalidOperationException : The node must be of type 'JsonValue'.
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(String item) in windows\Foco.Nucleo.Testes\PoliticasTestes.cs:line 465
+   at InvokeStub_PoliticasTestes.W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+----- Inner Stack Trace -----
+   at System.Text.Json.Nodes.JsonNode.GetValue[T]()
+   at Foco.Nucleo.MontadorPoliticas.AplicarEmPoliciesJson(String jsonAtual, ManifestoFirefoxArquivo manifestoAnterior, IReadOnlyList`1 padroesDesejados) in windows\Foco.Nucleo\MontadorPoliticas.cs:line 294
+   at Foco.Nucleo.Testes.PoliticasTestes.<>c__DisplayClass17_0.<W04_PoliciesJson_BlockRecusaElementoQueNaoSejaTexto>b__0() in windows\Foco.Nucleo.Testes\PoliticasTestes.cs:line 466
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_AplicadorPoliticas_FirefoxComChaveNoRegistroPreexistente_AplicaERestauraNoRegistroTambem [343 ms]
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_MontadorPoliticas_PoliciesJson_PreservaPoliticasPreexistentesERestauraExato [7 ms]
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_MontadorPoliticas_NormalizaDeduplicaERespeitaLimiteFirefox [33 ms]
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_MontadorPoliticas_AlvosChromium_CobreChromeEdgeEBraveComCaminhosOficiais [3 ms]
+[xUnit.net 00:00:06.01]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:06.01]     Foco.Nucleo.Testes.PoliticasTestes.W04_Registro_TipoDesconhecidoPermaneceIntacto [FAIL]
+[xUnit.net 00:00:06.01]       Expected: 1
+[xUnit.net 00:00:06.01]       Actual:   0
+[xUnit.net 00:00:06.01]       Stack Trace:
+[xUnit.net 00:00:06.01]         windows\Foco.Nucleo.Testes\PoliticasTestes.cs(449,0): at Foco.Nucleo.Testes.PoliticasTestes.W04_Registro_TipoDesconhecidoPermaneceIntacto()
+[xUnit.net 00:00:06.01]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:06.01]            at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:06.88]   Finished:    Foco.Nucleo.Testes
+  Com falha Foco.Nucleo.Testes.PoliticasTestes.W04_Registro_TipoDesconhecidoPermaneceIntacto [205 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values differ
+Expected: 1
+Actual:   0
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.PoliticasTestes.W04_Registro_TipoDesconhecidoPermaneceIntacto() in windows\Foco.Nucleo.Testes\PoliticasTestes.cs:line 449
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_AplicadorPoliticas_BraveSemTerceiros_RemoveTodasAsChavesCriadasNaReversao [167 ms]
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_Guarda_RegistroWindowsRecusaForaDoActionsSemPermissaoExplicita [2 ms]
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_AplicadorPoliticas_FalhaParcialEmUmNavegador_NaoImpedeDemaisENovaTentativaConcluiReversao [195 ms]
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_MontadorPoliticas_PoliciesJsonInvalido_NaoSobrescreveArquivoTerceiro [2 ms]
+  Aprovado Foco.Nucleo.Testes.PoliticasTestes.W04_AplicadorPoliticas_CicloCompleto_PreservaTiposPreexistentesERemoveSemResiduo [481 ms]
+
+Total de testes: 21
+Falha na Execução de Teste.
+     Aprovados: 14
+     Com falha: 7
+Tempo total: 13,2443 Segundos

@@ -21,14 +21,15 @@ namespace Foco.Sistema.Testes;
 [Collection("Sistema")]
 public class PoliticasSistemaTestes
 {
-    private static string LocalizarChromeOuEdge() =>
-        new[]
-        {
-            @"C:\Program Files\Google\Chrome\Application\chrome.exe",
-            @"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-            @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-            @"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        }.FirstOrDefault(File.Exists) ?? throw new FileNotFoundException("Chrome/Edge não encontrado no runner.");
+    private static string LocalizarChromium(string aplicativo, string navegador)
+    {
+        return new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }
+            .Select(pasta => Path.Combine(Environment.GetFolderPath(pasta), aplicativo))
+            .FirstOrDefault(File.Exists) ?? throw new FileNotFoundException($"{navegador} não encontrado no runner.");
+    }
+
+    private static string Chrome() => LocalizarChromium(@"Google\Chrome\Application\chrome.exe", "Chrome");
+    private static string Edge() => LocalizarChromium(@"Microsoft\Edge\Application\msedge.exe", "Edge");
 
     private static int PortaLivre()
     {
@@ -138,7 +139,9 @@ public class PoliticasSistemaTestes
         public async Task NavegarAsync(string url, int esperaMs = 2500)
         {
             FalhasRede.Clear();
-            await EnviarAsync("Page.navigate", new { url });
+            var resposta = await EnviarAsync("Page.navigate", new { url });
+            if (resposta.TryGetProperty("result", out var resultado) && resultado.TryGetProperty("errorText", out var erro))
+                FalhasRede.Add(erro.GetString() ?? "");
             await Task.Delay(esperaMs);
             await LerPaginaAsync(); // drena eventos Network.loadingFailed pendentes no socket
         }
@@ -171,118 +174,143 @@ public class PoliticasSistemaTestes
     }
 
     [FatoSistema, Trait("Categoria", "Sistema")]
-    public async Task Politicas_Chrome_URLBlocklist_BloqueiaComErroDePolitica_EAbasAbertas()
+    public Task Politicas_Chrome_URLBlocklist_BloqueiaComErroDePolitica_EAbasAbertas() =>
+        VerificarChromiumAsync(Chrome(), "chrome", "03-chrome-bloqueado-politica.png", "politicas-3-depois-reverter.png");
+
+    [FatoSistema, Trait("Categoria", "Sistema")]
+    public Task Politicas_Edge_URLBlocklist_BloqueiaELiberaNaMesmaInstancia() =>
+        VerificarChromiumAsync(Edge(), "edge", "politicas-edge-bloqueado.png", "politicas-edge-liberado.png");
+
+    private static async Task VerificarChromiumAsync(string exe, string navegador, string capturaBloqueio, string capturaReversao)
     {
-        var chrome = LocalizarChromeOuEdge();
-        var pasta = Path.Combine(Path.GetTempPath(), "foco-w04-sis-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(pasta);
+        const string url = "https://example.com/";
+        var pasta = Directory.CreateTempSubdirectory("foco-w04-sis-");
+        var diagnostico = new List<string> { $"Executável: {Path.GetFileName(exe)}" };
         var aplicador = new AplicadorPoliticas(
-            Path.Combine(pasta, "manifesto.json"),
-            new RegistroWindowsPoliticas(permitirSistemaReal: false),
-            AplicadorPoliticas.LocalizarDiretoriosFirefoxInstalados);
+            Path.Combine(pasta.FullName, "manifesto.json"),
+            new RegistroWindowsPoliticas(),
+            () => [],
+            diagnostico.Add);
 
-        // Garante que o hosts NÃO bloqueia example.com (prova pura de URLBlocklist vs DNS/hosts).
         Assert.False(EstaBloqueado("example.com"));
-
-        await using var cdp = await CdpSessao.IniciarAsync(chrome);
+        await using var cdp = await CdpSessao.IniciarAsync(exe);
         try
         {
-            // 1. Controle antes: aba aberta carrega https://example.com normalmente
-            await cdp.NavegarAsync("https://example.com", 3000);
-            var antes = await cdp.LerPaginaAsync();
-            Assert.Contains("Example Domain", antes.Title + " " + antes.Texto);
-            await cdp.SalvarScreenshotAsync("politicas-1-aba-antes.png");
+            await cdp.EnviarAsync("Network.setCacheDisabled", new { cacheDisabled = true });
+            await cdp.NavegarAsync(url, 3000);
+            Assert.Contains("Example Domain", (await cdp.LerPaginaAsync()).Texto);
+            await cdp.SalvarScreenshotAsync($"politicas-{navegador}-aba-antes.png");
 
-            // 2. Aplica políticas SEM encerrar o Chrome
-            var res = aplicador.Aplicar(["example.com", "instagram.com", "youtube.com"]);
-            Assert.Equal(0, res.Erros);
-            var ffPolicies = @"C:\Program Files\Mozilla Firefox\distribution\policies.json";
-            if (File.Exists(@"C:\Program Files\Mozilla Firefox\firefox.exe"))
-            {
-                Assert.True(File.Exists(ffPolicies), "Firefox real no runner deve receber policies.json durante bloqueio");
-                Assert.Contains("*://*.instagram.com/*", File.ReadAllText(ffPolicies));
-            }
-
-            // Aguarda WatchRegistry do Chrome e verifica se aba já carregada parada permanece intacta até navegação/reload
-            await Task.Delay(3000);
+            Assert.Equal(0, aplicador.Aplicar(["example.com", "instagram.com", "youtube.com"]).Erros);
             var parada = await cdp.LerPaginaAsync();
-            var paradaMantida = (parada.Title + " " + parada.Texto).Contains("Example Domain", StringComparison.OrdinalIgnoreCase);
+            diagnostico.Add($"Aba ociosa permaneceu renderizada: {parada.Texto.Contains("Example Domain")}");
 
-            // Ao recarregar a aba já aberta (ou abrir nova navegação), Chrome bloqueia por política (ERR_BLOCKED_BY_ADMINISTRATOR)
             var bloqueou = false;
-            var textoBloqueio = "";
-            var falhasObservadas = new List<string>();
-            for (var tentativa = 0; tentativa < 8; tentativa++)
+            for (var tentativa = 0; tentativa < 10 && !bloqueou; tentativa++)
             {
-                await cdp.RecarregarAsync(2000);
-                var pag = await cdp.LerPaginaAsync();
-                falhasObservadas = [.. cdp.FalhasRede];
-                textoBloqueio = pag.Texto;
-                if (falhasObservadas.Any(f => f.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.OrdinalIgnoreCase))
-                    || textoBloqueio.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.OrdinalIgnoreCase)
-                    || textoBloqueio.Contains("blocked", StringComparison.OrdinalIgnoreCase))
-                {
-                    bloqueou = true;
-                    break;
-                }
+                if (tentativa == 0)
+                    await cdp.RecarregarAsync(1000);
+                else
+                    await cdp.NavegarAsync(url, 1000);
+                bloqueou = cdp.FalhasRede.Any(f => f.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.Ordinal));
+                diagnostico.Add($"Navegação na aba aberta ({tentativa + 1}): [{string.Join(", ", cdp.FalhasRede)}]");
             }
-            Assert.True(bloqueou, $"Chrome deveria bloquear example.com por política. Falhas=[{string.Join(", ", falhasObservadas)}] Texto={textoBloqueio}");
-            Assert.Contains(falhasObservadas, f => f.Contains("ERR_BLOCKED_BY_ADMINISTRATOR", StringComparison.OrdinalIgnoreCase));
-            Assert.DoesNotContain("ERR_ADDRESS_INVALID", string.Join(" ", falhasObservadas) + " " + textoBloqueio);
-            await cdp.SalvarScreenshotAsync("03-chrome-bloqueado-politica.png");
+            Assert.True(bloqueou, $"{navegador}: a próxima navegação após a recarga de políticas deve bloquear na mesma aba.");
+            Assert.DoesNotContain("ERR_ADDRESS_INVALID", string.Join(" ", cdp.FalhasRede));
+            await cdp.SalvarScreenshotAsync(capturaBloqueio);
 
-            // Captura chrome://policy para comprovar URLBlocklist e DnsOverHttpsMode=off ativos
-            await cdp.NavegarAsync("chrome://policy", 2500);
-            await cdp.SalvarScreenshotAsync("03b-chrome-politicas-ativas.png");
-
-            // 3. Reverte políticas SEM encerrar o Chrome e confirma que a navegação volta a abrir
-            var rev = aplicador.Reverter();
-            Assert.Equal(0, rev.Erros);
-            Assert.False(aplicador.TemManifesto);
-            if (File.Exists(@"C:\Program Files\Mozilla Firefox\firefox.exe"))
-                Assert.False(File.Exists(ffPolicies), "policies.json do Firefox real deve ser removido após reversão");
-
-            var voltouDinamico = false;
             var swVolta = Stopwatch.StartNew();
-            for (var tentativa = 0; tentativa < 8; tentativa++)
+            Assert.Equal(0, aplicador.Reverter().Erros);
+            Assert.False(aplicador.TemManifesto);
+            var voltouDinamico = false;
+            while (swVolta.ElapsedMilliseconds < 14_000 && !voltouDinamico)
             {
-                await cdp.NavegarAsync("https://example.com", 2000);
-                var pag = await cdp.LerPaginaAsync();
-                if ((pag.Title + " " + pag.Texto).Contains("Example Domain", StringComparison.OrdinalIgnoreCase))
-                {
-                    voltouDinamico = true;
-                    break;
-                }
+                await cdp.NavegarAsync(url, 700);
+                var pagina = await cdp.LerPaginaAsync();
+                diagnostico.Add($"Reversão ({swVolta.Elapsed.TotalSeconds:F1}s): [{string.Join(", ", cdp.FalhasRede)}]");
+                voltouDinamico = swVolta.ElapsedMilliseconds <= 15_000 && pagina.Url == url && pagina.Texto.Contains("Example Domain");
             }
-            swVolta.Stop();
+            diagnostico.Add($"voltouDinamico: {voltouDinamico} ({swVolta.Elapsed.TotalSeconds:F1}s)");
+            if (voltouDinamico) await cdp.SalvarScreenshotAsync(capturaReversao);
 
-            var voltouAposReloadPolitica = voltouDinamico;
-            if (!voltouDinamico)
-            {
-                await cdp.NavegarAsync("chrome://policy", 1500);
-                await cdp.EnviarAsync("Runtime.evaluate", new { expression = "(document.querySelector('#reload-policies') || document.querySelector('policy-app')?.shadowRoot?.querySelector('#reload-policies'))?.click()" });
-                await Task.Delay(2000);
-                await cdp.NavegarAsync("https://example.com", 2500);
-                var pag2 = await cdp.LerPaginaAsync();
-                voltouAposReloadPolitica = (pag2.Title + " " + pag2.Texto).Contains("Example Domain", StringComparison.OrdinalIgnoreCase);
-            }
-
-            // Confirma que uma nova instância do Chrome após reversão abre example.com de imediato (Registro limpo)
-            await using var cdpNovo = await CdpSessao.IniciarAsync(chrome);
-            await cdpNovo.NavegarAsync("https://example.com", 2500);
-            var pagNovo = await cdpNovo.LerPaginaAsync();
-            var voltouNovaInstancia = (pagNovo.Title + " " + pagNovo.Texto).Contains("Example Domain", StringComparison.OrdinalIgnoreCase);
-
-            Assert.True(voltouNovaInstancia, "Após reverter políticas, nova instância do Chrome deve abrir example.com.");
-            await cdpNovo.SalvarScreenshotAsync("politicas-3-depois-reverter.png");
-
-            Registrar("politicas-chrome-resumo.png",
-                $"'exe: {chrome}'; 'aba parada antes de reload permaneceu renderizada: {paradaMantida}'; 'falhas rede no reload: {string.Join(", ", falhasObservadas)}'; 'voltou dinamico sem reload manual: {voltouDinamico} ({swVolta.Elapsed.TotalSeconds:F1} s)'; 'voltou apos reload policy: {voltouAposReloadPolitica}'; 'voltou nova instancia: {voltouNovaInstancia}'");
+            await using var cdpNovo = await CdpSessao.IniciarAsync(exe);
+            await cdpNovo.NavegarAsync(url);
+            var voltouNovaInstancia = (await cdpNovo.LerPaginaAsync()).Texto.Contains("Example Domain");
+            diagnostico.Add($"voltouNovaInstancia: {voltouNovaInstancia}");
+            Assert.True(voltouDinamico, $"{navegador}: URL deve ser liberada na instância já aberta em até 15 s.");
+            Assert.True(voltouNovaInstancia);
         }
         finally
         {
             aplicador.Reverter();
-            try { Directory.Delete(pasta, true); } catch { }
+            if (PastaEvidencias is { } evidencias)
+            {
+                Directory.CreateDirectory(evidencias);
+                File.WriteAllLines(Path.Combine(evidencias, $"politicas-{navegador}-resumo.log"), diagnostico);
+            }
+            pasta.Delete(recursive: true);
+        }
+    }
+
+    [FatoSistema, Trait("Categoria", "Sistema")]
+    public async Task Politicas_Firefox_LePoliciesJsonRealNoInicioEBloqueiaAteReiniciar()
+    {
+        var dirFirefox = Assert.Single(AplicadorPoliticas.LocalizarDiretoriosFirefoxInstalados());
+        var exe = Path.Combine(dirFirefox, "firefox.exe");
+        var policies = Path.Combine(dirFirefox, "distribution", "policies.json");
+        var registro = new RegistroWindowsPoliticas();
+        Assert.False(registro.ChaveExiste(MontadorPoliticas.CaminhoRegistroFirefox),
+            "Este teste isola o policies.json como fonte das políticas Firefox.");
+        Assert.False(File.Exists(policies), "O runner deve começar sem policies.json.");
+        var pasta = Directory.CreateTempSubdirectory("foco-w04-firefox-");
+        var diagnostico = new List<string> { $"Executável: {Path.GetFileName(exe)}" };
+        var aplicador = new AplicadorPoliticas(Path.Combine(pasta.FullName, "manifesto.json"),
+            registro, () => [dirFirefox], diagnostico.Add);
+        try
+        {
+            Assert.Equal(0, aplicador.Aplicar(["example.com"]).Erros);
+            diagnostico.Add(File.ReadAllText(policies));
+            Assert.False(registro.ChaveExiste(MontadorPoliticas.CaminhoRegistroFirefox));
+
+            await using (var firefox = await FirefoxBidi.IniciarAsync(exe, pasta.FullName))
+            {
+                await ConferirFirefoxAsync(firefox, "com-politica", bloqueado: true, diagnostico);
+                Assert.Equal(0, aplicador.Reverter().Erros);
+                Assert.False(aplicador.TemManifesto);
+                Assert.False(File.Exists(policies));
+                await ConferirFirefoxAsync(firefox, "apos-reverter-mesma-instancia", bloqueado: true, diagnostico);
+            }
+
+            await using var firefoxNovo = await FirefoxBidi.IniciarAsync(exe, pasta.FullName);
+            await ConferirFirefoxAsync(firefoxNovo, "apos-reverter-nova-instancia", bloqueado: false, diagnostico);
+        }
+        finally
+        {
+            aplicador.Reverter();
+            if (PastaEvidencias is { } evidencias)
+            {
+                Directory.CreateDirectory(evidencias);
+                File.WriteAllLines(Path.Combine(evidencias, "politicas-firefox-resumo.log"), diagnostico);
+            }
+            pasta.Delete(recursive: true);
+        }
+    }
+
+    private static async Task ConferirFirefoxAsync(FirefoxBidi firefox, string etapa, bool bloqueado, List<string> diagnostico)
+    {
+        var resposta = await firefox.NavegarAsync($"https://example.com/?etapa={etapa}");
+        diagnostico.Add($"{etapa}: {resposta}");
+        if (bloqueado)
+        {
+            Assert.Equal("error", resposta.GetProperty("type").GetString());
+            Assert.Contains("NS_ERROR_BLOCKED_BY_POLICY", resposta.GetProperty("message").GetString());
+        }
+        else
+        {
+            Assert.Equal("success", resposta.GetProperty("type").GetString());
+            var pagina = await firefox.LerTextoAsync();
+            Assert.Contains("Example Domain", pagina);
+            diagnostico.Add($"{etapa}: Example Domain carregado");
         }
     }
 
@@ -406,7 +434,7 @@ public class PoliticasSistemaTestes
     [FatoSistema, Trait("Categoria", "Sistema")]
     public async Task Politicas_Drive_PendenciaW02_VerificaAcessoDriveComBloqueio()
     {
-        var chrome = LocalizarChromeOuEdge();
+        var chrome = Chrome();
         var pasta = Path.Combine(Path.GetTempPath(), "foco-w04-w02-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(pasta);
         var aplicador = new AplicadorPoliticas(

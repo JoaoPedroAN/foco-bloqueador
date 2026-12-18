@@ -51,10 +51,10 @@ jobs:
           FOCO_SERVICO_EXE: ${{ github.workspace }}\servico-dev\Foco.Servico.exe
           FOCO_APP_EXE: ${{ github.workspace }}\app-dev\Foco.App.exe
         run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --logger 'console;verbosity=normal'" -Saida evidencias-runner/sistema.png
-      - name: Garantir que os 20 testes de sistema rodaram
+      - name: Garantir que os 22 testes de sistema rodaram
         shell: powershell
         run: |
-          if (-not (Select-String -Path evidencias-runner/sistema.log -Pattern 'Passed:\s+20\b' -Quiet)) { Write-Error 'Esperava 20 testes de sistema passando (guarda + 2 do hosts + 8 do serviço + 1 da janela + 2 da agenda + 3 de processos + 3 de políticas).'; exit 1 }
+          if (-not (Select-String -Path evidencias-runner/sistema.log -Pattern 'Passed:\s+22\b' -Quiet)) { Write-Error 'Esperava 22 testes de sistema passando (guarda + 2 do hosts + 8 do serviço + 1 da janela + 2 da agenda + 3 de processos + 5 de políticas).'; exit 1 }
       - name: Captura da tela do runner
         if: always()
         shell: powershell
