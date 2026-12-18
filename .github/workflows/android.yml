@@ -118,6 +118,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          # O emulador recomenda quatro núcleos para o AVD do Android 17.
+          cores: 4
           # O perfil padrão tentou reservar 7,2 GiB quando só havia 6,6 GiB livres.
           disk-size: 4096M
           emulator-boot-timeout: 480

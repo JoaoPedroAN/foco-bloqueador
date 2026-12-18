@@ -5,7 +5,6 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.SystemClock
 import android.util.Log
-import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -32,6 +31,7 @@ class AcessibilidadeBloqueiaUrlTeste {
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val ctx = inst.targetContext
     private val barra = By.res(chrome, "url_bar")
+    private val barraEmEdicao = By.res(chrome, "url_bar").focused(true)
     private val siteLivre = By.pkg(chrome).text("Example Domain")
     private val tituloBloqueio = By.pkg(ctx.packageName).textStartsWith("Bloqueado até ")
     private val instagram = "https://instagram.com/"
@@ -90,7 +90,7 @@ class AcessibilidadeBloqueiaUrlTeste {
             abrirSiteLivre(device)
             digitarNaBarra(device, instagram)
             assertTrue("Instagram aparece na barra após a sessão",
-                device.wait(Until.hasObject(By.res(chrome, "url_bar").textContains("instagram.com")), 10_000))
+                device.wait(Until.hasObject(By.res(chrome, "url_bar").focused(false).textContains("instagram.com")), 10_000))
             assertFalse("Instagram não deve disparar bloqueio após expirar",
                 device.wait(Until.hasObject(tituloBloqueio), 4_000))
             assertEquals(chrome, device.currentPackageName)
@@ -113,11 +113,14 @@ class AcessibilidadeBloqueiaUrlTeste {
     private fun digitarNaBarra(device: UiDevice, url: String) {
         val campo = device.wait(Until.findObject(barra), 8_000) ?: error("barra de endereço do Chrome ausente")
         campo.click()
-        val edicao = device.wait(Until.findObject(By.res(chrome, "url_bar").focused(true)), 8_000)
+        val edicao = device.wait(Until.findObject(barraEmEdicao), 8_000)
             ?: error("barra de endereço do Chrome não recebeu foco")
         edicao.setText(url)
         assertEquals(url, edicao.text)
-        assertTrue("Chrome recebeu Enter", device.pressKeyCode(KeyEvent.KEYCODE_ENTER))
+        val sugestao = device.wait(Until.findObject(By.pkg(chrome).text(url.trimEnd('/'))), 8_000)
+            ?: error("Chrome não sugeriu navegar para o endereço digitado")
+        sugestao.click()
+        assertTrue("Chrome saiu da edição da barra", device.wait(Until.gone(barraEmEdicao), 8_000))
     }
 
     private fun verificarSemVpn() {
