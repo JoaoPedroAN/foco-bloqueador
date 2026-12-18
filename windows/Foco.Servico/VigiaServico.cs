@@ -223,12 +223,14 @@ public static class VigiaServico
         if (antesHosts != EstadoLeituraBloqueio.Inativo)
             return new(antesHosts == EstadoLeituraBloqueio.Ativo, false);
 
+        var hostsOk = true;
         try
         {
             if (hosts.Remover().Alterou) agiu = true;
         }
         catch (Exception e)
         {
+            hostsOk = false;
             log($"vigia: falha ao remover bloco do hosts fora de bloqueio: {e.Message}");
         }
 
@@ -236,17 +238,27 @@ public static class VigiaServico
         if (antesEndurecimento != EstadoLeituraBloqueio.Inativo)
             return new(antesEndurecimento == EstadoLeituraBloqueio.Ativo, agiu);
 
+        var endurecimentoOk = false;
         try
         {
-            if (endurecimento.Reverter().Alterou) agiu = true;
+            var res = endurecimento.Reverter(podeRemoverTarefaVigia: hostsOk);
+            if (res.Alterou) agiu = true;
+            endurecimentoOk = res.Erros == 0;
         }
         catch (Exception e)
         {
             log($"vigia: falha ao reverter endurecimento fora de bloqueio: {e.Message}");
         }
 
-        if (agiu)
-            log($"vigia: limpeza concluída fora de bloqueio para {cfg.NomeServico}.");
+        if (hostsOk && endurecimentoOk)
+        {
+            if (agiu)
+                log($"vigia: limpeza concluída fora de bloqueio para {cfg.NomeServico}.");
+        }
+        else
+        {
+            log($"vigia: limpeza pendente para {cfg.NomeServico} (hostsOk={hostsOk}, endurecimentoOk={endurecimentoOk}); tarefa vigia preservada.");
+        }
 
         return new(false, agiu);
     }

@@ -87,6 +87,8 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
 
             var del = Executar("sc.exe", $"delete {NomeServico}");
             Assert.NotEqual(0, del.Codigo);
+            Assert.True(del.Codigo == 5 || del.Saida.Contains("denied", StringComparison.OrdinalIgnoreCase) || del.Saida.Contains("negado", StringComparison.OrdinalIgnoreCase),
+                $"sc delete deveria falhar com acesso negado (código={del.Codigo}): {del.Saida}");
 
             // WRITE_DAC negado no SCM para Administrador durante a sessão (O:SY + D:P sem WD para BA)
             var sdset = Executar("sc.exe", $"sdset {NomeServico} \"D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPDTLOCRRC;;;SY)\"");
@@ -109,6 +111,7 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
 
             Registrar("03-recurso-funcionando.png",
                 $"sc.exe stop {NomeServico}; Write-Output ('codigo sc stop: ' + $LASTEXITCODE); " +
+                $"sc.exe delete {NomeServico}; Write-Output ('codigo sc delete: ' + $LASTEXITCODE); " +
                 $"sc.exe sdset {NomeServico} 'D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)'; Write-Output ('codigo sc sdset: ' + $LASTEXITCODE); " +
                 $"Get-Service {NomeServico} | Format-Table Name,Status,StartType; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
         }
@@ -412,6 +415,48 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
         {
             await GarantirServicoLimpoNoFim();
             Executar("sc.exe", $"sdset {NomeServico} \"{sddlOriginalFixture}\"");
+        }
+    }
+
+    [FatoSistema, Trait("Categoria", "Sistema")]
+    public async Task Trava_AposRecuperacaoPeloScm_NovoPidReaplicaDaclDoProcesso()
+    {
+        await _s.UsarListaDeProducao();
+        await _s.GarantirSessao();
+        try
+        {
+            Assert.True(EsperarAte(() => MontadorEndurecimento.EhSddlServicoEndurecido(ObterSddlServico()), TimeSpan.FromSeconds(15)),
+                "SDDL do serviço não foi endurecido na sessão.");
+
+            var pidAntes = _s.Pid();
+            Assert.True(pidAntes > 0);
+
+            var (codKill, saidaKill) = Executar("taskkill.exe", $"/F /PID {pidAntes}");
+            Assert.True(codKill == 0, saidaKill);
+
+            Assert.True(EsperarAte(() => _s.Estado() == "RUNNING" && _s.Pid() != 0 && _s.Pid() != pidAntes, TimeSpan.FromSeconds(10), 100),
+                $"SCM não recuperou o serviço com novo PID (estado={_s.Estado()}).");
+            var pidNovo = _s.Pid();
+
+            Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
+
+            var killSemDebugNovoPid = ExecutarSemDebugPrivilege($"taskkill.exe /F /PID {pidNovo}");
+            Assert.NotEqual(0, killSemDebugNovoPid.Codigo);
+            Assert.True(
+                killSemDebugNovoPid.Saida.Contains("denied", StringComparison.OrdinalIgnoreCase)
+                || killSemDebugNovoPid.Saida.Contains("negado", StringComparison.OrdinalIgnoreCase),
+                $"taskkill sem SeDebugPrivilege no novo PID ({pidNovo}) deveria falhar com acesso negado (código={killSemDebugNovoPid.Codigo}): {killSemDebugNovoPid.Saida}");
+
+            Assert.Equal("RUNNING", _s.Estado());
+            Assert.Equal(pidNovo, _s.Pid());
+
+            var resumoSaida = killSemDebugNovoPid.Saida.Replace("\"", "").Replace("'", "").Replace("\r", " ").Replace("\n", " ").Trim();
+            Registrar("w08-novo-pid-dacl-endurecida.png",
+                $"Write-Output 'PID antes: {pidAntes} | PID novo: {pidNovo} | taskkill sem SeDebugPrivilege codigo: {killSemDebugNovoPid.Codigo} | saida: {resumoSaida}'; Get-CimInstance Win32_Service | Where-Object Name -eq {NomeServico} | Format-List Name,State,ProcessId");
+        }
+        finally
+        {
+            await GarantirServicoLimpoNoFim();
         }
     }
 }

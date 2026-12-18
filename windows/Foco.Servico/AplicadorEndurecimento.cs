@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Security.AccessControl;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Foco.Nucleo;
@@ -19,6 +18,7 @@ public interface ISistemaEndurecimento
     bool ServicoExiste(string nomeServico);
     string ObterSddlServico(string nomeServico);
     void AplicarSddlServico(string nomeServico, string sddl);
+    void AplicarDaclProcessoAtual(bool endurecer);
     string ObterSddlHosts();
     bool EstaHostsComAclEndurecida();
     void AplicarAclHostsEndurecida();
@@ -134,9 +134,6 @@ public sealed class SistemaEndurecimentoWindows : ISistemaEndurecimento
                 }
                 return true;
             });
-
-            if (WindowsServiceHelpers.IsWindowsService())
-                AtualizarDaclProcessoAtual(MontadorEndurecimento.EhSddlServicoEndurecido(sddl));
         }
         finally
         {
@@ -144,7 +141,14 @@ public sealed class SistemaEndurecimentoWindows : ISistemaEndurecimento
         }
     }
 
-    private static void AtualizarDaclProcessoAtual(bool endurecer)
+    public void AplicarDaclProcessoAtual(bool endurecer)
+    {
+        ContextoExecucao.ExigirAutorizacaoSistemaReal("aplicação da DACL do processo");
+        if (!WindowsServiceHelpers.IsWindowsService()) return;
+        AplicarDaclNoHandleProcesso(GetCurrentProcess(), endurecer);
+    }
+
+    internal static void AplicarDaclNoHandleProcesso(IntPtr handleProcesso, bool endurecer)
     {
         // Durante bloqueio ativo no serviço SYSTEM, remove PROCESS_TERMINATE/WRITE_DAC de Administradores na DACL do processo;
         // privilégio SeDebugPrivilege no kernel ainda exige recuperação pelo SCM (sc failure) e é documentado como limite do Windows.
@@ -152,10 +156,17 @@ public sealed class SistemaEndurecimentoWindows : ISistemaEndurecimento
             ? "O:SYD:P(A;;0x1FFFFF;;;SY)(A;;0x121410;;;BA)(A;;0x101400;;;AU)"
             : "O:SYD:(A;;0x1FFFFF;;;SY)(A;;0x121411;;;BA)";
         if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddlProc, SddlRevision1, out var procSd, out _))
-            return;
+        {
+            var err = Marshal.GetLastWin32Error();
+            throw new Win32Exception(err, $"Falha ao converter SDDL da DACL do processo (Win32 {err}: {new Win32Exception(err).Message}).");
+        }
         try
         {
-            SetKernelObjectSecurity(GetCurrentProcess(), OwnerSecurityInformation | DaclSecurityInformation, procSd);
+            if (!SetKernelObjectSecurity(handleProcesso, OwnerSecurityInformation | DaclSecurityInformation, procSd))
+            {
+                var err = Marshal.GetLastWin32Error();
+                throw new Win32Exception(err, $"Falha ao aplicar DACL do processo via SetKernelObjectSecurity (Win32 {err}: {new Win32Exception(err).Message}).");
+            }
         }
         finally
         {
@@ -478,6 +489,9 @@ public sealed class AplicadorEndurecimento
     private readonly ISistemaEndurecimento _sistema;
     private readonly Action<string> _log;
     private bool _limpezaConfirmadaSemManifesto;
+    private (int Pid, bool Endurecida)? _estadoDaclProcesso;
+    internal TimeSpan TimeoutTravaCoordenacao { get; init; } = TimeSpan.FromSeconds(5);
+    internal Func<int> ObterPidAtual { get; init; } = static () => Environment.ProcessId;
 
     public AplicadorEndurecimento(
         string caminhoManifesto,
@@ -532,16 +546,24 @@ public sealed class AplicadorEndurecimento
         if (_sistema.ServicoExiste(_config.NomeServico)
             && MontadorEndurecimento.EhSddlServicoEndurecido(_sistema.ObterSddlServico(_config.NomeServico)))
             return true;
-        return ComTravaCoordenacao(() =>
+        try
         {
-            var coord = CarregarCoordenacao();
-            if (coord is not null && coord.AmbientesAtivos.Contains(AmbienteAtual))
-                return true;
-            // Se outro ambiente está explicitamente no controle exclusivo da ACL do hosts, não é pendência deste ambiente.
-            if (coord is not null && coord.AmbientesAtivos.Count > 0)
-                return false;
-            return _sistema.EstaHostsComAclEndurecida();
-        });
+            return ComTravaCoordenacao(() =>
+            {
+                var coord = CarregarCoordenacao();
+                if (coord is not null && coord.AmbientesAtivos.Contains(AmbienteAtual))
+                    return true;
+                // Se outro ambiente está explicitamente no controle exclusivo da ACL do hosts, não é pendência deste ambiente.
+                if (coord is not null && coord.AmbientesAtivos.Count > 0)
+                    return false;
+                return _sistema.EstaHostsComAclEndurecida();
+            });
+        }
+        catch (TimeoutException e)
+        {
+            _log($"endurecimento: não foi possível adquirir trava de coordenação para checar pendências ({e.Message}); tratando como pendente.");
+            return true;
+        }
     }
 
     public ResultadoEndurecimento Aplicar()
@@ -581,6 +603,23 @@ public sealed class AplicadorEndurecimento
         {
             erros++;
             _log($"falha ao endurecer SDDL do serviço {_config.NomeServico}: {e.Message}");
+        }
+
+        // 1b. DACL do processo atual (desacoplada do SDDL no SCM para garantir proteção após reinício pelo SCM)
+        try
+        {
+            var pidAtual = ObterPidAtual();
+            if (_estadoDaclProcesso != (pidAtual, true))
+            {
+                _sistema.AplicarDaclProcessoAtual(endurecer: true);
+                _estadoDaclProcesso = (pidAtual, true);
+                alterou = true;
+            }
+        }
+        catch (Exception e)
+        {
+            erros++;
+            _log($"falha ao endurecer DACL do processo atual {_config.NomeServico}: {e.Message}");
         }
 
         // 2. ACL do hosts (coordenada entre PROD e DEV)
@@ -687,12 +726,13 @@ public sealed class AplicadorEndurecimento
         return new(alterou, erros);
     }
 
-    public ResultadoEndurecimento Reverter()
+    public ResultadoEndurecimento Reverter(bool podeRemoverTarefaVigia = true)
     {
         ExigirAutorizacaoSeReal();
+        var pidAtual = ObterPidAtual();
         var existeManifesto = File.Exists(_caminhoManifesto);
         var existeBackup = File.Exists(_caminhoBackup);
-        if (!existeManifesto && !existeBackup && _limpezaConfirmadaSemManifesto)
+        if (!existeManifesto && !existeBackup && _limpezaConfirmadaSemManifesto && _estadoDaclProcesso != (pidAtual, true))
             return new(false, 0);
 
         var backup = CarregarBackup();
@@ -700,7 +740,7 @@ public sealed class AplicadorEndurecimento
         var alterou = false;
         var erros = 0;
 
-        // 1. SDDL do serviço (usa manifesto -> backup -> fallback seguro conhecido se ainda endurecido)
+        // 1. SDDL do serviço (usa manifesto -> backup -> fallback seguro conhecido, sempre conferindo equivalência real)
         try
         {
             var servicoExiste = _sistema.ServicoExiste(_config.NomeServico);
@@ -708,10 +748,15 @@ public sealed class AplicadorEndurecimento
             {
                 if (servicoExiste)
                 {
-                    _sistema.AplicarSddlServico(_config.NomeServico, sddlSvc);
-                    if (MontadorEndurecimento.EhSddlServicoEndurecido(_sistema.ObterSddlServico(_config.NomeServico)))
-                        throw new InvalidOperationException($"SDDL do serviço {_config.NomeServico} permaneceu endurecido após restauração.");
-                    alterou = true;
+                    var sddlAtual = _sistema.ObterSddlServico(_config.NomeServico);
+                    if (!MontadorEndurecimento.SddlServicoEquivalente(sddlAtual, sddlSvc))
+                    {
+                        _sistema.AplicarSddlServico(_config.NomeServico, sddlSvc);
+                        var sddlRelido = _sistema.ObterSddlServico(_config.NomeServico);
+                        if (!MontadorEndurecimento.SddlServicoEquivalente(sddlRelido, sddlSvc))
+                            throw new InvalidOperationException($"SDDL do serviço {_config.NomeServico} após restauração diverge do alvo esperado.");
+                        alterou = true;
+                    }
                 }
                 var proximo = manifesto with { SddlServicoOriginal = null };
                 SalvarManifestoOuApagar(proximo);
@@ -720,14 +765,27 @@ public sealed class AplicadorEndurecimento
             else if (servicoExiste)
             {
                 var sddlAtual = _sistema.ObterSddlServico(_config.NomeServico);
-                if (MontadorEndurecimento.EhSddlServicoEndurecido(sddlAtual))
+                if (backup?.SddlServicoOriginal is { } sddlBackup)
                 {
-                    var restaurar = backup?.SddlServicoOriginal ?? MontadorEndurecimento.SddlServicoPadraoSeguro(sddlAtual);
-                    _sistema.AplicarSddlServico(_config.NomeServico, restaurar);
-                    if (MontadorEndurecimento.EhSddlServicoEndurecido(_sistema.ObterSddlServico(_config.NomeServico)))
-                        throw new InvalidOperationException($"SDDL do serviço {_config.NomeServico} permaneceu endurecido após recuperação sem manifesto.");
+                    if (!MontadorEndurecimento.SddlServicoEquivalente(sddlAtual, sddlBackup))
+                    {
+                        _sistema.AplicarSddlServico(_config.NomeServico, sddlBackup);
+                        var sddlRelido = _sistema.ObterSddlServico(_config.NomeServico);
+                        if (!MontadorEndurecimento.SddlServicoEquivalente(sddlRelido, sddlBackup))
+                            throw new InvalidOperationException($"SDDL do serviço {_config.NomeServico} após restauração via backup diverge do original.");
+                        alterou = true;
+                        _log($"endurecimento: SDDL do serviço {_config.NomeServico} restaurado via backup.");
+                    }
+                }
+                else if (MontadorEndurecimento.EhSddlServicoEndurecido(sddlAtual))
+                {
+                    var alvo = MontadorEndurecimento.SddlServicoPadraoSeguro(sddlAtual);
+                    _sistema.AplicarSddlServico(_config.NomeServico, alvo);
+                    var sddlRelido = _sistema.ObterSddlServico(_config.NomeServico);
+                    if (!MontadorEndurecimento.SddlServicoEquivalente(sddlRelido, alvo))
+                        throw new InvalidOperationException($"SDDL do serviço {_config.NomeServico} após restauração padrão diverge do alvo seguro.");
                     alterou = true;
-                    _log($"endurecimento: SDDL do serviço {_config.NomeServico} restaurado via {(backup?.SddlServicoOriginal is not null ? "backup" : "descritor padrão seguro")}.");
+                    _log($"endurecimento: SDDL do serviço {_config.NomeServico} restaurado via descritor padrão seguro.");
                 }
             }
         }
@@ -737,7 +795,23 @@ public sealed class AplicadorEndurecimento
             _log($"falha ao restaurar SDDL do serviço {_config.NomeServico}: {e.Message}");
         }
 
-        // 2. ACL do hosts (coordenação PROD/DEV + backup + fallback seguro conhecido)
+        // 1b. DACL do processo atual (restaura se foi endurecida neste PID)
+        try
+        {
+            if (_estadoDaclProcesso == (pidAtual, true))
+            {
+                _sistema.AplicarDaclProcessoAtual(endurecer: false);
+                _estadoDaclProcesso = (pidAtual, false);
+                alterou = true;
+            }
+        }
+        catch (Exception e)
+        {
+            erros++;
+            _log($"falha ao restaurar DACL do processo atual {_config.NomeServico}: {e.Message}");
+        }
+
+        // 2. ACL do hosts (coordenação PROD/DEV + backup + fallback seguro conhecido, sempre conferindo equivalência real)
         try
         {
             ComTravaCoordenacao(() =>
@@ -762,16 +836,29 @@ public sealed class AplicadorEndurecimento
                 }
 
                 var sddlOriginal = manifesto?.SddlHostsOriginal ?? backup?.SddlHostsOriginal ?? coord?.SddlHostsOriginal;
-                var endurecidaAtual = _sistema.EstaHostsComAclEndurecida();
-                if (sddlOriginal is not null || endurecidaAtual)
+                var sddlAtual = _sistema.ObterSddlHosts();
+                if (sddlOriginal is not null)
                 {
-                    var alvo = sddlOriginal ?? EndurecimentoHosts.SddlPadraoSeguro();
+                    if (!EndurecimentoHosts.SddlEquivalente(sddlAtual, sddlOriginal))
+                    {
+                        _sistema.AplicarSddlHosts(sddlOriginal);
+                        var sddlRelido = _sistema.ObterSddlHosts();
+                        if (!EndurecimentoHosts.SddlEquivalente(sddlRelido, sddlOriginal))
+                            throw new InvalidOperationException("ACL do arquivo hosts após restauração diverge do alvo esperado.");
+                        alterou = true;
+                        if (manifesto?.SddlHostsOriginal is null)
+                            _log("endurecimento: ACL do hosts restaurada via backup/coordenação.");
+                    }
+                }
+                else if (_sistema.EstaHostsComAclEndurecida())
+                {
+                    var alvo = EndurecimentoHosts.SddlPadraoSeguro();
                     _sistema.AplicarSddlHosts(alvo);
-                    if (_sistema.EstaHostsComAclEndurecida())
-                        throw new InvalidOperationException("ACL do arquivo hosts permaneceu endurecida após restauração.");
+                    var sddlRelido = _sistema.ObterSddlHosts();
+                    if (!EndurecimentoHosts.SddlEquivalente(sddlRelido, alvo))
+                        throw new InvalidOperationException("ACL do arquivo hosts após restauração padrão diverge do alvo seguro.");
                     alterou = true;
-                    if (manifesto?.SddlHostsOriginal is null)
-                        _log($"endurecimento: ACL do hosts restaurada via {(sddlOriginal is not null ? "backup/coordenação" : "descritor padrão seguro")}.");
+                    _log("endurecimento: ACL do hosts restaurada via descritor padrão seguro.");
                 }
 
                 if (File.Exists(_caminhoCoordenacaoHosts))
@@ -814,28 +901,35 @@ public sealed class AplicadorEndurecimento
             _log($"falha ao remover SafeBoot de {_config.NomeServico}: {e.Message}");
         }
 
-        // 4. Tarefa vigia (sempre vinculada ao nome de tarefa deste ambiente)
-        try
+        // 4. Tarefa vigia (somente se todas as demais camadas terminaram com 0 erros e remoção foi autorizada)
+        if (erros == 0 && podeRemoverTarefaVigia)
         {
-            if (manifesto?.TarefaVigiaCriada == true || _sistema.TarefaVigiaPresenteOuParcial(_config.NomeTarefaVigia))
+            try
             {
-                _sistema.RemoverTarefaVigia(_config.NomeTarefaVigia);
-                if (manifesto is not null)
+                if (manifesto?.TarefaVigiaCriada == true || _sistema.TarefaVigiaPresenteOuParcial(_config.NomeTarefaVigia))
                 {
-                    var proximo = manifesto with { TarefaVigiaCriada = false, NomeTarefaVigia = null };
-                    SalvarManifestoOuApagar(proximo);
-                    manifesto = proximo;
+                    _sistema.RemoverTarefaVigia(_config.NomeTarefaVigia);
+                    if (manifesto is not null)
+                    {
+                        var proximo = manifesto with { TarefaVigiaCriada = false, NomeTarefaVigia = null };
+                        SalvarManifestoOuApagar(proximo);
+                        manifesto = proximo;
+                    }
+                    alterou = true;
                 }
-                alterou = true;
+            }
+            catch (Exception e)
+            {
+                erros++;
+                _log($"falha ao remover tarefa vigia {_config.NomeTarefaVigia}: {e.Message}");
             }
         }
-        catch (Exception e)
+        else if (manifesto?.TarefaVigiaCriada == true || _sistema.TarefaVigiaPresenteOuParcial(_config.NomeTarefaVigia))
         {
-            erros++;
-            _log($"falha ao remover tarefa vigia {_config.NomeTarefaVigia}: {e.Message}");
+            _log($"endurecimento: tarefa vigia {_config.NomeTarefaVigia} preservada para retentativa (erros={erros}, podeRemover={podeRemoverTarefaVigia}).");
         }
 
-        if (erros == 0 && !File.Exists(_caminhoManifesto))
+        if (erros == 0 && podeRemoverTarefaVigia && !File.Exists(_caminhoManifesto))
         {
             if (File.Exists(_caminhoBackup))
             {
@@ -883,9 +977,9 @@ public sealed class AplicadorEndurecimento
             throw new InvalidDataException($"SafeBoot '{m.NomeSafeBoot}' pertence a outro ambiente.");
         if (m.NomeTarefaVigia is not null && !string.Equals(m.NomeTarefaVigia, _config.NomeTarefaVigia, StringComparison.Ordinal))
             throw new InvalidDataException($"tarefa vigia '{m.NomeTarefaVigia}' pertence a outro ambiente.");
-        if (m.SddlServicoOriginal is not null && !m.SddlServicoOriginal.Contains("D:", StringComparison.Ordinal))
+        if (m.SddlServicoOriginal is not null && !MontadorEndurecimento.EhSddlServicoValido(m.SddlServicoOriginal))
             throw new InvalidDataException("SDDL original de serviço inválido.");
-        if (m.SddlHostsOriginal is not null && !m.SddlHostsOriginal.Contains("D:", StringComparison.Ordinal))
+        if (m.SddlHostsOriginal is not null && !EndurecimentoHosts.EhSddlValido(m.SddlHostsOriginal))
             throw new InvalidDataException("SDDL original de hosts inválido.");
         if (m.SddlServicoOriginal is null && m.SddlHostsOriginal is null && !m.SafeBootCriado && !m.TarefaVigiaCriada)
             throw new InvalidDataException("manifesto sem nenhuma camada registrada.");
@@ -906,6 +1000,10 @@ public sealed class AplicadorEndurecimento
             {
                 throw new InvalidDataException("schema ou ambiente do backup inválido.");
             }
+            if (b.SddlServicoOriginal is not null && !MontadorEndurecimento.EhSddlServicoValido(b.SddlServicoOriginal))
+                throw new InvalidDataException("SDDL original de serviço no backup inválido.");
+            if (b.SddlHostsOriginal is not null && !EndurecimentoHosts.EhSddlValido(b.SddlHostsOriginal))
+                throw new InvalidDataException("SDDL original de hosts no backup inválido.");
             return b;
         }
         catch (Exception e) when (e is JsonException or InvalidDataException)
@@ -945,6 +1043,8 @@ public sealed class AplicadorEndurecimento
                 ?? throw new JsonException("coordenação nula");
             if (c.Versao != VersaoSchemaCoordenacao)
                 throw new InvalidDataException($"versão de coordenação inválida ({c.Versao}).");
+            if (c.SddlHostsOriginal is not null && !EndurecimentoHosts.EhSddlValido(c.SddlHostsOriginal))
+                throw new InvalidDataException("SDDL original de hosts na coordenação inválido.");
             return new CoordenacaoHostsData
             {
                 Versao = VersaoSchemaCoordenacao,
@@ -1019,24 +1119,28 @@ public sealed class AplicadorEndurecimento
 
     private T ComTravaCoordenacao<T>(Func<T> func)
     {
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(_caminhoCoordenacaoHosts.ToUpperInvariant())))[..16];
-        Mutex? mutex = null;
-        var adquiriu = false;
-        try
-        {
-            try { mutex = new Mutex(false, $"Global\\FocoHostsAcl-{hash}"); }
-            catch (UnauthorizedAccessException) { mutex = new Mutex(false, $"Local\\FocoHostsAcl-{hash}"); }
+        var caminhoTrava = _caminhoCoordenacaoHosts + ".lock";
+        var dir = Path.GetDirectoryName(caminhoTrava);
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
-            try { adquiriu = mutex.WaitOne(TimeSpan.FromSeconds(5)); }
-            catch (AbandonedMutexException) { adquiriu = true; }
-
-            return func();
-        }
-        finally
+        var sw = Stopwatch.StartNew();
+        while (true)
         {
-            if (adquiriu && mutex is not null)
-                try { mutex.ReleaseMutex(); } catch { }
-            mutex?.Dispose();
+            try
+            {
+                using var trava = new FileStream(caminhoTrava, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                return func();
+            }
+            catch (IOException) when (sw.Elapsed < TimeoutTravaCoordenacao)
+            {
+                Thread.Sleep(25);
+            }
+            catch (IOException e)
+            {
+                throw new TimeoutException(
+                    $"Tempo esgotado ({TimeoutTravaCoordenacao.TotalSeconds:F1} s) ao aguardar trava exclusiva de coordenação da ACL do hosts: {e.Message}",
+                    e);
+            }
         }
     }
 

@@ -872,7 +872,7 @@ public class EndurecimentoTestes : IDisposable
             Assert.False(r1.BloqueioAtivo);
             Assert.True(falso.TarefaVigiaAtiva);
             Assert.True(File.Exists(manifesto));
-            Assert.DoesNotContain(_log, l => l.Contains("limpeza concluída", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain("limpeza concluída", File.ReadAllText(cfg.ArquivoLog), StringComparison.OrdinalIgnoreCase);
         }
 
         // Na retentativa sem trava, hosts e todas as demais camadas limpam e só então a tarefa é removida
@@ -884,7 +884,7 @@ public class EndurecimentoTestes : IDisposable
         Assert.False(falso.SafeBootAtivo);
         Assert.False(falso.TarefaVigiaAtiva);
         Assert.False(File.Exists(manifesto));
-        Assert.Contains(_log, l => l.Contains("limpeza concluída", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("limpeza concluída", File.ReadAllText(cfg.ArquivoLog), StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]
@@ -918,7 +918,7 @@ public class EndurecimentoTestes : IDisposable
     }
 
     [Fact]
-    public void W08_R3_Item2_ContencaoNaTravaDeCoordenacao_NaoProssegueSemAdquirirERetornaErroRecuperavel()
+    public async Task W08_R3_Item2_ContencaoNaTravaDeCoordenacao_NaoProssegueSemAdquirirERetornaErroRecuperavel()
     {
         const string sddlHostsOriginal = "D:AI(A;;FA;;;BA)(A;;FA;;;SY)(A;;0x1200a9;;;BU)";
         var pastaProd = Path.Combine(_pasta, "ProdCont");
@@ -944,7 +944,11 @@ public class EndurecimentoTestes : IDisposable
         var falsoDev = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, sddlHostsOriginal);
 
         var endProd = new AplicadorEndurecimento(Path.Combine(pastaProd, "endurecimento-manifesto.json"), cfgProd, @"C:\Foco\Prod\Foco.Servico.exe", falsoProd, _log.Add, caminhoCoord);
-        var endDev = new AplicadorEndurecimento(Path.Combine(pastaDev, "endurecimento-manifesto.json"), cfgDev, @"C:\Foco\Dev\Foco.Servico.exe", falsoDev, _log.Add, caminhoCoord);
+        Assert.Equal(TimeSpan.FromSeconds(5), endProd.TimeoutTravaCoordenacao);
+        var endDev = new AplicadorEndurecimento(Path.Combine(pastaDev, "endurecimento-manifesto.json"), cfgDev, @"C:\Foco\Dev\Foco.Servico.exe", falsoDev, _log.Add, caminhoCoord)
+        {
+            TimeoutTravaCoordenacao = TimeSpan.FromMilliseconds(250)
+        };
 
         var tarefaProd = Task.Run(() => endProd.Aplicar());
         Assert.True(entrouNaTrava.Wait(TimeSpan.FromSeconds(5)), "PROD deveria adquirir a trava e iniciar a mutação da ACL.");
@@ -954,7 +958,7 @@ public class EndurecimentoTestes : IDisposable
         Assert.Equal(0, falsoDev.ChamadasAplicarAclHosts);
 
         liberarProd.Set();
-        var rProd = tarefaProd.GetAwaiter().GetResult();
+        var rProd = await tarefaProd;
         Assert.Equal(0, rProd.Erros);
 
         // Após liberação da trava, DEV consegue aplicar na retentativa
@@ -1066,10 +1070,80 @@ public class EndurecimentoTestes : IDisposable
     }
 
     [Fact]
+    public void W08_R3_Item2_HandleExclusivoExternoNaTrava_PreservaEstadoNaContencaoERetenta()
+    {
+        var caminhoCoord = Path.Combine(_pasta, "hosts-acl-coordenacao-handle.json");
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)(A;;FA;;;SY)");
+        var manifesto = Path.Combine(_pasta, "endurecimento-r3-handle.json");
+        var aplicador = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add, caminhoCoord)
+        {
+            TimeoutTravaCoordenacao = TimeSpan.FromMilliseconds(120)
+        };
+
+        Assert.Equal(0, aplicador.Aplicar().Erros);
+        Assert.True(falso.HostsEndurecido);
+
+        // Outro processo/handle segura a trava exclusiva do arquivo de coordenação durante a reversão
+        using (new FileStream(caminhoCoord + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            var revTravado = aplicador.Reverter();
+            Assert.True(revTravado.Erros > 0);
+            Assert.True(falso.HostsEndurecido);
+            Assert.True(falso.TarefaVigiaAtiva);
+            Assert.True(File.Exists(caminhoCoord));
+        }
+
+        // Após liberar o handle, a retentativa conclui sem erros
+        var revLivre = aplicador.Reverter();
+        Assert.Equal(0, revLivre.Erros);
+        Assert.False(falso.HostsEndurecido);
+        Assert.False(falso.TarefaVigiaAtiva);
+        Assert.False(File.Exists(caminhoCoord));
+    }
+
+    [Fact]
     public void W08_R3_Item4_DaclProcessoAtual_DesacopladaDoSddlServicoEChecaRetornoSetKernelObjectSecurity()
     {
         var metodoInterface = typeof(ISistemaEndurecimento).GetMethod("AplicarDaclProcessoAtual", [typeof(bool)]);
         Assert.NotNull(metodoInterface);
+
+        // 1. SDDL do serviço já endurecido no SCM (ex.: processo recriado pelo SCM após taskkill/sc failure):
+        // nova instância/PID deve aplicar DACL do processo, retentar em caso de falha e restaurar ao reverter.
+        var sddlJaEndurecido = MontadorEndurecimento.SddlServicoEndurecido("O:BAG:SY" + SddlServicoOriginalExemplo);
+        var falso = new SistemaEndurecimentoFalso(sddlJaEndurecido, "D:AI(A;;FA;;;BA)(A;;FA;;;SY)")
+        {
+            FalharAoEndurecerDaclProcesso = true
+        };
+        var manifesto = Path.Combine(_pasta, "endurecimento-r3-4.json");
+        var aplicadorNovoPid = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+
+        var r1 = aplicadorNovoPid.Aplicar();
+        Assert.True(r1.Erros > 0);
+        Assert.False(falso.DaclProcessoEndurecida);
+
+        falso.FalharAoEndurecerDaclProcesso = false;
+        var r2 = aplicadorNovoPid.Aplicar();
+        Assert.Equal(0, r2.Erros);
+        Assert.True(falso.DaclProcessoEndurecida);
+        Assert.Equal(1, falso.ChamadasAplicarDaclProcesso);
+
+        // Mesmo objeto com PID diferente (simulando troca de processo) também aplica novamente
+        var pidSimulado = Environment.ProcessId + 1000;
+        var aplicadorOutroPid = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add)
+        {
+            ObterPidAtual = () => pidSimulado
+        };
+        Assert.Equal(0, aplicadorOutroPid.Aplicar().Erros);
+        Assert.Equal(2, falso.ChamadasAplicarDaclProcesso);
+
+        // Reversão restaura DACL do processo atual
+        Assert.Equal(0, aplicadorOutroPid.Reverter().Erros);
+        Assert.False(falso.DaclProcessoEndurecida);
+
+        // 2. Checagem explícita do retorno booleano de SetKernelObjectSecurity com handle inválido -> Win32Exception
+        if (OperatingSystem.IsWindows())
+            Assert.Throws<System.ComponentModel.Win32Exception>(() =>
+                SistemaEndurecimentoWindows.AplicarDaclNoHandleProcesso(IntPtr.Zero, true));
     }
 
     private sealed class SistemaEndurecimentoFalso(string sddlServicoInicial, string sddlHostsInicial) : ISistemaEndurecimento
@@ -1077,6 +1151,9 @@ public class EndurecimentoTestes : IDisposable
         public string SddlServico { get; set; } = sddlServicoInicial;
         public string SddlHosts { get; set; } = sddlHostsInicial;
         public bool ExisteServico { get; set; } = true;
+        public bool DaclProcessoEndurecida { get; set; }
+        public int ChamadasAplicarDaclProcesso { get; private set; }
+        public bool FalharAoEndurecerDaclProcesso { get; set; }
         public bool HostsEndurecido { get; set; }
         public bool SafeBootAtivo { get; set; }
         public bool SafeBootParcial { get; set; }
@@ -1110,6 +1187,13 @@ public class EndurecimentoTestes : IDisposable
                 return;
             }
             SddlServico = sddl;
+        }
+        public void AplicarDaclProcessoAtual(bool endurecer)
+        {
+            if (endurecer && FalharAoEndurecerDaclProcesso)
+                throw new InvalidOperationException("Falha simulada em SetKernelObjectSecurity.");
+            if (endurecer) ChamadasAplicarDaclProcesso++;
+            DaclProcessoEndurecida = endurecer;
         }
 
         public string ObterSddlHosts() => SddlHosts;

@@ -81,6 +81,25 @@ public static class MontadorEndurecimento
         ["GX"] = GenericExecuteBit,
     };
 
+    private static readonly HashSet<string> TiposAceValidos = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "A", "D", "OA", "OD", "AU", "AL", "OU", "OL"
+    };
+
+    private static readonly HashSet<string> FlagsAceValidas = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "OI", "CI", "NP", "IO", "ID", "SA", "FA"
+    };
+
+    private static readonly HashSet<string> SidsCurtosValidos = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "SY", "BA", "AU", "BU", "IU", "SU", "LS", "NS", "WD", "CO", "CG", "OW",
+        "NU", "AN", "ED", "ER", "MU", "LU", "RC", "WR", "RD", "CY", "LA", "LG",
+        "BO", "EA", "DA", "DU", "DG", "DC", "DD", "CA", "RS", "PA", "PU", "RU",
+        "SO", "AO", "PO", "NO", "RE", "RO", "IS", "LW", "ME", "HI", "SI", "AC",
+        "SS", "AA", "AP", "AS", "CD", "CN", "EC", "KA", "RA", "SP", "UD"
+    };
+
     public static void ValidarNomeServicoPermitido(string? nome)
     {
         if (!string.Equals(nome, ConfigServico.Producao.NomeServico, StringComparison.Ordinal)
@@ -131,38 +150,65 @@ public static class MontadorEndurecimento
     }
 
     /// <summary>
+    /// Valida a estrutura sintática de um SDDL (seções únicas O/G/D/S, DACL obrigatória com ao menos 1 ACE,
+    /// flags válidas, SIDs válidos e nenhum texto residual fora de ACEs), sem restringir os tokens de direitos.
+    /// </summary>
+    public static bool EhEstruturaSddlValida(string? sddl) =>
+        TentarAnalisarEstruturaSddl(sddl, validarDireitosServico: false, out _);
+
+    /// <summary>
+    /// Valida a sintaxe e a semântica de um SDDL de serviço (seções únicas, DACL obrigatória com ao menos 1 ACE,
+    /// flags válidas, SIDs válidos, máscaras de direitos reconhecidas e nenhum texto residual fora de ACEs).
+    /// </summary>
+    public static bool EhSddlServicoValido(string? sddl) =>
+        TentarAnalisarSddl(sddl, out _);
+
+    /// <summary>
+    /// Compara dois SDDLs de serviço por equivalência semântica real (Owner quando especificado no alvo,
+    /// proteção da DACL e conjunto efetivo de direitos por (Tipo, SID) após expandir máscaras genéricas).
+    /// </summary>
+    public static bool SddlServicoEquivalente(string? sddlAtual, string? sddlEsperado)
+    {
+        if (!TentarAnalisarSddl(sddlAtual, out var atual) || !TentarAnalisarSddl(sddlEsperado, out var esperado))
+            return false;
+
+        if (!string.IsNullOrEmpty(esperado.OwnerSid)
+            && !string.Equals(atual.OwnerSid, esperado.OwnerSid, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (atual.DaclProtegida != esperado.DaclProtegida)
+            return false;
+
+        if (atual.MascarasDacl.Count != esperado.MascarasDacl.Count)
+            return false;
+
+        foreach (var (chave, maskEsperada) in esperado.MascarasDacl)
+        {
+            if (!atual.MascarasDacl.TryGetValue(chave, out var maskAtual) || maskAtual != maskEsperada)
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Verifica se o SDDL atual usa proprietário SYSTEM (quando presente), DACL protegida concedendo controle total ao SYSTEM,
     /// leitura/início para administradores e leitura para usuários, sem permissões de parada/exclusão/alteração (inclusive via
     /// máscaras genéricas GA/GW/GX ou numéricas) e sem negações que atinjam o próprio SYSTEM.
     /// </summary>
     public static bool EhSddlServicoEndurecido(string? sddl)
     {
-        if (string.IsNullOrWhiteSpace(sddl)) return false;
-        var (owner, _, dacl, _) = ExtrairSecoes(sddl.Trim());
-        if (string.IsNullOrEmpty(dacl)) return false;
+        if (!TentarAnalisarSddl(sddl, out var parsed)) return false;
 
-        if (!string.IsNullOrEmpty(owner))
-        {
-            var ownerSid = NormalizarSid(owner[2..]);
-            if (!string.Equals(ownerSid, "SY", StringComparison.OrdinalIgnoreCase))
-                return false;
-        }
+        if (!string.IsNullOrEmpty(parsed.OwnerSid)
+            && !string.Equals(parsed.OwnerSid, "SY", StringComparison.OrdinalIgnoreCase))
+            return false;
 
-        var idxParen = dacl.IndexOf('(');
-        if (idxParen < 2) return false;
-        var flagsDacl = dacl[2..idxParen];
-        if (!flagsDacl.Contains('P', StringComparison.OrdinalIgnoreCase)) return false;
-
-        var aces = ExtrairAces(dacl);
-        if (aces.Count == 0) return false;
+        if (!parsed.DaclProtegida) return false;
 
         var allowPorSid = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var ace in aces)
+        foreach (var ((tipo, sid), mask) in parsed.MascarasDacl)
         {
-            if (!TentarAnalisarAce(ace, out var tipo, out var mascara, out var sid))
-                return false;
-
             if (string.Equals(tipo, "D", StringComparison.OrdinalIgnoreCase))
             {
                 if (sid is "SY" or "BA" or "AU" or "WD" or "BU" or "IU" or "SU")
@@ -170,10 +216,8 @@ public static class MontadorEndurecimento
                 continue;
             }
 
-            if (!string.Equals(tipo, "A", StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            allowPorSid[sid] = allowPorSid.GetValueOrDefault(sid) | mascara;
+            if (string.Equals(tipo, "A", StringComparison.OrdinalIgnoreCase))
+                allowPorSid[sid] = allowPorSid.GetValueOrDefault(sid) | mask;
         }
 
         if (!allowPorSid.TryGetValue("SY", out var maskSy) || (maskSy & ServiceAllAccess) != ServiceAllAccess)
@@ -198,7 +242,117 @@ public static class MontadorEndurecimento
         return true;
     }
 
-    private static bool TentarAnalisarAce(string ace, out string tipo, out uint mascaraEfetiva, out string sid)
+    private sealed record SddlAnalisado(
+        string? OwnerSid,
+        bool DaclProtegida,
+        Dictionary<(string Tipo, string Sid), uint> MascarasDacl);
+
+    private static bool TentarAnalisarSddl(string? sddl, out SddlAnalisado analisado) =>
+        TentarAnalisarEstruturaSddl(sddl, validarDireitosServico: true, out analisado);
+
+    private static bool TentarAnalisarEstruturaSddl(string? sddl, bool validarDireitosServico, out SddlAnalisado analisado)
+    {
+        analisado = null!;
+        if (string.IsNullOrWhiteSpace(sddl)) return false;
+        var texto = sddl.Trim();
+        if (!TentarExtrairSecoesEstrito(texto, out var owner, out var group, out var dacl, out var sacl))
+            return false;
+        if (string.IsNullOrEmpty(dacl)) return false;
+
+        string? ownerSid = null;
+        if (!string.IsNullOrEmpty(owner))
+        {
+            var bruto = owner[2..].Trim();
+            if (!EhSidValido(bruto)) return false;
+            ownerSid = NormalizarSid(bruto);
+        }
+
+        if (!string.IsNullOrEmpty(group) && !EhSidValido(group[2..].Trim()))
+            return false;
+
+        if (!TentarAnalisarSecaoAcl(dacl, exigirAoMenosUmaAce: true, validarDireitosServico, out var daclProtegida, out var acesDacl))
+            return false;
+
+        if (!string.IsNullOrEmpty(sacl)
+            && !TentarAnalisarSecaoAcl(sacl, exigirAoMenosUmaAce: true, validarDireitosServico, out _, out _))
+            return false;
+
+        var mascaras = new Dictionary<(string Tipo, string Sid), uint>();
+        foreach (var (tipo, mask, sid) in acesDacl)
+        {
+            var chave = (tipo.ToUpperInvariant(), sid);
+            var normalizada = mask & ~0xF0000000u;
+            mascaras[chave] = mascaras.GetValueOrDefault(chave) | normalizada;
+        }
+
+        analisado = new SddlAnalisado(ownerSid, daclProtegida, mascaras);
+        return true;
+    }
+
+    private static bool TentarAnalisarSecaoAcl(
+        string secao,
+        bool exigirAoMenosUmaAce,
+        bool validarDireitosServico,
+        out bool protegida,
+        out List<(string Tipo, uint Mascara, string Sid)> acesAnalisadas)
+    {
+        protegida = false;
+        acesAnalisadas = [];
+        if (secao.Length < 2 || secao[1] != ':') return false;
+
+        var idxParen = secao.IndexOf('(');
+        var flagsStr = idxParen >= 0 ? secao[2..idxParen] : secao[2..];
+        if (!TentarValidarFlagsAcl(flagsStr, out protegida))
+            return false;
+
+        if (idxParen < 0)
+            return !exigirAoMenosUmaAce;
+
+        var i = idxParen;
+        while (i < secao.Length)
+        {
+            if (secao[i] != '(') return false;
+            var fim = secao.IndexOf(')', i + 1);
+            if (fim < 0) return false;
+            var ace = secao[i..(fim + 1)];
+            if (!TentarAnalisarAce(ace, validarDireitosServico, out var tipo, out var mask, out var sid))
+                return false;
+            acesAnalisadas.Add((tipo, mask, sid));
+            i = fim + 1;
+        }
+
+        return !exigirAoMenosUmaAce || acesAnalisadas.Count > 0;
+    }
+
+    private static bool TentarValidarFlagsAcl(string flags, out bool protegida)
+    {
+        protegida = false;
+        var i = 0;
+        while (i < flags.Length)
+        {
+            var c = char.ToUpperInvariant(flags[i]);
+            if (c == 'P')
+            {
+                protegida = true;
+                i++;
+            }
+            else if (i + 1 < flags.Length && flags.AsSpan(i, 2).Equals("AR", StringComparison.OrdinalIgnoreCase))
+            {
+                i += 2;
+            }
+            else if (i + 1 < flags.Length && flags.AsSpan(i, 2).Equals("AI", StringComparison.OrdinalIgnoreCase))
+            {
+                i += 2;
+            }
+            else
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool TentarAnalisarAce(string ace, bool validarDireitosServico, out string tipo, out uint mascaraEfetiva, out string sid)
     {
         tipo = "";
         mascaraEfetiva = 0;
@@ -207,16 +361,94 @@ public static class MontadorEndurecimento
         if (partes.Length != 6) return false;
 
         tipo = partes[0].Trim();
-        sid = NormalizarSid(partes[5].Trim());
-        if (string.IsNullOrEmpty(sid)) return false;
+        if (!TiposAceValidos.Contains(tipo)) return false;
+
+        var flagsAce = partes[1].Trim();
+        if (flagsAce.Length % 2 != 0) return false;
+        for (var i = 0; i < flagsAce.Length; i += 2)
+        {
+            if (!FlagsAceValidas.Contains(flagsAce.Substring(i, 2)))
+                return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(partes[3]) && !Guid.TryParse(partes[3].Trim(), out _))
+            return false;
+        if (!string.IsNullOrWhiteSpace(partes[4]) && !Guid.TryParse(partes[4].Trim(), out _))
+            return false;
+
+        var sidBruto = partes[5].Trim();
+        if (!EhSidValido(sidBruto)) return false;
+        sid = NormalizarSid(sidBruto);
 
         var direitos = partes[2].Trim();
         if (string.IsNullOrEmpty(direitos)) return false;
 
-        if (!TentarDecodificarDireitos(direitos, out var bruta))
+        if (validarDireitosServico)
+        {
+            if (!TentarDecodificarDireitos(direitos, out var bruta))
+                return false;
+            mascaraEfetiva = ExpandirDireitosGenericos(bruta);
+        }
+        return true;
+    }
+
+    private static bool EhSidValido(string sid)
+    {
+        if (string.IsNullOrWhiteSpace(sid)) return false;
+        if (SidsCurtosValidos.Contains(sid)) return true;
+        if (!sid.StartsWith("S-1-", StringComparison.OrdinalIgnoreCase)) return false;
+        var blocos = sid[4..].Split('-');
+        if (blocos.Length == 0) return false;
+        foreach (var b in blocos)
+        {
+            if (b.Length == 0 || !ulong.TryParse(b, NumberStyles.None, CultureInfo.InvariantCulture, out _))
+                return false;
+        }
+        return true;
+    }
+
+    private static bool TentarExtrairSecoesEstrito(string sddl, out string owner, out string group, out string dacl, out string sacl)
+    {
+        owner = "";
+        group = "";
+        dacl = "";
+        sacl = "";
+
+        var marcas = new List<(char Tipo, int Indice)>();
+        var profundidade = 0;
+        for (var i = 0; i < sddl.Length; i++)
+        {
+            var c = sddl[i];
+            if (c == '(') profundidade++;
+            else if (c == ')')
+            {
+                if (profundidade == 0) return false;
+                profundidade--;
+            }
+            else if (profundidade == 0 && i + 1 < sddl.Length && sddl[i + 1] == ':' && c is 'O' or 'G' or 'D' or 'S')
+            {
+                marcas.Add((c, i));
+            }
+        }
+
+        if (profundidade != 0 || marcas.Count == 0 || marcas[0].Indice != 0)
             return false;
 
-        mascaraEfetiva = ExpandirDireitosGenericos(bruta);
+        var vistas = new HashSet<char>();
+        for (var i = 0; i < marcas.Count; i++)
+        {
+            if (!vistas.Add(marcas[i].Tipo)) return false;
+            var inicio = marcas[i].Indice;
+            var fim = i + 1 < marcas.Count ? marcas[i + 1].Indice : sddl.Length;
+            var trecho = sddl[inicio..fim];
+            switch (marcas[i].Tipo)
+            {
+                case 'O': owner = trecho; break;
+                case 'G': group = trecho; break;
+                case 'D': dacl = trecho; break;
+                case 'S': sacl = trecho; break;
+            }
+        }
         return true;
     }
 
@@ -293,21 +525,5 @@ public static class MontadorEndurecimento
             }
         }
         return (owner, group, dacl, sacl);
-    }
-
-    private static List<string> ExtrairAces(string dacl)
-    {
-        var aces = new List<string>();
-        var inicio = -1;
-        for (var i = 0; i < dacl.Length; i++)
-        {
-            if (dacl[i] == '(') inicio = i;
-            else if (dacl[i] == ')' && inicio >= 0)
-            {
-                aces.Add(dacl[inicio..(i + 1)]);
-                inicio = -1;
-            }
-        }
-        return aces;
     }
 }
