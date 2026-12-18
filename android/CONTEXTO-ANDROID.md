@@ -57,4 +57,4 @@
 - `org.json` do Android é só stub nos testes JVM: por isso `testImplementation("org.json:json")`.
 
 ## Próximos passos
-Encaminhar a rodada 1 do A05 para revisão independente (após aprovação, seguir para A06).
+Os pareceres independentes reprovaram as [rodadas 1](../revisoes/android/A05-rodada1.md) e [2](../revisoes/android/A05-rodada2.md) do A05. A terceira rodada recusa iniciar com DNS particular estrito e preserva conectividade e a sessão de apps em caso de alteração externa durante a sessão. O túnel retoma em modo compatível. O reconhecimento de Informações do app usa a identidade principal da própria janela. A [terceira revisão](../revisoes/android/A05-rodada3.md) bloqueou o A05 pelo §9.1(c) por lacunas na confirmação genérica de parada forçada e na recuperação do leitor DNS. A06 segue apenas com as partes independentes, com início real no build DEV do emulador. A instalação A07 permanece bloqueada.

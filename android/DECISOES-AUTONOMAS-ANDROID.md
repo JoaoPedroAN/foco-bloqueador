@@ -98,3 +98,37 @@ Referências de plataforma: [BOOT_COMPLETED](https://developer.android.com/refer
 | 47 | Aquecer o layout completo de `BloqueioActivity` (`LinearLayout`, título, botão e `DateTimeFormatter`) em superfície fora da tela `400x160` durante `onServiceConnected`, e disparar `startActivity` antes do `Log.i`. | Reduzir a variação do primeiro quadro a frio/aquecido para abaixo de 1.000 ms no emulador do CI (após falhas pontuais em `50223058016` e `50228690318`). | Manter superfície `720x1280` ou apenas `drawText` cru. | Reverter `BloqueioActivity.prepararRecursos` para `drawText`. |
 
 Validação da rodada 1 concluída no [run 50234299693](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50234299693) (`58308b8`): 361/362 JVM aprovados (1 ignorado no prod), 5/5 instrumentados aprovados, A03 em 897,07 ms a frio e 628,12 ms a quente, e todas as provas de `prova-a05.sh` verdes.
+
+## A05 — Rodada 2, 18/12/2026 (Bahia)
+
+| Hora | Decisão | Motivo | Alternativa descartada | Como desfazer |
+|---|---|---|---|---|
+| 12h25 | Usar a branch android do repositório público para a validação, com identidade Git noreply e apenas material anonimizado, por autorização explícita do usuário para esta execução apesar do limite geral do §9.1. | Manter a execução de testes de sistema no GitHub Actions descartável. O disparo manual retornou 404 porque o workflow Android está na branch android e o gatilho manual depende da branch padrão. | Disparo manual após o 404 ou teste no notebook. | Nos trabalhos seguintes, seguir o limite geral do plano, salvo nova autorização explícita. |
+
+O commit `12bd886` adicionou um comentário ao workflow e acionou o [run 50326355919](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50326355919) pelo gatilho de push.
+
+| Decisão de implementação | Motivo | Como desfazer |
+|---|---|---|
+| Orientar a ativação de VPN sempre ativa com Bloquear conexões sem VPN desligado. | O túnel filtra DNS e termina com a sessão. A opção de bloquear conexões sem VPN impediria a conectividade fora do túnel. | Revisar a orientação quando houver túnel compatível com a opção e prova de liberação após a sessão. |
+| Alertar sobre DNS particular estrito e orientar o modo Automático antes de iniciar a sessão. No emulador, verificar a falha geral de DNS em modo estrito e testar o filtro com domínio livre de controle no modo Automático. | O Android 17 sinaliza PrivateDnsBroken no túnel DNS-only com DNS estrito. O domínio livre distingue filtragem de falha geral. | Retirar o aviso e ampliar os modos suportados quando houver prova de filtragem e resolução livre em modo estrito. |
+| Extrair títulos e identidade na ordem da árvore de Configurações, usando IDs XML conhecidos e o começo do cabeçalho Compose. Restringir o contexto de Forçar parada a Informações do Foco. | Reconhecer App info da SpaActivity e excluir textos de controles, conteúdo secundário e páginas de outros apps. | Ajustar a extração com regressão baseada na árvore da versão Android afetada. |
+| Tratar revogação, autorização e reconexão com estado explícito e manter a sessão até o horário de fim. | Permitir a retomada pelo diálogo oficial e evitar que a revogação encerre a proteção de apps. | Rever o fluxo de consentimento e os testes JVM e instrumentados juntos. |
+
+## A05 — Rodada 3 final, 18/12/2026 (Bahia)
+
+| Decisão | Motivo | Como desfazer |
+|---|---|---|
+| Recusar nova sessão com DNS particular estrito. Em sessão já iniciada, pausar o túnel e manter apps e URLs conhecidas sob a Acessibilidade, com aviso e retomada automática. | Preserva resolução e tráfego permitido se uma mudança externa tornar o túnel incompatível. Durante a pausa, o filtro DNS fica indisponível, inclusive para navegadores não reconhecidos pela Acessibilidade. | Rever a política quando o túnel conseguir filtrar seletivamente em modo estrito e houver prova no runner. |
+| Bloquear A05 após a terceira revisão e adiar a ativação em produção e a instalação real. | O [parecer final](../revisoes/android/A05-rodada3.md) encontrou lacunas na proteção contra parada e na recuperação do leitor DNS. A06 pode exercitar o painel e a sessão apenas no build DEV descartável. | Resolver os achados altos, validar e obter novo parecer antes de liberar a integração. |
+
+As provas do [run 50327664246](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50327664246) correspondem a `ff08fd1`. O [vermelho 50326990407](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50326990407) registrou a falta do parâmetro `dnsEstrito` em dev e prod antes da implementação.
+
+## A06 — Rodada 1, 18/12/2026 (Bahia)
+
+| Decisão | Motivo | Como desfazer |
+|---|---|---|
+| Integrar o painel e os atalhos de permissões sem liberar início no build de produção. Demonstrar início e expiração de sessão real de 1 min apenas em DEV no runner. | A05 bloqueia a integração final e A07, mas não impede testar painel, checklist, confirmação e lista no emulador. | Liberar o comando real de produção após resolver a proteção A05 e validar o conjunto. |
+| Mostrar Configurações restritas como verificação quando a Acessibilidade não estiver ativa, com atalho para Informações do app. | O caminho depende da versão do sistema e da origem da instalação. O Foco consegue conferir a Acessibilidade efetiva e o usuário pode consultar a opção no menu do Android. | Revisar a orientação após a validação na One UI 9 no A07. |
+| Gravar adições e edições pelo ControleSessao. A regra de só adicionar é aplicada com o mesmo bloqueio de concorrência do início da sessão. | Impede que estado desatualizado na interface ou sessão restaurada/corrompida deixe remover itens que deveriam permanecer ativos. | Manter a regra atômica em qualquer fluxo que substitua a edição atual. |
+
+O [run vermelho 50328213460](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50328213460), commit `5f9c993`, falhou na compilação da instrumentação por tipos e tela A06 ausentes. A implementação `0b8985d` está no [run 50328816280](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50328816280).
