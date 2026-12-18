@@ -10,3 +10,13 @@ Antes da alteração, os casos abaixo partem de uma rede simulada com DNS estát
 ## Vermelho sobre 35a4189
 
 Em FiltroDnsTestes, filtro FullyQualifiedName~W09_R3|FullyQualifiedName~W09_R2_Motor, 4 falhas e 1 controle aprovado. Linhas 525, 533, 547 e 594. O firewall ficou ativo sem redirecionamento, o loopback saiu com regra residual, 192.0.2.99 voltou indevidamente a 192.0.2.53 e o encaminhador permaneceu desligado com manifesto inacessível.
+
+## Casos de sistema e contenção da W08
+
+Na execução 50330665218, SHA 35a4189, artefato evidencias, passaram 27 de 32. Vermelhos reaproveitados de sistema.log e servico-dev.log.
+
+* Com sessão ativa, remover o marcador no runner com serviço parado e reiniciar. Dentro de 15 s exigir marcador restaurado e resposta não vazia de bloqueio. Host desconhecido é transição, nunca sucesso. A linha 258 abortou na primeira exceção.
+* No Chrome em inglês, exigir domínio do Google, filtro ligado e impossibilidade explícita de mudança. Se faltar a prova, falhar e encerrar a sessão. 03b-chrome-busca-segura.png mostra cadeado gráfico, Filtering on e aviso de configuração controlada. A busca literal por lock falhou.
+* Após controle externo positivo, exigir regras ativas, falha da consulta externa, consulta local funcional e recuperação após fim. 03-recurso-funcionando.png mostra Instagram zerado e aliases Google e Bing, mas nenhum grupo de firewall. Windows recusou 127.0.0.1,::1 em Allow-Loopback-UDP53. O intervalo externo já exclui loopback. Retirar permissões redundantes, mantendo limpeza de regras legadas.
+* Com configuração de produção, iniciar pelo caminho do serviço com adaptador simulado. Nenhuma nova proteção W08 deve ser aplicada enquanto R4 estiver pendente. Manter reversão de instalações antigas e testes de simulação da implementação isolada.
+Vermelho local W08_MotorServico_ProducaoNaoAplicaW08Pendente, linha 228. O descritor de serviço simulado passou de D: para D:P durante a sessão.

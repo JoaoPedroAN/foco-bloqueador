@@ -210,6 +210,29 @@ public class EndurecimentoTestes : IDisposable
     }
 
     [Fact]
+    public void W08_MotorServico_ProducaoNaoAplicaW08Pendente()
+    {
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)");
+        var manifesto = Path.Combine(_pasta, "endurecimento-manifesto.json");
+        var end = new AplicadorEndurecimento(manifesto, ConfigServico.Producao, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        var motor = new MotorServico(
+            _pasta,
+            new AplicadorHosts(_hosts, Path.Combine(_pasta, "bk"), new MontadorHosts(MarcadoresHosts.Producao), () => { }),
+            new Relogios(_mono, _sistema, _rede),
+            Limites.Producao,
+            () => ListaPadrao.Carregar(false),
+            _log.Add,
+            endurecimento: end);
+
+        Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(10)).Aceita);
+        Assert.Equal(SddlServicoOriginalExemplo, falso.SddlServico);
+        Assert.False(falso.HostsEndurecido);
+        Assert.False(falso.SafeBootAtivo);
+        Assert.False(falso.TarefaVigiaAtiva);
+        Assert.False(File.Exists(manifesto));
+    }
+
+    [Fact]
     public void W08_MotorServico_SobreposicaoSessaoEAgendaH4_MantemEndurecimentoAteFimDeAmbos()
     {
         var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)");
