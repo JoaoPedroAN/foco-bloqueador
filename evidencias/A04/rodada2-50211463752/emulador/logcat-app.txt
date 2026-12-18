@@ -1,0 +1,25 @@
+--------- beginning of main
+12-18 02:57:31.375  5496  5496 I A03Alvo : aberturaNs=460083489684
+12-18 02:57:32.191  5428  5485 I A03Prova: renderPreparadoNs=460936142367 renderResultado=0
+12-18 02:57:38.496  5496  5496 I A03Alvo : aberturaNs=467240863008
+12-18 02:57:38.772  5428  5428 I A03Prova: eventoMs=467256 recebidoNs=467511953748 decisaoMs=467516 decisaoNs=467516319429
+12-18 02:57:38.909  5428  5428 I A03Prova: bloqueioCreateNs=467653667827
+12-18 02:57:38.960  5428  5428 I A03Prova: bloqueioResumeNs=467705054273
+12-18 02:57:41.039  5428  5442 I A03Prova: caso=frio pedidoNs=467175914675 aberturaNs=467240863008 quadroNs=468088243166 uiNs=468309716042 quadrosDescartados=0 atrasoMs=847.380158 atrasoUiMs=1068.853034 limiteMs=1000 fim=02:58
+12-18 02:57:45.336  5496  5496 I A03Alvo : aberturaNs=474080546267
+12-18 02:57:45.632  5428  5428 I A03Prova: eventoMs=474091 recebidoNs=474376653129 decisaoMs=474376 decisaoNs=474376886224
+12-18 02:57:45.742  5428  5428 I A03Prova: bloqueioCreateNs=474486940359
+12-18 02:57:45.754  5428  5428 I A03Prova: bloqueioResumeNs=474498815511
+12-18 02:57:47.433  5428  5442 I A03Prova: caso=aquecido pedidoNs=474031633293 aberturaNs=474080546267 quadroNs=474602793819 uiNs=474716196917 quadrosDescartados=0 atrasoMs=522.247552 atrasoUiMs=635.65065 limiteMs=1000 fim=02:58
+12-18 02:58:38.507  5496  5496 I A03Alvo : aberturaNs=527251814599
+12-18 02:58:45.120  5428  5442 I A04Prova: sessão ativa sem VPN; site livre renderizado no Chrome
+12-18 02:58:47.971  5428  5428 I A04Prova: decisão de bloqueio pela barra de endereço
+12-18 02:58:48.225  5428  5428 I A03Prova: bloqueioCreateNs=536969966950
+12-18 02:58:48.324  5428  5428 I A03Prova: bloqueioResumeNs=537068471734
+12-18 02:58:48.884  5428  5428 I A04Prova: decisão de bloqueio pela barra de endereço
+12-18 02:58:50.371  5428  5428 I A03Prova: bloqueioResumeNs=539116225155
+12-18 02:58:52.820  5428  5442 I A04Prova: sessão ativa sem VPN; tela de bloqueio confirmada
+12-18 02:59:52.953  5428  5442 I A04Prova: sessão expirada; Chrome segue em primeiro plano no Instagram
+12-18 02:59:53.105  5428  5428 I A03Prova: bloqueioResumeNs=601849617895
+12-18 02:59:57.293  5428  6452 I FocoVpn : iniciar(1 min): aceita=true motivo=null
+12-18 03:00:57.362  5428  6452 I FocoVpn : sessão terminou: desligando a VPN

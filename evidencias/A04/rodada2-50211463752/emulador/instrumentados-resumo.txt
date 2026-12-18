@@ -1,0 +1,1 @@
+Instrumentados: 4 testes, 4 passaram, 0 falharam, 0 ignorados

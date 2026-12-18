@@ -28,6 +28,9 @@
 - **A04 rodada 1 validada no [run 50207229120](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50207229120)**, commit `31c9481`, Android 17. Os jobs `unitarios` e `emulador` passaram. JVM dev/prod: 336 testes reportados, 335 passaram, 1 ignorado intencionalmente no prod e 0 falharam. Instrumentados: 4 de 4 passaram, incluindo `Acessibilidade_ChromeInstagram_MostraTelaDeBloqueio`. Com sessão ativa e sem VPN, `example.com` abriu e `instagram.com` acionou “Bloqueado até 02:29”. Após a expiração, o Chrome carregou a página inicial de `instagram.com`. Logs e capturas estão em [`evidencias/A04/`](../evidencias/A04/).
 - Regressão A03 no mesmo run: primeiro quadro em **991,65 ms a frio** e **595,48 ms a quente**, ambos dentro do limite de 1.000 ms. A confirmação separada do título pelo UI Automator levou **1.127,43 ms** e **778,88 ms**, respectivamente.
 
+- **A04 rodada 2.** A supressão de 750 ms passa a valer por visita ao navegador. Uma mudança confirmada do pacote em primeiro plano cancela a leitura anterior. Na volta, uma nova leitura após o agrupamento de 150 ms revalida sessão, janela e barra. O extrator passou a aceitar barra invertida após a autoridade, incluindo em consultas e fragmentos. A [resposta à revisão](../revisoes/android/A04-resposta-rodada1.md) registra os testes e as evidências.
+- [Run 50211463752](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50211463752), commit `e030cb5`: 347 JVM aprovados de 348 (um ignorado intencionalmente no prod), 4/4 instrumentados no Android 17 e zero falhas. A03 no mesmo run: primeiro quadro em **847,38 ms a frio** e **522,25 ms a quente**, sob o limite de 1.000 ms. A confirmação separada do título levou 1.068,85 ms e 635,65 ms. [Evidências da rodada 2](../evidencias/A04/rodada2-50211463752/).
+
 ## Comandos (só no Actions, `.github/workflows/android.yml`; nada instalado no notebook)
 - JVM: `gradle testDevDebugUnitTest testProdDebugUnitTest` (dentro de `android/`)
 - APK dev: `gradle assembleDevDebug`
@@ -48,4 +51,4 @@
 - `org.json` do Android é só stub nos testes JVM: por isso `testImplementation("org.json:json")`.
 
 ## Próximos passos
-Encaminhar a rodada 1 do A04 para revisão independente.
+Encaminhar a rodada 2 do A04 para revisão independente.

@@ -70,3 +70,12 @@
 | 36 | Selecionar a sugestão de navegação que corresponde ao endereço digitado e aguardar a perda de foco da barra. Usar quatro núcleos no AVD do Actions. | No run `50204380035`, o Enter manteve a barra em edição e o emulador de dois núcleos mediu 1.014,74 ms a frio no A03. O AVD recomendou quatro núcleos. | Aceitar apenas o retorno da injeção de Enter ou aumentar o limite de 1.000 ms. | Se a interface do Chrome mudar, conferir a árvore de Acessibilidade da sugestão. Medir novamente o primeiro quadro se mudar o perfil do AVD. |
 
 As decisões foram exercitadas no [run 50207229120](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50207229120), commit `31c9481`: 335 testes JVM aprovados, 1 ignorado, 4 instrumentados aprovados e zero falhas. O primeiro quadro do A03 levou 991,65 ms a frio e 595,48 ms a quente.
+
+### Rodada 2 — 17/12/2026 (Bahia)
+
+| # | Decisão | Motivo | Como desfazer |
+|---|---|---|---|
+| 37 | Manter os 150 ms de agrupamento e os 750 ms de supressão durante uma visita. Confirmar a saída pelos metadados da janela ativa e descartar a leitura pendente. Na reentrada, o primeiro endereço bloqueado pode acionar a tela na leitura normal. | Corrige a lacuna entre a volta em 400 ms e a leitura em 550 ms sem adicionar uma tarefa ao fim da supressão. | Se a troca de pacote deixar de ser confiável, cobrir o caso com testes de janela e sessão antes de mudar a estratégia. |
+| 38 | Rejeitar barra invertida na autoridade e continuar rejeitando caracteres de controle e buscas textuais ambíguas. | Preserva a extração do domínio quando a barra invertida aparece na consulta ou no fragmento. | Rever os delimitadores do extrator junto com os testes de autoridades ambíguas. |
+
+O [run 50210923009](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50210923009) registrou quatro regressões na JVM dev antes das correções, com o job de emulador ignorado. Depois da correção, o [run 50211463752](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50211463752) passou nos dois jobs com o mesmo perfil de emulador da rodada 1.
