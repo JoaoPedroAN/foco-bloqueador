@@ -1,0 +1,18 @@
+﻿> Get-Service FocoServico; Get-Content 'C:\ProgramData\FocoDev\hora-agenda-dev.txt'; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress
+  (18/12/2026 02:06:37)
+
+
+Status   Name               DisplayName                           
+------   ----               -----------                           
+Running  FocoServico        Foco Bloqueador                       
+2026-12-20T22:00:00.0000000+00:00
+
+
+
+Name          Type IPAddress
+----          ---- ---------
+instagram.com    A 0.0.0.0  
+
+
+
+[código de saída: 0]

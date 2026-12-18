@@ -1,0 +1,6 @@
+﻿> Get-AppxPackage | Where-Object { $_.Name -match 'Instagram|TikTok|Telegram' } | Select-Object Name,PackageFamilyName | Format-Table -AutoSize; 'verificacao Store somente leitura concluida'
+  (18/12/2026 02:32:49)
+
+verificacao Store somente leitura concluida
+
+[código de saída: 0]

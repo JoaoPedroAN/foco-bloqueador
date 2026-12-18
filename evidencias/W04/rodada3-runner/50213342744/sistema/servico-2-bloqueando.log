@@ -1,0 +1,25 @@
+﻿> Get-Service FocoServico | Format-Table Name,Status,StartType; (Get-CimInstance Win32_Service | Where-Object Name -eq FocoServico).StartName; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; Resolve-DnsName example.com -Type A | Format-Table Name,Type,IPAddress
+  (18/12/2026 03:08:37)
+
+
+Name         Status StartType
+----         ------ ---------
+FocoServico Running Automatic
+
+
+LocalSystem
+
+Name          Type IPAddress
+----          ---- ---------
+instagram.com    A 0.0.0.0  
+
+
+
+Name        Type IPAddress     
+----        ---- ---------     
+example.com    A 104.20.23.154 
+example.com    A 172.66.147.243
+
+
+
+[código de saída: 0]

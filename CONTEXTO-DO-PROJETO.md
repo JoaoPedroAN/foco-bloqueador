@@ -1,7 +1,7 @@
 # Contexto do projeto — Foco Bloqueador
 
 > Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
-> Última atualização: 18/12/2026 (W07 aprovado na rodada 1, tag `W07-aprovado`; W04 rodada 2 com R4 pendente e proposta de bloqueio para produção).
+> Última atualização: 18/12/2026 (W07 aprovado na rodada 1, tag `W07-aprovado`; W04 isolada na rodada 3 por R4, encaminhada à revisão final).
 
 ## O que é
 Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app Android. Durante uma sessão de estudo de duração escolhida por ele, bloqueia Instagram, YouTube, pornografia e redes sociais. Sem botão de parar; fora da sessão, nada bloqueado.
@@ -90,7 +90,15 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Actions [50174706920](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50174706920) (SHA `1001faf`):** `unitarios` verde (`417` = `386` Núcleo com `Ferramentas_CapturarTela` + `23` App + `8` Sistema não-sistema + 1 DEV) e `sistema` verde (`16` testes de sistema passando, 0 falhas): `notepad.exe` vazio encerrado em **0,99 s** (≤ 3 s) na sessão manual e na janela agendada, aviso `"Bloqueado até 22:47"` visível em `evidencias/W07/runner/03-notificacao-runner.png`, app livre (`ping.exe`) intacto e nada encerrado fora do bloqueio.
 - **Ressalvas leves da revisão (não bloqueantes):** os 4 itens leves apontados em `revisoes/W07-rodada1.md` (PWAs sob `wwahost.exe`/`msedge*`, cooldown de `--fechar-editor-seguro`, defesa em profundidade no auxiliar e recusa de protegido no pipe) estão registrados em `PENDENCIAS.md`.
 
-### W04 — Políticas de navegador no Windows (rodada 2)
+### W04 — Políticas de navegador no Windows (rodada 3)
+
+- **W04 bloqueada e isolada (§9.1c).** O serviço Windows, inclusive DEV, usa hosts para o bloqueio de domínios. A aplicação automática de políticas de navegador, inclusive DoH, saiu do ciclo inteiro. Fora de qualquer bloqueio, o serviço ainda recupera as alterações registradas em manifestos legados. Falhas são registradas e o ciclo tenta novamente. Manifestos ilegíveis vão para quarentena, com preservação do arquivo original se o movimento falhar.
+- Abas ociosas preservam o conteúdo renderizado. A prova mede uma nova navegação ou recarga na mesma aba. O prazo de liberação no runner é de 15 s após o fim da sessão. A prova cobre Chrome, Edge e Firefox já abertos e um Firefox iniciado durante a sessão.
+- Os ensaios diretos de aplicação de políticas continuam no job manual `politicas_experimentais` do workflow Windows. A checagem de preservação/restauração e o cenário de recuperação pelo serviço continuam obrigatórios. As condições para reativação e a perda de cobertura constam nas [pendências](PENDENCIAS.md) e na [resposta ao revisor](revisoes/W04-resposta-rodada2.md).
+- **Actions 50213342744, SHA `6236301`:** 440 unitários e 1 verificação DEV aprovados. Sistema 19/20. Chrome, Edge e o Firefox iniciado durante a sessão bloquearam por hosts e voltaram a navegar na mesma aba em até 1,553 s. O Firefox já aberto recebeu HTTP 200 no alvo durante a sessão em dois ensaios, inclusive com um controle independente. O caminho via hosts para Firefox já aberto segue bloqueado para entrega. [Resultado e evidências](revisoes/W04-resposta-rodada2.md#resultado-do-actions).
+- W08 e partes independentes de W09 podem seguir em suas frentes. A cobertura de consultas com DoH ativo depende de prova explícita no W09, incluindo HTTPS na porta 443. Reprodução do Drive segue pendente para W09/W11.
+
+### W04 — Histórico da rodada 2
 
 - A revisão da rodada 1 reprovou a liberação na instância aberta do Chromium e pediu cobertura real de Edge e Firefox. Ver [parecer da rodada 1](revisoes/W04-rodada1.md) e [resposta da rodada 2](revisoes/W04-resposta-rodada1.md).
 - A rodada 2 solicita recarga das políticas de computador após mutações em Aplicar/Reverter, publica o manifesto inicial por arquivo temporário e persiste a criação de cada grupo de chaves imediatamente. Se a gravação falhar, tenta desfazer as chaves recém-criadas que continuem vazias. Também recusa sobrescrever tipos de Registro sem suporte a restauração e rejeita entradas inválidas em WebsiteFilter.Block.
@@ -120,11 +128,11 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - Log do serviço (`servico.log`) é UTF-8 sem BOM; ao ler no PowerShell 5.1 use `-Encoding UTF8` (nos prints os acentos saem trocados).
 
 ## Comandos de teste
-- Unitários locais sem ler a tela: `dotnet test windows/Foco.sln --filter "Categoria!=Sistema&FullyQualifiedName!~Ferramentas_CapturarTela"`
-- Somente agenda local: `dotnet test windows/Foco.sln --filter "Categoria!=Sistema&FullyQualifiedName!~Ferramentas_CapturarTela&FullyQualifiedName~Agenda"`
+- Unitários locais sem ler a tela: `dotnet test windows/Foco.sln --filter "Categoria!=Sistema&Categoria!=PoliticasExperimental&FullyQualifiedName!~Ferramentas_CapturarTela"`
+- Somente agenda local: `dotnet test windows/Foco.sln --filter "Categoria!=Sistema&Categoria!=PoliticasExperimental&FullyQualifiedName!~Ferramentas_CapturarTela&FullyQualifiedName~Agenda"`
 - Sistema (só Actions): job `sistema` em `.github/workflows/windows.yml`
 - Build dev (limites 1–5 min): `$env:FOCO_ESPERA_DEV="true"; dotnet test windows/Foco.Nucleo.Testes -p:Dev=true --filter "FullyQualifiedName~Limites_BuildDev"`
-- Print de saída de teste: `powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln --filter 'Categoria!=Sistema&FullyQualifiedName!~Ferramentas_CapturarTela'" -Saida evidencias/<id>/02-teste-passando.png`
+- Print de saída de teste: `powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln --filter 'Categoria!=Sistema&Categoria!=PoliticasExperimental&FullyQualifiedName!~Ferramentas_CapturarTela'" -Saida evidencias/<id>/02-teste-passando.png`
 - Baixar evidências do Actions: `gh run download <id> -n evidencias -D evidencias/<id-do-recurso>/runner`
 - Android (só Actions, `.github/workflows/android.yml`): `./gradlew testDevDebugUnitTest` e `connectedDevDebugAndroidTest` — *a confirmar em A00*
 
@@ -132,7 +140,7 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **hosts no Windows:** com `0.0.0.0` (ou `::`) no hosts, o `getaddrinfo` (navegadores, .NET) falha com "sem dados" em vez de devolver `0.0.0.0`; o `Resolve-DnsName` devolve `0.0.0.0`. Ambos bloqueiam. Testes e provas aceitam as duas formas (log do diagnóstico em `evidencias/W03/diagnostico-hosts-runner.log`).
 - **`googlevideo.com` e o Google Drive:** o plano bloqueia `googlevideo.com` (YouTube inteiro, Q2), mas o vídeo do Drive pode usar esse domínio. Não foi possível conferir (precisa abrir um vídeo do Drive com a lista ativa); está em `PENDENCIAS.md`: verificar no W04 ou W09 (runner, Chrome headless, vídeo público do Drive); W11 só como última checagem.
 - Testes de sistema **nunca** rodam no notebook (guarda pela variável `GITHUB_ACTIONS`).
-- hosts não aceita curinga; navegador guarda DNS em cache (dar `ipconfig /flushdns` e contar com as políticas para abas abertas).
+- O hosts lista nomes concretos. O serviço limpa o cache DNS do Windows após alterar o arquivo. Conexões e conteúdo já carregados pelo navegador podem sobreviver ao início da sessão.
 - Android: modo de segurança desativa o app (maior furo sem Device Owner).
 - `print-teste.ps1` mede a largura da imagem pela linha mais larga (não use fator fixo); chamar com `[Console]::OutputEncoding` UTF-8 (já feito no script).
 - `print-teste.ps1 -Saida` aceita caminho absoluto (antes quebrava; teste de regressão em `ferramentas/testes/print-teste.Tests.ps1`).
@@ -150,5 +158,5 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Git:** tags de aprovação são leves e nunca substituídas; push só do `master` e das tags do recurso aprovado.
 
 ## Próximos passos
-1. Revisão independente da rodada 2 da W04 pelo orquestrador T3, comparando com `W07-aprovado` e avaliando as propostas do §9.1.
+1. Revisão independente final da W04 pelo orquestrador T3 conforme §9.1c. Ver a [resposta da rodada 3](revisoes/W04-resposta-rodada2.md).
 2. Instalação real no notebook continua só em W10/W11.

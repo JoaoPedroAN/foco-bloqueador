@@ -1,0 +1,66 @@
+2026-12-18 02:23:02 serviço iniciado.
+2026-12-18 02:23:04 sessão iniciada: 00:01:00.
+2026-12-18 02:24:04 sessão manual terminou.
+2026-12-18 02:24:04 sessão iniciada: 00:01:00.
+2026-12-18 02:24:04 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 02:24:05 serviço iniciado.
+2026-12-18 02:24:06 sessao.json restaurado: faltam 00:00:59 (provisória, sem hora da rede).
+2026-12-18 02:24:06 sessão ressincronizada com a hora da rede.
+2026-12-18 02:25:06 recarga de políticas: RefreshPolicyEx(máquina, RP_FORCE)=True (erro=0); WM_SETTINGCHANGE(Policy)=True (erro=0).
+2026-12-18 02:25:06 sessão manual terminou.
+2026-12-18 02:25:06 Agenda salva: 1 horários. Prazo: .
+2026-12-18 02:25:11 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 02:25:12 serviço iniciado.
+2026-12-18 02:25:12 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 02:25:16 sessão ressincronizada com a hora da rede.
+2026-12-18 02:25:16 sessão manual terminou.
+2026-12-18 02:25:21 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 02:25:21 sessão iniciada: 00:01:00.
+2026-12-18 02:25:23 serviço iniciado.
+2026-12-18 02:25:23 sessao.json restaurado: faltam 00:00:59 (provisória, sem hora da rede).
+2026-12-18 02:25:27 sessão ressincronizada com a hora da rede.
+2026-12-18 02:26:22 sessão manual terminou.
+2026-12-18 02:27:11 sessão iniciada: 00:01:00.
+2026-12-18 02:28:13 sessão manual terminou.
+2026-12-18 02:28:13 sessão iniciada: 00:01:00.
+2026-12-18 02:29:13 sessão manual terminou.
+2026-12-18 02:29:15 Agenda salva: 1 horários. Prazo: .
+2026-12-18 02:29:15 sessão iniciada: 00:01:00.
+2026-12-18 02:29:21 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 02:29:21 serviço iniciado.
+2026-12-18 02:29:21 sessao.json restaurado: faltam 00:00:56 (provisória, sem hora da rede).
+2026-12-18 02:29:25 sessão ressincronizada com a hora da rede.
+2026-12-18 02:30:21 sessão manual terminou.
+2026-12-18 02:30:21 Agenda salva: 1 horários. Prazo: 2026-12-21 23:00:00Z.
+2026-12-18 02:30:25 sessão iniciada: 00:01:00.
+2026-12-18 02:30:25 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 02:30:25 serviço iniciado.
+2026-12-18 02:30:25 sessao.json restaurado: faltam 00:00:59 (provisória, sem hora da rede).
+2026-12-18 02:30:26 sessão ressincronizada com a hora da rede.
+2026-12-18 02:31:21 sessão manual terminou.
+2026-12-18 02:31:22 sessão iniciada: 00:01:00.
+2026-12-18 02:32:26 sessão manual terminou.
+2026-12-18 02:32:26 Agenda salva: 1 horários. Prazo: .
+2026-12-18 02:32:38 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 02:32:38 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 02:32:41 serviço iniciado.
+2026-12-18 02:32:41 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 02:32:42 sessão ressincronizada com a hora da rede.
+2026-12-18 02:32:42 sessão manual terminou.
+2026-12-18 02:32:46 Agenda salva: 1 horários. Prazo: .
+2026-12-18 02:32:47 notepad.exe encerrado (Encerrado suavemente.).
+2026-12-18 02:32:49 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 02:32:49 sessão iniciada: 00:01:00.
+2026-12-18 02:32:53 notepad.exe encerrado (Encerrado suavemente.).
+2026-12-18 02:33:52 sessão manual terminou.
+2026-12-18 02:33:52 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 02:33:56 serviço iniciado.
+2026-12-18 02:33:57 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 02:34:01 sessão ressincronizada com a hora da rede.
+2026-12-18 02:34:01 sessão manual terminou.
+2026-12-18 02:34:04 sessão iniciada: 00:01:00.
+2026-12-18 02:34:09 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 02:34:15 serviço iniciado.
+2026-12-18 02:34:15 sessao.json restaurado: faltam 00:00:58 (provisória, sem hora da rede).
+2026-12-18 02:34:19 sessão ressincronizada com a hora da rede.
+2026-12-18 02:35:09 sessão manual terminou.

@@ -1,0 +1,2 @@
++0.382s: https://example.org/?foco=d306541601504bb7b492923eb51499ad: Error: NS_ERROR_UNKNOWN_HOST
++1.140s: https://example.org/?foco=99a3b08d240d412ab8b000b83d2e3035: URL final=https://example.org/?foco=99a3b08d240d412ab8b000b83d2e3035; HTTP 200; documento com texto=True

@@ -1,0 +1,18 @@
+﻿> Get-Content 'C:\ProgramData\FocoDev\hora-agenda-dev.txt'; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress; Get-FileHash $env:SystemRoot\System32\drivers\etc\hosts | Format-List Hash
+  (18/12/2026 03:09:50)
+
+2026-12-21T06:00:00.0000000+00:00
+
+Name          Type IPAddress     
+----          ---- ---------     
+instagram.com    A 157.240.14.174
+
+
+
+
+Hash : 041C40A1B83C7181461C2364ACF53FD4668FADEEE9292ED6E5A3AE4013A781E4
+
+
+
+
+[código de saída: 0]

@@ -1,0 +1,69 @@
+﻿> dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=Sistema' --logger 'console;verbosity=normal'
+  (18/12/2026 02:16:13)
+
+  Determining projects to restore...
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Servico\Foco.Servico.csproj (in 262 ms).
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo\Foco.Nucleo.csproj (in 3 ms).
+  Restored D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\Foco.Sistema.Testes.csproj (in 5.9 sec).
+  Foco.Nucleo -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Nucleo\bin\Debug\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Servico\bin\Debug\net10.0\Foco.Servico.dll
+  Foco.Sistema.Testes -> D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0-windows\Foco.Sistema.Testes.dll
+Test run for D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\bin\Debug\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.29]   Discovering: Foco.Sistema.Testes
+[xUnit.net 00:00:02.33]   Discovered:  Foco.Sistema.Testes
+[xUnit.net 00:00:02.37]   Starting:    Foco.Sistema.Testes
+  Passed Foco.Sistema.Testes.GuardaTestes.Guarda_RecusaForaDoActions [5 ms]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_AdicaoDuranteSessao_BloqueiaNaHora [6 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_RecuperaManifestoLegadoAposSessaoEPreservaTerceiros [1 m 59 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_JanelaAgendadaComeca_BloqueiaInstagram [16 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_MortoComTaskkill_VoltaEm5s [43 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_Instalado_RodaComoLocalSystem_EReiniciaSozinho [2 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ComandoParar_RecusadoPeloPipeDeVerdade [18 s]
+[xUnit.net 00:05:03.75]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:05:03.75]       Expected: True
+[xUnit.net 00:05:03.75]       Actual:   False
+[xUnit.net 00:05:03.75]     Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s [FAIL]
+[xUnit.net 00:05:03.75]       Stack Trace:
+[xUnit.net 00:05:03.75]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoHostsNavegadoresSistemaTestes.cs(87,0): at Foco.Sistema.Testes.ServicoSistemaTestes.ConferirEtapa(NavegadorW04 navegador, String dominio, String etapa, Boolean bloqueado)
+[xUnit.net 00:05:03.75]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoHostsNavegadoresSistemaTestes.cs(94,0): at Foco.Sistema.Testes.ServicoSistemaTestes.ConferirEtapa(NavegadorW04 navegador, String dominio, String etapa, Boolean bloqueado)
+[xUnit.net 00:05:03.75]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoHostsNavegadoresSistemaTestes.cs(37,0): at Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s()
+[xUnit.net 00:05:03.75]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoHostsNavegadoresSistemaTestes.cs(69,0): at Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s()
+[xUnit.net 00:05:03.75]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoHostsNavegadoresSistemaTestes.cs(69,0): at Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s()
+[xUnit.net 00:05:03.75]         D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoHostsNavegadoresSistemaTestes.cs(69,0): at Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s()
+[xUnit.net 00:05:03.75]         --- End of stack trace from previous location ---
+  Failed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s [1 m 32 s]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Foco.Sistema.Testes.ServicoSistemaTestes.ConferirEtapa(NavegadorW04 navegador, String dominio, String etapa, Boolean bloqueado) in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoHostsNavegadoresSistemaTestes.cs:line 87
+   at Foco.Sistema.Testes.ServicoSistemaTestes.ConferirEtapa(NavegadorW04 navegador, String dominio, String etapa, Boolean bloqueado) in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoHostsNavegadoresSistemaTestes.cs:line 94
+   at Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoHostsNavegadoresSistemaTestes.cs:line 37
+   at Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoHostsNavegadoresSistemaTestes.cs:line 69
+   at Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoHostsNavegadoresSistemaTestes.cs:line 69
+   at Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoHostsNavegadoresSistemaTestes.cs:line 69
+--- End of stack trace from previous location ---
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_SessaoTermina_RemoveBloqueio [1 m 2 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_W04_MantemPoliticasExternasEmTodoOCiclo [1 m 1 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ReiniciadoComSessaoAtiva_ReaplicaBloqueio [6 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_IniciaSessaoPeloPipe_BloqueiaInstagram [56 s]
+  Passed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_JanelaAgendadaTermina_Libera [1 m 14 s]
+  Passed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_ForaDaSessao_NaoEncerra [4 s]
+  Passed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_JanelaAgendada_EncerraNotepadEm3s [2 s]
+  Passed Foco.Sistema.Testes.ProcessosSistemaTestes.Processos_NotepadNaListaDev_EncerradoEm3s [1 m 1 s]
+  Passed Foco.Sistema.Testes.PoliticasSistemaTestes.Politicas_Preexistentes_PreservaERestauraTiposEValoresExatos_EVerificaNavegadoresNoRunner [910 ms]
+  Passed Foco.Sistema.Testes.InterfaceSistemaTestes.Interface_IniciaSessaoPelaJanela_BloqueiaMostraContagemEAvisaSeOServicoCai [14 s]
+  Passed Foco.Sistema.Testes.HostsSistemaTestes.Hosts_InstagramResolveParaZero_EnquantoAtivo [4 s]
+[xUnit.net 00:11:55.84]   Finished:    Foco.Sistema.Testes
+  Passed Foco.Sistema.Testes.HostsSistemaTestes.Hosts_DepoisDoFim_ResolveNormal [2 s]
+
+Test Run Failed.
+Total tests: 20
+     Passed: 19
+     Failed: 1
+ Total time: 12.0125 Minutes
+
+[código de saída: 1]
