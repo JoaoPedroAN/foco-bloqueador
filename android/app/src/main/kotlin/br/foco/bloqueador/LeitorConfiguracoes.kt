@@ -72,10 +72,10 @@ internal class LeitorConfiguracoes(
                     val id = no.viewIdResourceName?.substringAfterLast('/') ?: ""
                     val naBarra = herdouBarra || id in BARRAS
                     no.paneTitle?.toString()?.let(titulos::add)
-                    if (naBarra || id in TITULOS || no.isHeading) {
-                        no.text?.toString()?.let(titulos::add)
-                    }
                     val texto = no.text?.toString()
+                    if (naBarra || id in TITULOS || no.isHeading || (id.isEmpty() && DecisorDeConfiguracoes.ehTituloInfo(texto))) {
+                        texto?.let(titulos::add)
+                    }
                     if (texto != null && (id in IDENTIDADE || no.isHeading || (id.isEmpty() && textosSemId++ < 15))) {
                         identidades.add(texto)
                     }

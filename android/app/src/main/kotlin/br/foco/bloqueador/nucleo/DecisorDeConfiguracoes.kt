@@ -32,6 +32,7 @@ class DecisorDeConfiguracoes(private val pacoteFoco: String, rotuloFoco: String)
         private const val DEVICE_CARE = "com.samsung.android.lool"
         private const val PASTA_SEGURA = "com.samsung.knox.securefolder"
         fun reconhecePacote(pacote: String) = pacote == SETTINGS || pacote == DEVICE_CARE || pacote == PASTA_SEGURA
+        fun ehTituloInfo(texto: String?) = !texto.isNullOrBlank() && normalizar(texto) in titulosInfo
 
         private val componentesInfo = setOf("AppInfoDashboardActivity", "AppInfoDashboardFragment", "InstalledAppDetails")
         private val titulosInfo = titulos("App info", "Application info", "Informações do app", "Informações do aplicativo", "Force stop", "Forçar parada")

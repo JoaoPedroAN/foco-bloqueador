@@ -53,7 +53,7 @@ sem_vpn() {
   ! adb shell dumpsys activity services "$pacote" | grep -F 'isForeground=true' >/dev/null &&
     ! adb shell ip -4 addr show | grep -F '10.77.0.2/' >/dev/null
 }
-admin_ativo() { adb shell dumpsys device_policy | grep -E "admin=.*${pacote}.*FocoAdminReceiver|ComponentInfo\\{${pacote}/.*FocoAdminReceiver" >/dev/null; }
+admin_ativo() { adb shell dumpsys device_policy | grep -E "${pacote}/.*FocoAdminReceiver" >/dev/null; }
 boot_concluido() { [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; }
 texto_visivel() {
   adb shell uiautomator dump /data/local/tmp/a05-ui.xml >/dev/null 2>&1 &&
