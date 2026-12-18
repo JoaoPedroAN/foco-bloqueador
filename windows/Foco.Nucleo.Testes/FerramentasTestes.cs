@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 namespace Foco.Nucleo.Testes;
 
@@ -10,6 +10,14 @@ public class FerramentasTestes
         while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "ferramentas")))
             dir = dir.Parent;
         return dir?.FullName ?? throw new DirectoryNotFoundException("Pasta 'ferramentas' não encontrada.");
+    }
+
+    [Fact]
+    public void R4_ProcessoSemModeloFixo()
+    {
+        var codigo = File.ReadAllText(Path.Combine(RaizDoRepositorio(), "windows", "Foco.Servico", "AplicadorEndurecimento.cs"));
+        Assert.DoesNotContain("O:SYD:(A;;0x1FFFFF;;;SY)(A;;0x121411;;;BA)", codigo);
+        Assert.Contains("GetKernelObjectSecurity", codigo);
     }
 
     // Regressão (F00, rodada 2): print-teste.ps1 cortava o fim das linhas de 120 colunas.

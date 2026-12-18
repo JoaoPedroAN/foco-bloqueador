@@ -993,6 +993,55 @@ public class EndurecimentoTestes : IDisposable
     // ---- Regressões exigidas na Rodada 3 ----
 
     [Fact]
+    public void R4_SemOrigem()
+    {
+        var svc = MontadorEndurecimento.SddlServicoEndurecido(SddlServicoOriginalExemplo);
+        const string acl = "D:P(A;;FA;;;SY)(A;;FR;;;BA)";
+        var falso = new SistemaEndurecimentoFalso(svc, acl) { HostsEndurecido = true };
+        var app = new AplicadorEndurecimento(Path.Combine(_pasta,"end.json"), ConfigServico.Dev, "fake.exe", falso, _log.Add);
+        var resultado = app.Reverter();
+        Assert.Equal(svc, falso.SddlServico);
+        Assert.Equal(acl, falso.SddlHosts);
+        Assert.True(resultado.Erros > 0);
+    }
+
+    [Fact]
+    public void R4_PoliticaInacessivel()
+    {
+        var pastaDados = Path.Combine(_pasta, "dev-r3-hosts-falha");
+        Directory.CreateDirectory(pastaDados);
+        var cfg = ConfigServico.Dev with { PastaDados = pastaDados };
+        var acoes = new AcoesVigiaFalsas { ServicoExiste = true, ServicoRodando = false };
+        var rel = new Relogios(_mono, _sistema, _rede);
+
+        var sessao = Sessao.Iniciar(TimeSpan.FromMinutes(2), rel, Limites.Dev).Sessao!;
+        new RepositorioSessao(Path.Combine(pastaDados, "sessao.json")).Salvar(sessao.GerarEstado());
+        var hosts = new AplicadorHosts(_hosts, Path.Combine(pastaDados, "hosts.foco-original"), new MontadorHosts(MarcadoresHosts.Dev), () => { });
+        hosts.Aplicar(["instagram.com"]);
+
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)(A;;FA;;;SY)");
+        var manifesto = Path.Combine(pastaDados, "endurecimento-manifesto.json");
+        var end = new AplicadorEndurecimento(manifesto, cfg, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        Assert.Equal(0, end.Aplicar().Erros);
+
+        // Expira com serviço parado
+        _mono.Avancar(TimeSpan.FromMinutes(5));
+        _rede.Hora = _rede.Hora!.Value.AddMinutes(5);
+
+        var politica = Path.Combine(pastaDados, "politicas-manifesto.json");
+        File.WriteAllText(politica, "{}");
+        using (File.Open(politica, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            VigiaServico.Executar(cfg, "fake.exe", acoes, falso, hosts, rel);
+            Assert.True(falso.TarefaVigiaAtiva);
+            Assert.True(File.Exists(manifesto));
+        }
+        File.Delete(politica);
+        VigiaServico.Executar(cfg, "fake.exe", acoes, falso, hosts, rel);
+        Assert.False(falso.TarefaVigiaAtiva);
+    }
+
+    [Fact]
     public void W08_R3_Item1_VigiaComFalhaEmHostsRemover_PreservaTarefaVigiaERetentaAteLimpezaCompleta()
     {
         var pastaDados = Path.Combine(_pasta, "dev-r3-hosts-falha");

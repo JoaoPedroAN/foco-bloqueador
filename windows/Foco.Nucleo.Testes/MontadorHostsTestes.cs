@@ -199,6 +199,38 @@ public class AplicadorHostsTestes : IDisposable
     private static byte[] Bytes(string s) => Encoding.Latin1.GetBytes(s);
     private static string Hash(string caminho) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(caminho)));
 
+    [Theory]
+    [InlineData("incluir")]
+    [InlineData("remover")]
+    [InlineData("atualizar")]
+    [InlineData("divergente")]
+    public void R4_Diario(string fase)
+    {
+        var montador = new MontadorHosts(MarcadoresHosts.Producao);
+        var original = "# café";
+        var antes = fase == "incluir" ? original : montador.Aplicar(original, ["um.example"]) + "# terceiro\r\n";
+        var depois = fase == "remover" ? montador.Remover(antes) : montador.Aplicar(antes, ["dois.example"]);
+        Directory.CreateDirectory(Path.GetDirectoryName(Backup)!);
+        for (var corte = 0; corte <= depois.Length; corte++)
+        {
+            var parcial = depois[..corte] + antes[Math.Min(corte, antes.Length)..];
+            if (fase == "divergente") parcial = "# alteração externa";
+            File.WriteAllBytes(Hosts, Bytes(parcial));
+            var diario = Backup + ".operacao";
+            File.WriteAllText(diario, System.Text.Json.JsonSerializer.Serialize(new { Antes = Bytes(antes), Depois = Bytes(depois) }));
+            if (fase == "divergente")
+            {
+                Assert.Throws<IOException>(() => Novo().Remover());
+                Assert.Equal(Bytes(parcial), File.ReadAllBytes(Hosts));
+                Assert.True(File.Exists(diario));
+                return;
+            }
+            Novo().Remover();
+            Assert.Equal(Bytes(montador.Remover(antes)), File.ReadAllBytes(Hosts));
+            Assert.False(File.Exists(diario));
+        }
+    }
+
     [Fact]
     public void AplicadorHosts_IdentidadeDoArquivoPermanece()
     {

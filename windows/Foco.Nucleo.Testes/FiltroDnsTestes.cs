@@ -854,13 +854,14 @@ public sealed class FiltroDnsTestes : IDisposable
         var dnsRede = new AplicadorDnsRede(Path.Combine(_pasta, "dns-manifesto.json"), cfg, @"C:\Foco\Foco.Servico.exe", falsoRede, _ => { });
         var srvDnsFalso = new ServidorDnsLocalFalso { FalharAoIniciar = false };
 
+        var mensagens = new List<string>();
         var motor = new MotorServico(
             _pasta,
             new AplicadorHosts(hosts, Path.Combine(_pasta, "hosts.bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
             new Relogios(new MonotonicoFalso(TimeSpan.FromHours(1)), new SistemaFalso { AgoraUtc = T0 }, new RedeFalsa { Hora = T0 }),
             Limites.Producao,
             () => ListaPadrao.Carregar(dev: false),
-            _ => { },
+            mensagens.Add,
             servidorDns: srvDnsFalso,
             dnsRede: dnsRede);
 
@@ -879,6 +880,11 @@ public sealed class FiltroDnsTestes : IDisposable
         // Simula impossibilidade de religar o filtro DNS -> falha segura restaura DNS original e remove firewall (R4)
         srvDnsFalso.SimularQueda();
         srvDnsFalso.FalharAoIniciar = true;
+        falsoRede.IgnorarRemocao = true;
+        motor.Tick();
+        Assert.DoesNotContain(mensagens, m => m.Contains("DNS original e firewall restaurados"));
+        Assert.Contains(mensagens, m => m.Contains("pendente"));
+        falsoRede.IgnorarRemocao = false;
         motor.Tick();
         Assert.False(srvDnsFalso.EstaAtivo);
         Assert.True(falsoRede.ObterInterface(10).Ipv4Dhcp);
