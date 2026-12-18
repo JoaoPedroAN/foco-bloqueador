@@ -1,0 +1,51 @@
+dotnet test windows/Foco.Nucleo.Testes -c Release --no-restore --filter FullyQualifiedName~W09_R2_ServidorDnsLocal_
+  Foco.Nucleo -> <checkout>\windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> <checkout>\windows\Foco.Servico\bin\Release\net10.0\Foco.Servico.dll
+  Foco.Nucleo.Testes -> <checkout>\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll
+Execução de teste para <checkout>\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.12]   Discovering: Foco.Nucleo.Testes
+[xUnit.net 00:00:00.27]   Discovered:  Foco.Nucleo.Testes
+[xUnit.net 00:00:00.31]   Starting:    Foco.Nucleo.Testes
+[xUnit.net 00:00:00.38]     Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_ServidorDnsLocal_MesmasRegrasPreservamCache [FAIL]
+[xUnit.net 00:00:00.38]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:00.38]       Expected: 1
+[xUnit.net 00:00:00.38]       Actual:   2
+[xUnit.net 00:00:00.38]       Stack Trace:
+[xUnit.net 00:00:00.38]         <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs(856,0): at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_ServidorDnsLocal_MesmasRegrasPreservamCache()
+[xUnit.net 00:00:00.38]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:00.39]     Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_ServidorDnsLocal_PortaTcpOcupadaLiberaUdp [FAIL]
+[xUnit.net 00:00:00.39]       System.Net.Sockets.SocketException : Normalmente é permitida apenas uma utilização de cada endereço de soquete (protocolo/endereço de rede/porta).
+[xUnit.net 00:00:00.39]       Stack Trace:
+[xUnit.net 00:00:00.39]            at System.Net.Sockets.Socket.UpdateStatusAfterSocketErrorAndThrowException(SocketError error, Boolean disconnectOnFailure, String callerName)
+[xUnit.net 00:00:00.39]            at System.Net.Sockets.Socket.DoBind(EndPoint endPointSnapshot, SocketAddress socketAddress)
+[xUnit.net 00:00:00.39]            at System.Net.Sockets.Socket.Bind(EndPoint localEP)
+[xUnit.net 00:00:00.39]         <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs(828,0): at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_ServidorDnsLocal_PortaTcpOcupadaLiberaUdp()
+[xUnit.net 00:00:00.39]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:00.39]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:00.40]   Finished:    Foco.Nucleo.Testes
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_ServidorDnsLocal_MesmasRegrasPreservamCache [24 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values differ
+Expected: 1
+Actual:   2
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_ServidorDnsLocal_MesmasRegrasPreservamCache() in <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 856
+--- End of stack trace from previous location ---
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_ServidorDnsLocal_PortaTcpOcupadaLiberaUdp [6 ms]
+  Mensagem de erro:
+   System.Net.Sockets.SocketException : Normalmente é permitida apenas uma utilização de cada endereço de soquete (protocolo/endereço de rede/porta).
+  Rastreamento de pilha:
+     at System.Net.Sockets.Socket.UpdateStatusAfterSocketErrorAndThrowException(SocketError error, Boolean disconnectOnFailure, String callerName)
+   at System.Net.Sockets.Socket.DoBind(EndPoint endPointSnapshot, SocketAddress socketAddress)
+   at System.Net.Sockets.Socket.Bind(EndPoint localEP)
+   at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_ServidorDnsLocal_PortaTcpOcupadaLiberaUdp() in <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 828
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Falha na Execução de Teste.
+Total de testes: 2
+     Com falha: 2
+Tempo total: 2,2740 Segundos
+[código de saída: 1]

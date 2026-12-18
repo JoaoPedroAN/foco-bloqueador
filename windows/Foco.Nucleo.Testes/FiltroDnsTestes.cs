@@ -645,7 +645,7 @@ public sealed class FiltroDnsTestes : IDisposable
         var shaEsperado = ListaPornoStevenBlack.CalcularSha256(File.ReadAllBytes(origemPorno));
 
         var cfg = ConfigServico.Dev with { PastaDados = _pasta };
-        var atualizador = new AtualizadorListasExternas(cfg.PastaListasExternas, _ => File.ReadAllBytesAsync(origemPorno), _ => { });
+        var atualizador = new AtualizadorListasExternas(cfg.PastaListasExternas, _ => File.ReadAllBytesAsync(origemPorno), _ => { }, shaEsperado);
         var srvDnsFalso = new ServidorDnsLocalFalso();
 
         var motor = new MotorServico(
@@ -661,7 +661,7 @@ public sealed class FiltroDnsTestes : IDisposable
         var proc = new ProcessadorComandos(motor);
 
         // Fora da sessão: aceita, grava na pasta de dados e não mexe no arquivo hosts
-        var resFora = JsonDocument.Parse(proc.Executar(JsonSerializer.Serialize(new { cmd = "atualizar-listas", sha256 = shaEsperado }))).RootElement;
+        var resFora = JsonDocument.Parse(proc.Executar(JsonSerializer.Serialize(new { cmd = "atualizar-listas" }))).RootElement;
         Assert.True(resFora.GetProperty("ok").GetBoolean(), resFora.ToString());
         Assert.True(File.Exists(cfg.ArquivoListaPorno));
         Assert.Equal(hostsOriginal, File.ReadAllText(hosts));
@@ -746,19 +746,19 @@ public sealed class FiltroDnsTestes : IDisposable
         var valida = Encoding.UTF8.GetBytes("# StevenBlack\n0.0.0.0 adulto-valido.example\n");
         var shaValido = ListaPornoStevenBlack.CalcularSha256(valida);
 
-        var atualizadorOk = new AtualizadorListasExternas(pastaListas, _ => Task.FromResult(valida), _ => { });
-        var r1 = await atualizadorOk.AtualizarAsync(shaValido);
+        var atualizadorOk = new AtualizadorListasExternas(pastaListas, _ => Task.FromResult(valida), _ => { }, shaValido);
+        var r1 = await atualizadorOk.AtualizarAsync();
         Assert.True(r1.Sucesso);
         Assert.Contains("adulto-valido.example", atualizadorOk.CarregarConjuntoAtual());
 
         // Tentativa com hash errado não sobrescreve o arquivo válido existente
         var invalida = Encoding.UTF8.GetBytes("0.0.0.0 outro-site.example\n");
-        var atualizadorRuim = new AtualizadorListasExternas(pastaListas, _ => Task.FromResult(invalida), _ => { });
-        var r2 = await atualizadorRuim.AtualizarAsync(new string('f', 64));
+        var atualizadorRuim = new AtualizadorListasExternas(pastaListas, _ => Task.FromResult(invalida), _ => { }, shaValido);
+        var r2 = await atualizadorRuim.AtualizarAsync();
         Assert.False(r2.Sucesso);
         Assert.Contains("adulto-valido.example", atualizadorOk.CarregarConjuntoAtual());
 
-        // Adulteração do arquivo em disco é detectada pelo SHA-256 do meta e colocada em quarentena (.corrompido)
+        // Adulteração do arquivo em disco é detectada pelo SHA-256 esperado e colocada em quarentena (.corrompido)
         File.WriteAllText(atualizadorOk.CaminhoHosts, "0.0.0.0 adulterado.example\n");
         Assert.Empty(atualizadorOk.CarregarConjuntoAtual());
         Assert.True(File.Exists(atualizadorOk.CaminhoHosts + ".corrompido"));
@@ -789,7 +789,7 @@ public sealed class FiltroDnsTestes : IDisposable
         {
             iniciouDownload.SetResult();
             return download.Task;
-        });
+        }, sha256Esperado: ListaPornoStevenBlack.CalcularSha256(dados));
         var motor = new MotorServico(
             _pasta,
             new AplicadorHosts(hosts, Path.Combine(_pasta, "hosts.bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
@@ -797,7 +797,7 @@ public sealed class FiltroDnsTestes : IDisposable
             Limites.Producao,
             () => ListaPadrao.Carregar(dev: false),
             _ => { }, atualizadorListas: atualizador);
-        var atualizacao = Task.Run(() => motor.AtualizarListas(ListaPornoStevenBlack.CalcularSha256(dados)));
+        var atualizacao = Task.Run(() => motor.AtualizarListas());
         try
         {
             await iniciouDownload.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -812,6 +812,48 @@ public sealed class FiltroDnsTestes : IDisposable
 
         Assert.False(resultado.Sucesso);
         Assert.False(File.Exists(atualizador.CaminhoHosts));
+    }
+
+    [Fact]
+    public void W09_R2_ServidorDnsLocal_PortaTcpOcupadaLiberaUdp()
+    {
+        using var ocupado = new TcpListener(IPAddress.Loopback, 0);
+        ocupado.Start();
+        var porta = ((IPEndPoint)ocupado.LocalEndpoint).Port;
+        using var servidor = new ServidorDnsLocal(
+            porta, new RegrasFiltroDns(new ListaBloqueio(), null),
+            new UpstreamFalso((_, _, _) => null), new CacheDns(new MonotonicoFalso(TimeSpan.Zero)));
+
+        Assert.Throws<SocketException>(servidor.GarantirIniciado);
+        using (var controle = new UdpClient(new IPEndPoint(IPAddress.Loopback, porta)))
+        {
+            Assert.False(servidor.EstaAtivo);
+        }
+
+        ocupado.Stop();
+        servidor.GarantirIniciado();
+        Assert.True(servidor.EstaAtivo);
+    }
+
+    [Fact]
+    public async Task W09_R2_ServidorDnsLocal_MesmasRegrasPreservamCache()
+    {
+        var regras = new RegrasFiltroDns(new ListaBloqueio(), null);
+        var mono = new MonotonicoFalso(TimeSpan.Zero);
+        var chamadas = 0;
+        using var servidor = new ServidorDnsLocal(
+            0, regras, new UpstreamFalso((nome, tipo, _) =>
+            {
+                chamadas++;
+                return MontarRespostaSimulada(0, nome, tipo, respostas: [(nome, tipo, 120, [192, 0, 2, 1])]);
+            }), new CacheDns(mono));
+        var consulta = PacoteDns.CriarConsulta(0x1133, "teste-cache.example", TipoRegistroDns.A);
+
+        await servidor.ProcessarConsultaAsync(consulta, true, CancellationToken.None);
+        mono.Avancar(TimeSpan.FromSeconds(5));
+        servidor.AtualizarRegras(regras);
+        await servidor.ProcessarConsultaAsync(consulta, true, CancellationToken.None);
+        Assert.Equal(1, chamadas);
     }
 
     private static async Task<PacoteDns> ConsultarUdpAsync(int porta, string dominio, TipoRegistroDns tipo)
