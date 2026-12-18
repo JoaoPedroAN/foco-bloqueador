@@ -4,27 +4,20 @@ using System.Security.Principal;
 namespace Foco.Servico;
 
 /// <summary>
-/// Constrói e valida a ACL do arquivo hosts durante a sessão: escrita/exclusão/alteração de permissão negadas
-/// a administradores e usuários, leitura preservada para o DNS do Windows e controle total exclusivo ao SYSTEM.
+/// Constrói e valida a ACL do arquivo hosts durante a sessão: DACL protegida (sem herança) concedendo escrita/exclusão/alteração
+/// exclusivamente ao SYSTEM e apenas leitura/execução aos administradores, usuários e serviços de rede/DNS.
 /// </summary>
 public static class EndurecimentoHosts
 {
-    public const FileSystemRights DireitosNegados =
+    public const FileSystemRights DireitosRestritosAoSystem =
         FileSystemRights.Write | FileSystemRights.Delete | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
-
-    private static readonly WellKnownSidType[] SidsBloqueados =
-    [
-        WellKnownSidType.BuiltinAdministratorsSid,
-        WellKnownSidType.BuiltinUsersSid,
-        WellKnownSidType.AuthenticatedUserSid,
-        WellKnownSidType.InteractiveSid,
-    ];
 
     private static readonly WellKnownSidType[] SidsLeitura =
     [
         WellKnownSidType.BuiltinAdministratorsSid,
         WellKnownSidType.BuiltinUsersSid,
         WellKnownSidType.AuthenticatedUserSid,
+        WellKnownSidType.InteractiveSid,
         WellKnownSidType.NetworkServiceSid,
         WellKnownSidType.LocalServiceSid,
     ];
@@ -33,11 +26,9 @@ public static class EndurecimentoHosts
     public static FileSecurity CriarSeguranca()
     {
         var seg = new FileSecurity();
+        // Protegida e somente Allow: o token de LocalSystem contém BuiltinAdministrators e AuthenticatedUsers,
+        // portanto um Deny para BA/AU bloquearia o próprio SYSTEM. Sem herança e sem Allow de escrita, apenas SYSTEM grava.
         seg.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-
-        // Negações sempre antes (ordem canônica). Nunca negar ReadData ou Synchronize para não travar resolução DNS.
-        foreach (var sid in SidsBloqueados)
-            seg.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid, null), DireitosNegados, AccessControlType.Deny));
 
         seg.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
             FileSystemRights.FullControl, AccessControlType.Allow));
@@ -53,19 +44,17 @@ public static class EndurecimentoHosts
         if (!seg.AreAccessRulesProtected) return false;
 
         var regras = seg.GetAccessRules(true, false, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().ToList();
-        var primeiroAllow = regras.FindIndex(r => r.AccessControlType == AccessControlType.Allow);
-        if (primeiroAllow <= 0) return false;
-
-        for (var i = primeiroAllow; i < regras.Count; i++)
-            if (regras[i].AccessControlType == AccessControlType.Deny) return false;
-
         var sistema = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
-        foreach (var sidTipo in SidsBloqueados)
+        var admins = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+        var autenticados = new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null);
+        var todos = new SecurityIdentifier(WellKnownSidType.WorldSid, null);
+
+        foreach (var r in regras.Where(r => r.AccessControlType == AccessControlType.Deny))
         {
-            var sid = new SecurityIdentifier(sidTipo, null);
-            var deny = regras.FirstOrDefault(r => r.AccessControlType == AccessControlType.Deny && r.IdentityReference.Equals(sid));
-            if (deny is null || (deny.FileSystemRights & DireitosNegados) != DireitosNegados) return false;
-            if (deny.FileSystemRights.HasFlag(FileSystemRights.ReadData) || deny.FileSystemRights.HasFlag(FileSystemRights.Synchronize))
+            if (r.IdentityReference.Equals(sistema)
+                || r.IdentityReference.Equals(admins)
+                || r.IdentityReference.Equals(autenticados)
+                || r.IdentityReference.Equals(todos))
                 return false;
         }
 
@@ -74,7 +63,7 @@ public static class EndurecimentoHosts
 
         foreach (var r in regras.Where(r => r.AccessControlType == AccessControlType.Allow && !r.IdentityReference.Equals(sistema)))
         {
-            if ((r.FileSystemRights & DireitosNegados) != 0) return false;
+            if ((r.FileSystemRights & DireitosRestritosAoSystem) != 0) return false;
         }
 
         return true;

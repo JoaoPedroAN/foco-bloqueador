@@ -1,17 +1,15 @@
 namespace Foco.Nucleo;
 
 /// <summary>
-/// Regras puras do endurecimento W08: SDDL do serviço (nega SERVICE_STOP, DELETE, WRITE_DAC e afins a administradores e usuários,
-/// mantendo controle total apenas para SYSTEM) e validação estrita de nomes permitidos.
+/// Regras puras do endurecimento W08: SDDL do serviço (DACL protegida que concede SERVICE_STOP, DELETE, WRITE_DAC e afins
+/// apenas ao SYSTEM, restringindo administradores e usuários a consulta/leitura/início) e validação estrita de nomes permitidos.
 /// </summary>
 public static class MontadorEndurecimento
 {
+    // Nota de segurança Windows: o token de LocalSystem (SY) inclui BuiltinAdministrators (BA) e AuthenticatedUsers (AU).
+    // Nunca adicionar ACE Deny para BA/AU/WD; usar DACL protegida (D:P) somente Allow garante trava efetiva sem bloquear o SYSTEM.
     private const string DaclServicoEndurecido =
         "D:P" +
-        "(D;;DCWPDTSDWDWO;;;BA)" +
-        "(D;;DCWPDTSDWDWO;;;BU)" +
-        "(D;;DCWPDTSDWDWO;;;AU)" +
-        "(D;;DCWPDTSDWDWO;;;IU)" +
         "(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)" +
         "(A;;CCLCSWRPLOCRRC;;;BA)" +
         "(A;;CCLCSWLOCRRC;;;AU)" +
@@ -19,8 +17,7 @@ public static class MontadorEndurecimento
         "(A;;CCLCSWLOCRRC;;;IU)" +
         "(A;;CCLCSWLOCRRC;;;SU)";
 
-    private static readonly string[] SidsBloqueados = ["BA", "BU", "AU", "IU"];
-    private static readonly string[] DireitosNegadosObrigatorios = ["DC", "WP", "SD", "WD", "WO"];
+    private static readonly string[] DireitosRestritosAoSystem = ["DC", "WP", "DT", "SD", "WD", "WO"];
 
     public static void ValidarNomeServicoPermitido(string? nome)
     {
@@ -56,8 +53,8 @@ public static class MontadorEndurecimento
     }
 
     /// <summary>
-    /// Verifica se o SDDL atual mantém negação de stop/delete/write_dac para admins e usuários antes de qualquer permissão
-    /// e preserva controle total exclusivo ao SYSTEM.
+    /// Verifica se o SDDL atual usa DACL protegida concedendo controle total ao SYSTEM e sem permissões de parada/exclusão/alteração
+    /// para administradores ou usuários, nem negações que atinjam o próprio SYSTEM.
     /// </summary>
     public static bool EhSddlServicoEndurecido(string? sddl)
     {
@@ -65,27 +62,18 @@ public static class MontadorEndurecimento
         var (_, _, dacl, _) = ExtrairSecoes(sddl.Trim());
         if (string.IsNullOrEmpty(dacl)) return false;
 
+        var idxParen = dacl.IndexOf('(');
+        if (idxParen < 2) return false;
+        var flagsDacl = dacl[2..idxParen];
+        if (!flagsDacl.Contains('P', StringComparison.OrdinalIgnoreCase)) return false;
+
         var aces = ExtrairAces(dacl);
         if (aces.Count == 0) return false;
 
-        var primeiroAllow = aces.FindIndex(a => a.StartsWith("(A;", StringComparison.OrdinalIgnoreCase));
-        if (primeiroAllow <= 0) return false;
-
-        // Nenhuma ACE de negação pode aparecer depois de uma Allow nem atingir SYSTEM ou Everyone.
-        for (var i = 0; i < aces.Count; i++)
+        // Nenhuma ACE de negação pode atingir grupos presentes no token de LocalSystem (SY, BA, AU, WD).
+        foreach (var ace in aces.Where(a => a.StartsWith("(D;", StringComparison.OrdinalIgnoreCase)))
         {
-            var ace = aces[i];
-            var ehDeny = ace.StartsWith("(D;", StringComparison.OrdinalIgnoreCase);
-            if (i >= primeiroAllow && ehDeny) return false;
-            if (ehDeny && (TemSid(ace, "SY") || TemSid(ace, "WD"))) return false;
-        }
-
-        foreach (var sid in SidsBloqueados)
-        {
-            var deny = aces.FirstOrDefault(a => a.StartsWith("(D;", StringComparison.OrdinalIgnoreCase) && TemSid(a, sid));
-            if (deny is null) return false;
-            var direitos = DireitosAce(deny);
-            if (DireitosNegadosObrigatorios.Any(d => !direitos.Contains(d, StringComparison.Ordinal)))
+            if (TemSid(ace, "SY") || TemSid(ace, "BA") || TemSid(ace, "AU") || TemSid(ace, "WD"))
                 return false;
         }
 
@@ -101,7 +89,7 @@ public static class MontadorEndurecimento
         foreach (var ace in aces.Where(a => a.StartsWith("(A;", StringComparison.OrdinalIgnoreCase) && !TemSid(a, "SY")))
         {
             var dir = DireitosAce(ace);
-            if (DireitosNegadosObrigatorios.Any(d => dir.Contains(d, StringComparison.Ordinal)))
+            if (DireitosRestritosAoSystem.Any(d => dir.Contains(d, StringComparison.Ordinal)))
                 return false;
         }
 

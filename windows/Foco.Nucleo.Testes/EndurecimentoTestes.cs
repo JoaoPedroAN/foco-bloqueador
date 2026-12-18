@@ -57,19 +57,13 @@ public class EndurecimentoTestes : IDisposable
         Assert.True(MontadorEndurecimento.EhSddlServicoEndurecido(endurecido));
         Assert.False(MontadorEndurecimento.EhSddlServicoEndurecido(SddlServicoOriginalExemplo));
 
-        // Ordem canônica: negações antes das permissões; nunca nega SY nem WD (Everyone inclui SYSTEM)
-        var primeiroAllow = endurecido.IndexOf("(A;", StringComparison.Ordinal);
-        Assert.True(primeiroAllow > 0);
-        foreach (var sid in new[] { "BA", "BU", "AU", "IU" })
-        {
-            var aceDeny = $"(D;;DCWPDTSDWDWO;;;{sid})";
-            var idx = endurecido.IndexOf(aceDeny, StringComparison.Ordinal);
-            Assert.True(idx > 0 && idx < primeiroAllow, $"Deny para {sid} deve preceder Allow: {endurecido}");
-        }
-        Assert.DoesNotContain(";;;SY)", endurecido[..primeiroAllow]);
-        Assert.DoesNotContain(";;;WD)", endurecido[..primeiroAllow]);
+        // DACL protegida: apenas SY mantém WP (stop), SD (delete), WD (write_dac), WO (write_owner) e DC (change_config);
+        // nunca incluir Deny para BA/AU/WD/SY porque o token de LocalSystem contém BA e AU.
         Assert.Contains("(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)", endurecido);
         Assert.Contains("(A;;CCLCSWRPLOCRRC;;;BA)", endurecido);
+        foreach (var sid in new[] { "BA", "BU", "AU", "IU", "SU" })
+            Assert.DoesNotContain($";;;{sid})", endurecido.Replace($"(A;;CCLCSWRPLOCRRC;;;{sid})", "").Replace($"(A;;CCLCSWLOCRRC;;;{sid})", ""));
+        Assert.DoesNotContain("(D;", endurecido);
     }
 
     [Theory]
@@ -86,6 +80,7 @@ public class EndurecimentoTestes : IDisposable
     {
         var seg = EndurecimentoHosts.CriarSeguranca();
         Assert.True(seg.AreAccessRulesProtected);
+        Assert.True(EndurecimentoHosts.EhSegurancaEndurecida(seg));
 
         var regras = seg.GetAccessRules(true, false, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().ToList();
         var sistema = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
@@ -94,28 +89,17 @@ public class EndurecimentoTestes : IDisposable
         var autenticados = new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null);
         var interativos = new SecurityIdentifier(WellKnownSidType.InteractiveSid, null);
 
-        var primeiroAllow = regras.FindIndex(r => r.AccessControlType == AccessControlType.Allow);
-        Assert.True(primeiroAllow > 0);
-        for (var i = 0; i < primeiroAllow; i++)
-            Assert.Equal(AccessControlType.Deny, regras[i].AccessControlType);
-
-        foreach (var sid in new[] { admins, usuarios, autenticados, interativos })
-        {
-            var deny = regras.Single(r => r.IdentityReference.Equals(sid) && r.AccessControlType == AccessControlType.Deny);
-            Assert.True(deny.FileSystemRights.HasFlag(FileSystemRights.Write));
-            Assert.True(deny.FileSystemRights.HasFlag(FileSystemRights.Delete));
-            Assert.True(deny.FileSystemRights.HasFlag(FileSystemRights.ChangePermissions));
-            Assert.True(deny.FileSystemRights.HasFlag(FileSystemRights.TakeOwnership));
-            // Nunca negar leitura ou Synchronize, senão o DNS do Windows e navegadores param de ler o hosts.
-            Assert.False(deny.FileSystemRights.HasFlag(FileSystemRights.ReadData));
-            Assert.False(deny.FileSystemRights.HasFlag(FileSystemRights.Synchronize));
-        }
+        Assert.DoesNotContain(regras, r => r.AccessControlType == AccessControlType.Deny);
 
         var allowSy = regras.Single(r => r.IdentityReference.Equals(sistema) && r.AccessControlType == AccessControlType.Allow);
         Assert.True(allowSy.FileSystemRights.HasFlag(FileSystemRights.FullControl));
 
-        var allowAdmins = regras.Single(r => r.IdentityReference.Equals(admins) && r.AccessControlType == AccessControlType.Allow);
-        Assert.True(allowAdmins.FileSystemRights.HasFlag(FileSystemRights.ReadAndExecute));
+        foreach (var sid in new[] { admins, usuarios, autenticados, interativos })
+        {
+            var allow = regras.Single(r => r.IdentityReference.Equals(sid) && r.AccessControlType == AccessControlType.Allow);
+            Assert.True(allow.FileSystemRights.HasFlag(FileSystemRights.ReadAndExecute));
+            Assert.Equal(0, (int)(allow.FileSystemRights & EndurecimentoHosts.DireitosRestritosAoSystem));
+        }
     }
 
     [Theory]
