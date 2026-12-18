@@ -16,7 +16,9 @@ public partial class ServicoSistemaTestes
     public async Task Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s()
     {
         const string alvo = "example.org";
-        const string controle = "example.com";
+        const string controle = "github.com";
+        const string urlControle = "https://github.com/robots.txt";
+        const string urlAlvo = "https://example.org/";
         await _s.UsarListaDeProducao();
         Assert.True(EsperarAte(() => HashHosts() == _s.HashOriginal, TimeSpan.FromSeconds(10)));
         Assert.False(EstaBloqueado(alvo));
@@ -34,8 +36,8 @@ public partial class ServicoSistemaTestes
             NavegadorW04[] abertos =
                 [Chromium("chrome", chrome), Chromium("edge", edge), Firefox("firefox", firefox)];
 
-            await Task.WhenAll(abertos.Select(n => ConferirEtapa(n, controle, "antes", bloqueado: false)));
-            // example.org ainda nunca foi visitado nestes processos. A página de controle usa outro domínio.
+            await Task.WhenAll(abertos.Select(n => ConferirAcesso(n, urlControle, "antes")));
+            // O alvo ainda não foi visitado. O controle está em um serviço independente, sem conexão TLS compartilhada.
             var resposta = await _s.Enviar(new { cmd = "iniciar-sessao", segundos = 60 });
             Assert.True(resposta.GetProperty("ok").GetBoolean(), resposta.ToString());
             var restanteInicial = resposta.GetProperty("status").GetProperty("restanteSegundos").GetDouble();
@@ -49,11 +51,13 @@ public partial class ServicoSistemaTestes
 
             await using var firefoxDurante = await FirefoxBidi.IniciarAsync(exeFirefox, pasta.FullName);
             NavegadorW04[] todos = [..abertos, Firefox("firefox-durante", firefoxDurante)];
-            await Task.WhenAll(todos.Select(async n =>
+            var bloqueios = await Task.WhenAll(todos.Select(async navegador =>
             {
-                await ConferirEtapa(n, alvo, "bloqueado", bloqueado: true);
-                await ConferirEtapa(n, controle, "controle-ativo", bloqueado: false);
+                var resultado = await RegistrarEtapa(navegador, urlAlvo, "bloqueado");
+                await ConferirAcesso(navegador, urlControle, "controle-ativo");
+                return (navegador.Nome, Resultado: resultado);
             }));
+
             // O status é calculado entre o envio e a resposta, e arredondado a um décimo.
             // Usar o instante mais cedo possível preserva o limite de 15 s, inclusive a espera pelo hosts.
             var cronometro = Stopwatch.StartNew();
@@ -67,11 +71,13 @@ public partial class ServicoSistemaTestes
                     $"Prazo de 15s contado da estimativa mais cedo: {fim.TotalSeconds:F3}s após consultar status."]);
             var ate = fim + TimeSpan.FromSeconds(15);
             if (fim > cronometro.Elapsed) await Task.Delay(fim - cronometro.Elapsed);
-            await Task.WhenAll(todos.Select(n => ConferirLiberacao(n, alvo, cronometro, fim, ate)));
+            await Task.WhenAll(todos.Select(n => ConferirLiberacao(n, urlAlvo, cronometro, fim, ate)));
             Assert.False((await _s.Status()).GetProperty("ativa").GetBoolean());
             Assert.Equal(_s.HashOriginal, HashHosts());
             Assert.False(EstaBloqueado(alvo));
             Assert.False(File.Exists(Manifesto));
+            Assert.All(bloqueios, bloqueio => Assert.True(!bloqueio.Resultado.DocumentoValido && bloqueio.Resultado.FalhaDeResolucao,
+                $"{bloqueio.Nome} (bloqueado): {bloqueio.Resultado.Diagnostico}"));
         }
         finally
         {
@@ -79,23 +85,25 @@ public partial class ServicoSistemaTestes
         }
     }
 
-    private static string NovaUrl(string dominio) => $"https://{dominio}/?foco={Guid.NewGuid():N}";
+    private static string NovaUrl(string endereco) => $"{endereco}?foco={Guid.NewGuid():N}";
 
-    private static async Task ConferirEtapa(NavegadorW04 navegador, string dominio, string etapa, bool bloqueado)
+    private static async Task ConferirAcesso(NavegadorW04 navegador, string endereco, string etapa)
     {
-        var log = new List<string>();
+        var resultado = await RegistrarEtapa(navegador, endereco, etapa);
+        Assert.True(resultado.DocumentoValido, $"{navegador.Nome} ({etapa}): {resultado.Diagnostico}");
+    }
+
+    private static async Task<NavegacaoW04> RegistrarEtapa(NavegadorW04 navegador, string endereco, string etapa)
+    {
+        using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         try
         {
-            using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            var resultado = await navegador.Navegar(NovaUrl(dominio), limite.Token);
-            log.Add(resultado.Diagnostico);
-            Assert.True(resultado.DocumentoValido == !bloqueado,
-                $"{navegador.Nome} ({etapa}): {resultado.Diagnostico}");
-            if (bloqueado) Assert.True(resultado.FalhaDeResolucao, resultado.Diagnostico);
+            var resultado = await navegador.Navegar(NovaUrl(endereco), limite.Token);
+            SalvarLogW04($"w04-hosts-{navegador.Nome}-{etapa}.log", [resultado.Diagnostico]);
+            return resultado;
         }
         finally
         {
-            SalvarLogW04($"w04-hosts-{navegador.Nome}-{etapa}.log", log);
             await navegador.Capturar($"w04-hosts-{navegador.Nome}-{etapa}.png");
         }
     }
