@@ -16,9 +16,11 @@ class TravaAndroidTeste {
             "Device admin app" to "App de administrador do dispositivo",
             "VPN" to "VPN",
             "Private DNS" to "DNS particular",
+            "Select Private DNS mode" to "Selecionar o modo de DNS particular",
             "Developer options" to "Opções do desenvolvedor",
             "Date & time" to "Data e hora",
             "Erase all data (factory reset)" to "Apagar todos os dados (redefinição de fábrica)",
+            "Erase all data" to "Apagar todos os dados",
         )
         for ((en, pt) in titulos) for (titulo in listOf(en, pt)) {
             assertTrue(titulo, decisor.bloquear(true, settings, null, titulo, emptySet()))

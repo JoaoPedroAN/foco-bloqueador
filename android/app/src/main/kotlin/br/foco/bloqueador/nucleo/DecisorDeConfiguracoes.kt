@@ -83,10 +83,14 @@ class DecisorDeConfiguracoes(private val pacoteFoco: String, rotuloFoco: String)
             "Device admin apps", "Device admin app", "Device administrators",
             "Apps de administrador do dispositivo", "App de administrador do dispositivo",
             "Aplicativos de administração do dispositivo", "Administradores do dispositivo",
-            "VPN", "Always-on VPN", "VPN sempre ativa", "Private DNS", "DNS particular", "DNS privado",
+            "VPN", "Always-on VPN", "VPN sempre ativa",
+            "Private DNS", "Select Private DNS mode", "DNS particular", "DNS privado",
+            "Selecionar modo de DNS particular", "Selecionar o modo de DNS particular",
             "Developer options", "Opções do desenvolvedor", "Opções de desenvolvedor",
-            "Date & time", "Date and time", "Data e hora", "Erase all data (factory reset)",
-            "Apagar todos os dados (redefinição de fábrica)", "Factory data reset", "Factory reset",
+            "Date & time", "Date and time", "Data e hora",
+            "Erase all data (factory reset)", "Erase all data",
+            "Apagar todos os dados (redefinição de fábrica)", "Apagar todos os dados",
+            "Factory data reset", "Factory reset",
             "Redefinição de fábrica", "Restaurar padrão de fábrica", "Restaurar dados de fábrica",
         )
 

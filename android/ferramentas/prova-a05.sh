@@ -231,7 +231,7 @@ abrir_acessibilidade() {
   adb shell am start -W -a android.settings.ACCESSIBILITY_SETTINGS >/dev/null
 }
 abrir_admin() {
-  adb shell am start -W -n 'com.android.settings/.Settings$DeviceAdminSettingsActivity' >/dev/null
+  adb shell am start -W -n 'com.android.settings/.Settings\$DeviceAdminSettingsActivity' >/dev/null
 }
 abrir_vpn() {
   adb shell am start -W -a android.settings.VPN_SETTINGS >/dev/null
@@ -248,7 +248,7 @@ abrir_data_hora() {
   adb shell am start -W -a android.settings.DATE_SETTINGS >/dev/null
 }
 abrir_redefinicao_fabrica() {
-  adb shell am start -W -n 'com.android.settings/.Settings$ResetDashboardActivity' >/dev/null
+  adb shell am start -W -n 'com.android.settings/.Settings\$ResetDashboardActivity' >/dev/null
   aguardar 12 atividade 'com.android.settings/'
   scroll_e_tocar_texto 'Erase all data|Apagar todos os dados|Factory data reset|Redefinição de fábrica'
 }
@@ -303,14 +303,17 @@ tocar_texto 'Foco Dev'
 aguardar 10 texto_visivel 'Deactivate|Desativar'
 capturar a05-admin-antes
 adb shell input keyevent KEYCODE_BACK >/dev/null
+adb shell input keyevent KEYCODE_HOME >/dev/null
 
 configuracao_livre abrir_vpn "$vpn_titulo"
 configuracao_livre abrir_dns_particular "$dns_titulo"
 adb shell input keyevent KEYCODE_BACK >/dev/null
+adb shell input keyevent KEYCODE_HOME >/dev/null
 configuracao_livre abrir_dev "$dev_titulo"
 configuracao_livre abrir_data_hora "$data_titulo"
 configuracao_livre abrir_redefinicao_fabrica "$reset_titulo"
 adb shell input keyevent KEYCODE_BACK >/dev/null
+adb shell input keyevent KEYCODE_HOME >/dev/null
 echo 'Antes_TodasPaginas32_Livres PASSOU'
 
 # Item 4 (P2): DNS particular estrito validado em wlan0 + asserção real durante a mesma sessão.
@@ -445,10 +448,12 @@ capturar a05-acessibilidade-fim
 configuracao_livre abrir_vpn "$vpn_titulo"
 configuracao_livre abrir_dns_particular "$dns_titulo"
 adb shell input keyevent KEYCODE_BACK >/dev/null
+adb shell input keyevent KEYCODE_HOME >/dev/null
 configuracao_livre abrir_dev "$dev_titulo"
 configuracao_livre abrir_data_hora "$data_titulo"
 configuracao_livre abrir_redefinicao_fabrica "$reset_titulo"
 adb shell input keyevent KEYCODE_BACK >/dev/null
+adb shell input keyevent KEYCODE_HOME >/dev/null
 
 configuracao_livre abrir_admin "$admin_titulo"
 tocar_texto 'Foco Dev'
