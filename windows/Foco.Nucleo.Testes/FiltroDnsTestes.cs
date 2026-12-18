@@ -398,7 +398,7 @@ public sealed class FiltroDnsTestes : IDisposable
     }
 
     [Fact]
-    public void W09_AplicadorDnsRede_FalhaSeguraSemManifestoRestauraLoopbackParaDhcp()
+    public void W09_AplicadorDnsRede_SemManifestoRemoveRegraFocoEPreservaLoopback()
     {
         var falso = new SistemaDnsRedeFalso(
         [
@@ -417,8 +417,8 @@ public sealed class FiltroDnsTestes : IDisposable
 
         var rev = aplicador.Reverter();
         Assert.Equal(0, rev.Erros);
-        Assert.True(falso.ObterInterface(10).Ipv4Dhcp);
-        Assert.True(falso.ObterInterface(10).Ipv6Dhcp);
+        Assert.Equal(["127.0.0.1"], falso.ObterInterface(10).ServidoresIpv4);
+        Assert.Equal(["::1"], falso.ObterInterface(10).ServidoresIpv6);
         Assert.False(falso.FirewallAtivo(cfg.NomeGrupoFirewall));
     }
 
@@ -504,6 +504,54 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.Equal(original.ServidoresIpv4, rede.ObterInterface(10).ServidoresIpv4);
         Assert.Equal(original.ServidoresIpv6, rede.ObterInterface(10).ServidoresIpv6);
         Assert.False(File.Exists(manifesto));
+    }
+
+    [Fact]
+    public void W09_R2_MotorServico_FalhaNoFimMantemDnsSemFiltroAteRestaurar()
+    {
+        var hosts = Path.Combine(_pasta, "hosts");
+        File.WriteAllText(hosts, "127.0.0.1 localhost\r\n");
+        var rede = new SistemaDnsRedeFalso(
+            [new(10, "{GUID-1}", "Ethernet", true, false, ["192.0.2.53", "192.0.2.54"], true, false, ["2001:db8::53"])]);
+        var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados") };
+        var dns = new AplicadorDnsRede(
+            Path.Combine(cfg.PastaDados, "dns-manifesto.json"), cfg, @"C:\Foco\Foco.Servico.exe", rede,
+            caminhoCoordenacao: Path.Combine(_pasta, "coord", "dns-coordenacao.json"));
+        var servidor = new ServidorDnsLocalFalso();
+        var monotono = new MonotonicoFalso(TimeSpan.FromHours(1));
+        var sistema = new SistemaFalso { AgoraUtc = T0 };
+        var horaRede = new RedeFalsa { Hora = T0 };
+        var motor = new MotorServico(
+            _pasta,
+            new AplicadorHosts(hosts, Path.Combine(_pasta, "hosts.bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
+            new Relogios(monotono, sistema, horaRede),
+            Limites.Producao,
+            () => ListaPadrao.Carregar(dev: false),
+            _ => { },
+            servidorDns: servidor,
+            dnsRede: dns);
+
+        var duracao = TimeSpan.FromMinutes(30);
+        motor.IniciarSessao(duracao);
+        Assert.True(servidor.EstaAtivo);
+        rede.SimularRestauracaoParcial = true;
+        var avancar = duracao + TimeSpan.FromSeconds(1);
+        monotono.Avancar(avancar);
+        sistema.AgoraUtc += avancar;
+        horaRede.Hora += avancar;
+
+        motor.Tick();
+
+        Assert.False(motor.Status().Ativa);
+        Assert.True(dns.TemPendenciasDeLimpeza());
+        Assert.True(servidor.EstaAtivo);
+        Assert.Equal(AcaoFiltroDns.RepassarUpstream, servidor.RegrasAtuais!.Decidir("instagram.com").Acao);
+        Assert.False(servidor.RegrasAtuais.UsarCategoriaPornografia);
+
+        rede.SimularRestauracaoParcial = false;
+        motor.Tick();
+        Assert.False(dns.TemPendenciasDeLimpeza());
+        Assert.False(servidor.EstaAtivo);
     }
 
     [Fact]

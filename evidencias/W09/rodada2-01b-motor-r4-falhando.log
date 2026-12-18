@@ -1,0 +1,34 @@
+dotnet test windows/Foco.Nucleo.Testes -c Release --no-restore --filter FullyQualifiedName~W09_R2_MotorServico_FalhaNoFim
+  Foco.Nucleo -> <checkout>\windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> <checkout>\windows\Foco.Servico\bin\Release\net10.0\Foco.Servico.dll
+  Foco.Nucleo.Testes -> <checkout>\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll
+Execução de teste para <checkout>\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.15]   Discovering: Foco.Nucleo.Testes
+[xUnit.net 00:00:00.34]   Discovered:  Foco.Nucleo.Testes
+[xUnit.net 00:00:00.37]   Starting:    Foco.Nucleo.Testes
+[xUnit.net 00:00:00.56]     Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_MotorServico_FalhaNoFimMantemDnsSemFiltroAteRestaurar [FAIL]
+[xUnit.net 00:00:00.56]       Assert.True() Failure
+[xUnit.net 00:00:00.56]       Expected: True
+[xUnit.net 00:00:00.56]       Actual:   False
+[xUnit.net 00:00:00.56]       Stack Trace:
+[xUnit.net 00:00:00.56]         <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs(547,0): at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_MotorServico_FalhaNoFimMantemDnsSemFiltroAteRestaurar()
+[xUnit.net 00:00:00.56]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:00.56]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:00.58]   Finished:    Foco.Nucleo.Testes
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_MotorServico_FalhaNoFimMantemDnsSemFiltroAteRestaurar [140 ms]
+  Mensagem de erro:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R2_MotorServico_FalhaNoFimMantemDnsSemFiltroAteRestaurar() in <checkout>\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 547
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Falha na Execução de Teste.
+Total de testes: 1
+     Com falha: 1
+Tempo total: 2,2340 Segundos
+[código de saída: 1]
