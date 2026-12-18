@@ -8,6 +8,7 @@ on:
       - '!android/**/*.md'
       - '.github/workflows/android.yml'
       - 'especificacao/**'
+  # Enquanto este workflow pertence ao ramo android, use o gatilho push para validar esse ramo.
   workflow_dispatch:
 
 permissions:
