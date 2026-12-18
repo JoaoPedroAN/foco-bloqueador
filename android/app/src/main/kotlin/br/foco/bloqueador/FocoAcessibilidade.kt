@@ -65,10 +65,11 @@ class FocoAcessibilidade : AccessibilityService() {
         if (tipo == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val recebidoNs = if (BuildConfig.EH_DEV) SystemClock.elapsedRealtimeNanos() else 0L
             if (decisor.aoAbrirJanela(pacote) is AcaoApp.Bloquear) {
+                val decisaoNs = if (BuildConfig.EH_DEV) SystemClock.elapsedRealtimeNanos() else 0L
+                abrirTelaDeBloqueio()
                 cancelarLeitura()
                 if (BuildConfig.EH_DEV) Log.i("A03Prova",
-                    "eventoMs=${evento.eventTime} recebidoNs=$recebidoNs decisaoMs=${SystemClock.uptimeMillis()} decisaoNs=${SystemClock.elapsedRealtimeNanos()}")
-                abrirTelaDeBloqueio()
+                    "eventoMs=${evento.eventTime} recebidoNs=$recebidoNs decisaoMs=${SystemClock.uptimeMillis()} decisaoNs=$decisaoNs")
                 return
             }
             val navegador = decisorDeUrl.navegadorAtivo ?: janelaPendente?.pacote

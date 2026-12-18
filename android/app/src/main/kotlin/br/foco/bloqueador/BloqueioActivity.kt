@@ -44,13 +44,13 @@ class BloqueioActivity : Activity() {
                 addView(titulo)
                 addView(botao)
                 measure(
-                    View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(1280, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(160, View.MeasureSpec.EXACTLY),
                 )
-                layout(0, 0, 720, 1280)
+                layout(0, 0, 400, 160)
             }
             val no = RenderNode("Foco").apply {
-                setPosition(0, 0, 720, 1280)
+                setPosition(0, 0, 400, 160)
                 val canvas = beginRecording()
                 try {
                     canvas.drawColor(fundo)
@@ -62,7 +62,7 @@ class BloqueioActivity : Activity() {
             FORMATO_HORA.format(Instant.EPOCH.atZone(ZoneId.systemDefault()))
             Thread({
                 try {
-                    prepararRenderizador(no, 720, 1280)
+                    prepararRenderizador(no, 400, 160)
                 } catch (e: RuntimeException) {
                     Log.w("FocoBloqueio", "O renderizador será inicializado pela janela", e)
                 }
