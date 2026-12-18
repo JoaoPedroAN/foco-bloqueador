@@ -68,6 +68,11 @@ class FocoAcessibilidade : AccessibilityService() {
                 abrirTelaDeBloqueio()
                 return
             }
+            val navegador = decisorDeUrl.navegadorAtivo ?: janelaPendente?.pacote
+            if (navegador != null && navegador != pacote && janelaAplicativaAtiva(evento.windowId)) {
+                cancelarLeitura()
+                decisorDeUrl.aoMudarJanela(pacote)
+            }
         }
         val idsDaBarra = Navegadores.idsDaBarra(pacote)
         if (idsDaBarra.isEmpty() || !controle.bloqueioAtivo) return
@@ -77,22 +82,26 @@ class FocoAcessibilidade : AccessibilityService() {
     }
 
     @Suppress("DEPRECATION")
-    private fun enderecoBloqueado(janela: JanelaNavegador): Boolean {
-        // Checar a janela ativa pelos metadados antes de pedir qualquer nó. O evento pode ser antigo.
+    private fun janelaAplicativaAtiva(id: Int): Boolean {
         val abertas = windows
-        val ativa = try {
-            abertas.any { it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.id == janela.id }
+        return try {
+            abertas.any { it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.id == id }
         } finally {
             if (Build.VERSION.SDK_INT < 33) abertas.forEach { it.recycle() }
         }
-        if (!ativa || !controle.bloqueioAtivo) return false
+    }
+
+    private fun enderecoBloqueado(janela: JanelaNavegador): Boolean {
+        // Checar a janela ativa pelos metadados antes de pedir qualquer nó. O evento pode ser antigo.
+        if (!janelaAplicativaAtiva(janela.id) || !controle.bloqueioAtivo) return false
         val raiz = rootInActiveWindow ?: return false
         return try {
-            raiz.windowId == janela.id && raiz.packageName?.toString() == janela.pacote &&
-                janela.idsDaBarra.any { id ->
-                    controle.bloqueioAtivo &&
-                        verificarNos(janela.pacote, raiz.findAccessibilityNodeInfosByViewId(id).orEmpty())
-                }
+            if (raiz.windowId != janela.id || raiz.packageName?.toString() != janela.pacote) return false
+            decisorDeUrl.aoMudarJanela(janela.pacote)
+            janela.idsDaBarra.any { id ->
+                controle.bloqueioAtivo &&
+                    verificarNos(janela.pacote, raiz.findAccessibilityNodeInfosByViewId(id).orEmpty())
+            }
         } finally {
             reciclar(raiz)
         }
@@ -125,7 +134,10 @@ class FocoAcessibilidade : AccessibilityService() {
         ui.removeCallbacks(verificarBarra)
     }
 
-    override fun onInterrupt() = cancelarLeitura()
+    override fun onInterrupt() {
+        cancelarLeitura()
+        decisorDeUrl.aoMudarJanela(null)
+    }
 
     override fun onDestroy() {
         cancelarLeitura()

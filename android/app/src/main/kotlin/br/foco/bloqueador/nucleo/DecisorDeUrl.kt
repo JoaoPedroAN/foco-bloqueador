@@ -7,17 +7,26 @@ class DecisorDeUrl(
 ) {
     private data class UltimoBloqueio(val host: String, val quandoMs: Long)
 
-    private val ultimoPorNavegador = mutableMapOf<String, UltimoBloqueio>()
+    var navegadorAtivo: String? = null
+        private set
+    private var ultimoBloqueio: UltimoBloqueio? = null
+
+    /** Uma mudança de pacote em primeiro plano encerra a visita anterior. */
+    fun aoMudarJanela(pacote: String?) {
+        if (pacote == navegadorAtivo) return
+        navegadorAtivo = pacote?.takeIf { Navegadores.idsDaBarra(it).isNotEmpty() }
+        ultimoBloqueio = null
+    }
 
     fun deveBloquear(pacote: String, texto: String?): Boolean {
-        if (Navegadores.idsDaBarra(pacote).isEmpty() || !controle.bloqueioAtivo) return false
+        if (pacote != navegadorAtivo || !controle.bloqueioAtivo) return false
         val host = UrlDaBarra.host(texto) ?: return false
         if (!controle.lista().bloqueia(host)) return false
 
         val agora = agoraMs()
-        val ultimo = ultimoPorNavegador[pacote]
+        val ultimo = ultimoBloqueio
         if (ultimo != null && ultimo.host == host && agora - ultimo.quandoMs in 0 until 750L) return false
-        ultimoPorNavegador[pacote] = UltimoBloqueio(host, agora)
+        ultimoBloqueio = UltimoBloqueio(host, agora)
         return true
     }
 }

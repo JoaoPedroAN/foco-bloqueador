@@ -4,7 +4,7 @@ package br.foco.bloqueador.nucleo
 object UrlDaBarra {
     fun host(texto: String?): String? {
         val endereco = texto?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        if (endereco.any { it.isISOControl() || it == '\\' }) return null
+        if (endereco.any { it.isISOControl() }) return null
 
         val tamanhoEsquema = when {
             endereco.startsWith("https://", ignoreCase = true) -> 8
@@ -15,7 +15,7 @@ object UrlDaBarra {
         if (tamanhoEsquema == 0 && endereco.any { it.isWhitespace() }) return null
         val separador = endereco.indexOfAny(charArrayOf('/', '?', '#'), tamanhoEsquema)
         val autoridade = endereco.substring(tamanhoEsquema, if (separador < 0) endereco.length else separador)
-        if (autoridade.isEmpty() || autoridade.any { it.isWhitespace() }) return null
+        if (autoridade.isEmpty() || autoridade.any { it.isWhitespace() || it == '\\' }) return null
 
         val arroba = autoridade.indexOf('@')
         if (arroba >= 0 && (tamanhoEsquema == 0 || arroba != autoridade.lastIndexOf('@'))) return null

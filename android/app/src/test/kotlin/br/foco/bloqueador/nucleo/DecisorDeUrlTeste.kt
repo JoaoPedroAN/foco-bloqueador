@@ -39,7 +39,8 @@ class DecisorDeUrlTeste {
             "javascript:instagram.com", "pesquisar instagram.com", "instagram.com fotos",
             "instagram.com/fotos legais", "https://instagram.com fotos", "instagram.com:99999",
             "instagram.com:abc", "*.instagram.com", ".instagram.com", "instagram.com..",
-            "instagram.com\\@example.com", "instagram.com@example.com", "https:///instagram.com",
+            "instagram.com\\@example.com", "https://instagram.com\\@example.com/",
+            "instagram.com@example.com", "https:///instagram.com",
         )) assertNull(texto, UrlDaBarra.host(texto))
     }
 
@@ -68,6 +69,7 @@ class DecisorDeUrlTeste {
     fun bloqueiaSomenteListaAtivaEReleAdicoesDuranteSessao() {
         val ambiente = cenario()
         val decidir = ambiente.decisor
+        ambiente.mudarJanela(chrome)
         assertFalse(decidir.deveBloquear(chrome, "instagram.com"))
         ambiente.iniciar()
         assertFalse(decidir.deveBloquear("outro.app", "instagram.com"))
@@ -87,14 +89,19 @@ class DecisorDeUrlTeste {
     }
 
     @Test
-    fun cooldownSoSuprimeRepeticoesDaMesmaOrigemEDominio() {
+    fun cooldownSoSuprimeRepeticoesDoMesmoDominioNaVisita() {
         val ambiente = cenario()
         ambiente.iniciar()
         val decidir = ambiente.decisor
+        ambiente.mudarJanela(chrome)
         assertTrue(decidir.deveBloquear(chrome, "instagram.com/primeiro"))
         assertFalse(decidir.deveBloquear(chrome, "instagram.com/outro"))
-        assertTrue(decidir.deveBloquear("com.brave.browser", "instagram.com"))
         assertFalse(decidir.deveBloquear(chrome, "instagram.com"))
+        assertTrue(decidir.deveBloquear(chrome, "m.instagram.com"))
+        ambiente.mudarJanela("com.brave.browser")
+        assertTrue(decidir.deveBloquear("com.brave.browser", "instagram.com"))
+        ambiente.mudarJanela(chrome)
+        assertTrue(decidir.deveBloquear(chrome, "instagram.com"))
         ambiente.avancar(1000)
         assertTrue(decidir.deveBloquear(chrome, "instagram.com/novo"))
     }
@@ -170,6 +177,7 @@ class DecisorDeUrlTeste {
         for (prefixo in listOf("https://", "")) {
             val ambiente = cenario()
             ambiente.iniciar()
+            ambiente.mudarJanela(chrome)
             val livre = "${prefixo}example.com/$sufixo"
             val bloqueada = "${prefixo}instagram.com/$sufixo"
             assertEquals(livre, "example.com", UrlDaBarra.host(livre))
@@ -202,8 +210,7 @@ class DecisorDeUrlTeste {
         )
         val decisor = DecisorDeUrl(controle) { ms }
 
-        // Antes da correção, passar a mudança ao decisor não registra a visita.
-        fun mudarJanela(pacote: String) { decisor.deveBloquear(pacote, null) }
+        fun mudarJanela(pacote: String) = decisor.aoMudarJanela(pacote)
         fun ler(pacote: String, texto: String) = decisor.deveBloquear(pacote, texto)
         fun iniciar() = assertTrue(controle.iniciar(Duration.ofMinutes(1)).aceita)
         fun avancar(intervaloMs: Long) { ms += intervaloMs }
