@@ -44,7 +44,12 @@ public static class ProvasDoRunner
     /// <summary>Bloqueado = sem endereço de verdade (getaddrinfo dá NoData com 0.0.0.0 no hosts) ou só 0.0.0.0/::.</summary>
     public static bool EstaBloqueado(string host)
     {
-        try { return Dns.GetHostAddresses(host).All(a => a.Equals(IPAddress.Any) || a.Equals(IPAddress.IPv6Any)); }
+        return ConferirDns(() => Dns.GetHostAddresses(host));
+    }
+
+    internal static bool ConferirDns(Func<IPAddress[]> obter)
+    {
+        try { return obter().All(a => a.Equals(IPAddress.Any) || a.Equals(IPAddress.IPv6Any)); }
         catch (System.Net.Sockets.SocketException e) when (e.SocketErrorCode == System.Net.Sockets.SocketError.NoData) { return true; }
     }
 

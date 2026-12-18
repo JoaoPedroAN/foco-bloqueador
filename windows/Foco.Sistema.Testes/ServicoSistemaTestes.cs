@@ -91,14 +91,26 @@ public sealed class ServicoFixture : IDisposable
         if (!Instalado) return;
         // Não existe "parar": espera a última sessão acabar e o serviço soltar o hosts antes de desinstalar,
         // senão o bloco ficaria para trás e atrapalharia os testes seguintes.
-        EsperarAte(() => !Status().GetAwaiter().GetResult().GetProperty("ativa").GetBoolean(), TimeSpan.FromSeconds(100), 2000);
-        EsperarAte(() => HashHosts() == HashOriginal, TimeSpan.FromSeconds(15));
-        EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "politicas-manifesto.json")), TimeSpan.FromSeconds(15));
-        EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "endurecimento-manifesto.json")), TimeSpan.FromSeconds(15));
-        EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "dns-manifesto.json")), TimeSpan.FromSeconds(15));
-        CopiarLogDoServico("servico.log");
-        var script = Path.Combine(RaizDoRepositorio(), "ferramentas", "instalar-servico.ps1");
-        Executar("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Exe x -Nome {Nome} -Desinstalar");
+        Finalizar(etapa => etapa switch
+        {
+            0 => EsperarAte(() => !Status().GetAwaiter().GetResult().GetProperty("ativa").GetBoolean(), TimeSpan.FromSeconds(100), 2000),
+            1 => EsperarAte(() => HashHosts() == HashOriginal, TimeSpan.FromSeconds(15)),
+            2 => EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "politicas-manifesto.json")), TimeSpan.FromSeconds(15)),
+            3 => EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "endurecimento-manifesto.json")), TimeSpan.FromSeconds(15)),
+            4 => EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "dns-manifesto.json")), TimeSpan.FromSeconds(15)),
+            _ => throw new ArgumentOutOfRangeException(nameof(etapa))
+        }, () =>
+        {
+            CopiarLogDoServico("servico.log");
+            var script = Path.Combine(RaizDoRepositorio(), "ferramentas", "instalar-servico.ps1");
+            return Executar("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Exe x -Nome {Nome} -Desinstalar").Codigo;
+        });
+    }
+
+    internal static void Finalizar(Func<int, bool> verificar, Func<int> remover)
+    {
+        for (int etapa = 0; etapa < 5; etapa++) verificar(etapa);
+        remover();
     }
 }
 
