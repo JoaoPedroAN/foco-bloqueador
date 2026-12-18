@@ -16,6 +16,8 @@ public sealed class MotorServico
     /// <summary>Com o sessao.json ilegível, o bloqueio dura no máximo isto depois da última gravação do arquivo.</summary>
     public static readonly TimeSpan LimiteSessaoCorrompida = TimeSpan.FromHours(12);
 
+    // Escritas adquirem ciclo e depois estado. Leituras nunca esperam E/S das placas.
+    private readonly object _ciclo = new();
     private readonly object _trava = new();
     private readonly string _pasta;
     private readonly AplicadorHosts _hosts;
@@ -116,11 +118,17 @@ public sealed class MotorServico
     public string? AlterarAgenda(Horario[]? horarios)
     {
         if (_rel.Rede.ObterHoraUtc() is null) _atualizarRede?.Invoke();
-        lock (_trava)
+        lock (_ciclo)
         {
-            Carregar();
-            var erro = _agenda.Alterar(horarios);
-            if (erro == null && BloqueioAtivo()) AplicarBloqueiosRede();
+            string? erro;
+            bool aplicar;
+            lock (_trava)
+            {
+                Carregar();
+                erro = _agenda.Alterar(horarios);
+                aplicar = erro == null && BloqueioAtivo();
+            }
+            if (aplicar) AplicarBloqueiosRede();
             return erro;
         }
     }
@@ -146,24 +154,27 @@ public sealed class MotorServico
     public RespostaIniciar IniciarSessao(TimeSpan duracao)
     {
         _atualizarRede?.Invoke(); // tenta ter a hora da rede antes de começar (fora da trava: pode demorar)
-        lock (_trava)
+        lock (_ciclo)
         {
-            Carregar();
-            if (SessaoAtiva() || CorrompidaAtiva()) return new(false, "ja_ativa", MontarStatus());
-            RegistrarFimSePreciso();
-            var r = Sessao.Iniciar(duracao, _rel, _limites);
-            if (!r.Aceita) return new(false, r.Motivo!.Value.ParaTexto(), MontarStatus());
-            if (_corrompidaAte is not null || File.Exists(CaminhoSessao) && SessaoCorrompidaNoDisco())
+            lock (_trava)
             {
-                File.Move(CaminhoSessao, CaminhoSessao + ".corrompido", overwrite: true); // guarda o arquivo ruim, não apaga
-                _corrompidaAte = null;
+                Carregar();
+                if (SessaoAtiva() || CorrompidaAtiva()) return new(false, "ja_ativa", MontarStatus());
+                RegistrarFimSePreciso();
+                var r = Sessao.Iniciar(duracao, _rel, _limites);
+                if (!r.Aceita) return new(false, r.Motivo!.Value.ParaTexto(), MontarStatus());
+                if (_corrompidaAte is not null || File.Exists(CaminhoSessao) && SessaoCorrompidaNoDisco())
+                {
+                    File.Move(CaminhoSessao, CaminhoSessao + ".corrompido", overwrite: true); // guarda o arquivo ruim, não apaga
+                    _corrompidaAte = null;
+                }
+                _sessao = r.Sessao;
+                _fimRegistrado = false;
+                _repoSessao.Salvar(_sessao!.GerarEstado());
+                _log($"sessão iniciada: {duracao:hh\\:mm\\:ss}{(_sessao.IniciadaSemRede ? " (sem hora da rede)" : "")}.");
             }
-            _sessao = r.Sessao;
-            _fimRegistrado = false;
-            _repoSessao.Salvar(_sessao!.GerarEstado());
-            _log($"sessão iniciada: {duracao:hh\\:mm\\:ss}{(_sessao.IniciadaSemRede ? " (sem hora da rede)" : "")}.");
             AplicarBloqueiosRede();
-            return new(true, null, MontarStatus());
+            lock (_trava) return new(true, null, MontarStatus());
         }
     }
 
@@ -196,38 +207,49 @@ public sealed class MotorServico
 
     public ResultadoLista AdicionarALista(ItemLista item)
     {
-        lock (_trava)
+        lock (_ciclo)
         {
-            Carregar();
-            var r = _servicoLista.Adicionar(ListaAtual(), item, _sessao);
-            if (!r.Aceita) return r;
-            _lista = r.Lista;
-            _repoLista.Salvar(_lista);
-            if (BloqueioAtivo()) AplicarBloqueiosRede(); // vale na hora
+            ResultadoLista r;
+            bool aplicar;
+            lock (_trava)
+            {
+                Carregar();
+                r = _servicoLista.Adicionar(ListaAtual(), item, _sessao);
+                if (!r.Aceita) return r;
+                _lista = r.Lista;
+                _repoLista.Salvar(_lista);
+                aplicar = BloqueioAtivo();
+            }
+            if (aplicar) AplicarBloqueiosRede();
             return r;
         }
     }
 
     public ResultadoLista SalvarLista(ListaBloqueio nova)
     {
-        lock (_trava)
+        lock (_ciclo)
         {
-            Carregar();
-            var atual = ListaAtual();
             ResultadoLista r;
-            if ((CorrompidaAtiva() || JanelaAtiva()) && !SessaoAtiva())
+            bool aplicar;
+            lock (_trava)
             {
-                var erros = nova.Validar();
-                var perdidos = atual.ItensAtivos().Except(nova.ItensAtivos()).ToList();
-                r = erros.Count > 0 ? new(false, atual, "Lista inválida: " + string.Join(" ", erros), [])
-                  : perdidos.Count > 0 ? new(false, atual, "Remoção travada durante o bloqueio.", perdidos)
-                  : new(true, nova, null, []);
+                Carregar();
+                var atual = ListaAtual();
+                if ((CorrompidaAtiva() || JanelaAtiva()) && !SessaoAtiva())
+                {
+                    var erros = nova.Validar();
+                    var perdidos = atual.ItensAtivos().Except(nova.ItensAtivos()).ToList();
+                    r = erros.Count > 0 ? new(false, atual, "Lista inválida: " + string.Join(" ", erros), [])
+                      : perdidos.Count > 0 ? new(false, atual, "Remoção travada durante o bloqueio.", perdidos)
+                      : new(true, nova, null, []);
+                }
+                else r = _servicoLista.Salvar(atual, nova, _sessao);
+                if (!r.Aceita) return r;
+                _lista = r.Lista;
+                _repoLista.Salvar(_lista);
+                aplicar = BloqueioAtivo();
             }
-            else r = _servicoLista.Salvar(atual, nova, _sessao);
-            if (!r.Aceita) return r;
-            _lista = r.Lista;
-            _repoLista.Salvar(_lista);
-            if (BloqueioAtivo()) AplicarBloqueiosRede();
+            if (aplicar) AplicarBloqueiosRede();
             return r;
         }
     }
@@ -256,6 +278,7 @@ public sealed class MotorServico
             var preparada = _atualizadorListas.PrepararAsync().GetAwaiter().GetResult();
             if (!preparada.Resultado.Sucesso) return preparada.Resultado;
 
+            lock (_ciclo)
             lock (_trava)
             {
                 Carregar();
@@ -275,7 +298,7 @@ public sealed class MotorServico
     // ---- ciclo ----
     private void AplicarBloqueiosRede()
     {
-        var lista = ListaAtual();
+        var lista = LerLista();
         var dominios = lista.ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray();
         try { _hosts.Aplicar(dominios); }
         catch (Exception e) { _log($"falha ao aplicar hosts: {e.Message}"); }
@@ -346,7 +369,7 @@ public sealed class MotorServico
         }
     }
 
-    private bool _dnsIncompleto;
+    private volatile bool _dnsIncompleto;
     private ListaBloqueio? _listaDnsAplicada;
     private IReadOnlySet<string>? _listaExternaAplicada;
 
@@ -391,28 +414,30 @@ public sealed class MotorServico
                 || _sessao is { Provisoria: true } or { IniciadaSemRede: true };
         }
         if (precisaRede) _atualizarRede?.Invoke();
-        lock (_trava)
+        lock (_ciclo)
         {
-            _agenda.Ler(ciclo: true);
-            if (_sessao is not null)
+            bool aplicar;
+            lock (_trava)
             {
-                var estavaProvisoria = _sessao.Provisoria;
-                var estavaSemRede = _sessao.IniciadaSemRede;
-                _sessao.Ressincronizar(_rel);
-                _sessao.ReancorarFim(_rel);
-                if (estavaProvisoria && !_sessao.Provisoria) _log("sessão ressincronizada com a hora da rede.");
-                if (estavaSemRede && !_sessao.IniciadaSemRede) _log($"fim da sessão refeito com a hora da rede: {_sessao.FimUtc:u}.");
+                _agenda.Ler(ciclo: true);
+                if (_sessao is not null)
+                {
+                    var estavaProvisoria = _sessao.Provisoria;
+                    var estavaSemRede = _sessao.IniciadaSemRede;
+                    _sessao.Ressincronizar(_rel);
+                    _sessao.ReancorarFim(_rel);
+                    if (estavaProvisoria && !_sessao.Provisoria) _log("sessão ressincronizada com a hora da rede.");
+                    if (estavaSemRede && !_sessao.IniciadaSemRede) _log($"fim da sessão refeito com a hora da rede: {_sessao.FimUtc:u}.");
+                }
+                if (_corrompidaAte is not null && !CorrompidaAtiva() && !SessaoAtiva())
+                {
+                    _log("prazo de 12 h do sessao.json ilegível acabou: bloqueio liberado.");
+                    _corrompidaAte = null; // o arquivo ruim fica no disco até a próxima sessão guardá-lo como .corrompido
+                }
+                aplicar = BloqueioAtivo();
             }
-            if (_corrompidaAte is not null && !CorrompidaAtiva() && !SessaoAtiva())
-            {
-                _log("prazo de 12 h do sessao.json ilegível acabou: bloqueio liberado.");
-                _corrompidaAte = null; // o arquivo ruim fica no disco até a próxima sessão guardá-lo como .corrompido
-            }
-            if (BloqueioAtivo())
-            {
-                AplicarBloqueiosRede();
-                if (SessaoAtiva()) _repoSessao.Salvar(_sessao!.GerarEstado());
-            }
+
+            if (aplicar) AplicarBloqueiosRede();
             else
             {
                 var hostsRestaurado = false;
@@ -427,12 +452,17 @@ public sealed class MotorServico
                 catch (Exception e) { _log($"falha ao reverter políticas de navegador: {e.Message}"); }
             }
 
-            // Uma janela pode continuar depois do fim manual. Persistir o zero
-            // também nesse caso para que um boot offline não restaure a sessão.
-            if (_sessao is { Ativa: false } && !_fimRegistrado)
+            // Mesmo que a gravação falhe, a rede já recebeu a tentativa de limpeza.
+            lock (_trava)
             {
-                _repoSessao.Salvar(_sessao.GerarEstado());
-                RegistrarFimSePreciso();
+                if (SessaoAtiva()) _repoSessao.Salvar(_sessao!.GerarEstado());
+                // Uma janela pode continuar depois do fim manual. Persistir o zero
+                // também nesse caso para que um boot offline não restaure a sessão.
+                if (_sessao is { Ativa: false } && !_fimRegistrado)
+                {
+                    _repoSessao.Salvar(_sessao.GerarEstado());
+                    RegistrarFimSePreciso();
+                }
             }
         }
     }

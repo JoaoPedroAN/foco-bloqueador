@@ -696,7 +696,16 @@ public sealed class FiltroDnsTestes : IDisposable
             liberar.Set();
             await ciclo;
         }
-        if (!fim) { Expirar(); motor.Tick(); }
+        if (!fim)
+        {
+            Expirar();
+            using (File.Open(Path.Combine(_pasta, "sessao.json.tmp"), FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                Assert.Throws<IOException>(motor.Tick);
+                Assert.True(rede.ObterInterface(10).Ipv4Dhcp);
+            }
+            motor.Tick();
+        }
         Assert.False(dns.TemPendenciasDeLimpeza());
         Assert.True(rede.ObterInterface(10).Ipv4Dhcp);
     }

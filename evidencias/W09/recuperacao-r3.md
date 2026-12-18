@@ -48,3 +48,5 @@ Verde após 02b7e66. Passaram 520 Núcleo, 24 App e 8 unidades de Sistema. O arq
 
 Com sessão simulada e adaptador de DNS em espera controlada, consultar status durante o início e durante a restauração. A consulta precisa responder em até um segundo, mesmo sem liberar o adaptador. Uma nova escrita deve aguardar o ciclo anterior e nunca reaplicar a sessão vencida. Liberar a espera em finally, verificar fim, DHCP e ausência de pendência. Manter a publicação da lista serializada com as transições de sessão e agenda.
 Vermelho sobre 1bdd112. W09_StatusDuranteRedeLenta expirou em 1 segundo tanto no início como na restauração.
+Com sessão expirada e gravação do estado temporariamente indisponível, confirmar que a restauração do DNS simulado ocorre mesmo com erro de E/S. Liberar o arquivo e repetir o ciclo para gravar o fim.
+Verde após 4591863 nos dois cenários de espera. O teste adicional de falha na gravação identificou DHCP ainda desligado no primeiro protótipo. A persistência voltou ao fim do ciclo, depois da tentativa de limpeza. Regressão final isolada 522 Núcleo, 24 App e 8 unidades de Sistema.
