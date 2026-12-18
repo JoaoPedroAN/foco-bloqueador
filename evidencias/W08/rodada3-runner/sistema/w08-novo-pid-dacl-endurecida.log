@@ -1,0 +1,14 @@
+﻿> Write-Output 'PID antes: 10864 | PID novo: 5176 | taskkill sem SeDebugPrivilege codigo: 1 | saida: ERROR: The process with PID 5176 could not be terminated.  Reason: Access is denied.'; Get-CimInstance Win32_Service | Where-Object Name -eq FocoServicoDev | Format-List Name,State,ProcessId
+  (18/12/2026 09:55:34)
+
+PID antes: 10864 | PID novo: 5176 | taskkill sem SeDebugPrivilege codigo: 1 | saida: ERROR: The process with PID 5176 could not be terminated.  Reason: Access is denied.
+
+
+Name      : FocoServicoDev
+State     : Running
+ProcessId : 5176
+
+
+
+
+[código de saída: 0]

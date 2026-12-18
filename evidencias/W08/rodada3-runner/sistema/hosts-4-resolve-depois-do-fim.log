@@ -1,0 +1,11 @@
+﻿> Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,TTL,IPAddress
+  (18/12/2026 09:47:54)
+
+
+Name          Type TTL IPAddress  
+----          ---- --- ---------  
+instagram.com    A  60 57.145.2.34
+
+
+
+[código de saída: 0]

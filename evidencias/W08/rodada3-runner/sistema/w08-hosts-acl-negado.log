@@ -1,0 +1,15 @@
+﻿> try { Add-Content -LiteralPath $env:SystemRoot\System32\drivers\etc\hosts -Value '# burla' -ErrorAction Stop } catch { Write-Output ('ACESSO NEGADO: ' + $_.Exception.Message) }; icacls $env:SystemRoot\System32\drivers\etc\hosts
+  (18/12/2026 09:49:16)
+
+ACESSO NEGADO: Access to the path 'C:\Windows\System32\drivers\etc\hosts' is denied.
+C:\Windows\System32\drivers\etc\hosts NT AUTHORITY\INTERACTIVE:(RX)
+                                      NT AUTHORITY\Authenticated Users:(RX)
+                                      NT AUTHORITY\SYSTEM:(F)
+                                      NT AUTHORITY\LOCAL SERVICE:(RX)
+                                      NT AUTHORITY\NETWORK SERVICE:(RX)
+                                      BUILTIN\Administrators:(RX)
+                                      BUILTIN\Users:(RX)
+
+Successfully processed 1 files; Failed processing 0 files
+
+[código de saída: 0]

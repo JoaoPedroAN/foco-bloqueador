@@ -1,7 +1,7 @@
 # Contexto do projeto — Foco Bloqueador
 
 > Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
-> Última atualização: 18/12/2026 (W08 rodada 2 concluída — Actions `50256910017` 100% verde com 27/27 testes de sistema e 492+1 unitários; aguardando revisão).
+> Última atualização: 18/12/2026 (W08 rodada 3 concluída — Actions `50267254810` 100% verde com 28/28 testes de sistema e 505+1 unitários; aguardando revisão).
 
 ## O que é
 Bloqueador de distrações para o responsável: app Windows 11 (notebook) + app Android. Durante uma sessão de estudo de duração escolhida por ele, bloqueia Instagram, YouTube, pornografia e redes sociais. Sem botão de parar; fora da sessão, nada bloqueado.
@@ -134,6 +134,16 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Testes locais (Release, sem Sistema nem CapturarTela):** **491 aprovados, 0 falhas** (`460` Núcleo + `23` App + `8` Sistema não-sistema) + `1` DEV (`Limites_BuildDev_ProvaMaximoDe5Min`), em `evidencias/W08/rodada2-02-teste-passando.{log,png}` e `evidencias/W08/rodada2-02b-dev.{log,png}`.
 - **Actions [`50256910017`](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50256910017) (SHA `ca01191`):** `unitarios` verde (**492** = `461` Núcleo + `23` App + `8` Sistema não-sistema + 1 DEV) e `sistema` verde (**27/27** aprovados, 0 falhas, 0 ignorados). Evidências em `evidencias/W08/rodada2-runner/` e resposta ponto a ponto em `revisoes/W08-resposta-rodada1.md`.
 
+### W08 — Endurecimento da trava no Windows (rodada 3)
+- **Testes vermelhos antes (`f657f8d`):** `evidencias/W08/rodada3-01-teste-falhando.{log,png}` (13 falhas reproduzindo os 4 achados bloqueantes de `revisoes/W08-rodada2.md`).
+- **Correções (`3157ad3`, `ece305f`):**
+  1. `VigiaServico` + `AplicadorEndurecimento.Reverter(podeRemoverTarefaVigia)`: a tarefa vigia e o backup só são removidos quando `hosts.Remover()` e todas as demais camadas de reversão fecham com 0 erros; `"limpeza concluída"` só é registrada quando não há pendências.
+  2. `ComTravaCoordenacao`: troca do `Mutex` com fallback `Global\`/`Local\` por trava exclusiva de arquivo (`FileShare.None`) sobre `_caminhoCoordenacaoHosts + ".lock"`, lançando `TimeoutException` recuperável no vencimento sem nunca executar `func()`.
+  3. Validação sintática/semântica estrita de SDDL (`MontadorEndurecimento.EhEstruturaSddlValida` / `EhSddlServicoValido` e `EndurecimentoHosts.EhSddlValido`) rejeitando/quarentenando SDDLs inválidos com `"D:"`; comparação real de equivalência (`SddlServicoEquivalente` e `EndurecimentoHosts.SddlEquivalente`) na reversão e recuperação por backup de descritores residuais parcialmente alterados sem manifesto.
+  4. `ISistemaEndurecimento.AplicarDaclProcessoAtual` desacoplada de `AplicarSddlServico`, rastreada por PID em `AplicadorEndurecimento` (garantindo proteção também após reinício pelo SCM com SDDL já endurecido) e checando explicitamente o retorno booleano de `SetKernelObjectSecurity` (`Win32Exception`); ampliação do timeout do pipe em `iniciar-sessao` (`ClienteServico` 15 s, `ServidorPipe` 25 s, `ProvasDoRunner.Pipe` 20 s).
+- **Testes locais (Release, sem Sistema nem CapturarTela):** **504 aprovados, 0 falhas** (`473` Núcleo + `23` App + `8` Sistema não-sistema) + `1` DEV (`Limites_BuildDev_ProvaMaximoDe5Min`), em `evidencias/W08/rodada3-02-teste-passando.{log,png}` e `evidencias/W08/rodada3-02b-dev.{log,png}`.
+- **Actions [`50267254810`](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50267254810) (SHA `ece305f`):** `unitarios` verde (**505** = `474` Núcleo com `Ferramentas_CapturarTela` + `23` App + `8` Sistema não-sistema + 1 DEV) e `sistema` verde (**28/28** aprovados, 0 falhas, 0 ignorados, incluindo `Trava_AposRecuperacaoPeloScm_NovoPidReaplicaDaclDoProcesso` e código `5` explícito em `sc delete`). Evidências em `evidencias/W08/rodada3-runner/` e resposta ponto a ponto em `revisoes/W08-resposta-rodada2.md`.
+
 ## Pendências para recursos futuros
 - (interface) persistir `Provisoria` no `EstadoSessao` só se a interface precisar; o W06 não precisou (o status do pipe informa `provisoria`).
 - (W10/W11) o `instalar-servico.ps1` usa `-InstalarDeVerdade` para o instalador definitivo (produção: pasta `ProgramData\Foco`, cano `foco-servico`, build sem `-p:Dev=true`).
@@ -173,5 +183,5 @@ Todas as perguntas e padrões (Q1–Q7, P1–P4) estão decididos. H1–H6 confi
 - **Git:** tags de aprovação são leves e nunca substituídas; push só do `master` e das tags do recurso aprovado.
 
 ## Próximos passos
-1. Revisão da rodada 2 do W08 pelo orquestrador/revisor; em seguida W09 (filtro DNS local).
+1. Revisão da rodada 3 do W08 pelo orquestrador/revisor; em seguida W09 (filtro DNS local).
 2. Instalação real no notebook continua só em W10/W11.

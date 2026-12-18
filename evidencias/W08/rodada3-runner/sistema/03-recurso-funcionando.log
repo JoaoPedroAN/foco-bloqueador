@@ -1,0 +1,32 @@
+﻿> sc.exe stop FocoServicoDev; Write-Output ('codigo sc stop: ' + $LASTEXITCODE); sc.exe delete FocoServicoDev; Write-Output ('codigo sc delete: ' + $LASTEXITCODE); sc.exe sdset FocoServicoDev 'D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)'; Write-Output ('codigo sc sdset: ' + $LASTEXITCODE); Get-Service FocoServicoDev | Format-Table Name,Status,StartType; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress
+  (18/12/2026 09:50:20)
+
+[SC] OpenService FAILED 5:
+
+Access is denied.
+
+codigo sc stop: 5
+[SC] OpenService FAILED 5:
+
+Access is denied.
+
+codigo sc delete: 5
+[SC] OpenService FAILED 5:
+
+Access is denied.
+
+codigo sc sdset: 5
+
+Name            Status StartType
+----            ------ ---------
+FocoServicoDev Running Automatic
+
+
+
+Name          Type IPAddress
+----          ---- ---------
+instagram.com    A 0.0.0.0  
+
+
+
+[código de saída: 0]
