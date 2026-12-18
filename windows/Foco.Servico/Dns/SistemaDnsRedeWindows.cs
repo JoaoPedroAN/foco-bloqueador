@@ -158,8 +158,7 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         var exe = exeServico is null ? null : Path.GetFullPath(exeServico);
         return
         [
-            new($"{nomeGrupo}-Allow-Loopback-UDP53", NetFwActionAllow, ProtocolUdp, "53", "127.0.0.1,::1", null),
-            new($"{nomeGrupo}-Allow-Loopback-TCP53", NetFwActionAllow, ProtocolTcp, "53", "127.0.0.1,::1", null),
+            // Os intervalos externos excluem loopback. O Windows rejeita ::1 na regra explícita.
             new($"{nomeGrupo}-Allow-Servico-DoH443", NetFwActionAllow, ProtocolTcp, "443", "1.1.1.3,1.0.0.3,1.1.1.1,1.0.0.1", exe),
             new($"{nomeGrupo}-Block-Ext-UDP53", NetFwActionBlock, ProtocolUdp, "53", EnderecosExternos, null),
             new($"{nomeGrupo}-Block-Ext-TCP53", NetFwActionBlock, ProtocolTcp, "53", EnderecosExternos, null),
@@ -269,6 +268,8 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         var nomesParaRemover = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var nomesDeTerceiros = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var nomesEsperados = EspecificarRegras(nomeGrupo).Select(r => r.Nome).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        nomesEsperados.Add($"{nomeGrupo}-Allow-Loopback-UDP53");
+        nomesEsperados.Add($"{nomeGrupo}-Allow-Loopback-TCP53");
         foreach (dynamic regra in fw.Rules)
         {
             string? grupo = regra.Grouping;
@@ -289,6 +290,8 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
     {
         ContextoExecucao.ExigirAutorizacaoSistemaReal("detecção residual de regras de firewall");
         var nomesEsperados = EspecificarRegras(nomeGrupo).Select(r => r.Nome).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        nomesEsperados.Add($"{nomeGrupo}-Allow-Loopback-UDP53");
+        nomesEsperados.Add($"{nomeGrupo}-Allow-Loopback-TCP53");
         dynamic fw = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")!)!;
         foreach (dynamic regra in fw.Rules)
         {

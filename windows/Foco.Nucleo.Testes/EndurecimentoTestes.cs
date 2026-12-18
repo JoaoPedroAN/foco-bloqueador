@@ -237,7 +237,7 @@ public class EndurecimentoTestes : IDisposable
     {
         var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)");
         var manifesto = Path.Combine(_pasta, "endurecimento-manifesto.json");
-        var end = new AplicadorEndurecimento(manifesto, ConfigServico.Producao, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        var end = new AplicadorEndurecimento(manifesto, ConfigServico.Dev, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
         var motor = new MotorServico(
             _pasta,
             new AplicadorHosts(_hosts, Path.Combine(_pasta, "bk"), new MontadorHosts(MarcadoresHosts.Producao), () => { }),

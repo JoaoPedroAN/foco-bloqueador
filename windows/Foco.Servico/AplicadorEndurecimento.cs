@@ -527,6 +527,8 @@ public sealed class AplicadorEndurecimento
         _log = log ?? (_ => { });
     }
 
+    internal bool PermitidoNoMotor => _config.EhDev; // W08 suspensa em produção até resolver R4.
+
     private string AmbienteAtual => _config.EhDev ? "Dev" : "Producao";
 
     private void ExigirAutorizacaoSeReal()

@@ -10,7 +10,7 @@ public sealed record ResultadoDnsRede(bool Alterou, int Erros);
 
 /// <summary>
 /// Aplica e restaura a configuração DNS das placas de rede (127.0.0.1 / ::1 <-> DHCP ou estático original)
-/// e as regras de firewall (FocoBloqueador / FocoBloqueadorDev), com manifesto atômico, backup imutável,
+/// e as regras de firewall (FocoBloqueador / FocoBloqueadorDev), com manifesto atômico, backup de originais pendentes,
 /// coordenação PROD/DEV. A restauração só altera interfaces identificadas no manifesto.
 /// </summary>
 public sealed class AplicadorDnsRede
@@ -153,6 +153,12 @@ public sealed class AplicadorDnsRede
             _log($"dns-rede: falha ao redirecionar DNS das placas: {e.Message}");
         }
 
+        if (erros > 0)
+        {
+            var reversao = Reverter();
+            return new(alterou || reversao.Alterou, erros + reversao.Erros);
+        }
+
         // 2. Garantir regras de firewall do grupo deste ambiente
         try
         {
@@ -208,6 +214,9 @@ public sealed class AplicadorDnsRede
             _log($"dns-rede: falha ao remover firewall {_config.NomeGrupoFirewall}: {e.Message}");
         }
 
+        // Sem confirmação da remoção, o DNS externo pode continuar inacessível.
+        if (erros > 0) return new(alterou, erros);
+
         // 2. Restaurar DNS original das placas (se nenhum outro ambiente ainda estiver ativo)
         try
         {
@@ -239,7 +248,7 @@ public sealed class AplicadorDnsRede
 
                 var placas = _sistema.ObterInterfacesDisponiveis()
                     .ToDictionary(i => i.IdInterface, StringComparer.OrdinalIgnoreCase);
-                var houveFalha = false;
+                var pendentes = new List<ConfiguracaoDnsInterface>();
                 var mudouPlaca = false;
                 foreach (var (id, original) in alvos)
                 {
@@ -263,13 +272,21 @@ public sealed class AplicadorDnsRede
                     catch (Exception e)
                     {
                         erros++;
-                        houveFalha = true;
+                        pendentes.Add(original);
                         _log($"dns-rede: restauração pendente para {original.Nome}: {e.Message}.");
                     }
                 }
 
+                // Não importar de volta placas já liberadas na próxima tentativa.
+                if (pendentes.Count > 0)
+                {
+                    if (coord is not null) SalvarCoordenacao(coord with { Interfaces = pendentes });
+                    if (manifesto is not null) SalvarManifesto(manifesto with { Interfaces = pendentes });
+                    if (backup is not null) GravarJsonAtomico(_caminhoBackup, backup with { Interfaces = pendentes });
+                    if (mudouPlaca) _sistema.LimparCacheDns();
+                    return;
+                }
                 if (mudouPlaca) _sistema.LimparCacheDns();
-                if (houveFalha) return;
 
                 if (File.Exists(_caminhoCoordenacao)) File.Delete(_caminhoCoordenacao);
                 if (manifesto is not null)

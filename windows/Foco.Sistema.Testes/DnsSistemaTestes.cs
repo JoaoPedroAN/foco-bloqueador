@@ -139,7 +139,8 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             Assert.True(Uri.TryCreate(pagina.Url, UriKind.Absolute, out var uri) && uri.Host == "www.google.com",
                 "O Chrome não chegou às preferências públicas de busca segura do Google.");
             Assert.Contains("SafeSearch", pagina.Texto, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("lock", pagina.Texto, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("Filtering on", pagina.Texto, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("can't change your SafeSearch setting", pagina.Texto.Replace('\u2019', '\''), StringComparison.OrdinalIgnoreCase);
         }
         finally
         {

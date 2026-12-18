@@ -338,7 +338,7 @@ public sealed class MotorServico
             catch (Exception e) { _log($"falha ao limpar DNS/firewall sem servidor DNS: {e.Message}"); }
         }
 
-        if (_endurecimento is not null)
+        if (_endurecimento is { PermitidoNoMotor: true })
         {
             try { _endurecimento.Aplicar(); }
             catch (Exception e) { _log($"falha ao aplicar endurecimento: {e.Message}"); }
@@ -359,7 +359,14 @@ public sealed class MotorServico
             _servidorDns?.AtualizarRegras(DnsSemBloqueio);
             _listaDnsAplicada = null;
             _listaExternaAplicada = null;
-            restaurado = _dnsRede?.Reverter().Erros is null or 0;
+            try
+            {
+                restaurado = _dnsRede?.Reverter().Erros is null or 0;
+            }
+            catch (Exception e)
+            {
+                _log($"restauração DNS pendente: {e.Message}");
+            }
             if (restaurado)
                 _servidorDns?.Parar();
             else

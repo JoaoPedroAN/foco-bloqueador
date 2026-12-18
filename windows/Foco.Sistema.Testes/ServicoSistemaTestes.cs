@@ -255,7 +255,17 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
             var iniciou = Executar("sc.exe", $"start {ServicoFixture.Nome}");
             Assert.True(iniciou.Codigo == 0, iniciou.Saida);
         }
-        Assert.True(EsperarAte(() => EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(15)), "o bloqueio deveria voltar em até 15 s");
+        Assert.True(EsperarAte(() =>
+        {
+            if (!File.ReadAllText(CaminhoHosts).Contains("# FOCO-DEV-INICIO")) return false;
+            try
+            {
+                var ips = System.Net.Dns.GetHostAddresses("instagram.com");
+                return ips.Length > 0 && ips.All(ip => ip.Equals(System.Net.IPAddress.Any)
+                    || ip.Equals(System.Net.IPAddress.IPv6Any));
+            }
+            catch (System.Net.Sockets.SocketException) { return false; }
+        }, TimeSpan.FromSeconds(15)), "o marcador e a resposta DNS deveriam voltar em até 15 s");
         Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
         Registrar("servico-5-reiniciado-reaplicou.png", $"Get-Service {ServicoFixture.Nome} | Format-Table Name,Status; Resolve-DnsName instagram.com -Type A | Format-Table Name,Type,IPAddress");
     }
