@@ -656,6 +656,52 @@ public sealed class FiltroDnsTestes : IDisposable
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task W09_StatusDuranteRedeLenta(bool fim)
+    {
+        var mono = new MonotonicoFalso(TimeSpan.FromHours(1));
+        var sistema = new SistemaFalso { AgoraUtc = T0 };
+        var hora = new RedeFalsa { Hora = T0 };
+        var hosts = Path.Combine(_pasta, "hosts");
+        File.WriteAllText(hosts, "127.0.0.1 localhost\r\n");
+        var rede = new SistemaDnsRedeFalso([new(10, "{A}", "A", true, true, [], false, false, [])]);
+        var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados") };
+        var dns = new AplicadorDnsRede(Path.Combine(cfg.PastaDados, "dns.json"), cfg, @"C:\Foco\Foco.Servico.exe", rede);
+        var motor = new MotorServico(_pasta,
+            new AplicadorHosts(hosts, Path.Combine(_pasta, "bk"), new MontadorHosts(MarcadoresHosts.Dev), () => { }),
+            new Relogios(mono, sistema, hora), Limites.Producao, () => ListaPadrao.Carregar(false), _ => { },
+            servidorDns: new ServidorDnsLocalFalso(), dnsRede: dns);
+        void Iniciar() => Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(10)).Aceita);
+        void Expirar()
+        {
+            var tempo = TimeSpan.FromMinutes(11);
+            mono.Avancar(tempo);
+            sistema.AgoraUtc += tempo;
+            hora.Hora += tempo;
+        }
+        if (fim) { Iniciar(); Expirar(); }
+        var entrou = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var liberar = new ManualResetEventSlim();
+        rede.AoLimpar = () => { entrou.TrySetResult(); liberar.Wait(TimeSpan.FromSeconds(10)); };
+        var ciclo = Task.Run(() => { if (fim) motor.Tick(); else Iniciar(); });
+        try
+        {
+            await entrou.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var status = await Task.Run(motor.Status).WaitAsync(TimeSpan.FromSeconds(1));
+            Assert.Equal(!fim, status.Ativa);
+        }
+        finally
+        {
+            liberar.Set();
+            await ciclo;
+        }
+        if (!fim) { Expirar(); motor.Tick(); }
+        Assert.False(dns.TemPendenciasDeLimpeza());
+        Assert.True(rede.ObterInterface(10).Ipv4Dhcp);
+    }
+
+    [Theory]
     [InlineData("normal.example")]
     [InlineData("www.google.com")]
     public async Task W09_SaudeDoEncaminhamento(string nome)
@@ -1136,7 +1182,8 @@ public sealed class FiltroDnsTestes : IDisposable
             _ifaces[iface.Indice] = SimularRestauracaoParcial
                 ? iface with { ServidoresIpv4 = [iface.ServidoresIpv4[0]], ServidoresIpv6 = ["::1"] }
                 : iface;
-        public void LimparCacheDns() { }
+        public Action? AoLimpar { get; set; }
+        public void LimparCacheDns() => AoLimpar?.Invoke();
         public bool RegrasFirewallAtivas(string nomeGrupo, string exeServico) => FirewallAtivo(nomeGrupo);
         public void GarantirRegrasFirewall(string nomeGrupo, string exeServico) => _firewall[nomeGrupo] = true;
         public void RemoverRegrasFirewall(string nomeGrupo) { if (!IgnorarRemocao) _firewall[nomeGrupo] = false; }
