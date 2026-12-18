@@ -1,0 +1,93 @@
+package br.foco.bloqueador
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import br.foco.bloqueador.nucleo.GrupoBloqueio
+import br.foco.bloqueador.nucleo.ItemLista
+import br.foco.bloqueador.nucleo.ListaBloqueio
+import br.foco.bloqueador.nucleo.TipoItem
+import java.time.Instant
+import java.time.ZoneOffset
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class PainelFocoTeste {
+    @get:Rule val regra = createComposeRule()
+
+    private val estado = EstadoPainel(
+        permissoes = mapOf(PermissaoPainel.VPN to true, PermissaoPainel.ACESSIBILIDADE to false),
+        lista = ListaBloqueio(grupos = listOf(GrupoBloqueio("teste", "Grupo de teste", dominios = listOf("example.org")))),
+    )
+
+    private fun montar(
+        dados: EstadoPainel = estado,
+        aoConfirmar: (Int) -> Unit = {},
+        aoAdicionar: (ItemLista) -> String? = { null },
+    ) {
+        regra.setContent {
+            MaterialTheme {
+                PainelFoco(
+                    estado = dados,
+                    agora = { Instant.parse("2026-12-18T17:00:00Z") },
+                    fuso = ZoneOffset.UTC,
+                    aoAbrirPermissao = {},
+                    aoConfirmar = aoConfirmar,
+                    aoAdicionar = aoAdicionar,
+                    aoAlterarGrupo = { _, _ -> null },
+                    aoRemover = { _, _ -> null },
+                )
+            }
+        }
+    }
+
+    @Test fun Onboarding_MostraPendencias() {
+        montar()
+        regra.onNodeWithText("VPN: concluído").performScrollTo().assertIsDisplayed()
+        regra.onNodeWithText("Acessibilidade: pendente").performScrollTo().assertIsDisplayed()
+        Shell.foto("a06-01-permissoes")
+    }
+
+    @Test fun Inicio_ExigeConfirmacao() {
+        var pedido: Int? = null
+        montar(aoConfirmar = { pedido = it })
+        regra.onNodeWithText("Duração em minutos").performScrollTo().performTextInput("5")
+        regra.onNodeWithText("Revisar sessão").performScrollTo().performClick()
+        regra.onNodeWithText("Não será possível parar até 17:05. Confirmar?").assertIsDisplayed()
+        regra.runOnIdle { assertNull(pedido) }
+        Shell.foto("a06-02-confirmacao")
+        regra.onNodeWithText("Cancelar").performClick()
+        regra.runOnIdle { assertNull(pedido) }
+        regra.onNodeWithText("Revisar sessão").performScrollTo().performClick()
+        regra.onNodeWithText("Confirmar").performClick()
+        regra.runOnIdle { assertEquals(5, pedido) }
+    }
+
+    @Test fun Tela_SemBotaoParar() {
+        montar(estado.copy(segundosRestantes = 42))
+        regra.onNodeWithText("00:00:42").assertIsDisplayed()
+        regra.onAllNodesWithText("Parar").assertCountEquals(0)
+        Shell.foto("a06-03-sessao")
+    }
+
+    @Test fun Lista_SoAdicionarDuranteSessao() {
+        var adicionado: ItemLista? = null
+        montar(estado.copy(segundosRestantes = 42), aoAdicionar = { adicionado = it; null })
+        regra.onNodeWithText("Remover example.org").performScrollTo().assertIsNotEnabled()
+        regra.onNodeWithText("Domínio ou pacote Android").performScrollTo().performTextInput("Example.com")
+        regra.onNodeWithText("Adicionar").performScrollTo().performClick()
+        regra.runOnIdle { assertEquals(ItemLista(TipoItem.DOMINIO, "example.com"), adicionado) }
+        Shell.foto("a06-04-lista")
+    }
+}
