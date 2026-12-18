@@ -568,9 +568,26 @@ public sealed class AplicadorEndurecimento
         }
     }
 
-    public ResultadoEndurecimento Aplicar()
+    // Serviço e recuperação são processos diferentes. A trava do ambiente
+    // vem sempre antes da trava compartilhada do hosts e inclui a releitura.
+    private ResultadoEndurecimento ComTravaManifesto(Func<ResultadoEndurecimento> operacao)
     {
         ExigirAutorizacaoSeReal();
+        try
+        {
+            return ComTravaArquivo(Path.ChangeExtension(_caminhoManifesto, ".operacao.lock"), operacao);
+        }
+        catch (TimeoutException)
+        {
+            _log("endurecimento: manifesto ocupado, operação pendente para o próximo ciclo.");
+            return new(false, 1);
+        }
+    }
+
+    public ResultadoEndurecimento Aplicar() => ComTravaManifesto(AplicarInterno);
+
+    private ResultadoEndurecimento AplicarInterno()
+    {
         _limpezaConfirmadaSemManifesto = false;
         var backup = CarregarBackup();
         var manifesto = CarregarManifesto() ?? NovoManifestoVazio();
@@ -732,9 +749,11 @@ public sealed class AplicadorEndurecimento
         return new(alterou, erros);
     }
 
-    public ResultadoEndurecimento Reverter(bool podeRemoverTarefaVigia = true)
+    public ResultadoEndurecimento Reverter(bool podeRemoverTarefaVigia = true) =>
+        ComTravaManifesto(() => ReverterInterno(podeRemoverTarefaVigia));
+
+    private ResultadoEndurecimento ReverterInterno(bool podeRemoverTarefaVigia)
     {
-        ExigirAutorizacaoSeReal();
         var pidAtual = ObterPidAtual();
         var existeManifesto = File.Exists(_caminhoManifesto);
         var existeBackup = File.Exists(_caminhoBackup);
@@ -1123,9 +1142,11 @@ public sealed class AplicadorEndurecimento
     private void ComTravaCoordenacao(Action acao) =>
         ComTravaCoordenacao(() => { acao(); return true; });
 
-    private T ComTravaCoordenacao<T>(Func<T> func)
+    private T ComTravaCoordenacao<T>(Func<T> func) =>
+        ComTravaArquivo(_caminhoCoordenacaoHosts + ".lock", func);
+
+    private T ComTravaArquivo<T>(string caminhoTrava, Func<T> func)
     {
-        var caminhoTrava = _caminhoCoordenacaoHosts + ".lock";
         var dir = Path.GetDirectoryName(caminhoTrava);
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
@@ -1145,7 +1166,7 @@ public sealed class AplicadorEndurecimento
             catch (IOException e)
             {
                 throw new TimeoutException(
-                    $"Tempo esgotado ({TimeoutTravaCoordenacao.TotalSeconds:F1} s) ao aguardar trava exclusiva de coordenação da ACL do hosts: {e.Message}",
+                    $"Tempo esgotado ({TimeoutTravaCoordenacao.TotalSeconds:F1} s) ao aguardar trava exclusiva de coordenação: {e.Message}",
                     e);
             }
             using (trava) return func();

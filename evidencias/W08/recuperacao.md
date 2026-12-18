@@ -17,3 +17,4 @@ No [Actions 50377470929](https://github.com/JoaoPedroAN/foco-bloqueador/actions/
 
 Caso ideal antes da correção. Dois aplicadores do mesmo ambiente e da mesma pasta temporária tentam restaurar o mesmo descritor. Suspender a primeira restauração após leitura. A segunda deve expirar sem executar a escrita, preservar manifesto e backup e permitir nova tentativa. Liberar a primeira operação e confirmar descritor original e ausência de pendência. Ambientes distintos continuam usando a trava compartilhada do hosts.
 Vermelho em 83a090a. DoisLeitoresDoMesmoManifestoNaoGravamJuntos registrou duas escritas quando só o primeiro aplicador deveria gravar.
+Verde após 04e284b. Compilação sem erros e 560 testes isolados passaram (528 Núcleo, 24 App e 8 unidades de Sistema). O acesso exclusivo por ambiente abrange a leitura, alteração e baixa do manifesto e do backup.
