@@ -1,0 +1,31 @@
+﻿> 'vigia recolocou em 3.1 s'; Get-Service FocoServicoDev | Format-Table Name,Status,StartType; schtasks.exe /Query /TN FocoVigiaDev /FO LIST
+  (18/12/2026 08:43:36)
+
+vigia recolocou em 3.1 s
+
+Name            Status StartType
+----            ------ ---------
+FocoServicoDev Running Automatic
+
+
+
+Folder: \
+HostName:      runnervm8z2it
+TaskName:      \FocoVigiaDev
+Next Run Time: 12/18/2026 8:43:41 AM
+Status:        Ready
+Logon Mode:    Interactive/Background
+
+HostName:      runnervm8z2it
+TaskName:      \FocoVigiaDev
+Next Run Time: 12/18/2026 8:43:41 AM
+Status:        Ready
+Logon Mode:    Interactive/Background
+
+HostName:      runnervm8z2it
+TaskName:      \FocoVigiaDev
+Next Run Time: 12/18/2026 8:43:41 AM
+Status:        Ready
+Logon Mode:    Interactive/Background
+
+[código de saída: 0]

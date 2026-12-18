@@ -1,0 +1,3 @@
++0.172s: https://example.org/?foco=2679de2dc3ef4f01b7a722a25712016e: net::ERR_ADDRESS_INVALID
++1.547s: https://example.org/?foco=ab8de738fcb64b588eb877a2d3fccab5: net::ERR_ADDRESS_INVALID
++3.050s: https://example.org/?foco=04ed4d873a1246a5a31de048e718536e: HTTP 200 e documento com texto na URL solicitada

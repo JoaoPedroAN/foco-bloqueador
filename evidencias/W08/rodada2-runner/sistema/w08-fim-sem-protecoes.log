@@ -1,0 +1,19 @@
+﻿> Get-Service FocoServicoDev | Format-Table Name,Status; 'SafeBoot existe: ' + (Test-Path 'HKLM:\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\FocoServicoDev'); schtasks.exe /Query /TN FocoVigiaDev 2>&1
+  (18/12/2026 08:43:24)
+
+
+Name            Status
+----            ------
+FocoServicoDev Running
+
+
+SafeBoot existe: False
+schtasks.exe : ERROR: The system cannot find the file specified.
+At line:1 char:213
++ ... t\Network\FocoServicoDev'); schtasks.exe /Query /TN FocoVigiaDev 2>&1
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: The syst...file specified.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[código de saída: 1]

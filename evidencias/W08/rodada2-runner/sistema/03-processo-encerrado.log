@@ -1,0 +1,28 @@
+﻿> 'tempo encerramento notepad.exe: 0.96 s'; 'aviso: Bloqueado até 08:40'; 'app livre vivo: True'; Get-Content C:\ProgramData\FocoDev\servico.log -Encoding UTF8 -Tail 20
+  (18/12/2026 08:39:59)
+
+tempo encerramento notepad.exe: 0.96 s
+aviso: Bloqueado até 08:40
+app livre vivo: True
+2026-12-18 08:37:23 sessão iniciada: 00:01:00.
+2026-12-18 08:37:24 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 08:37:25 serviço iniciado.
+2026-12-18 08:37:25 sessao.json restaurado: faltam 00:00:59 (provisória, sem hora da rede).
+2026-12-18 08:37:25 sessão ressincronizada com a hora da rede.
+2026-12-18 08:38:27 sessão manual terminou.
+2026-12-18 08:38:27 sessão iniciada: 00:01:00.
+2026-12-18 08:39:28 sessão manual terminou.
+2026-12-18 08:39:29 Agenda salva: 1 horários. Prazo: .
+2026-12-18 08:39:41 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 08:39:41 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).
+2026-12-18 08:39:44 serviço iniciado.
+2026-12-18 08:39:44 sessao.json restaurado: faltam 00:00:00 (provisória, sem hora da rede).
+2026-12-18 08:39:45 sessão ressincronizada com a hora da rede.
+2026-12-18 08:39:45 sessão manual terminou.
+2026-12-18 08:39:49 Agenda salva: 1 horários. Prazo: .
+2026-12-18 08:39:50 notepad.exe encerrado (Encerrado suavemente.).
+2026-12-18 08:39:52 Agenda salva: 1 horários. Prazo: 2026-12-22 06:00:00Z.
+2026-12-18 08:39:52 sessão iniciada: 00:01:00.
+2026-12-18 08:39:57 notepad.exe encerrado (Encerrado suavemente.).
+
+[código de saída: 0]

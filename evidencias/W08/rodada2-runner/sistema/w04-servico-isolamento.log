@@ -1,0 +1,7 @@
+fora de sessão: manifesto=False; registro igual=True; arquivo igual=True
+início manual: manifesto=False; registro igual=True; arquivo igual=True
+adição R3: manifesto=False; registro igual=True; arquivo igual=True
+reaplicação com sobreposição R6: manifesto=False; registro igual=True; arquivo igual=True
+reinício durante sobreposição R6: manifesto=False; registro igual=True; arquivo igual=True
+fim manual com agenda ainda ativa: manifesto=False; registro igual=True; arquivo igual=True
+fim da agenda: manifesto=False; registro igual=True; arquivo igual=True
