@@ -141,20 +141,44 @@ public sealed class SistemaEndurecimentoWindows : ISistemaEndurecimento
         }
     }
 
+    // O descritor pertence ao processo atual e desaparece junto com ele.
+    private byte[]? _daclOriginal;
+
+    private static byte[] LerDacl(IntPtr handle)
+    {
+        GetKernelObjectSecurity(handle, DaclSecurityInformation, null, 0, out var tamanho);
+        if (tamanho == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
+        var dados = new byte[tamanho];
+        if (!GetKernelObjectSecurity(handle, DaclSecurityInformation, dados, tamanho, out _))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        return dados;
+    }
+
     public void AplicarDaclProcessoAtual(bool endurecer)
     {
         ContextoExecucao.ExigirAutorizacaoSistemaReal("aplicação da DACL do processo");
         if (!WindowsServiceHelpers.IsWindowsService()) return;
-        AplicarDaclNoHandleProcesso(GetCurrentProcess(), endurecer);
+        var handle = GetCurrentProcess();
+        if (endurecer)
+        {
+            _daclOriginal ??= LerDacl(handle);
+            AplicarDaclNoHandleProcesso(handle, true);
+            return;
+        }
+        var original = _daclOriginal ?? throw new InvalidOperationException("DACL original indisponível.");
+        if (!RestaurarDacl(handle, DaclSecurityInformation, original))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        if (!LerDacl(handle).AsSpan().SequenceEqual(original))
+            throw new IOException("DACL do processo divergiu após restauração.");
+        _daclOriginal = null;
     }
 
     internal static void AplicarDaclNoHandleProcesso(IntPtr handleProcesso, bool endurecer)
     {
         // Durante bloqueio ativo no serviço SYSTEM, remove PROCESS_TERMINATE/WRITE_DAC de Administradores na DACL do processo;
         // privilégio SeDebugPrivilege no kernel ainda exige recuperação pelo SCM (sc failure) e é documentado como limite do Windows.
-        var sddlProc = endurecer
-            ? "O:SYD:P(A;;0x1FFFFF;;;SY)(A;;0x121410;;;BA)(A;;0x101400;;;AU)"
-            : "O:SYD:(A;;0x1FFFFF;;;SY)(A;;0x121411;;;BA)";
+        if (!endurecer) throw new InvalidOperationException("Restauração exige o descritor capturado.");
+        const string sddlProc = "D:P(A;;0x1FFFFF;;;SY)(A;;0x121410;;;BA)(A;;0x101400;;;AU)";
         if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddlProc, SddlRevision1, out var procSd, out _))
         {
             var err = Marshal.GetLastWin32Error();
@@ -162,7 +186,7 @@ public sealed class SistemaEndurecimentoWindows : ISistemaEndurecimento
         }
         try
         {
-            if (!SetKernelObjectSecurity(handleProcesso, OwnerSecurityInformation | DaclSecurityInformation, procSd))
+            if (!SetKernelObjectSecurity(handleProcesso, DaclSecurityInformation, procSd))
             {
                 var err = Marshal.GetLastWin32Error();
                 throw new Win32Exception(err, $"Falha ao aplicar DACL do processo via SetKernelObjectSecurity (Win32 {err}: {new Win32Exception(err).Message}).");
@@ -462,6 +486,12 @@ public sealed class SistemaEndurecimentoWindows : ISistemaEndurecimento
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr LocalFree(IntPtr hMem);
 
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool GetKernelObjectSecurity(IntPtr handle, uint info, [Out] byte[]? dados, uint tamanho, out uint necessario);
+
+    [DllImport("advapi32.dll", EntryPoint = "SetKernelObjectSecurity", SetLastError = true)]
+    private static extern bool RestaurarDacl(IntPtr handle, uint info, byte[] dados);
+
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetCurrentProcess();
 
@@ -488,6 +518,7 @@ public sealed class AplicadorEndurecimento
     private readonly string _caminhoExe;
     private readonly ISistemaEndurecimento _sistema;
     private readonly Action<string> _log;
+    private BackupOriginaisData? _originaisDaSessao;
     private bool _limpezaConfirmadaSemManifesto;
     private (int Pid, bool Endurecida)? _estadoDaclProcesso;
     internal TimeSpan TimeoutTravaCoordenacao { get; init; } = TimeSpan.FromSeconds(5);
@@ -589,7 +620,7 @@ public sealed class AplicadorEndurecimento
     private ResultadoEndurecimento AplicarInterno()
     {
         _limpezaConfirmadaSemManifesto = false;
-        var backup = CarregarBackup();
+        var backup = CarregarBackup() ?? _originaisDaSessao;
         var manifesto = CarregarManifesto() ?? NovoManifestoVazio();
         var alterou = false;
         var erros = 0;
@@ -613,8 +644,11 @@ public sealed class AplicadorEndurecimento
                 _sistema.AplicarSddlServico(_config.NomeServico, MontadorEndurecimento.SddlServicoEndurecido(sddlAtual));
                 alterou = true;
             }
-            else if (manifesto.SddlServicoOriginal is null && backup?.SddlServicoOriginal is { } sddlBackup)
+            else if (manifesto.SddlServicoOriginal is null)
             {
+                // Uma ACL já restritiva pode ser a configuração administrativa original.
+                var sddlBackup = backup?.SddlServicoOriginal ?? sddlAtual;
+                backup = GarantirBackupOriginal(backup, sddlBackup, null);
                 var proximo = manifesto with { SddlServicoOriginal = sddlBackup };
                 SalvarManifesto(proximo);
                 manifesto = proximo;
@@ -760,12 +794,12 @@ public sealed class AplicadorEndurecimento
         if (!existeManifesto && !existeBackup && _limpezaConfirmadaSemManifesto && _estadoDaclProcesso != (pidAtual, true))
             return new(false, 0);
 
-        var backup = CarregarBackup();
+        var backup = CarregarBackup() ?? _originaisDaSessao;
         var manifesto = CarregarManifesto();
         var alterou = false;
         var erros = 0;
 
-        // 1. SDDL do serviço (usa manifesto -> backup -> fallback seguro conhecido, sempre conferindo equivalência real)
+        // 1. SDDL do serviço (usa manifesto -> backup -> cópia da sessão, sempre conferindo equivalência real)
         try
         {
             var servicoExiste = _sistema.ServicoExiste(_config.NomeServico);
@@ -804,13 +838,7 @@ public sealed class AplicadorEndurecimento
                 }
                 else if (MontadorEndurecimento.EhSddlServicoEndurecido(sddlAtual))
                 {
-                    var alvo = MontadorEndurecimento.SddlServicoPadraoSeguro(sddlAtual);
-                    _sistema.AplicarSddlServico(_config.NomeServico, alvo);
-                    var sddlRelido = _sistema.ObterSddlServico(_config.NomeServico);
-                    if (!MontadorEndurecimento.SddlServicoEquivalente(sddlRelido, alvo))
-                        throw new InvalidOperationException($"SDDL do serviço {_config.NomeServico} após restauração padrão diverge do alvo seguro.");
-                    alterou = true;
-                    _log($"endurecimento: SDDL do serviço {_config.NomeServico} restaurado via descritor padrão seguro.");
+                    throw new InvalidDataException("SDDL do serviço sem original comprovado. Permissões preservadas.");
                 }
             }
         }
@@ -836,7 +864,7 @@ public sealed class AplicadorEndurecimento
             _log($"falha ao restaurar DACL do processo atual {_config.NomeServico}: {e.Message}");
         }
 
-        // 2. ACL do hosts (coordenação PROD/DEV + backup + fallback seguro conhecido, sempre conferindo equivalência real)
+        // 2. ACL do hosts (coordenação PROD/DEV + backup, sempre conferindo equivalência real)
         try
         {
             ComTravaCoordenacao(() =>
@@ -877,13 +905,7 @@ public sealed class AplicadorEndurecimento
                 }
                 else if (_sistema.EstaHostsComAclEndurecida())
                 {
-                    var alvo = EndurecimentoHosts.SddlPadraoSeguro();
-                    _sistema.AplicarSddlHosts(alvo);
-                    var sddlRelido = _sistema.ObterSddlHosts();
-                    if (!EndurecimentoHosts.SddlEquivalente(sddlRelido, alvo))
-                        throw new InvalidOperationException("ACL do arquivo hosts após restauração padrão diverge do alvo seguro.");
-                    alterou = true;
-                    _log("endurecimento: ACL do hosts restaurada via descritor padrão seguro.");
+                    throw new InvalidDataException("ACL do hosts sem original comprovado. Permissões preservadas.");
                 }
 
                 if (File.Exists(_caminhoCoordenacaoHosts))
@@ -962,7 +984,10 @@ public sealed class AplicadorEndurecimento
                 catch (IOException ex) { erros++; _log($"falha ao remover backup de endurecimento: {ex.Message}"); }
             }
             if (erros == 0)
+            {
+                _originaisDaSessao = null;
                 _limpezaConfirmadaSemManifesto = true;
+            }
         }
 
         return new(alterou, erros);
@@ -1055,6 +1080,7 @@ public sealed class AplicadorEndurecimento
             SddlHostsOriginal = novoHosts
         };
         GravarJsonAtomico(_caminhoBackup, proximo);
+        _originaisDaSessao = proximo;
         return proximo;
     }
 

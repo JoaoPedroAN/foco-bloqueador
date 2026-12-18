@@ -349,8 +349,9 @@ public sealed class MotorServico
             {
                 try
                 {
-                    _dnsRede.Reverter();
-                    _log("falha segura (R4): DNS original e firewall restaurados porque o filtro DNS local não pôde iniciar.");
+                    if (_dnsRede.Reverter().Erros != 0)
+                        _log("recuperação DNS/firewall pendente após falha do resolvedor. Nova tentativa no próximo ciclo.");
+                    else _log("falha segura (R4): DNS original e firewall restaurados porque o filtro DNS local não pôde iniciar.");
                 }
                 catch (Exception e) { _log($"falha ao reverter DNS/firewall em falha segura: {e.Message}"); }
             }
@@ -445,11 +446,11 @@ public sealed class MotorServico
                 catch (Exception e) { _log($"falha ao remover bloco do hosts: {e.Message}"); }
                 var dnsRestaurado = RestaurarDnsDepoisDaSessao();
                 _dnsIncompleto = !dnsRestaurado;
-                try { _endurecimento?.Reverter(podeRemoverTarefaVigia: dnsRestaurado && hostsRestaurado); }
-                catch (Exception e) { _log($"falha ao reverter endurecimento: {e.Message}"); }
-                // W04 está isolada. Só o manifesto de instalações anteriores autoriza a recuperação.
-                try { _politicas?.Reverter(); }
+                var politicasOk = false;
+                try { politicasOk = _politicas?.Reverter().Erros is null or 0 && _politicas?.RecuperacaoPendente != true; }
                 catch (Exception e) { _log($"falha ao reverter políticas de navegador: {e.Message}"); }
+                try { _endurecimento?.Reverter(podeRemoverTarefaVigia: dnsRestaurado && hostsRestaurado && politicasOk); }
+                catch (Exception e) { _log($"falha ao reverter endurecimento: {e.Message}"); }
             }
 
             // Mesmo que a gravação falhe, a rede já recebeu a tentativa de limpeza.

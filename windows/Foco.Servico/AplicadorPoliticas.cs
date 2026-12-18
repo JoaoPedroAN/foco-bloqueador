@@ -321,6 +321,8 @@ public sealed class AplicadorPoliticas
         return new(alterou, erros);
     }
 
+    internal bool RecuperacaoPendente => File.Exists(_caminhoManifesto) || File.Exists(_caminhoManifesto + ".corrompido");
+
     public ResultadoPoliticas Reverter()
     {
         if (!File.Exists(_caminhoManifesto)) return new(false, 0);

@@ -582,7 +582,7 @@ public class EndurecimentoTestes : IDisposable
         Assert.True(MontadorEndurecimento.EhSddlServicoEndurecido(falso.SddlServico));
         Assert.True(falso.HostsEndurecido);
 
-        // Remove/corrompe manifesto, backup e coordenação para provar fallback seguro conhecido do Windows.
+        // Remove/corrompe manifesto, backup e coordenação para provar a recuperação pela cópia da sessão.
         foreach (var arq in Directory.GetFiles(_pasta, "endurecimento-*"))
             File.Delete(arq);
         var coord = Path.Combine(_pasta, "hosts-acl-coordenacao.json");
@@ -594,6 +594,8 @@ public class EndurecimentoTestes : IDisposable
         Assert.True(rev.Alterou);
         Assert.Equal(0, rev.Erros);
         Assert.False(MontadorEndurecimento.EhSddlServicoEndurecido(falso.SddlServico));
+        Assert.Equal(SddlServicoOriginalExemplo, falso.SddlServico);
+        Assert.Equal("D:AI(A;;FA;;;BA)(A;;FA;;;SY)", falso.SddlHosts);
         Assert.False(falso.HostsEndurecido);
         Assert.False(File.Exists(manifesto));
     }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Diagnostics;
 using System.Text;
 using Foco.Nucleo;
@@ -74,27 +75,64 @@ public sealed class AplicadorHosts
                 GravarAtomico(_backup, limpo);
         }
 
-        void Escrever(byte[] conteudo)
+        var tmp = Diario + ".tmp";
+        using (var destino = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
         {
-            arquivo.Position = inicio;
-            arquivo.Write(conteudo.AsSpan(inicio));
-            if (arquivo.Length != conteudo.Length) arquivo.SetLength(conteudo.Length);
-            arquivo.Flush(flushToDisk: true);
+            JsonSerializer.Serialize(destino, new Operacao(anterior, dados));
+            destino.Flush(true);
         }
-
-        try { Escrever(dados); }
-        catch (IOException)
-        {
-            Escrever(anterior);
-            throw;
-        }
+        File.Move(tmp, Diario);
+        Concluir(arquivo, dados, inicio);
     }
 
-    public bool EstaAplicado() => _montador.TemBloco(Ler());
+    private sealed record Operacao(byte[] Antes, byte[] Depois);
+    private string Diario => _backup + ".operacao";
+
+    private void Concluir(FileStream arquivo, byte[] alvo, int inicio)
+    {
+        arquivo.Position = inicio;
+        arquivo.Write(alvo.AsSpan(inicio));
+        arquivo.SetLength(alvo.Length);
+        arquivo.Flush(true);
+        arquivo.Position = 0;
+        var lido = new byte[alvo.Length];
+        arquivo.ReadExactly(lido);
+        if (!lido.AsSpan().SequenceEqual(alvo)) throw new IOException("Gravação do hosts não confirmada.");
+        File.Delete(Diario);
+    }
+
+    private FileStream Exclusao()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_backup)!);
+        return new FileStream(Diario + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None,
+            1, FileOptions.DeleteOnClose);
+    }
+
+    private void Retomar()
+    {
+        if (!File.Exists(Diario)) return;
+        var op = JsonSerializer.Deserialize<Operacao>(File.ReadAllBytes(Diario))
+            ?? throw new InvalidDataException("Diário do hosts vazio.");
+        using var arquivo = new FileStream(_hosts, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+        var atual = new byte[checked((int)arquivo.Length)];
+        arquivo.ReadExactly(atual);
+        // Um corte produz prefixo novo seguido do sufixo antigo, ou o alvo completo após truncar.
+        var corte = 0;
+        while (corte < atual.Length && corte < op.Depois.Length && atual[corte] == op.Depois[corte]) corte++;
+        if (!atual.AsSpan().SequenceEqual(op.Depois)
+            && !atual.AsSpan(corte).SequenceEqual(op.Antes.AsSpan(Math.Min(corte, op.Antes.Length))))
+            throw new IOException("Hosts divergente do diário. Preservados arquivo e operação pendente.");
+        Concluir(arquivo, op.Depois, corte);
+        _limparDns();
+    }
+
+    public bool EstaAplicado() => File.Exists(Diario) || _montador.TemBloco(Ler());
 
     /// <summary>Bloqueia os domínios (substitui o bloco existente). Guarda o original em backup antes de gravar.</summary>
     public ResultadoHosts Aplicar(IEnumerable<string> dominios)
     {
+        using var trava = Exclusao();
+        Retomar();
         var atual = Ler();
         var original = _montador.Remover(atual); // o que o usuário tem, sem o nosso bloco
         if (!File.Exists(_backup) || Bytes.GetString(File.ReadAllBytes(_backup)) != original)
@@ -109,6 +147,8 @@ public sealed class AplicadorHosts
     /// <summary>Tira o bloco: o hosts volta ao que era, byte a byte.</summary>
     public ResultadoHosts Remover()
     {
+        using var trava = Exclusao();
+        Retomar();
         var atual = Ler();
         var novo = _montador.Remover(atual);
         if (novo == atual) return new(false);

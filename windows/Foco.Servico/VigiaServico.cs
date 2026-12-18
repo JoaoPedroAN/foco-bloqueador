@@ -134,30 +134,6 @@ public static class VigiaServico
             relogios,
             dnsRede: dnsRede, atualizarHora: rede.Atualizar);
 
-        if (!res.BloqueioAtivo)
-        {
-            var caminhoPoliticas = Path.Combine(cfg.PastaDados, "politicas-manifesto.json");
-            if (File.Exists(caminhoPoliticas))
-            {
-                var log = new LogArquivo(cfg.ArquivoLog);
-                try
-                {
-                    var politicas = new AplicadorPoliticas(
-                        caminhoPoliticas,
-                        new RegistroWindowsPoliticas(permitirSistemaReal: ContextoExecucao.EhAutorizadoSistemaReal()),
-                        AplicadorPoliticas.LocalizarDiretoriosFirefoxInstalados,
-                        log.Escrever,
-                        permitirSistemaReal: ContextoExecucao.EhAutorizadoSistemaReal());
-                    if (ConsultarEstadoBloqueioComRetentativa(cfg.PastaDados, relogios, log.Escrever) == EstadoLeituraBloqueio.Inativo)
-                        politicas.Reverter();
-                }
-                catch (Exception e)
-                {
-                    log.Escrever($"vigia: falha ao limpar políticas legadas: {e.Message}");
-                }
-            }
-        }
-
         return res;
     }
 
@@ -253,7 +229,9 @@ public static class VigiaServico
         Action<string> log)
     {
         var servicoAtivo = acoes.ExisteServico(cfg.NomeServico) && acoes.ServicoEstaRodando(cfg.NomeServico);
-        if (servicoAtivo && !hosts.EstaAplicado() && !endurecimento.TemPendenciasDeLimpeza() && dnsRede?.TemPendenciasDeLimpeza() != true)
+        var caminhoPoliticas = Path.Combine(cfg.PastaDados, "politicas-manifesto.json");
+        if (servicoAtivo && !File.Exists(caminhoPoliticas) && !File.Exists(caminhoPoliticas + ".corrompido")
+            && !hosts.EstaAplicado() && !endurecimento.TemPendenciasDeLimpeza() && dnsRede?.TemPendenciasDeLimpeza() != true)
             return new(false, false);
 
         var agiu = false;
@@ -296,10 +274,27 @@ public static class VigiaServico
         if (antesEndurecimento != EstadoLeituraBloqueio.Inativo)
             return new(antesEndurecimento == EstadoLeituraBloqueio.Ativo, agiu);
 
+        var politicasOk = false;
+        try
+        {
+            if (File.Exists(caminhoPoliticas))
+            {
+                if (acoes is not AcoesVigiaWindows)
+                    throw new IOException("Recuperação real indisponível no adaptador simulado.");
+                var politicas = new AplicadorPoliticas(caminhoPoliticas,
+                    new RegistroWindowsPoliticas(permitirSistemaReal: ContextoExecucao.EhAutorizadoSistemaReal()),
+                    AplicadorPoliticas.LocalizarDiretoriosFirefoxInstalados, log,
+                    permitirSistemaReal: ContextoExecucao.EhAutorizadoSistemaReal());
+                if (politicas.Reverter().Erros != 0) throw new IOException("Políticas pendentes.");
+            }
+            politicasOk = !File.Exists(caminhoPoliticas) && !File.Exists(caminhoPoliticas + ".corrompido");
+        }
+        catch (Exception e) { log($"vigia: falha ao recuperar políticas: {e.Message}"); }
+
         var endurecimentoOk = false;
         try
         {
-            var res = endurecimento.Reverter(podeRemoverTarefaVigia: hostsOk && dnsOk);
+            var res = endurecimento.Reverter(podeRemoverTarefaVigia: hostsOk && dnsOk && politicasOk);
             if (res.Alterou) agiu = true;
             endurecimentoOk = res.Erros == 0;
         }
@@ -308,14 +303,14 @@ public static class VigiaServico
             log($"vigia: falha ao reverter endurecimento fora de bloqueio: {e.Message}");
         }
 
-        if (hostsOk && dnsOk && endurecimentoOk)
+        if (hostsOk && dnsOk && politicasOk && endurecimentoOk)
         {
             if (agiu)
                 log($"vigia: limpeza concluída fora de bloqueio para {cfg.NomeServico}.");
         }
         else
         {
-            log($"vigia: limpeza pendente para {cfg.NomeServico} (hostsOk={hostsOk}, dnsOk={dnsOk}, endurecimentoOk={endurecimentoOk}); tarefa vigia preservada.");
+            log($"vigia: limpeza pendente para {cfg.NomeServico} (hostsOk={hostsOk}, dnsOk={dnsOk}, politicasOk={politicasOk}, endurecimentoOk={endurecimentoOk}); tarefa vigia preservada.");
         }
 
         return new(false, agiu);
