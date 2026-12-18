@@ -69,11 +69,11 @@ class ExtratorConfiguracoes(private val decisor: DecisorDeConfiguracoes) {
         var noTituloCompose: NoTela? = null
         var encerrouCabecalhoCompose = false
 
-        val fila = ArrayDeque<ItemNo>()
-        fila.add(ItemNo(raiz, ehRaiz = true, naBarra = false, emColecao = false, emControleInterativo = false))
+        val pilha = ArrayDeque<ItemNo>()
+        pilha.addLast(ItemNo(raiz, ehRaiz = true, naBarra = false, emColecao = false, emControleInterativo = false))
         var restantes = LIMITE_NOS
-        while (fila.isNotEmpty() && restantes-- > 0 && ativa()) {
-            val item = fila.removeFirst()
+        while (pilha.isNotEmpty() && restantes-- > 0 && ativa()) {
+            val item = pilha.removeLast()
             val no = item.no
             if (!no.visivel || no.senha || no.editavel) continue
 
@@ -105,10 +105,10 @@ class ExtratorConfiguracoes(private val decisor: DecisorDeConfiguracoes) {
                 }
             }
 
-            val limiteFilhos = minOf(no.quantidadeFilhos, restantes - fila.size)
-            for (i in 0 until limiteFilhos) {
+            val limiteFilhos = minOf(no.quantidadeFilhos, restantes - pilha.size)
+            for (i in limiteFilhos - 1 downTo 0) {
                 no.filho(i)?.let {
-                    fila.add(ItemNo(it, ehRaiz = false, naBarra = naBarra, emColecao = emColecao, emControleInterativo = emInterativo))
+                    pilha.addLast(ItemNo(it, ehRaiz = false, naBarra = naBarra, emColecao = emColecao, emControleInterativo = emInterativo))
                 }
             }
         }
