@@ -9,6 +9,10 @@ on:
         description: Executar a pesquisa W04 em runner descartável
         type: boolean
         default: false
+      hosts_firefox_experimental:
+        description: Executar a prova experimental de Firefox pré-aberto via hosts
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,7 +29,7 @@ jobs:
         run: dotnet build windows/Foco.sln --configuration Release
       - name: Testes unitários (tudo menos Sistema)
         shell: powershell
-        run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln --configuration Release --no-build --filter 'Categoria!=Sistema&Categoria!=PoliticasExperimental'" -Saida evidencias-runner/unitarios.png
+        run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.sln --configuration Release --no-build --filter 'Categoria!=Sistema&Categoria!=PoliticasExperimental&Categoria!=HostsFirefoxExperimental'" -Saida evidencias-runner/unitarios.png
       - name: Limites do build DEV (máximo de 5 min; vermelho se -p:Dev=true não chegar ao Foco.Nucleo)
         shell: powershell
         env:
@@ -100,3 +104,28 @@ jobs:
         with:
           name: evidencias-w04-experimental
           path: evidencias-w04-experimental/
+
+  hosts_firefox_experimental:
+    if: github.event_name == 'workflow_dispatch' && inputs.hosts_firefox_experimental
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Publicar o serviço (build DEV, autocontido) para o ensaio experimental
+        run: dotnet publish windows/Foco.Servico -c Release -r win-x64 --self-contained true -p:Dev=true -o servico-dev
+      - name: Publicar o app (build DEV, autocontido) para o ensaio experimental
+        run: dotnet publish windows/Foco.App -c Release -r win-x64 --self-contained true -p:Dev=true -o app-dev
+      - name: Prova experimental do Firefox pré-aberto via hosts
+        shell: powershell
+        env:
+          FOCO_EVIDENCIAS: ${{ github.workspace }}\evidencias-hosts-firefox-experimental
+          FOCO_SERVICO_EXE: ${{ github.workspace }}\servico-dev\Foco.Servico.exe
+          FOCO_APP_EXE: ${{ github.workspace }}\app-dev\Foco.App.exe
+        run: ./ferramentas/print-teste.ps1 -Comando "dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=HostsFirefoxExperimental' --logger 'console;verbosity=normal'" -Saida evidencias-hosts-firefox-experimental/firefox-preaberto.png
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: evidencias-hosts-firefox-experimental
+          path: evidencias-hosts-firefox-experimental/

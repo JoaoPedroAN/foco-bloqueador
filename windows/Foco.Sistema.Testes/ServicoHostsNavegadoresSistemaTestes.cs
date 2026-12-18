@@ -13,7 +13,15 @@ public partial class ServicoSistemaTestes
         Func<string, Task> Capturar);
 
     [FatoSistema, Trait("Categoria", "Sistema")]
-    public async Task Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s()
+    public Task Servico_W04_HostsBloqueiaELiberaMesmosNavegadoresEm15s() =>
+        ExecutarEnsaioHostsNavegadoresAsync(incluirChromium: true, incluirFirefoxPreAberto: false, incluirFirefoxDurante: true);
+
+    [FatoSistema, Trait("Categoria", "HostsFirefoxExperimental")]
+    public Task Servico_W04_HostsFirefoxPreAberto_BloqueiaELiberaEm15s() =>
+        ExecutarEnsaioHostsNavegadoresAsync(incluirChromium: false, incluirFirefoxPreAberto: true, incluirFirefoxDurante: false, prefixoLog: "w04-hosts-exp");
+
+    private async Task ExecutarEnsaioHostsNavegadoresAsync(
+        bool incluirChromium, bool incluirFirefoxPreAberto, bool incluirFirefoxDurante, string prefixoLog = "w04-hosts")
     {
         const string alvo = "example.org";
         const string controle = "github.com";
@@ -26,17 +34,29 @@ public partial class ServicoSistemaTestes
 
         var exeFirefox = Path.Combine(Assert.Single(AplicadorPoliticas.LocalizarDiretoriosFirefoxInstalados()), "firefox.exe");
         var pasta = Directory.CreateTempSubdirectory("foco-w04-hosts-");
+        CdpSessao? chrome = null;
+        CdpSessao? edge = null;
+        FirefoxBidi? firefox = null;
+        FirefoxBidi? firefoxDurante = null;
         try
         {
-            await using var chrome = await CdpSessao.IniciarAsync(Chrome());
-            await using var edge = await CdpSessao.IniciarAsync(Edge());
-            await using var firefox = await FirefoxBidi.IniciarAsync(exeFirefox, pasta.FullName);
-            await chrome.EnviarAsync("Network.setCacheDisabled", new { cacheDisabled = true });
-            await edge.EnviarAsync("Network.setCacheDisabled", new { cacheDisabled = true });
-            NavegadorW04[] abertos =
-                [Chromium("chrome", chrome), Chromium("edge", edge), Firefox("firefox", firefox)];
+            var abertos = new List<NavegadorW04>();
+            if (incluirChromium)
+            {
+                chrome = await CdpSessao.IniciarAsync(Chrome());
+                edge = await CdpSessao.IniciarAsync(Edge());
+                await chrome.EnviarAsync("Network.setCacheDisabled", new { cacheDisabled = true });
+                await edge.EnviarAsync("Network.setCacheDisabled", new { cacheDisabled = true });
+                abertos.Add(Chromium("chrome", chrome));
+                abertos.Add(Chromium("edge", edge));
+            }
+            if (incluirFirefoxPreAberto)
+            {
+                firefox = await FirefoxBidi.IniciarAsync(exeFirefox, pasta.FullName);
+                abertos.Add(Firefox("firefox", firefox));
+            }
 
-            await Task.WhenAll(abertos.Select(n => ConferirAcesso(n, urlControle, "antes")));
+            await Task.WhenAll(abertos.Select(n => ConferirAcesso(n, urlControle, "antes", prefixoLog)));
             // O alvo ainda não foi visitado. O controle está em um serviço independente, sem conexão TLS compartilhada.
             var resposta = await _s.Enviar(new { cmd = "iniciar-sessao", segundos = 60 });
             Assert.True(resposta.GetProperty("ok").GetBoolean(), resposta.ToString());
@@ -49,12 +69,17 @@ public partial class ServicoSistemaTestes
             Assert.False(EstaBloqueado(controle));
             Assert.False(File.Exists(Manifesto));
 
-            await using var firefoxDurante = await FirefoxBidi.IniciarAsync(exeFirefox, pasta.FullName);
-            NavegadorW04[] todos = [..abertos, Firefox("firefox-durante", firefoxDurante)];
+            var todos = new List<NavegadorW04>(abertos);
+            if (incluirFirefoxDurante)
+            {
+                firefoxDurante = await FirefoxBidi.IniciarAsync(exeFirefox, pasta.FullName);
+                todos.Add(Firefox("firefox-durante", firefoxDurante));
+            }
+
             var bloqueios = await Task.WhenAll(todos.Select(async navegador =>
             {
-                var resultado = await RegistrarEtapa(navegador, urlAlvo, "bloqueado");
-                await ConferirAcesso(navegador, urlControle, "controle-ativo");
+                var resultado = await RegistrarEtapa(navegador, urlAlvo, "bloqueado", prefixoLog);
+                await ConferirAcesso(navegador, urlControle, "controle-ativo", prefixoLog);
                 return (navegador.Nome, Resultado: resultado);
             }));
 
@@ -66,12 +91,12 @@ public partial class ServicoSistemaTestes
             var restante = status.GetProperty("restanteSegundos").GetDouble();
             Assert.InRange(restante, 0.1, 60);
             var fim = TimeSpan.FromSeconds(restante - 0.05);
-            SalvarLogW04("w04-hosts-tempo.log",
+            SalvarLogW04($"{prefixoLog}-tempo.log",
                 [$"Restante do serviço: {restante:F1}s; resposta do status: {cronometro.Elapsed.TotalSeconds:F3}s.",
                     $"Prazo de 15s contado da estimativa mais cedo: {fim.TotalSeconds:F3}s após consultar status."]);
             var ate = fim + TimeSpan.FromSeconds(15);
             if (fim > cronometro.Elapsed) await Task.Delay(fim - cronometro.Elapsed);
-            await Task.WhenAll(todos.Select(n => ConferirLiberacao(n, urlAlvo, cronometro, fim, ate)));
+            await Task.WhenAll(todos.Select(n => ConferirLiberacao(n, urlAlvo, cronometro, fim, ate, prefixoLog)));
             Assert.False((await _s.Status()).GetProperty("ativa").GetBoolean());
             Assert.Equal(_s.HashOriginal, HashHosts());
             Assert.False(EstaBloqueado(alvo));
@@ -81,34 +106,38 @@ public partial class ServicoSistemaTestes
         }
         finally
         {
+            if (firefoxDurante is not null) await firefoxDurante.DisposeAsync();
+            if (firefox is not null) await firefox.DisposeAsync();
+            if (edge is not null) await edge.DisposeAsync();
+            if (chrome is not null) await chrome.DisposeAsync();
             pasta.Delete(recursive: true);
         }
     }
 
     private static string NovaUrl(string endereco) => $"{endereco}?foco={Guid.NewGuid():N}";
 
-    private static async Task ConferirAcesso(NavegadorW04 navegador, string endereco, string etapa)
+    private static async Task ConferirAcesso(NavegadorW04 navegador, string endereco, string etapa, string prefixoLog)
     {
-        var resultado = await RegistrarEtapa(navegador, endereco, etapa);
+        var resultado = await RegistrarEtapa(navegador, endereco, etapa, prefixoLog);
         Assert.True(resultado.DocumentoValido, $"{navegador.Nome} ({etapa}): {resultado.Diagnostico}");
     }
 
-    private static async Task<NavegacaoW04> RegistrarEtapa(NavegadorW04 navegador, string endereco, string etapa)
+    private static async Task<NavegacaoW04> RegistrarEtapa(NavegadorW04 navegador, string endereco, string etapa, string prefixoLog)
     {
         using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         try
         {
             var resultado = await navegador.Navegar(NovaUrl(endereco), limite.Token);
-            SalvarLogW04($"w04-hosts-{navegador.Nome}-{etapa}.log", [resultado.Diagnostico]);
+            SalvarLogW04($"{prefixoLog}-{navegador.Nome}-{etapa}.log", [resultado.Diagnostico]);
             return resultado;
         }
         finally
         {
-            await navegador.Capturar($"w04-hosts-{navegador.Nome}-{etapa}.png");
+            await navegador.Capturar($"{prefixoLog}-{navegador.Nome}-{etapa}.png");
         }
     }
 
-    private static async Task ConferirLiberacao(NavegadorW04 navegador, string alvo, Stopwatch tempo, TimeSpan fim, TimeSpan ate)
+    private static async Task ConferirLiberacao(NavegadorW04 navegador, string alvo, Stopwatch tempo, TimeSpan fim, TimeSpan ate, string prefixoLog)
     {
         var log = new List<string>();
         try
@@ -135,12 +164,12 @@ public partial class ServicoSistemaTestes
         }
         finally
         {
-            SalvarLogW04($"w04-hosts-{navegador.Nome}-liberacao.log", log);
+            SalvarLogW04($"{prefixoLog}-{navegador.Nome}-liberacao.log", log);
             // Uma navegação cancelada pode encerrar o socket. O diagnóstico acima continua registrado.
-            try { await navegador.Capturar($"w04-hosts-{navegador.Nome}-liberacao.png"); }
+            try { await navegador.Capturar($"{prefixoLog}-{navegador.Nome}-liberacao.png"); }
             catch (Exception e) when (e is System.Net.WebSockets.WebSocketException or InvalidOperationException or OperationCanceledException)
             {
-                SalvarLogW04($"w04-hosts-{navegador.Nome}-captura.log", [e.Message]);
+                SalvarLogW04($"{prefixoLog}-{navegador.Nome}-captura.log", [e.Message]);
             }
         }
     }
