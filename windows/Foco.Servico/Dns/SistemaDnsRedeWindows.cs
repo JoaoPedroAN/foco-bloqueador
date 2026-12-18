@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using Foco.Nucleo;
 using Foco.Nucleo.Dns;
 using Microsoft.Win32;
 
@@ -167,20 +168,43 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         ];
     }
 
+    // Identificador por instalação. Nunca tomar posse de uma regra pelo nome.
+    private static string? MarcaFirewall(string grupo, bool criar)
+    {
+        PlanejadorRedeDns.ValidarGrupoFirewallPermitido(grupo);
+        var config = ConfigServico.Para(grupo == ConfigServico.Dev.NomeGrupoFirewall);
+        var arquivo = Path.Combine(config.PastaDados, "firewall-id.txt");
+        if (!File.Exists(arquivo))
+        {
+            if (!criar) return null;
+            Directory.CreateDirectory(config.PastaDados);
+            using var stream = new FileStream(arquivo, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            using var writer = new StreamWriter(stream);
+            writer.Write(Guid.NewGuid().ToString("N"));
+        }
+        if (!Guid.TryParseExact(File.ReadAllText(arquivo), "N", out var id) || id == Guid.Empty)
+            throw new InvalidDataException("Identificação de firewall inválida.");
+        return $"Foco DNS {grupo} {id:N}";
+    }
+
     public bool RegrasFirewallAtivas(string nomeGrupo, string exeServico)
     {
         ContextoExecucao.ExigirAutorizacaoSistemaReal("verificação de regras de firewall");
         PlanejadorRedeDns.ValidarGrupoFirewallPermitido(nomeGrupo);
         var esperadas = EspecificarRegras(nomeGrupo, exeServico).ToDictionary(e => e.Nome, StringComparer.OrdinalIgnoreCase);
+        var marca = MarcaFirewall(nomeGrupo, criar: false);
+        if (marca is null) return false;
         var encontradas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         dynamic fw = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")!)!;
         foreach (dynamic regra in fw.Rules)
         {
             string? grupo = regra.Grouping;
             string? nome = regra.Name;
-            if (string.Equals(grupo, nomeGrupo, StringComparison.OrdinalIgnoreCase) &&
-                nome is not null && esperadas.TryGetValue(nome, out var esp) && Corresponde((object)regra, esp))
-                encontradas.Add(esp.Nome);
+            if (nome is null || !esperadas.TryGetValue(nome, out var esp)) continue;
+            if (!string.Equals(grupo, nomeGrupo, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals((string?)regra.Description, marca, StringComparison.Ordinal)
+                || !encontradas.Add(nome) || !Corresponde((object)regra, esp))
+                return false;
         }
         return encontradas.Count == esperadas.Count;
     }
@@ -191,21 +215,21 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         var especificacoes = EspecificarRegras(nomeGrupo, exeServico);
         dynamic fw = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")!)!;
         var existentes = new Dictionary<string, dynamic>(StringComparer.OrdinalIgnoreCase);
-        var nomesDeTerceiros = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var marca = MarcaFirewall(nomeGrupo, criar: true)!;
+        var nomes = especificacoes.Select(e => e.Nome).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (dynamic r in fw.Rules)
         {
-            string? g = r.Grouping;
             string? n = r.Name;
-            if (string.Equals(g, nomeGrupo, StringComparison.OrdinalIgnoreCase) && n is not null)
-                existentes[n] = r;
-            else if (n is not null) nomesDeTerceiros.Add(n);
+            if (n is null || !nomes.Contains(n)) continue;
+            if (!string.Equals((string?)r.Grouping, nomeGrupo, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals((string?)r.Description, marca, StringComparison.Ordinal)
+                || !existentes.TryAdd(n, (object)r))
+                throw new InvalidOperationException($"Regra de firewall ambígua ou de terceiros: {n}.");
         }
 
         var tipoRegra = Type.GetTypeFromProgID("HNetCfg.FWRule")!;
         foreach (var esp in especificacoes)
         {
-            if (nomesDeTerceiros.Contains(esp.Nome))
-                throw new InvalidOperationException($"Outra regra de firewall usa o nome {esp.Nome}.");
             if (existentes.TryGetValue(esp.Nome, out var atual))
             {
                 if (Corresponde((object)atual, esp)) continue;
@@ -213,7 +237,7 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
             }
             dynamic nova = Activator.CreateInstance(tipoRegra)!;
             nova.Name = esp.Nome;
-            nova.Description = "Filtro DNS do Foco Bloqueador durante sessão ou janela ativa.";
+            nova.Description = marca;
             nova.Grouping = nomeGrupo;
             nova.Direction = NetFwDirOut;
             nova.Action = esp.Acao;
@@ -233,6 +257,8 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
                 throw new InvalidOperationException($"O firewall recusou a inclusão da regra {esp.Nome}: {e.Message}", e);
             }
         }
+        if (!RegrasFirewallAtivas(nomeGrupo, exeServico))
+            throw new InvalidOperationException("O Windows não confirmou as regras de firewall.");
     }
 
     internal static bool Corresponde(dynamic regra, EspecificacaoRegraFw esp) =>
@@ -243,6 +269,8 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         EnderecosEquivalentes((string?)regra.RemoteAddresses, esp.EnderecosRemotos) &&
         string.Equals((string?)regra.LocalAddresses, "*", StringComparison.Ordinal) &&
         string.Equals((string?)regra.LocalPorts, "*", StringComparison.Ordinal) &&
+        string.Equals((string?)regra.InterfaceTypes, "All", StringComparison.OrdinalIgnoreCase) &&
+        regra.Interfaces is null or Array { Length: 0 } &&
         string.IsNullOrWhiteSpace((string?)regra.serviceName);
 
     private static bool EnderecosEquivalentes(string? atuais, string esperados)
@@ -265,49 +293,37 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         ContextoExecucao.ExigirAutorizacaoSistemaReal("remoção de regras de firewall");
         PlanejadorRedeDns.ValidarGrupoFirewallPermitido(nomeGrupo);
         dynamic fw = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")!)!;
-        foreach (var nome in SelecionarParaRemocao(nomeGrupo, fw.Rules, null))
+        foreach (var nome in SelecionarParaRemocao(nomeGrupo, (object)fw.Rules, MarcaFirewall(nomeGrupo, false)))
             fw.Rules.Remove(nome);
     }
 
-    internal static HashSet<string> SelecionarParaRemocao(string nomeGrupo, System.Collections.IEnumerable regras, string? marca)
+    internal static HashSet<string> SelecionarParaRemocao(string nomeGrupo, dynamic regras, string? marca)
     {
         var nomesParaRemover = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var nomesDeTerceiros = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrEmpty(marca)) return nomesParaRemover;
         var nomesEsperados = EspecificarRegras(nomeGrupo).Select(r => r.Nome).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        nomesEsperados.Add($"{nomeGrupo}-Allow-Loopback-UDP53");
-        nomesEsperados.Add($"{nomeGrupo}-Allow-Loopback-TCP53");
         foreach (dynamic regra in regras)
         {
-            string? grupo = regra.Grouping;
             string? nome = regra.Name;
             if (nome is null || !nomesEsperados.Contains(nome)) continue;
-            if (string.Equals(grupo, nomeGrupo, StringComparison.OrdinalIgnoreCase))
-                nomesParaRemover.Add(nome);
-            else
+            if (!string.Equals((string?)regra.Grouping, nomeGrupo, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals((string?)regra.Description, marca, StringComparison.Ordinal)
+                || !nomesParaRemover.Add(nome))
                 nomesDeTerceiros.Add(nome);
         }
         if (nomesParaRemover.Overlaps(nomesDeTerceiros))
-            throw new InvalidOperationException("Existem nomes de regras de firewall do Foco duplicados em outro grupo.");
+            throw new InvalidOperationException("Existem nomes de regras de firewall do Foco duplicados.");
         return nomesParaRemover;
     }
 
     public bool AlgumaRegraFirewallPresente(string nomeGrupo)
     {
         ContextoExecucao.ExigirAutorizacaoSistemaReal("detecção residual de regras de firewall");
-        var nomesEsperados = EspecificarRegras(nomeGrupo).Select(r => r.Nome).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        nomesEsperados.Add($"{nomeGrupo}-Allow-Loopback-UDP53");
-        nomesEsperados.Add($"{nomeGrupo}-Allow-Loopback-TCP53");
+        var marca = MarcaFirewall(nomeGrupo, false);
+        if (marca is null) return false;
         dynamic fw = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")!)!;
-        foreach (dynamic regra in fw.Rules)
-        {
-            string? grupo = regra.Grouping;
-            string? nome = regra.Name;
-            if (nome is not null && nomesEsperados.Contains(nome) && string.Equals(grupo, nomeGrupo, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-        return false;
+        return SelecionarParaRemocao(nomeGrupo, (object)fw.Rules, marca).Count > 0;
     }
 
     private static void ExecutarConfiguracao(string comandos)
