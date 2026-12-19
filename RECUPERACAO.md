@@ -15,7 +15,7 @@ Este guia serve para reconhecer um problema e preservar o que será necessário 
 ## Para quem conduz o teste no laboratório
 
 - Em [CHECKLIST-WINDOWS.md](CHECKLIST-WINDOWS.md), identifique a versão e o teste. Guarde o relatório anterior à limpeza de emergência.
-- Em `remocao-dev.log`, leia a última fase. `status` consulta o serviço, `originais` verifica pendências, `parada` solicita a parada, `aguardar` espera a confirmação, `excluir` solicita a remoção, `conferir` procura o serviço e `ausente` confirma que o Windows já não o encontra. Exija também código zero. O marcador `FOCO_PRAZO` junto com 124 indica espera excessiva. A saída -1 isolada no registro antigo não identifica a etapa.
+- Em `remocao-dev.log`, leia a última fase. `status` consulta o serviço, `originais` verifica pendências, `parada` solicita a parada, `aguardar` espera a confirmação, `excluir` solicita a remoção, `conferir` procura o serviço e `ausente` confirma que o Windows já não o encontra. Exija também código zero. O marcador `FOCO_PRAZO` junto com 124 indica espera excessiva. A saída -1 isolada no registro antigo não identifica a etapa. Desde b54baaf, o teste dá código 125 quando há saída zero mas a sequência está incompleta ou fora de ordem. O campo ultima mostra a última etapa reconhecida. O código 81 nos sete ensaios de falha é provocado pela cópia temporária de teste.
 - Se o endereço atual diferir tanto do filtro local quanto da configuração anterior, preserve a escolha e examine o histórico. Se os registros discordarem e a placa continuar apontando para o filtro, não encerre a investigação. Um teste com arquivos simulados pode repor a referência conhecida. Ele não ensina a adivinhar a configuração perdida de uma máquina real.
 - Em caso de dúvida, mantenha a entrega suspensa. Registre o resultado e o próximo passo no checklist antes de descartar o ambiente.
 
@@ -64,3 +64,11 @@ Verde local após d1caaf6. Passaram 527 Núcleo, 24 App e 8 unidades de Sistema,
 Se uma placa já foi liberada, o manifesto e o backup podem ainda listar o DNS antigo. A coordenação válida prevalece mesmo quando a lista de interfaces está vazia. Em 456d34e, um JSON truncado ou sem campos obrigatórios deixa a limpeza pendente em tentativas sucessivas. Conservar o arquivo no lugar. Renomear ou apagar a coordenação pode fazer as réplicas antigas voltarem a ser usadas pelo caminho de compatibilidade.
 
 O teste com duas placas simuladas repõe a cópia íntegra do mesmo instante e comprova a devolução somente da placa restante. O serviço não reconstrói essa cópia. Sem origem comprovada, a recuperação requer análise manual e a conectividade não está garantida. Também faltam provas para exclusão total do arquivo, corrupção com estrutura ainda válida e interrupção entre a alteração no Windows e a confirmação em disco.
+
+## Repetição da falha de remoção em laboratório
+
+Em Actions, selecionar o fluxo manual remocao-dev. Ele cria oito computadores descartáveis. Todos cancelam uma operação de comunicação com Chrome durante a sessão. Um executa a retirada normal. Os outros usam uma cópia do auxiliar de teste que termina com código 81 em uma fase predeterminada. Nenhuma opção de injeção é adicionada ao instalador. Uma falha provocada na marca ausente é posterior à remoção efetiva.
+
+Consultar cancelamento.log e remocao-dev.log de cada máquina. Nas sete falhas esperadas, conferir também fixture-antes-emergencia.log e fixture-falha.log. Se o serviço já foi excluído, o campo Serviço pode ficar vazio. O teste exige separadamente o código 1060 do Windows e o conteúdo original do arquivo de endereços. A comparação externa em conferencia.log deve passar em todas as máquinas. A repetição não permite descobrir em que etapa o incidente anterior parou.
+
+A partir de 52c50ad, o preparo para recuperação do pacote DEV lê o estado do serviço antes e depois do inventário. Dados incompletos ou alterados impedem uma confirmação limpa naquela tentativa. A corrida entre a última leitura e a parada efetiva ainda não foi eliminada. A ferramenta é exclusiva do laboratório.

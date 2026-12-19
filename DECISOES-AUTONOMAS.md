@@ -108,3 +108,9 @@ Distinguir prazo excedido (124 e marcador) de saída -1 e registrar somente fase
 
 ## 19/12/2026 · 07h19 UTC · W09
 Uma configuração externa divergente durante a devolução deixa pendência em vez de ser substituída. Só retomar quando houver indicação do filtro local e a outra família estiver compatível com o original ou sua restauração parcial. Réplicas antigas podem indicar conflito, nunca incluir novamente uma placa quando há coordenação. Reverter esta mudança recria os quatro casos de e67b3bb. Não liberar recuperação ambígua sem análise.
+
+## 19/12/2026 · 09h25 UTC · P1 a P4
+
+- Reproduzir a remoção em oito máquinas descartáveis com uma cópia temporária do auxiliar. A alternativa de adicionar opções de falha ao instalador real introduziria comportamento desnecessário. Para desfazer, retirar o fluxo remocao-dev e o ensaio W10_CancelamentoAntesDeRemover, mantendo o verificador de sequência e as provas.
+- Conferir novamente o estado ao fim do inventário DEV porque o primeiro resultado pode estar desatualizado. Não alterar o controle administrativo ou a capacidade de remover o aplicativo. Reverter 52c50ad reabre os casos de inventário inconsistente.
+- Medir quadros do vídeo público e estabilidade da página do PDF em navegador descartável. Uma tela de login não basta. O fluxo W02_DrivePublico aceita apenas o endereço da pasta pública sem parâmetros, informado no disparo. Não salvar chave, nomes, mídia ou credenciais. A entrada opcional fica separada dos testes gerais. Se a pasta sair do ar, usar outro controle público autorizado e registrar a mudança.
