@@ -102,6 +102,8 @@ jobs:
           }
       - name: Inventário de aplicativos de interesse sem dados de usuário
         if: always() && (matrix.caso == 'W02_VideoNosQuatro' || matrix.caso == 'W07_Telegram')
+        env:
+          CASO_LOJA: ${{ matrix.caso }}
         shell: powershell
         run: |
           New-Item -ItemType Directory -Force provas | Out-Null
@@ -118,15 +120,24 @@ jobs:
           if ($winget) {
             foreach ($nome in 'Instagram','TikTok','Telegram') {
               if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_REPOSITORY -ne 'JoaoPedroAN/foco-bloqueador') { throw 'Ambiente inválido' }
-              $resultado = & $winget.Source search --source msstore --name $nome --accept-source-agreements --disable-interactivity 2>&1
-              "$nome consulta=$LASTEXITCODE" | Add-Content provas/loja.log -Encoding UTF8
-              foreach ($linha in $resultado) {
-                if ("$linha" -match '^\s*(Instagram|TikTok|Telegram Desktop|Telegram)\s+([A-Z0-9]{12})\s+') {
-                  "$($Matches[1]) produto=$($Matches[2])" | Add-Content provas/loja.log -Encoding UTF8
+              $id = @{ Instagram='9NBLGGH5L9XT'; TikTok='9NH2GPH4JZS4'; Telegram='9NZTWSQNTD0S' }[$nome]
+              $null = & $winget.Source show --source msstore --id $id --exact --accept-source-agreements --disable-interactivity 2>&1
+              $codigo = $LASTEXITCODE
+              "$nome produto=$id consulta=$codigo" | Add-Content provas/loja.log -Encoding UTF8
+              if ($codigo -ne 0 -or $env:CASO_LOJA -ne 'W07_Telegram') { continue }
+              # Somente no runner. Não aceitar contratos de aplicativos nem solicitar login.
+              $null = & $winget.Source install --source msstore --id $id --exact --disable-interactivity --silent 2>&1
+              "$nome instalacao=$LASTEXITCODE" | Add-Content provas/loja.log -Encoding UTF8
+              $novos = Get-AppxPackage | Where-Object { $_.Name -match $nome -and $_.PackageFullName -notin $pacotes.PackageFullName }
+              foreach ($pacote in $novos) {
+                $apps = (Get-AppxPackageManifest $pacote).Package.Applications.Application
+                foreach ($app in $apps) {
+                  $exe = [IO.Path]::GetFileName([string]$app.Executable)
+                  if ($exe -match '^[\w.-]+\.exe$') { "$nome executavel=$exe" | Add-Content provas/loja.log -Encoding UTF8 }
                 }
               }
             }
-            # O inventário registra indisponibilidade sem aceitar contratos dos aplicativos ou instalar pacotes.
+            # Os códigos de cada produto ficam separados do teste do Telegram portátil..
             exit 0
           }
       - uses: actions/upload-artifact@v5
