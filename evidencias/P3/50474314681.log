@@ -1,0 +1,84 @@
+Bing antes estado=Moderate seleção=adlt_set_moderate
+antes UDP53=resposta TCP53=resposta TCP853=resposta UDP853=resposta DoH=resposta
+durante UDP53=Timeout TCP53=PermissionError10013 TCP853=PermissionError10013 UDP853=Timeout DoH=resposta Local=forcado
+Bing durante estado=Strict seleção=
+455ms sistema=0
+1902ms sistema=0
+2907ms sistema=0
+3505ms sistema=0
+4150ms sistema=0
+4764ms sistema=0
+5363ms sistema=0
+6061ms sistema=0
+6661ms sistema=0
+7267ms sistema=0
+7861ms sistema=0
+8465ms sistema=0
+9056ms sistema=0
+9649ms sistema=0
+10250ms sistema=0
+10852ms sistema=0
+11499ms sistema=0
+12095ms sistema=0
+12685ms sistema=0
+13292ms sistema=0
+13883ms sistema=0
+14563ms sistema=0
+15250ms sistema=0
+15965ms sistema=0
+16677ms sistema=0
+17329ms sistema=0
+17995ms sistema=0
+18678ms sistema=0
+19327ms sistema=0
+19991ms sistema=0
+20662ms sistema=0
+21314ms sistema=0
+21977ms sistema=0
+22651ms sistema=0
+23321ms sistema=0
+23989ms sistema=0
+24687ms sistema=0
+25370ms sistema=0
+26061ms sistema=0
+26757ms sistema=0
+27454ms sistema=0
+28147ms sistema=0
+28861ms sistema=0
+29546ms sistema=0
+30238ms sistema=0
+30934ms sistema=0
+31646ms sistema=0
+32335ms sistema=0
+0-5021ms externo=124
+5614-10632ms externo=124
+11102-14505ms externo=0
+14825-15250ms externo=0
+15505-15949ms externo=0
+16216-16652ms externo=0
+16928-17317ms externo=0
+17580-17958ms externo=0
+18252-18645ms externo=0
+18930-19302ms externo=0
+19577-19967ms externo=0
+20255-20630ms externo=0
+20912-21294ms externo=0
+21565-21939ms externo=0
+22227-22624ms externo=0
+22902-23289ms externo=0
+23581-23961ms externo=0
+24242-24641ms externo=0
+24939-25351ms externo=0
+25630-26038ms externo=0
+26324-26731ms externo=0
+27007-27435ms externo=0
+27711-28124ms externo=0
+28404-28830ms externo=0
+29114-29520ms externo=0
+29798-30212ms externo=0
+30489-30911ms externo=0
+31196-31617ms externo=0
+31898-32300ms externo=0
+Sucessos=48 falhas=0 maior intervalo entre sucessos=1447ms
+depois UDP53=resposta TCP53=resposta TCP853=resposta UDP853=resposta DoH=resposta
+Bing depois estado=Moderate seleção=adlt_set_moderate
