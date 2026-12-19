@@ -281,7 +281,9 @@ def panel_notices():
         labels.update(n.get("text", "") for n in view)
         (out / f"avisos-{i}.xml").write_text(sh("cat /data/local/tmp/ui.xml"))
         photo(f"avisos-{i}")
-        if any(x.startswith("Configurações restritas:") for x in labels):
+        # O texto de bateria pode ficar abaixo da dobra mesmo com o status já visível.
+        if any(x.startswith("Configurações restritas:") for x in labels) and any(
+                x.startswith("Se o Android impedir a ativação") for x in labels):
             break
         sh("input swipe 350 1020 350 500 350")
     log(str(sorted(labels)))
@@ -302,6 +304,7 @@ def panel_notices():
     assert not vpn()
     assert "Configurações restritas: concluído" not in labels, "Acessibilidade não comprova permissão restrita"
     assert "Configurações restritas: verificar se necessário" in labels
+    assert any(x.startswith("Se o Android impedir a ativação") for x in labels)
 
 
 def unreadable_schedule():
