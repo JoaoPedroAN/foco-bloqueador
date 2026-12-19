@@ -12,10 +12,16 @@ public partial class ServicoSistemaTestes
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
     public Task P3_LojaEdge() => MedirLoja(true);
 
-    private async Task MedirLoja(bool extensao)
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public Task P3_InstagramEdge() => MedirLoja(true, "Instagram");
+
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public Task P3_TikTokEdge() => MedirLoja(true, "TikTok");
+
+    private async Task MedirLoja(bool extensao, string? alvo = null)
     {
         Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
-        var nomes = new[] { "Instagram", "TikTok", "Telegram" };
+        var nomes = alvo == null ? new[] { "Instagram", "TikTok", "Telegram" } : new[] { alvo };
         var log = Path.Combine(PastaEvidencias!, "loja.log");
         var falhas = new List<string>();
         void Abrir(string nome)
