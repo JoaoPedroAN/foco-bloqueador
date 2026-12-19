@@ -27,7 +27,7 @@
 ## P3 · Avaliar bloqueios
 - [ ] 3.1 Investigar Firefox pré-aberto e reprodução já iniciada nos quatro navegadores.
 - [x] 3.2 Medir limites de DNS externo e DoH com controles positivos e negativos.
-- [ ] 3.3 Repetir ciclo de busca segura Google/Bing e confirmar liberação.
+- [x] 3.3 Repetir ciclo de busca segura Google/Bing e confirmar liberação.
 - [ ] 3.4 Verificar aplicativos da loja e instalados pelo navegador quando disponíveis.
 
 ## P4 · Instalação e recuperação
@@ -57,3 +57,5 @@
 - [x] 2026-12-19 07:34 · 4.1 e parte de 4.2 [50460063544](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50460063544) em 5fbc487, artefato 17298277667. [Dois ciclos](evidencias/P4/) com comparação limpa intermediária e final. Exclusivo DEV. Não cobre interrupção simultânea de várias camadas ou corrida entre verificação e parada.
 - [x] 2026-12-19 07:35 · P3.1 Instrumentação adicional em W04_AlvoVisitadoNosQuatro. Após reprovação no limite original, consultar o destino do sistema e acompanhar a mesma aba por mais 45 s. Próximo passo executar o caso em runner e conferir prazo e remoção.
 - [x] 2026-12-19 07:37 · 1.2 e 1.4 fechados no escopo simulado dos 66 testes. 3.2 medição concluída com desvio de DoH confirmado, sem liberação. 3.3 preparado W09_GoogleNaMesmaAba, exigindo seleção editável antes, filtro obrigatório durante e mesma seleção depois. Aguardar 50460562280 do Brave e disparar o caso Google.
+- [x] 2026-12-19 07:42 · 3.1 [50460562280](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50460562280) em 52db13b, artefato 17297934461. [Repetição](evidencias/P3/50460562280/). Brave 11,708 s, Chrome 11,525 s e Edge 11,581 s. Atraso do Brave não reproduzido agora, sem comprovação de correção. Firefox continuou acessível durante bloqueio. Remoção confirmada em 1060 ms.
+- [x] 2026-12-19 07:42 · 3.3 [50460848818](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50460848818) em 464d8d2, artefato 17299225362. [Capturas e log](evidencias/P3/50460848818/) do Google na mesma aba confirmam Blur → filtragem obrigatória → Blur editável. Bing completou Moderate → Strict → Moderate em 50459802707 mas variou historicamente. Medição feita, estabilidade não comprovada. Próximo passo conferir Windows 50459186258, inclusive instalações disponíveis da loja e remocao-dev.log.
