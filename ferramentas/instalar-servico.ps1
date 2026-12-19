@@ -27,22 +27,36 @@ if ($Desinstalar) {
   }
   Registrar-EtapaRemocao status
   . (Join-Path $PSScriptRoot 'pipe-dev.ps1')
+  . (Join-Path $PSScriptRoot 'recuperacao.lib.ps1')
+  $arquivoHosts = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
+  $antes = Get-FocoEstadoParada $PastaDados $arquivoHosts
   $r = Invoke-FocoDev @{ cmd='status' }
   Registrar-EtapaRemocao originais
   foreach ($campo in 'ativa','corrompida','dnsIncompleto','soAgenda') {
     if ($r.status.$campo -isnot [bool]) { exit 4 }
   }
   if ($r.status.ativa -or $r.status.soAgenda -or $r.status.corrompida -or $r.status.dnsIncompleto) { exit 5 }
-  if (Get-ChildItem -LiteralPath $PastaDados -File -Force | Where-Object Name -Match 'manifesto.*\.json|\.operacao$|politicas-manifesto.json.corrompido') { exit 6 }
+  if (!$antes) { exit 6 }
   Registrar-EtapaRemocao parada
   sc.exe stop $Nome | Out-Null
   if ($LASTEXITCODE -ne 0) { exit 7 }
   Registrar-EtapaRemocao aguardar
   $svc = Get-Service -Name $Nome
   try { $svc.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(20)) } finally { $svc.Dispose() }
+  try {
+    $depois = Get-FocoEstadoParada $PastaDados $arquivoHosts
+    $estavel = $depois -and $antes -eq $depois -and (Get-Service $Nome).Status -eq 'Stopped'
+  } catch { $estavel = $false }
+  if (!$estavel) {
+    if ((Get-Service $Nome).Status -eq 'Stopped') { Start-Service $Nome }
+    exit 10
+  }
   Registrar-EtapaRemocao excluir
   sc.exe delete $Nome
-  if ($LASTEXITCODE -ne 0) { exit 8 }
+  if ($LASTEXITCODE -ne 0) {
+    if ((Get-Service $Nome).Status -eq 'Stopped') { Start-Service $Nome }
+    exit 8
+  }
   Registrar-EtapaRemocao conferir
   for ($i=0; $i -lt 40; $i++) {
     sc.exe query $Nome | Out-Null

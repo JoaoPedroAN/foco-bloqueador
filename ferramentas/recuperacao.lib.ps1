@@ -37,3 +37,20 @@ function Test-FocoInventarioEstavel {
     }
     return $true
 }
+
+# Nunca registrar o conteúdo, a lista ou os hashes. Falha de leitura interrompe a operação.
+function Get-FocoEstadoParada {
+    param([string]$Pasta,[string]$ArquivoHosts)
+    if (Get-ChildItem -LiteralPath $Pasta -File -Force -ErrorAction Stop |
+        Where-Object Name -Match 'manifesto.*\.json|\.operacao$|\.corrompid[oa]$') { return $null }
+    $bytes = [IO.File]::ReadAllBytes($ArquivoHosts)
+    if ([Text.Encoding]::ASCII.GetString($bytes) -match '(?m)^\s*# FOCO(-DEV)?-(INICIO|FIM)') { return $null }
+    $resumo = [ordered]@{ hosts=[Convert]::ToBase64String($bytes) }
+    foreach ($nome in 'sessao.json','agenda.json','hora-agenda-dev.txt','lista.json') {
+        $arquivo = Join-Path $Pasta $nome
+        if (Test-Path -LiteralPath $arquivo -ErrorAction Stop) {
+            $resumo[$nome] = (Get-FileHash -LiteralPath $arquivo -ErrorAction Stop).Hash
+        }
+    }
+    return Get-FocoResumo $resumo
+}

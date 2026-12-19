@@ -1,5 +1,7 @@
 # Recuperação do Windows · W10 em preparação
 
+**Se a remoção retornar 10:** o estado mudou ou não pôde ser confirmado entre a consulta e a parada. O auxiliar preserva os arquivos e solicita a retomada do serviço se estiver parado. Verifique o estado, espere a sessão e a limpeza terminarem e repita a conferência. Não apague arquivos para forçar a remoção. Os testes abaixo continuam exclusivos do Windows descartável.
+
 **Instalação bloqueada.** Este roteiro cobre diagnóstico e conservação de originais. O instalador, a remoção automática e o uso real dependem de R4. Usar somente em runner descartável.
 
 ## Se o tempo terminou e algo continua bloqueado

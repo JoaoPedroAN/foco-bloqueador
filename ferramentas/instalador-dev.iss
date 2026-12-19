@@ -18,6 +18,7 @@ Source: "..\servico-dev\*"; DestDir: "{app}\servico"; Flags: recursesubdirs
 Source: "..\app-dev\*"; DestDir: "{app}\app"; Flags: recursesubdirs
 Source: "instalar-servico.ps1"; DestDir: "{app}"
 Source: "pipe-dev.ps1"; DestDir: "{app}"
+Source: "recuperacao.lib.ps1"; DestDir: "{app}"
 
 [Icons]
 Name: "{commonprograms}\Foco Bloqueador DEV"; Filename: "{app}\app\Foco.App.exe"

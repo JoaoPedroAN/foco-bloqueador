@@ -40,6 +40,7 @@ public class RemocaoDiagnosticoTestes
                 var dir = Directory.CreateTempSubdirectory("foco-ensaio-").FullName;
                 var origem = Path.Combine(RaizDoRepositorio(), "ferramentas");
                 File.Copy(Path.Combine(origem, "pipe-dev.ps1"), Path.Combine(dir, "pipe-dev.ps1"));
+                File.Copy(Path.Combine(origem, "recuperacao.lib.ps1"), Path.Combine(dir, "recuperacao.lib.ps1"));
                 var script = Path.Combine(dir, "interrompido.ps1");
                 var texto = File.ReadAllText(Path.Combine(origem, "instalar-servico.ps1"));
                 const string linha = "[Console]::WriteLine(\"FOCO_ETAPA=$Etapa $($tempo.ElapsedMilliseconds)ms\")";
