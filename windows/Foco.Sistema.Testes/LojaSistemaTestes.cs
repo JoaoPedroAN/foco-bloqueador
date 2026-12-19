@@ -27,7 +27,7 @@ public partial class ServicoSistemaTestes
         }
         bool Medir(string nome, string fase)
         {
-            int protegidas = 0;
+            int protegidas = 0, modais = 0, erros = 0, documentos = 0;
             var hosts = new List<string>();
             foreach (AutomationElement janela in AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition))
             {
@@ -38,10 +38,16 @@ public partial class ServicoSistemaTestes
                     var exe = processo.ProcessName.ToLowerInvariant();
                     if (extensao && exe == "msedge")
                     {
-                        var marcador = janela.FindFirst(TreeScope.Descendants, new OrCondition(
-                            new PropertyCondition(AutomationElement.NameProperty, "Foco — acesso pausado até o fim da sessão."),
-                            new PropertyCondition(AutomationElement.NameProperty, "ERR_BLOCKED_BY_CLIENT")));
-                        if (marcador is not null && !marcador.Current.IsOffscreen) protegidas++;
+                        bool Tem(string texto) => janela.FindFirst(TreeScope.Descendants,
+                            new PropertyCondition(AutomationElement.NameProperty, texto)) is { } elemento &&
+                            !elemento.Current.IsOffscreen;
+                        var modal = Tem("Foco — acesso pausado até o fim da sessão.");
+                        var erro = Tem("ERR_BLOCKED_BY_CLIENT");
+                        if (modal) modais++;
+                        if (erro) erros++;
+                        if (modal || erro) protegidas++;
+                        if (janela.FindFirst(TreeScope.Descendants, new PropertyCondition(
+                            AutomationElement.ControlTypeProperty, ControlType.Document)) != null) documentos++;
                     }
                     hosts.Add(exe is "msedge" or "msedgewebview2" or "telegram" or "instagram" or "tiktok" or "applicationframehost" ? exe : "outro");
                 }
@@ -49,7 +55,7 @@ public partial class ServicoSistemaTestes
                 catch (ArgumentException) { }
             }
             var qtd = Process.GetProcessesByName(nome).Length;
-            File.AppendAllText(log, $"{nome} {fase} janelas={hosts.Count} hosts={string.Join(",",hosts)} processos={qtd} protegidas={protegidas}\n");
+            File.AppendAllText(log, $"{nome} {fase} janelas={hosts.Count} hosts={string.Join(",",hosts)} processos={qtd} protegidas={protegidas} modais={modais} erros={erros} documentos={documentos}\n");
             if (extensao && nome != "Telegram" && fase is "durante" or "nova abertura")
                 return hosts.Count == 0 || protegidas != hosts.Count || qtd > 0;
             return (hosts.Count > 0 || qtd > 0) && protegidas == 0;
@@ -71,6 +77,8 @@ public partial class ServicoSistemaTestes
         foreach (var nome in nomes) if (Medir(nome,"nova abertura")) falhas.Add(nome + " reabertura");
         Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
         await _s.EsperarSemBloqueioAsync();
+        await Task.Delay(2500);
+        foreach (var nome in nomes) Medir(nome, "expiração");
         foreach (var nome in nomes) Abrir(nome);
         await Task.Delay(10000);
         foreach (var nome in nomes) if (!Medir(nome,"depois")) falhas.Add(nome + " sem retorno");
