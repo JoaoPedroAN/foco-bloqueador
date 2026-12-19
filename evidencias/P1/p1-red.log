@@ -1,0 +1,17 @@
+  Foco.Nucleo -> repo\windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> repo\windows\Foco.Servico\bin\Release\net10.0\Foco.Servico.dll
+  Foco.Sistema.Testes -> repo\windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll
+Execução de teste para repo\windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:08.39]     Foco.Sistema.Testes.RecuperacaoIsoladaTestes.RemocaoDistinguePrazoDeSaida(comando: "Start-Sleep -Seconds 30", limite: 4000, esperado: 124) [FAIL]
+  Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.RemocaoDistinguePrazoDeSaida(comando: "Start-Sleep -Seconds 30", limite: 4000, esperado: 124) [4 s]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values differ
+Expected: 124
+Actual:   -1
+  Rastreamento de pilha:
+     at Foco.Sistema.Testes.RecuperacaoIsoladaTestes.RemocaoDistinguePrazoDeSaida(String comando, Int32 limite, Int32 esperado) in repo\windows\Foco.Sistema.Testes\RecuperacaoIsoladaTestes.cs:line 51
+   at InvokeStub_RecuperacaoIsoladaTestes.RemocaoDistinguePrazoDeSaida(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Com falha! – Com falha:     1, Aprovado:     2, Ignorado:     0, Total:     3, Duração: 7 s - Foco.Sistema.Testes.dll (net10.0)

@@ -39,6 +39,20 @@ public class RecuperacaoIsoladaTestes
         Assert.False(ProvasDoRunner.ConferirDns(() => [IPAddress.Any, IPAddress.Loopback]));
     }
 
+    [Theory]
+    [InlineData("Start-Sleep -Seconds 30", 4000, 124)]
+    [InlineData("exit -1", 20000, -1)]
+    [InlineData("exit 0", 20000, 0)]
+    public void RemocaoDistinguePrazoDeSaida(string comando, int limite, int esperado)
+    {
+        // Processo descartável, sem chamar o serviço ou o script de instalação.
+        var r = ProvasDoRunner.Executar("powershell.exe",
+            $"-NoProfile -NonInteractive -Command \"Write-Output 'FOCO_ETAPA=status'; {comando}\"", limite);
+        Assert.Equal(esperado, r.Codigo);
+        Assert.Contains("FOCO_ETAPA=status", r.Saida);
+        Assert.Equal(esperado == 124, r.Saida.Contains("FOCO_PRAZO"));
+    }
+
     [Fact]
     public void DesinstalacaoExigeEstadoEExclusao()
     {

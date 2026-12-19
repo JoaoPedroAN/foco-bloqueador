@@ -42,3 +42,4 @@
 ## Diário de passagem de trabalho · UTC
 
 - [x] 2026-12-19 07:12 · Preparação. Origem e master local/remoto conferidos em f68f1c6. [Suíte 456d34e](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50433653843) com 591 unidades e 32 casos de sistema. [Diagnóstico separado](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50434584529) falhou em Firefox e DoH. Próximo passo 1.1, rastrear código -1 no [run 50433673146](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50433673146) entre ServicoFixture, ProvasDoRunner.Executar e ferramentas/instalar-servico.ps1.
+- [x] 2026-12-19 07:14 · 1.1 vermelho. Atraso de um processo descartável reproduziu resultado indistinguível de saída voluntária -1. [1 falha em 3](evidencias/P1/p1-red.log). Próximo passo distinguir prazo excedido e registrar a última fase da remoção sem expor dados.
