@@ -79,7 +79,7 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
         }
         await _s.UsarListaDeProducao();
         await using var chrome = await CdpSessao.IniciarAsync(Chrome());
-        async Task Bing(string fase)
+        async Task<string?> Bing(string fase)
         {
             await chrome.NavegarAsync("https://www.bing.com/account/general?setlang=en-US");
             var pagina = await chrome.LerPaginaAsync();
@@ -91,13 +91,14 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             });
             var selecao = r.GetProperty("result").GetProperty("result").GetProperty("value").GetString();
             File.AppendAllText(arquivo, $"Bing {fase} SafeSearch={pagina.Texto.Contains("SafeSearch")} seleção={selecao}\n");
+            return selecao;
         }
-        await Bing("antes");
+        var inicial = await Bing("antes");
         var antes = Provar("antes");
         await _s.GarantirSessao();
         Assert.True(EsperarAte(() => new SistemaDnsRedeWindows().RegrasFirewallAtivas(GrupoFirewall, _s.Exe!), TimeSpan.FromSeconds(15)));
         var durante = Provar("durante");
-        await Bing("durante");
+        var ativo = await Bing("durante");
         var segundos = (await _s.Status()).GetProperty("restanteSegundos").GetDouble();
         Assert.True(segundos > 4);
         await Task.Delay(TimeSpan.FromSeconds(segundos - 3));
@@ -109,11 +110,20 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
         var maior = 0L;
         var sucessos = 0;
         var falhas = 0;
+        var externas = new List<Task<string>>();
         while (tempo.Elapsed.TotalSeconds < 32)
         {
             if (tempo.Elapsed.TotalSeconds >= 14) trava.Dispose();
-            var tarefa = Task.Run(() => Executar("powershell.exe",
-                "-NoProfile -Command \"Resolve-DnsName example.com -Type A -Server 8.8.8.8 -NoHostsFile -DnsOnly -QuickTimeout -ErrorAction Stop\"", 5000));
+            if (externas.Count == 0 || externas[^1].IsCompleted)
+            {
+                var inicio = tempo.ElapsedMilliseconds;
+                externas.Add(Task.Run(() =>
+                {
+                    var resposta = Executar("powershell.exe",
+                "-NoProfile -Command \"Resolve-DnsName example.com -Type A -Server 8.8.8.8 -NoHostsFile -DnsOnly -QuickTimeout -ErrorAction Stop\"", 5000);
+                    return $"{inicio}-{tempo.ElapsedMilliseconds}ms externo={resposta.Codigo}";
+                }));
+            }
             var local = Executar("powershell.exe",
                 "-NoProfile -Command \"Clear-DnsClientCache; (Resolve-DnsName example.com -Type A -DnsOnly -ErrorAction Stop).IPAddress\"", 5000);
             var instante = tempo.ElapsedMilliseconds;
@@ -124,21 +134,29 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
                 ultimo = instante;
             }
             else falhas++;
-            File.AppendAllText(arquivo, $"{instante}ms sistema={local.Codigo} externo={(await tarefa).Codigo}\n");
+            File.AppendAllText(arquivo, $"{instante}ms sistema={local.Codigo}\n");
             await Task.Delay(250);
         }
+        File.AppendAllLines(arquivo, await Task.WhenAll(externas));
         File.AppendAllText(arquivo, $"Sucessos={sucessos} falhas={falhas} maior intervalo entre sucessos={maior}ms\n");
         await _s.EsperarSemBloqueioAsync();
         var depois = Provar("depois");
-        await Bing("depois");
-        Assert.True(sucessos > 2 && falhas == 0);
-        Assert.Contains("Local=forcado", durante);
+        var final = await Bing("depois");
+        var falhasProva = new List<string>();
+        if (sucessos <= 2 || falhas != 0) falhasProva.Add("resolução do sistema");
+        if (!durante.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains("Local=forcado"))
+            falhasProva.Add("filtro local");
+        if (inicial?.Contains("adlt_set_moderate") != true || ativo?.Contains("adlt_set_strict") != true
+            || final?.Contains("adlt_set_moderate") != true) falhasProva.Add("Bing Moderate/Strict/Moderate");
         foreach (var tipo in new[] { "UDP53", "TCP53", "TCP853", "UDP853", "DoH" })
         {
-            Assert.Contains(tipo + "=resposta", antes);
-            Assert.Contains(tipo + "=resposta", depois);
-            Assert.Matches(tipo + "=(Timeout|TimeoutError|PermissionError|ConnectionRefusedError)", durante);
+            bool Tem(string fase, string valor) =>
+                fase.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains(tipo + "=" + valor);
+            if (!Tem(antes, "resposta") || !Tem(depois, "resposta") ||
+                !(Tem(durante, "Timeout") || Tem(durante, "TimeoutError") || Tem(durante, "PermissionError10013")))
+                falhasProva.Add(tipo);
         }
+        Assert.True(falhasProva.Count == 0, string.Join(", ", falhasProva));
     }
 
     [FatoSistema, Trait("Categoria", "Sistema")]

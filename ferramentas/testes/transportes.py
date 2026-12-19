@@ -2,6 +2,7 @@
 import concurrent.futures
 import os
 import sys
+from erro_transporte import classificar
 import dns.message
 import dns.query
 import dns.rdatatype
@@ -28,9 +29,7 @@ def executar(nome):
         alias = any("forcesafesearch.google.com." in r.to_text() for r in resp.answer)
         return nome + ("=forcado" if alias else "=resposta")
     except Exception as exc:
-        if getattr(exc, "winerror", None) == 10013:
-            return nome + "=PermissionError"
-        return nome + "=" + type(exc).__name__ + str(getattr(exc, "winerror", "") or "")
+        return nome + "=" + classificar(exc)
 
 with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
     print(fase, *pool.map(executar, alvos))

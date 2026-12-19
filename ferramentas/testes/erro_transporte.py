@@ -1,4 +1,5 @@
 def classificar(exc):
-    if getattr(exc, "winerror", None) == 10013:
-        return "PermissionError"
-    return type(exc).__name__ + str(getattr(exc, "winerror", "") or "")
+    codigo = getattr(exc, "winerror", None) or getattr(exc, "errno", None)
+    if codigo == 10013 and isinstance(exc, OSError):
+        return "PermissionError10013"
+    return type(exc).__name__ + (str(codigo) if isinstance(codigo, int) else "")
