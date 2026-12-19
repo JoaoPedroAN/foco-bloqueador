@@ -8,8 +8,9 @@
 - [x] [RED 5512a27](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50487855699): DEV 255 passaram, duas falhas, zero ignorados. `ConsentimentoVpnTeste`: sem callback não pediu fechamento e entregou pacote de 48 bytes após fechar. Três controles verdes, incluindo quatro falhas alternadas e expiração. `evidencias-unitarios/vpn-Dev.png` e XML. PROD e AVDs não executados nesse RED.
 - [x] [RED repetido 1d8056b](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50488271987): mesmas duas falhas antes dos AVDs. Incluído cenário `troca`, com uma VPN apenas no alvo debug, sem rotas, DNS ou leitura de tráfego.
 - [x] [Candidato 770fa88](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50489929459): apenas CicloVpn.kt e EstadoReconexaoVpn.kt alterados após o RED. JVM 513 aprovados, 0 falhas, 1 ignorado. Troca: recusa e autorização observadas, mas o atalho DEV não produziu log nem túnel. Reboot offline: estado do pacote passou de `stopped=false notLaunched=false` a `stopped=true notLaunched=true`, sem PID após o boot. Não forçar abertura. Causa da mudança ainda não comprovada.
-- [ ] Repetir troca entregando explicitamente os extras DEV via SINGLE_TOP à tela aberta; exigir também confirmação de início no log. Manter todas as asserções e prazos anteriores.
-- [ ] Repetir suíte, comparar provas, registrar SHA para revisão independente e reportar antes da etapa 3.
+- [x] [Suíte beb42d6](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50491349650/attempts/1): 513 JVM aprovados, 0 falhas, 1 ignorado. Novos 5/5 em cada variante. 21/21 instrumentados. Troca com SINGLE_TOP, recusa, aceite, DNS seletivo, liberação e três amostras em 15 s passaram. Rede, painel e agenda passaram. A05 e reboot offline falharam. CI vermelha.
+- [x] [Provas e entrega à revisão](revisoes/android/etapa-02-beb42d6.md). Repetição isolada do reboot no mesmo SHA também falhou, com pacote marcado parado e sem processo. Não confundir ausência de túnel com liberação demonstrada.
+- [ ] Isolar o motivo da mudança de estado no boot sem forçar reativação. Revisão independente e rodadas para graves/maiores. Não integrar. Próxima frente após reporte: 3 — agenda.
 
 ## Execução 01 — estabilidade e liberação (base 455aadb)
 
@@ -77,7 +78,8 @@ Atualizado em 19/12/2026 · [Resumo para a próxima IA](RESUMO-IA-ANDROID.md) ·
 
 - [x] 6b2b5c2: início offline pela interface, sem atalho de sessão. Avisos, fim confirmado persistido, contagem após Home, ressincronização e liberação. Permissões pré-configuradas no AVD.
 - [ ] Comprovar reabertura após morte do processo, não apenas retorno de Home.
-- [ ] Testar recusa e substituição consentida de outra VPN no AVD. Conferir avisos de bateria, administrador e configurações restritas. Não declarar autorização apenas por inferência.
+- [x] Recusa e substituição consentida de outra VPN de teste em AVD via diálogos reais em beb42d6. Não extrapolar para VPN comercial.
+- [ ] Conferir avisos de bateria, administrador e configurações restritas. Não declarar autorização apenas por inferência.
 - [ ] Repetir alteração de agenda entre abertura e confirmação, janelas contíguas e meia-noite. Mudança de término deve exigir nova confirmação. Validar edição com teclado e retirada de itens somente fora da sessão.
 
 ### P2 · Compatibilidade e manutenção
@@ -99,7 +101,7 @@ Cada linha pede um parecer com SHA, evidências, achados por severidade, critér
 
 ## 5. Condições para liberar uma versão
 
-- [ ] CI integral verde, com testes JVM, instrumentados e cinco cenários do workflow (incluindo painel). Conferir contagens, ignorados, capturas e logs. Não usar apenas o resumo instrumentado.
+- [ ] CI integral verde, com testes JVM, instrumentados e seis cenários do workflow (incluindo painel e troca). Conferir contagens, ignorados, capturas e logs. Não usar apenas o resumo instrumentado.
 - [ ] A05 resolvida conforme decisão autorizada, R4 comprovada nos cenários de erro, pendências críticas encerradas e revisão independente favorável.
 - [ ] Somente após desbloqueio, integrar e validar PROD sem atalhos DEV. Identificar APK de distribuição, assinatura e SHA-256. Não publicar chaves ou usar APK Debug para distribuição.
 - [ ] Atualizar [roteiro do celular](android/ROTEIRO-TESTE-CELULAR.md) e procedimento de recuperação. A07 exige autorização específica e supervisão do usuário. Não instalar nesta etapa.
