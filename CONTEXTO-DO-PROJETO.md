@@ -2,7 +2,7 @@
 
 ## Windows · 19/12/2026 · prioridade 1.5
 
-Consulte o fim de [CHECKLIST-WINDOWS.md](CHECKLIST-WINDOWS.md) no master público antes das notas históricas. Uma limpeza por outro processo pode deixar permissões antigas na memória do serviço. Duas regressões em 608b1b6, corrigidas localmente. Validar no Actions a captura, a recriação e a devolução exata. Sem instalação pessoal ou liberação de produção.
+Consulte o fim de [CHECKLIST-WINDOWS.md](CHECKLIST-WINDOWS.md) no master público antes das notas históricas. P1.5 concluída nos testes: duas regressões em 608b1b6 e correção em 0d69858 para descartar permissões antigas em memória após limpeza concluída por outro processo. As execuções 50473583207 e 50475062296 confirmaram a devolução exata após recriação do serviço. Em b6473b0, a limpeza dos perfis temporários do teste tolera arquivos brevemente em uso. O diagnóstico separado 50475068865 continua reprovado no Firefox com visita anterior. Próximo passo: revisão independente de P1.1, P1.5 e P4.2. Sem instalação pessoal ou liberação de produção.
 
 Teste isolado: `dotnet test windows/Foco.sln -c Release --filter "Categoria!=Sistema&Categoria!=PoliticasExperimental&Categoria!=HostsFirefoxExperimental&Categoria!=DiagnosticoR4&FullyQualifiedName!~Ferramentas_CapturarTela"`. Testes de sistema e diagnósticos reais exclusivamente no Actions.
 
