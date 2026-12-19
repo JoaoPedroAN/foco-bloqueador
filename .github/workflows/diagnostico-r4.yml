@@ -84,7 +84,7 @@ jobs:
         if: matrix.caso == 'W04_AlvoVisitadoNosQuatro' || matrix.caso == 'W02_VideoNosQuatro' || matrix.caso == 'P3_Brave'
         run: choco install brave --yes --no-progress
         continue-on-error: true
-      - name: Aplicativos oficiais apenas em runner descartável
+      - name: Aplicativos oficiais apenas em runner descartï¿½vel
         if: matrix.caso == 'W07_Loja'
         env:
           AUTORIZAR_LOJA: ${{ inputs.loja }}
@@ -115,10 +115,17 @@ jobs:
                 }
               }
             }
-            # Os resultados da Store sÃ£o independentes da prova do Telegram portÃ¡til..
+            Start-Sleep -Seconds 5
+            foreach ($nome in 'Instagram','TikTok','Telegram') {
+              $itens = @(Get-StartApps | Where-Object { $_.Name -match "^$nome( Desktop)?$" })
+              "$nome atalhos=$($itens.Count)" | Add-Content provas/loja.log -Encoding UTF8
+              if ($itens.Count -eq 1 -and $itens[0].AppID -match '^[A-Za-z0-9_.!\-]+$') {
+                "FOCO_LOJA_$nome=$($itens[0].AppID)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+              }
+            }
             exit 0
           }
-          throw 'Exige WinGet e aceite manual para os três aplicativos'
+          throw 'Exige WinGet e aceite manual para os trÃªs aplicativos'
       - name: ${{ matrix.caso }}
         env:
           CASO: ${{ matrix.caso }}
