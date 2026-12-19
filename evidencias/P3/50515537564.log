@@ -1,0 +1,3 @@
+{"alvo_http": 200, "alvo_ok": true, "extensao": true, "fase": "antes", "pdf_http": 200, "pdf_interrupcoes": 0, "pdf_renderizado": true, "pdf_tentativa": 1}
+{"alvo_ok": true, "extensao": true, "fase": "durante", "interceptado": true, "pdf_http": 200, "pdf_interrupcoes": 0, "pdf_renderizado": true, "pdf_tentativa": 1}
+{"alvo_http": 200, "alvo_ok": true, "extensao": true, "fase": "depois", "pdf_http": 200, "pdf_interrupcoes": 0, "pdf_renderizado": true, "pdf_tentativa": 1}
