@@ -1,0 +1,17 @@
+  Foco.Nucleo -> repo\windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> repo\windows\Foco.Servico\bin\Release\net10.0\Foco.Servico.dll
+  Foco.Sistema.Testes -> repo\windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll
+Execução de teste para repo\windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:01.38]     Foco.Sistema.Testes.RecuperacaoIsoladaTestes.RemocaoExigeSequenciaConfirmada [FAIL]
+  Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.RemocaoExigeSequenciaConfirmada [265 ms]
+  Mensagem de erro:
+   Assert.NotEqual() Failure: Values are equal
+Expected: Not 0
+Actual:       0
+  Rastreamento de pilha:
+     at Foco.Sistema.Testes.RecuperacaoIsoladaTestes.RemocaoExigeSequenciaConfirmada() in repo\windows\Foco.Sistema.Testes\RecuperacaoIsoladaTestes.cs:line 65
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Com falha! – Com falha:     1, Aprovado:     0, Ignorado:     0, Total:     1, Duração: 265 ms - Foco.Sistema.Testes.dll (net10.0)

@@ -54,6 +54,23 @@ public class RecuperacaoIsoladaTestes
     }
 
     [Fact]
+    public void RemocaoExigeSequenciaConfirmada()
+    {
+        string[] fases = ["status", "originais", "parada", "aguardar", "excluir", "conferir", "ausente"];
+        string Log(IEnumerable<string> itens) => string.Join("\n", itens.Select((f,i) => $"FOCO_ETAPA={f} {i}ms"));
+        Assert.Equal(0, ServicoFixture.ConferirRemocao(0, Log(fases), null));
+        for (int i = 0; i < fases.Length; i++)
+        {
+            var parcial = Log(fases.Take(i));
+            Assert.NotEqual(0, ServicoFixture.ConferirRemocao(0, parcial, null));
+            Assert.NotEqual(0, ServicoFixture.ConferirRemocao(0, Log(fases.Where((_,j) => j != i)), null));
+        }
+        Assert.NotEqual(0, ServicoFixture.ConferirRemocao(0, Log(fases.Reverse()), null));
+        Assert.NotEqual(0, ServicoFixture.ConferirRemocao(0, "FOCO_PRAZO\n" + Log(fases), null));
+        Assert.Equal(124, ServicoFixture.ConferirRemocao(124, Log(fases), null));
+    }
+
+    [Fact]
     public void DesinstalacaoExigeEstadoEExclusao()
     {
         var script = File.ReadAllText(Path.Combine(ProvasDoRunner.RaizDoRepositorio(),"ferramentas","instalar-servico.ps1"));
