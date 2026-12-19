@@ -112,7 +112,7 @@ def observe_boot(initial, check):
     photo("apos-boot")
 
 
-def offline(reboot=True):
+def offline(reboot=True, panel=False):
     prepare()
     sh("cmd connectivity airplane-mode enable")
     sh("svc wifi disable; svc data disable")
@@ -120,10 +120,14 @@ def offline(reboot=True):
     log(sh("ip -4 route show table all"))
     wait(lambda: not sh("ip -4 route show table all | grep -E '^default .*dev (wlan|rmnet|eth)'"))
     assert not resolves("example.com")
-    sh(f"am start -W -n {main} --ei sessao_min 4 --es bloquear_extra instagram.com --es bloquear_pacote br.foco.alvo")
+    if panel:
+        prepare_list()
+        confirmed = start_panel()
+    else:
+        sh(f"am start -W -n {main} --ei sessao_min 4 --es bloquear_extra instagram.com --es bloquear_pacote br.foco.alvo")
     wait(vpn)
     initial = state()
-    assert initial["iniciadaSemRede"] and initial["duracaoSegundos"] == 240
+    assert initial["iniciadaSemRede"] and initial["duracaoSegundos"] == (180 if panel else 240)
     log("início sem rede")
     photo("offline-inicio")
     log("fim salvo=" + initial["fimUtc"])
@@ -138,6 +142,12 @@ def offline(reboot=True):
             failures.append(label)
             log(f"FALHA: {label}: {error}")
 
+    if panel:
+        check("fim confirmado salvo", lambda: sh(f"date -d @{int(end)} +%H:%M") == confirmed)
+        sh("input keyevent HOME")
+        sh("am start -W -n " + main)
+        check("contagem no painel", lambda: any(re.fullmatch(r"00:0[012]:[0-5]\d", n.get("text", "")) for n in nodes()), 12)
+        photo("painel-contagem")
     if reboot:
         observe_boot(initial, check)
     sh("cmd connectivity airplane-mode disable; svc wifi disable; svc data enable")
@@ -213,22 +223,52 @@ def click(label):
     raise AssertionError(label)
 
 
-def alarm():
-    # O AVD da agenda não herda a lista da sessão offline.
+def prepare_list():
+    # Cada AVD recebe a própria lista e a Acessibilidade de teste.
     fixture = {"grupos": [{"id": "agenda", "nome": "Agenda", "ativo": True,
                            "dominios": ["instagram.com"], "pacotesAndroid": ["br.foco.alvo"]}]}
     adb("shell", "run-as " + pkg + " mkdir -p files")
     adb("shell", f"echo '{json.dumps(fixture)}' | run-as {pkg} tee files/lista.json")
     assert json.loads(sh("run-as " + pkg + " cat files/lista.json")) == fixture
-    prepare()
-    sh("appops set " + pkg + " SCHEDULE_EXACT_ALARM allow")
     sh("settings put secure enabled_accessibility_services " + component + "FocoAcessibilidade")
     sh("settings put secure accessibility_enabled 1")
     time.sleep(3)
+
+
+def open_panel():
     sh("am start -W -n " + main)
     click("VPN: verificar se necessário")
     click("Continuar para VPN")
     sh("input swipe 340 350 340 1100 350")
+
+
+def start_panel():
+    open_panel()
+    click("3 min")
+    wait(lambda: int(sh("date +%s")) % 60 < 45)
+    click("Revisar sessão")
+    texts = [n.get("text", "") for n in nodes()]
+    photo("painel-confirmacao")
+    assert any(t.startswith("Horário estimado pelo relógio do aparelho") for t in texts)
+    assert "Sem proteção adicional contra desinstalação." in texts
+    match = re.search(r"Não será possível parar até (\d\d:\d\d)", " ".join(texts))
+    assert match and not vpn()
+    log("painel offline, término apresentado=" + match[1])
+    click("Confirmar")
+    return match[1]
+
+
+def worker_time():
+    lines = sh("logcat -d -v epoch -s FocoAgenda:I")
+    matches = re.findall(r"^\s*(\d+\.\d+) .*Worker tentativa=0 resultado=OCIOSA", lines, re.M)
+    return float(matches[-1]) if matches else None
+
+
+def alarm():
+    prepare()
+    sh("appops set " + pkg + " SCHEDULE_EXACT_ALARM allow")
+    prepare_list()
+    open_panel()
     click("Horários")
     sh("input swipe 350 1050 350 250 350")
     start = (int(sh("date +%s")) // 60 + 3) * 60
@@ -246,7 +286,9 @@ def alarm():
     photo("agenda-real")
     log(f"programado {start} a {end}")
     sh("input keyevent HOME")
-    wait(lambda: "Worker tentativa=" in logs(), 60)
+    wait(worker_time, 60)
+    first = worker_time()
+    log(f"Worker inicial epoch={first}")
     (out / "antes-boot.txt").write_text(logs())
     assert not vpn()
     boot()
@@ -275,10 +317,27 @@ def alarm():
     time.sleep(3)
     assert "br.foco.alvo/" in sh("dumpsys activity activities | grep topResumedActivity")
     photo("agenda-livre")
+    # Não disparar o trabalho por comando. Aguardar o agendamento real após o boot.
+    due = first + 900
+    try:
+        while True:
+            second = worker_time()
+            if second and second >= due:
+                log(f"Worker OCIOSA epoch={second} intervalo={second-first:.3f}s atraso={second-due:.3f}s")
+                break
+            assert not vpn(), "túnel fora da janela"
+            if int(sh("date +%s")) > due + 300:
+                raise TimeoutError("ciclo periódico não observado em 15 min + 5 min de tolerância")
+            time.sleep(5)
+    finally:
+        (out / "worker.txt").write_text(sh("dumpsys jobscheduler | grep -i -C 3 br.foco.bloqueador.dev"))
+    time.sleep(5)
+    assert not vpn() and resolves("instagram.com")
     assert blocked
 
 
-scenario = {"offline": offline, "rede": lambda: offline(False), "agenda": alarm}[sys.argv[2]]
+scenario = {"offline": offline, "rede": lambda: offline(False), "agenda": alarm,
+            "painel": lambda: offline(False, panel=True)}[sys.argv[2]]
 try:
     scenario()
 except Exception:
