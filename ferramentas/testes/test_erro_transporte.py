@@ -8,4 +8,3 @@ class Transporte(unittest.TestCase):
         self.assertEqual("OSError", classificar(OSError("desconhecido")))
         self.assertEqual("TimeoutError", classificar(TimeoutError()))
         self.assertEqual("PermissionError13", classificar(PermissionError(13, "negado")))
-

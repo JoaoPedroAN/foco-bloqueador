@@ -5,4 +5,3 @@ def classificar(exc):
     if codigo == 10061 and isinstance(exc, OSError):
         return "ConnectionRefusedError10061"
     return type(exc).__name__ + (str(codigo) if isinstance(codigo, int) else "")
-

@@ -65,9 +65,13 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             throw;
         }
     }
-    internal static string EstadoBing(string texto, string marcado) =>
-        marcado.Contains("adlt_set_moderate") ? "Moderate" :
-        marcado.Contains("adlt_set_strict") ? "Strict" : "Inconclusivo";
+    internal static string EstadoBing(string texto, string marcado)
+    {
+        var imposto = texto.Contains("requires a strict Bing SafeSearch setting", StringComparison.OrdinalIgnoreCase);
+        if (marcado == "adlt_set_moderate" && !imposto) return "Moderate";
+        if (marcado == "adlt_set_strict" || (imposto && marcado == "")) return "Strict";
+        return "Inconclusivo";
+    }
 
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
     public async Task W09_TransportesEContencao()
@@ -90,12 +94,15 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             await chrome.SalvarScreenshotAsync($"bing-{fase}.png");
             var r = await chrome.EnviarAsync("Runtime.evaluate", new
             {
-                expression = "JSON.stringify([...document.querySelectorAll('input[type=radio]:checked')].slice(0,3).map(e=>[e.id,e.value,e.disabled]))",
+                expression = "[...document.querySelectorAll('input[type=radio]:checked')].map(e=>e.id).filter(id=>id.startsWith('adlt_set_')).join(',')",
                 returnByValue = true
             });
             var selecao = r.GetProperty("result").GetProperty("result").GetProperty("value").GetString();
-            File.AppendAllText(arquivo, $"Bing {fase} SafeSearch={pagina.Texto.Contains("SafeSearch")} seleção={selecao}\n");
-            return selecao;
+            var estado = pagina.Url.StartsWith("https://www.bing.com/account/general", StringComparison.OrdinalIgnoreCase)
+                && chrome.DocumentosHttpOk.Contains(pagina.Url) && selecao is not null
+                ? EstadoBing(pagina.Texto, selecao) : "Inconclusivo";
+            File.AppendAllText(arquivo, $"Bing {fase} estado={estado} seleção={selecao}\n");
+            return estado;
         }
         var inicial = await Bing("antes");
         var antes = Provar("antes");
@@ -124,7 +131,7 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
                 externas.Add(Task.Run(() =>
                 {
                     var resposta = Executar("powershell.exe",
-                "-NoProfile -Command \"Resolve-DnsName example.com -Type A -Server 8.8.8.8 -NoHostsFile -DnsOnly -QuickTimeout -ErrorAction Stop\"", 5000);
+                        "-NoProfile -Command \"Resolve-DnsName example.com -Type A -Server 8.8.8.8 -NoHostsFile -DnsOnly -QuickTimeout -ErrorAction Stop\"", 5000);
                     return $"{inicio}-{tempo.ElapsedMilliseconds}ms externo={resposta.Codigo}";
                 }));
             }
@@ -146,12 +153,19 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
         await _s.EsperarSemBloqueioAsync();
         var depois = Provar("depois");
         var final = await Bing("depois");
+        // Medir eventual liberação tardia sem converter a falha inicial em sucesso.
+        for (var i = 1; final != "Moderate" && i <= 4; i++)
+        {
+            await Task.Delay(5000);
+            var nova = await Bing($"reteste-{i}");
+            File.AppendAllText(arquivo, $"Reteste {i} em {tempo.ElapsedMilliseconds}ms desde início da contenção.\n");
+            if (nova == "Moderate") break;
+        }
         var falhasProva = new List<string>();
         if (sucessos <= 2 || falhas != 0) falhasProva.Add("resolução do sistema");
         if (!durante.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains("Local=forcado"))
             falhasProva.Add("filtro local");
-        if (inicial?.Contains("adlt_set_moderate") != true || ativo?.Contains("adlt_set_strict") != true
-            || final?.Contains("adlt_set_moderate") != true) falhasProva.Add("Bing Moderate/Strict/Moderate");
+        if (inicial != "Moderate" || ativo != "Strict" || final != "Moderate") falhasProva.Add("Bing Moderate/Strict/Moderate");
         foreach (var tipo in new[] { "UDP53", "TCP53", "TCP853", "UDP853", "DoH" })
         {
             bool Tem(string fase, string valor) =>
