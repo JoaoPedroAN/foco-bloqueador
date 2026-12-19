@@ -1,5 +1,7 @@
 # Foco Bloqueador — contexto para a próxima IA
 
+**Atualização de 19/12/2026 — prevalece sobre a base histórica abaixo.** Consulte o [registro de 6b2b5c2](revisoes/android/execucao-6b2b5c2.md) e o checklist. Prazo restaurado corrigido em JVM. Reboot offline passou uma vez e voltou a falhar. Priorizar a identificação da causa sem ampliar persistência. Painel offline e segundo ciclo periódico ocioso passaram. CI global vermelha; suspensões mantidas. Revisão independente pendente.
+
 **Entrega de 19/12/2026. Escopo exclusivo do Android.** Este arquivo pode ser enviado sozinho a uma IA sem acesso à conversa anterior.
 
 ## Missão

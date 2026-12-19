@@ -6,10 +6,10 @@ Atualizado em 19/12/2026 · [Resumo para a próxima IA](RESUMO-IA-ANDROID.md) ·
 
 ## 1. Antes de editar
 
-- [ ] Confirmar que o origin é https://github.com/JoaoPedroAN/foco-bloqueador.git e a branch é `android`. Comparar `git status -sb`, `git rev-parse HEAD`, `git ls-remote origin refs/heads/android` e `gh run list -b android -L 5`. Identificar mudanças posteriores a esta entrega.
-- [ ] Ler [PLANO.md](PLANO.md) §§ 3.2, 4, 6 e 9.1, [critérios prévios](android/VALIDACAO-POS-PARECER.md), [pendências](PENDENCIAS.md) e [workflow](.github/workflows/android.yml). O histórico em [CONTEXTO-ANDROID](android/CONTEXTO-ANDROID.md) pode estar defasado.
-- [ ] Trabalhar em cópia independente do repositório público. Preservar arquivos modificados e não rastreados. Não usar as cópias privadas antigas. Não alterar o plano, o Windows ou o aparelho pessoal.
-- [ ] Separar implementação e revisão. Definir o SHA de cada parecer. Builds, testes, ADB e emuladores Android somente no GitHub Actions descartável. Não executar roteiros do AVD no computador do usuário.
+- [x] Conferência inicial: clone público independente, `android` limpa em aa33611, igual ao remoto. Cinco runs anteriores consultados. Apenas documentação desde 4339421. Repetir a conferência a cada entrega.
+- [x] Consultados [PLANO.md](PLANO.md) §§ 3.2, 4, 6 (Android) e 9.1, [critérios prévios](android/VALIDACAO-POS-PARECER.md), [pendências](PENDENCIAS.md), pareceres e [workflow](.github/workflows/android.yml).
+- [x] Trabalho isolado; nenhum arquivo local privado incorporado. Plano, Windows e dispositivos pessoais fora do escopo.
+- [x] Execução separada de aprovação independente. Builds, testes, ADB e emuladores Android somente no GitHub Actions descartável. Pareceres novos continuam pendentes (§4).
 
 ## 2. Base comprovada na implementação 4339421
 
@@ -26,28 +26,30 @@ Atualizado em 19/12/2026 · [Resumo para a próxima IA](RESUMO-IA-ANDROID.md) ·
 
 ### P0 · A01/A02/A06 — reboot durante sessão offline
 
-- [ ] Reproduzir o vermelho de [7e778ed](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50433372838) e [4339421](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50434714770). No primeiro faltou túnel em 45 s. No segundo faltou o log da agenda em 100 s, mesmo com autorização VPN. Não concluir a causa só pelo timeout.
-- [ ] Separar em [cenario-avd.py](android/ferramentas/cenario-avd.py) a observação do receptor da agenda, do receptor de sessão, da sessão persistida e do túnel. Conferir [AgendaAndroid.kt](android/app/src/main/kotlin/br/foco/bloqueador/AgendaAndroid.kt) e [FocoBootReceiver.kt](android/app/src/main/kotlin/br/foco/bloqueador/FocoBootReceiver.kt). Registrar início do sistema, primeiro desbloqueio, eventos, horário salvo e estado efetivo. Distinguir falha do teste de falha do app.
-- [ ] Continuar coletando evidências de retorno da rede e expiração mesmo se um evento faltar. Preservar o resultado vermelho de cada asserção perdida. Não aumentar apenas o timeout.
+- [x] Reproduzidos em b89f361 e 6b2b5c2 os sintomas de [7e778ed](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50433372838) e [4339421](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50434714770): sem túnel em 45 s e sem sinal da agenda em 100 s.
+- [x] [Roteiro](android/ferramentas/cenario-avd.py) separa sistema, primeiro desbloqueio observado, sinais de agenda e sessão, fim persistido e túnel. [Registro do executor](revisoes/android/execucao-6b2b5c2.md) explica o alcance dos sinais.
+- [x] A prova continuou até reconexão e expiração, preservando a reprovação por evento ausente.
+- [ ] Isolar a causa da entrega intermitente de boot. Não confundir com o defeito de prazo corrigido em bbeab69.
 - [ ] Criar regressão antes de corrigir a causa confirmada. Provar restauração dentro da sessão consentida, respeito à revogação, duração preservada, resolução seletiva e hora ressincronizada.
 - [ ] Provar R4 também quando o prazo vencer durante a recuperação. Túnel encerrado, rede e app-alvo livres, nenhuma reativação tardia. Registrar tempos, captura e logs em novo run.
 
 ### P0 · A05 — decisão de escopo e revisão de segurança
 
-- [ ] Comparar as evidências de Informações do Foco com o critério definido. Separar página acessível, estado do controle pai e operação de fato concluída. Não inferir parada forçada bem-sucedida pela captura.
+- [x] 4339421, artefato `evidencias-emulador` do run 50434714770: `a05-info-falha.xml` mostra Informações de Foco Dev, portanto falhou o critério de página. O pai clicável de “Force stop” estava desabilitado, o de “Uninstall” habilitado. Nenhuma ação concluída é demonstrada por esses nós. `a05-falha-ui.xml` mostra a lista de administradores, não uma confirmação. Manter a reprovação externa e a suspensão.
 - [ ] Verificar que configurações legítimas, outros apps e recuperação normal continuam disponíveis. Rever a divergência do §3.2 sobre bloqueio de conexões sem VPN e o impacto em R4.
 - [ ] Obter parecer independente sobre a compatibilidade do requisito com o controle legítimo do aparelho. Não ampliar persistência, impedir remoção ou revogação de permissões, nem aumentar controle administrativo. Se houver conflito, manter a suspensão e registrar a decisão de escopo necessária.
 - [ ] Exigir critérios aprovados e prova externa completa antes de reconsiderar A05. Não remover asserções para deixar a CI verde. Não criar tag de aprovação enquanto bloqueada.
 
 ### P1 · A08 — agenda e WorkManager
 
-- [ ] Observar um segundo ciclo periódico real após o intervalo de 15 minutos. Medir horário efetivo e distinguir atraso do sistema de falha do Worker.
+- [x] 6b2b5c2: segundo ciclo real OCIOSA após 900,167 s, sem falha nessa execução. Não comprova recuperação sob restrição de bateria.
 - [ ] Testar falha recuperável, limite de tentativas, economia de bateria e expiração durante tentativa pendente. Confirmar que o Worker não reabre túnel fora da janela.
 - [ ] Preservar os 31 casos compartilhados e repetir alarme real com app em segundo plano, reboot antes da janela, bloqueio e liberação. Conferir fuso, transição de dia, hora de rede, redução pendente e sobreposição manual.
 
 ### P1 · A06 — consentimento e painel
 
-- [ ] Iniciar offline pela interface completa, sem atalho DEV. Conferir aviso, horário efetivo confirmado, persistência, reabertura após morte do processo, contagem e ressincronização.
+- [x] 6b2b5c2: início offline pela interface, sem atalho de sessão. Avisos, fim confirmado persistido, contagem após Home, ressincronização e liberação. Permissões pré-configuradas no AVD.
+- [ ] Comprovar reabertura após morte do processo, não apenas retorno de Home.
 - [ ] Testar recusa e substituição consentida de outra VPN no AVD. Conferir avisos de bateria, administrador e configurações restritas. Não declarar autorização apenas por inferência.
 - [ ] Repetir alteração de agenda entre abertura e confirmação, janelas contíguas e meia-noite. Mudança de término deve exigir nova confirmação. Validar edição com teclado e retirada de itens somente fora da sessão.
 
@@ -70,7 +72,7 @@ Cada linha pede um parecer com SHA, evidências, achados por severidade, critér
 
 ## 5. Condições para liberar uma versão
 
-- [ ] CI integral verde, com testes JVM, instrumentados e quatro cenários do workflow. Conferir contagens, ignorados, capturas e logs. Não usar apenas o resumo instrumentado.
+- [ ] CI integral verde, com testes JVM, instrumentados e cinco cenários do workflow (incluindo painel). Conferir contagens, ignorados, capturas e logs. Não usar apenas o resumo instrumentado.
 - [ ] A05 resolvida conforme decisão autorizada, R4 comprovada nos cenários de erro, pendências críticas encerradas e revisão independente favorável.
 - [ ] Somente após desbloqueio, integrar e validar PROD sem atalhos DEV. Identificar APK de distribuição, assinatura e SHA-256. Não publicar chaves ou usar APK Debug para distribuição.
 - [ ] Atualizar [roteiro do celular](android/ROTEIRO-TESTE-CELULAR.md) e procedimento de recuperação. A07 exige autorização específica e supervisão do usuário. Não instalar nesta etapa.
@@ -79,6 +81,8 @@ Cada linha pede um parecer com SHA, evidências, achados por severidade, critér
 
 | Item | SHA | Run vermelho | Run após correção | Evidência | Parecer e pendência |
 |---|---|---|---|---|---|
-| Preencher uma linha por mudança | | | | | |
+| Observação offline | b89f361 | [50472851491](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50472851491) | — | Falhas acumuladas até R4 | Boot intermitente |
+| Prazo restaurado | 1751fb3 → bbeab69 | [50472979100](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50472979100) | [50473351219](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50473351219) | Duas regressões corrigidas, offline passou nesse run | A05 vermelha; revisar relógio inicial incorreto |
+| Painel e Worker | 6b2b5c2 | [50473587268](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50473587268) | — | [Painel e agenda passaram](revisoes/android/execucao-6b2b5c2.md) | Offline e A05 vermelhos; revisão independente pendente |
 
 Usar commits anonimizados por escopo, somente em `android` quando autorizado, sem force push. Conferir os arquivos preparados antes de publicar. Não incluir dados pessoais, segredos, APKs, capturas ou logs brutos na documentação pública.
