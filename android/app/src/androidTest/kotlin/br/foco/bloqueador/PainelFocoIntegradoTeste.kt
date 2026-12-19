@@ -37,12 +37,21 @@ class PainelFocoIntegradoTeste {
             regra.activityRule.scenario.recreate()
             regra.onNodeWithText("VPN: verificar se necess√°rio").performScrollTo().performClick()
             regra.onNodeWithText("Continuar para VPN").performClick()
-            val cancelar = device.wait(androidx.test.uiautomator.Until.findObject(
-                androidx.test.uiautomator.By.pkg("com.android.vpndialogs").text("Cancel")), 10_000)
-            requireNotNull(cancelar)
-            assertEquals("com.android.vpndialogs", cancelar.applicationPackage)
+            val cancelar = androidx.test.uiautomator.By.pkg("com.android.vpndialogs").text("Cancel")
+            assertTrue(device.wait(androidx.test.uiautomator.Until.hasObject(cancelar), 10_000))
             Shell.foto("a06-recusar-vpn")
-            cancelar.click()
+            // A janela pode ser recriada durante a captura. Obter os limites na ·rvore atual.
+            var tocou = false
+            regra.waitUntil(10_000) {
+                try {
+                    val centro = device.findObject(cancelar)?.visibleCenter
+                    if (centro != null) tocou = device.click(centro.x, centro.y)
+                    tocou
+                } catch (_: androidx.test.uiautomator.StaleObjectException) {
+                    false
+                }
+            }
+            assertTrue(device.wait(androidx.test.uiautomator.Until.gone(cancelar), 10_000))
             regra.waitUntil(10_000) {
                 regra.onAllNodesWithText("VPN: pendente").fetchSemanticsNodes().isNotEmpty()
             }

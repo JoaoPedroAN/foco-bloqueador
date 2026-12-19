@@ -373,14 +373,14 @@ fi
 echo 'P2_DnsAutomatico_FiltragemSeletiva PASSOU'
 
 # Item 2 (DURANTE a sessão): todas as 8 páginas da seção 3.2 bloqueadas.
-falha_info=0
+falha=0
 adb shell input keyevent KEYCODE_HOME >/dev/null
 abrir_info
 if aguardar 12 atividade '.BloqueioActivity' && aguardar 10 texto_visivel 'Bloqueado até'; then
   capturar a05-info-depois
   echo 'Trava_AbrirInfoDoApp_Fechada PASSOU'
 else
-  falha_info=1
+  falha=1
   echo 'Trava_AbrirInfoDoApp_Fechada FALHOU'
   capturar a05-info-falha
   ui_dump > "$saida/a05-info-falha.xml"
@@ -456,18 +456,25 @@ aguardar 100 boot_concluido
 boot=$(date +%s%3N)
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
-aguardar 40 vpn
+reboot_ok=1
+aguardar 60 vpn || reboot_ok=0
 tun=$(date +%s%3N)
+aguardar 25 bash -c "adb logcat -d -s FocoBoot:I | grep -F 'sessão ativa restaurada no boot'" || reboot_ok=0
 adb logcat -d -s FocoBoot:I FocoVpn:V FocoSessao:I > "$saida/a05-reboot-logcat.txt"
-grep -F 'sessão ativa restaurada no boot' "$saida/a05-reboot-logcat.txt"
+grep -F 'sessão ativa restaurada no boot' "$saida/a05-reboot-logcat.txt" || reboot_ok=0
 adb shell am start -W -n br.foco.alvo/.AlvoActivity >/dev/null
-aguardar 12 atividade '.BloqueioActivity'
-aguardar 10 texto_visivel 'Bloqueado até'
+aguardar 12 atividade '.BloqueioActivity' || reboot_ok=0
+aguardar 10 texto_visivel 'Bloqueado até' || reboot_ok=0
 bloqueio=$(date +%s%3N)
 capturar a05-reboot-bloqueio
+if (( reboot_ok )); then
 printf 'Trava_RebootReaplica PASSOU reboot_ms=%s boot_ate_vpn_ms=%s boot_ate_bloqueio_verificado_ms=%s\n' \
   "$((boot-inicio))" "$((tun-boot))" "$((bloqueio-boot))"
 
+else
+  echo 'Trava_RebootReaplica FALHOU'
+  falha=1
+fi
 # Item 1 & Item 2 (DEPOIS do fim): R4 sem intervenção manual com VPN orientada + todas as páginas livres + remoção UI do admin.
 aguardar 320 sem_vpn
 
@@ -507,4 +514,4 @@ echo 'Fim_TudoLiberado PASSOU'
 
 adb uninstall "$pacote" | grep -Fx Success
 echo 'Cleanup: desinstalação sem administrador PASSOU'
-exit "$falha_info"
+exit "$falha"
