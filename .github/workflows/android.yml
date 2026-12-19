@@ -85,6 +85,23 @@ jobs:
             cp app/build/test-results/test${variante}DebugUnitTest/*ConsentimentoVpnTeste.xml "$destino.xml"
           done
           test -s ../evidencias-runner/vpn-Dev.png
+      - name: Capturar regressões de agenda no Gradle mesmo com falha
+        if: always()
+        shell: bash
+        run: |
+          for variante in Dev Prod; do
+            base="app/build/reports/tests/test${variante}DebugUnitTest"
+            if [ ! -d "$base" ]; then continue; fi
+            arquivo=$(find "$base" -type f \( -name '*RecuperacaoAgendaTeste.html' -o -path '*RecuperacaoAgendaTeste/index.html' \) -print -quit)
+            test -s "$arquivo"
+            destino="$PWD/../evidencias-runner/agenda-$variante"
+            google-chrome --headless --disable-gpu --window-size=1440,1300 --virtual-time-budget=2000 \
+              --screenshot="$destino.png" "file://$PWD/$arquivo"
+            test -s "$destino.png"
+            cp app/build/test-results/test${variante}DebugUnitTest/*RecuperacaoAgendaTeste.xml "$destino.xml"
+            cp app/build/test-results/test${variante}DebugUnitTest/*AgendaCasosCompartilhadosTeste.xml "$destino-compartilhados.xml"
+          done
+          test -s ../evidencias-runner/agenda-Dev.png
       - uses: actions/upload-artifact@v5
         if: always()
         with:
