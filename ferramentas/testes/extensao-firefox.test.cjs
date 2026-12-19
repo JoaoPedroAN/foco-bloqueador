@@ -45,3 +45,22 @@ test('pausa mídia do domínio ou da página bloqueada e preserva outros vídeos
   c.pausar(video, 'https://example.org');
   assert.equal(video.pausas, 2);
 });
+
+test('retira a fonte direta até o fim e não sobrescreve troca feita pela página', () => {
+  for (const trocou of [false, true]) {
+    const c = iniciar();
+    const src = 'https://mdn.github.io/flower.webm';
+    const video = {
+      src, currentTime: 7, pause() {}, load() { this.currentTime = 0; },
+      getAttribute() { return this.src; }, removeAttribute() { this.src = null; },
+      setAttribute(_, v) { this.src = v; }
+    };
+    const restaurar = c.pausar(video, 'https://example.org');
+    assert.equal(video.src, null);
+    if (trocou) video.src = 'outro';
+    c.agora = 5000;
+    restaurar();
+    assert.equal(video.src, trocou ? 'outro' : src);
+    assert.equal(video.currentTime, trocou ? 0 : 7);
+  }
+});
