@@ -82,10 +82,18 @@ public partial class ServicoSistemaTestes
             Log($"pausa e tentativa de retomada: {inicial} → {final}");
             Assert.Equal(inicial, final);
             Assert.Equal("true", await Js("String(document.querySelector('video').paused)"));
-            await ff.NavegarAsync(NovaUrl(alvo));
-            Assert.Equal("true", await Js("String(location.protocol === 'moz-extension:' && document.body.innerText.includes('Foco: acesso pausado'))"));
-            Log("navegação previamente visitada: interceptada pela extensão");
-            await ff.SalvarScreenshotAsync("piloto-bloqueado.png");
+            var tentativa = NovaUrl(alvo);
+            var recebeuAlvo = false;
+            await ff.ObservarRespostasAsync(r =>
+            {
+                if (r.GetProperty("url").GetString() == tentativa && r.GetProperty("status").GetInt32() == 200)
+                    recebeuAlvo = true;
+            });
+            var destino = new Uri(await ff.DestinoEmNovaAbaAsync(tentativa));
+            Log($"destino={destino.Scheme} aviso={destino.AbsolutePath == "/bloqueado.html"} alvoHTTP200={recebeuAlvo}");
+            Assert.Equal("moz-extension", destino.Scheme);
+            Assert.Equal("/bloqueado.html", destino.AbsolutePath);
+            Assert.False(recebeuAlvo);
             await Drive("durante");
             Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
             if (tempo.Elapsed < fim) await Task.Delay(fim - tempo.Elapsed);
