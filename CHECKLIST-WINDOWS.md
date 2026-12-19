@@ -25,7 +25,7 @@
 - [ ] 2.4 Confirmar abertura e conteúdo de páginas permitidas antes, durante e depois.
 
 ## P3 · Avaliar bloqueios
-- [ ] 3.1 Investigar Firefox pré-aberto e reprodução já iniciada nos quatro navegadores.
+- [x] 3.1 Investigar Firefox pré-aberto e reprodução já iniciada nos quatro navegadores.
 - [x] 3.2 Medir limites de DNS externo e DoH com controles positivos e negativos.
 - [x] 3.3 Repetir ciclo de busca segura Google/Bing e confirmar liberação.
 - [ ] 3.4 Verificar aplicativos da loja e instalados pelo navegador quando disponíveis.
@@ -80,3 +80,4 @@ Depois, em P2, obter vídeo de teste autorizado sem login ou informações pesso
 - [x] 2026-12-19 09:16 UTC · 3.1 Preparado controle paralelo de perfil novo sem visita anterior ao servidor de vídeo, na mesma sessão dos quatro perfis antigos. Exigir reprodução após expiração nos oito perfis. Próximo passo rodar W02_VideoNosQuatro e confrontar com 50468937463. Drive sem chave em 50469627607.
 - [x] 2026-12-19 09:19 UTC · 2.1 [50469627607](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50469627607) em bb166b4, artefato 17302318146. [Métricas](evidencias/P2/50469627607.log). Sem chave e sem login, vídeo do Drive avançou 3017/3009/3009 ms e 91/90/90 quadros antes/durante/depois. PDF com erro antes e durante, renderizado depois. Run global reprovado. Próximo passo registrar falhas de navegação e esperar estabilidade do visualizador, sem aceitar só resposta 200.
 - [x] 2026-12-19 09:19 UTC · 2.2/2.4 O teste PDF agora espera duas leituras visíveis sucessivas e registra interrupções e número da tentativa, no máximo três. O teste da pasta só aceita URL pública sem parâmetros. Próximo passo repetir W02_DrivePublico com o mesmo endereço sem chave.
+- [x] 2026-12-19 09:21 UTC · 3.1 Investigação executada, com bloqueio reprovado. [50469755474](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50469755474) em 5d72ddd, artefato 17302552222. [Medições](evidencias/P3/50469755474.log) em oito perfis. Quatro novos sem quadros durante bloqueio, quatro antigos reproduziram até em nova carga. Oito reproduziram depois. Erro de mídia 4 sozinho não comprova causa. Manter W04 suspensa. Próximo passo examinar dados de conexão e memória temporária sem mudar as políticas. Aguardar Drive 50470030319 e Windows 50468524906.
