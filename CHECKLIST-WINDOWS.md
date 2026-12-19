@@ -21,7 +21,7 @@
 ## P2 · Preservar os estudos
 - [ ] 2.1 Provar reprodução de vídeo autorizado do Drive com avanço real do tempo.
 - [ ] 2.2 Verificar plataformas de estudo em uso sem publicar dados privados.
-- [ ] 2.3 Medir resolução e acesso seguro durante contenção e recuperação.
+- [x] 2.3 Medir resolução e acesso seguro durante contenção e recuperação.
 - [ ] 2.4 Confirmar abertura e conteúdo de páginas permitidas antes, durante e depois.
 
 ## P3 · Avaliar bloqueios
@@ -31,7 +31,7 @@
 - [ ] 3.4 Verificar aplicativos da loja e instalados pelo navegador quando disponíveis.
 
 ## P4 · Instalação e recuperação
-- [ ] 4.1 Consolidar pacote DEV e documentar diferenças de produção.
+- [x] 4.1 Consolidar pacote DEV e documentar diferenças de produção.
 - [ ] 4.2 Validar remoção limpa, inclusive após falhas e estado sujo.
 - [x] 4.3 Preparar orientação de recuperação em linguagem simples.
 - [ ] 4.4 Entregar provas para revisão independente pela orquestração. Registrar parecer quando disponível.
@@ -52,3 +52,6 @@
 - [x] 2026-12-19 07:27 · P2 iniciado [50459714059](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50459714059). P3.1 preparado W04_FirefoxTresPerfis para comparar na mesma sessão perfis iniciados antes com e sem visita ao alvo, e iniciado durante. Sem modificar configurações do navegador. Próximo passo conferir estudo.log e rodar os diagnósticos de P3.
 - [x] 2026-12-19 07:29 · 2.3 [15/15 sondas positivas](evidencias/P2/50459714059.log) em 9239b47, artefato 17298686855. 2.1/2.2/2.4 parciais. Drive chegou ao login, PubMed falhou inclusive no controle anterior. Repetir com códigos de resposta. P3 em 50459802707. P4.2 preparado teste adicional independente de segunda instalação limpa após recuperação do estado sujo e comparação intermediária. Próximo passo rodar instalador-dev e W02_EstudoDuranteRecuperacao.
 - [x] 2026-12-19 07:32 · 4.3 Publicada [orientação em linguagem simples](RECUPERACAO.md) com interpretação de falhas e limites. README aponta para este checklist. Não existe reparador para notebook liberado. Próximo passo conferir 50459802707, 50460063544, 50460067226 e 50459186258, registrar resultados e preparar entrega à orquestração.
+- [x] 2026-12-19 07:34 · P2.3 [45 sondas de DNS e HTTPS bem-sucedidas em três janelas](evidencias/P2/). [50460067226](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50460067226) em 5fbc487, artefato 17298294215. Drive chegou ao login, PubMed retornou 403 inclusive antes e depois. Sem prova de aula ou uso autenticado. Não tentar contornar a recusa.
+- [x] 2026-12-19 07:34 · P3 [50459802707](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50459802707) em a7bcbe9. [Logs dos casos](evidencias/P3/50459802707/). Entre três perfis Firefox só aquele que visitou o alvo antes passou pelo bloqueio (HTTP 200, h3, 634 bytes, resolução e conexão em 0 ms). Reuso de conexão é hipótese. Brave não liberou em 15 s. Chrome 14,330 s e Edge 14,158 s. DoH respondeu. Bing fez o ciclo correto nesta execução. W08 passou novamente. Os cinco runners confirmaram remoção. Próximo passo registrar eventual atraso além de 15 s sem mudar o critério.
+- [x] 2026-12-19 07:34 · 4.1 e parte de 4.2 [50460063544](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50460063544) em 5fbc487, artefato 17298277667. [Dois ciclos](evidencias/P4/) com comparação limpa intermediária e final. Exclusivo DEV. Não cobre interrupção simultânea de várias camadas ou corrida entre verificação e parada.

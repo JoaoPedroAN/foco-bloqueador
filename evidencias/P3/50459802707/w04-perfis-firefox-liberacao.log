@@ -1,0 +1,13 @@
++0.086s: https://example.org/?foco=e4b763118d5c49bea62b150ff71c6ecb: Error: NS_ERROR_UNKNOWN_HOST
++0.288s: https://example.org/?foco=72e0451142b94f3db1054a5086b89f00: Error: NS_ERROR_UNKNOWN_HOST
++0.474s: https://example.org/?foco=f1b52b2d13d5447ca575332d704d00d1: Error: NS_ERROR_UNKNOWN_HOST
++0.647s: https://example.org/?foco=2ac8c807ffb3420eb3c174417b2a10ce: Error: NS_ERROR_UNKNOWN_HOST
++0.844s: https://example.org/?foco=bb2833a8640c431c84bcc26212588f2e: Error: NS_ERROR_UNKNOWN_HOST
++1.034s: https://example.org/?foco=f8a9ce208e024d09984aef3b3d8a2cf1: Error: NS_ERROR_UNKNOWN_HOST
++1.216s: https://example.org/?foco=c38bce3818794859ae2ab308810fd0c6: Error: NS_ERROR_UNKNOWN_HOST
++1.407s: https://example.org/?foco=341a012776c14b079c90370ce2c02f50: Error: NS_ERROR_UNKNOWN_HOST
++1.596s: https://example.org/?foco=c9e6d1d4025e43f5a3fd2909eb0affa4: Error: NS_ERROR_UNKNOWN_HOST
++1.787s: https://example.org/?foco=1df985a618f342a58a79589dfb3246c2: Error: NS_ERROR_UNKNOWN_HOST
++1.976s: https://example.org/?foco=be94dbacc2f94c75a239d868a786ff60: Error: NS_ERROR_UNKNOWN_HOST
++2.166s: https://example.org/?foco=17cb341a9af34f80889ade8d477f6230: Error: NS_ERROR_UNKNOWN_HOST
++2.578s: https://example.org/?foco=91d1d0a24a51445bb4fb351d3b7e5043: URL final=https://example.org/?foco=91d1d0a24a51445bb4fb351d3b7e5043; HTTP 200; documento com texto=True; rede=[{"dnsMs":27,"conexaoMs":37,"bytes":634,"protocolo":"h2"}]
