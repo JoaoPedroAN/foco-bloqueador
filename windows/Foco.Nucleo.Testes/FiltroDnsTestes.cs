@@ -32,7 +32,7 @@ public sealed class FiltroDnsTestes : IDisposable
         {
             Assert.Null(r.Programa);
             Assert.StartsWith(grupo + "-", r.Nome);
-            Assert.True(new HashSet<string> { "8.8.8.8", "8.8.4.4", "2001:4860:4860::8888", "2001:4860:4860::8844" }
+            Assert.True(new HashSet<string> { "8.8.8.8", "8.8.4.4", "2001:4860:4860::8888/128", "2001:4860:4860::8844/128" }
                 .SetEquals(r.EnderecosRemotos.Split(',')));
         }
     }

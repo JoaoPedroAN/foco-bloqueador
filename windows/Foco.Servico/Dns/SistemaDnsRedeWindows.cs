@@ -156,7 +156,7 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
     internal static IReadOnlyList<EspecificacaoRegraFw> EspecificarRegras(string nomeGrupo, string? exeServico = null)
     {
         PlanejadorRedeDns.ValidarGrupoFirewallPermitido(nomeGrupo);
-        const string googleDns = "8.8.8.8,8.8.4.4,2001:4860:4860::8888,2001:4860:4860::8844";
+        const string googleDns = "8.8.8.8,8.8.4.4,2001:4860:4860::8888/128,2001:4860:4860::8844/128";
         var exe = exeServico is null ? null : Path.GetFullPath(exeServico);
         return
         [
@@ -220,6 +220,9 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
             motivo = Divergencia((object)regra, esp);
             if (motivo.Length != 0)
             {
+                if (motivo == "RemoteAddresses" && nome.Contains("-GoogleDns-") &&
+                    Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted")
+                    motivo += $" ({regra.RemoteAddresses})";
                 motivo = $"{nome}: {motivo}";
                 return false;
             }
