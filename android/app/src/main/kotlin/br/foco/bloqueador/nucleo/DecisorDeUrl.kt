@@ -21,7 +21,11 @@ class DecisorDeUrl(
     fun deveBloquear(pacote: String, texto: String?): Boolean {
         if (pacote != navegadorAtivo || !controle.bloqueioAtivo) return false
         val host = UrlDaBarra.host(texto) ?: return false
-        if (!controle.lista().bloqueia(host)) return false
+        if (!controle.lista().bloqueia(host)) {
+            // Um host livre confirmado encerra a visita, ao contrário de uma barra ausente.
+            ultimoBloqueio = null
+            return false
+        }
 
         val agora = agoraMs()
         val ultimo = ultimoBloqueio
