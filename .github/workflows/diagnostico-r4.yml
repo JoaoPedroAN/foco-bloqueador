@@ -117,8 +117,14 @@ jobs:
           "loja=$store winget=$([bool]$winget)" | Set-Content provas/loja.log -Encoding UTF8
           if ($winget) {
             foreach ($nome in 'Instagram','TikTok','Telegram') {
-              $null = & $winget.Source search --source msstore --name $nome --disable-interactivity 2>&1
+              if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_REPOSITORY -ne 'JoaoPedroAN/foco-bloqueador') { throw 'Ambiente inválido' }
+              $resultado = & $winget.Source search --source msstore --name $nome --accept-source-agreements --disable-interactivity 2>&1
               "$nome consulta=$LASTEXITCODE" | Add-Content provas/loja.log -Encoding UTF8
+              foreach ($linha in $resultado) {
+                if ("$linha" -match '^\s*(Instagram|TikTok|Telegram Desktop|Telegram)\s+([A-Z0-9]{12})\s+') {
+                  "$($Matches[1]) produto=$($Matches[2])" | Add-Content provas/loja.log -Encoding UTF8
+                }
+              }
             }
             # O inventário registra indisponibilidade sem aceitar contratos dos aplicativos ou instalar pacotes.
             exit 0
