@@ -1,5 +1,7 @@
 # Foco Bloqueador — contexto para a próxima IA
 
+**Etapa 3 em `android-agenda-03` — [entrega 64bdb5e](revisoes/android/etapa-03-64bdb5e.md) e [checklist](CHECKLIST-ANDROID.md).** Agenda, economia plena e releitura pelo Worker após expiração passaram separadamente. A05 e reboot offline falharam. Não integrar. Revisão independente pendente. A05, PROD e A07 suspensas. Histórico abaixo.
+
 **Etapa 2 em `android-vpn-02` — [entrega beb42d6](revisoes/android/etapa-02-beb42d6.md) e [checklist](CHECKLIST-ANDROID.md).** Leitura tardia e perda de consentimento corrigidas nos testes. Troca consentida passou no AVD. Reboot offline falhou duas vezes com `stopped=true notLaunched=true` após reiniciar. A05 continua suspensa. CI vermelha. Revisão independente pendente. Não integrar. Abaixo, histórico.
 
 **Etapa 1 em `android-estabilidade-01` — leia primeiro a [entrega de c1cdc49](revisoes/android/etapa-01-c1cdc49.md) e o topo do [checklist](CHECKLIST-ANDROID.md).** Correção de expiração salva passou nas regressões. Reboot offline passou duas vezes neste SHA, sem causa comprovada da intermitência. A05 continua vermelha. Revisão independente pendente. Não integrar sem autorização. O restante é histórico da base `android`.

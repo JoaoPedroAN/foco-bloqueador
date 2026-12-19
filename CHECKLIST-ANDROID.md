@@ -8,7 +8,8 @@
 - [x] [RED 7c34735](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50511940957) JVM DEV 259 passaram, 2 falharam, 0 ignorados. Controle não relê arquivo recuperado e permite sobrescrever JSON inválido. Virada com redução e repetição na expiração passaram, compartilhados 31/31. PNG e XML `agenda-Dev`. PROD e AVD não executados. Base JVM 513 passaram, 0 falharam, 1 ignorado.
 - [x] `c6f2766` acrescenta economia e releitura em AVDs separados, com arquivo DEV de teste antes do reboot. `a6597ad` altera somente ControleSessao, AgendaAndroid e CicloVpn. [Tentativa 1](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50512574489/attempts/1): plugin Compose 2.4.21 não resolvido, zero testes, não é RED funcional.
 - [x] [Tentativa 2](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50512574489/attempts/2): JVM 521 passaram, 0 falharam e 1 ignorado; 4/4 novos e 31/31 compartilhados em cada variante. Economia falhou antes da janela: `energia.txt` indica OFF, full=false e bateria a 100%. Roteiro também não reconhecia o formato do Android 17.
-- [ ] Repetir suíte com bateria simulada em 15%, aguardar desconexão e exigir ON e full=true no AVD. Conferir demais resultados, capturas e entrega independente.
+- [x] [Suíte 64bdb5e](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50515161217): JVM 521 passaram, 0 falharam, 1 ignorado; instrumentados 21/21. Agenda, economia plena, releitura, rede, painel e troca passaram. A05 e reboot offline falharam, CI vermelha. [Capturas, logs e entrega para revisão](revisoes/android/etapa-03-64bdb5e.md).
+- [ ] Revisão independente e rodadas de graves/maiores. Não integrar. Etapa 4 (painel) não iniciada.
 
 ## Execução 02 — VPN e internet (base f6f23bf)
 
@@ -81,8 +82,9 @@ Atualizado em 19/12/2026 · [Resumo para a próxima IA](RESUMO-IA-ANDROID.md) ·
 ### P1 · A08 — agenda e WorkManager
 
 - [x] 6b2b5c2: segundo ciclo real OCIOSA após 900,167 s, sem falha nessa execução. Não comprova recuperação sob restrição de bateria.
-- [ ] Testar falha recuperável, limite de tentativas, economia de bateria e expiração durante tentativa pendente. Confirmar que o Worker não reabre túnel fora da janela.
-- [ ] Preservar os 31 casos compartilhados e repetir alarme real com app em segundo plano, reboot antes da janela, bloqueio e liberação. Conferir fuso, transição de dia, hora de rede, redução pendente e sobreposição manual.
+- [x] 64bdb5e: limite e expiração entre tentativas em JVM. Em AVD, duas repetições reais após falha de leitura, restauração após o fim e Worker ocioso sem reabertura observada. Economia plena em prova separada.
+- [x] 64bdb5e: 31/31 em cada variante, alarme real após Home e reboot, DNS, bloqueio e liberação. Fuso, virada, hora de rede, redução e previsão manual na JVM.
+- [ ] Em AVD, distinguir três falhas consecutivas de recuperação na terceira tentativa e testar recuperação dentro da janela com economia ativa.
 
 ### P1 · A06 — consentimento e painel
 
@@ -111,7 +113,7 @@ Cada linha pede um parecer com SHA, evidências, achados por severidade, critér
 
 ## 5. Condições para liberar uma versão
 
-- [ ] CI integral verde, com testes JVM, instrumentados e seis cenários do workflow (incluindo painel e troca). Conferir contagens, ignorados, capturas e logs. Não usar apenas o resumo instrumentado.
+- [ ] CI integral verde, com testes JVM, instrumentados e oito cenários do workflow (incluindo economia e releitura). Conferir contagens, ignorados, capturas e logs. Não usar apenas o resumo instrumentado.
 - [ ] A05 resolvida conforme decisão autorizada, R4 comprovada nos cenários de erro, pendências críticas encerradas e revisão independente favorável.
 - [ ] Somente após desbloqueio, integrar e validar PROD sem atalhos DEV. Identificar APK de distribuição, assinatura e SHA-256. Não publicar chaves ou usar APK Debug para distribuição.
 - [ ] Atualizar [roteiro do celular](android/ROTEIRO-TESTE-CELULAR.md) e procedimento de recuperação. A07 exige autorização específica e supervisão do usuário. Não instalar nesta etapa.
