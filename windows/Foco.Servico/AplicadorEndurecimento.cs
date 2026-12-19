@@ -617,10 +617,19 @@ public sealed class AplicadorEndurecimento
 
     public ResultadoEndurecimento Aplicar() => ComTravaManifesto(AplicarInterno);
 
+    private BackupOriginaisData? OriginaisPendentes()
+    {
+        // Sob a trava do ambiente, o vigia pode já ter concluído a limpeza.
+        // A cópia em memória só vale enquanto restar algo daquela sessão.
+        if (_originaisDaSessao is not null && !TemPendenciasDeLimpeza())
+            _originaisDaSessao = null;
+        return CarregarBackup() ?? _originaisDaSessao;
+    }
+
     private ResultadoEndurecimento AplicarInterno()
     {
         _limpezaConfirmadaSemManifesto = false;
-        var backup = CarregarBackup() ?? _originaisDaSessao;
+        var backup = OriginaisPendentes();
         var manifesto = CarregarManifesto() ?? NovoManifestoVazio();
         var alterou = false;
         var erros = 0;
@@ -794,7 +803,7 @@ public sealed class AplicadorEndurecimento
         if (!existeManifesto && !existeBackup && _limpezaConfirmadaSemManifesto && _estadoDaclProcesso != (pidAtual, true))
             return new(false, 0);
 
-        var backup = CarregarBackup() ?? _originaisDaSessao;
+        var backup = OriginaisPendentes();
         var manifesto = CarregarManifesto();
         var alterou = false;
         var erros = 0;

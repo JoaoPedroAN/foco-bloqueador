@@ -450,6 +450,17 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
         var sddlPersonalizadoEfetivo = ObterSddlServico();
         Assert.NotEqual(sddlOriginalFixture, sddlPersonalizadoEfetivo);
 
+        void ConferirOriginal(string fase)
+        {
+            foreach (var arquivo in new[] { CaminhoManifesto, Path.ChangeExtension(CaminhoManifesto, ".backup.json") })
+            {
+                using var dados = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(arquivo));
+                var original = dados.RootElement.GetProperty("SddlServicoOriginal").GetString();
+                Assert.True(original?.Contains(aceExtra, StringComparison.Ordinal) == true,
+                    $"Permissão personalizada ausente em {Path.GetFileName(arquivo)} {fase}.");
+            }
+        }
+
         try
         {
             var r = await _s.Enviar(new { cmd = "iniciar-sessao", segundos = 60 });
@@ -461,6 +472,7 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
                 && TarefaVigiaExiste()
                 && File.Exists(CaminhoManifesto), TimeSpan.FromSeconds(15)));
 
+            ConferirOriginal("antes da recriação");
             // Exclui o serviço como SYSTEM (aguardando parada efetiva para não entrar em MARKED_FOR_DELETE se o vigia disparar no meio);
             // o vigia o recria (sc create usa SDDL padrão, não o personalizado),
             // o serviço re-endurece preservando o manifesto/backup e ao fim restaura o SDDL personalizado exato.
@@ -481,6 +493,7 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
                 _s.Estado() == "RUNNING" && MontadorEndurecimento.EhSddlServicoEndurecido(ObterSddlServico()),
                 TimeSpan.FromSeconds(95), 1000),
                 "Vigia deveria recriar o serviço e re-endurecer seu SDDL.");
+            ConferirOriginal("após a recriação");
 
             Assert.True(EsperarAte(() => !(_s.Status().GetAwaiter().GetResult().GetProperty("ativa").GetBoolean()), TimeSpan.FromSeconds(80), 1000));
             Assert.True(EsperarAte(() => !File.Exists(CaminhoManifesto) && !SafeBootExiste() && !TarefaVigiaExiste(), TimeSpan.FromSeconds(15)));

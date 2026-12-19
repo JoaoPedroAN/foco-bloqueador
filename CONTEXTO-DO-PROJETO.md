@@ -1,4 +1,10 @@
-# Contexto do projeto — Foco Bloqueador
+# Contexto do projeto - Foco Bloqueador
+
+## Windows · 19/12/2026 · prioridade 1.5
+
+Consulte o fim de [CHECKLIST-WINDOWS.md](CHECKLIST-WINDOWS.md) no master público antes das notas históricas. Uma limpeza por outro processo pode deixar permissões antigas na memória do serviço. Duas regressões em 608b1b6, corrigidas localmente. Validar no Actions a captura, a recriação e a devolução exata. Sem instalação pessoal ou liberação de produção.
+
+Teste isolado: `dotnet test windows/Foco.sln -c Release --filter "Categoria!=Sistema&Categoria!=PoliticasExperimental&Categoria!=HostsFirefoxExperimental&Categoria!=DiagnosticoR4&FullyQualifiedName!~Ferramentas_CapturarTela"`. Testes de sistema e diagnósticos reais exclusivamente no Actions.
 
 > Leia antes de qualquer tarefa. O plano completo está em `PLANO.md` (fonte de verdade).
 ## Windows · 18/12/2026 · 18h06 UTC−3
