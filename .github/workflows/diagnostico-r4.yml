@@ -5,7 +5,7 @@ on:
       loja:
         type: boolean
         default: false
-        description: W07_Telegram. Autorizar termos da fonte e dos três apps da Store no runner descartável.
+        description: W07_Loja. Autorizar termos da fonte e dos três apps da Store no runner descartável.
       pasta:
         description: W02_DrivePublico ou P3_DriveEdge. URL de pasta pública de teste sem chave, parâmetros ou dados pessoais.
         required: false
@@ -14,7 +14,7 @@ on:
         description: Executar somente este caso ou todos
         type: choice
         default: todos
-        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_YouTubeEdge, P3_Chrome, P3_Edge, P3_Brave, W07_Telegram, P3_AplicativoWeb, P3_FontesFirefox, P3_FluxosEdge, P3_DriveEdge]
+        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_YouTubeEdge, P3_Chrome, P3_Edge, P3_Brave, W07_Telegram, W07_Loja, P3_AplicativoWeb, P3_FontesFirefox, P3_FluxosEdge, P3_DriveEdge]
 permissions:
   contents: read
 jobs:
@@ -84,13 +84,48 @@ jobs:
         if: matrix.caso == 'W04_AlvoVisitadoNosQuatro' || matrix.caso == 'W02_VideoNosQuatro' || matrix.caso == 'P3_Brave'
         run: choco install brave --yes --no-progress
         continue-on-error: true
+      - name: Aplicativos oficiais apenas em runner descart�vel
+        if: matrix.caso == 'W07_Loja'
+        env:
+          AUTORIZAR_LOJA: ${{ inputs.loja }}
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force provas | Out-Null
+          $pacotes = Get-AppxPackage -ErrorAction Stop
+          $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
+          $store = @(Get-AppxPackage -Name Microsoft.WindowsStore -ErrorAction Stop).Count
+          "loja=$store winget=$([bool]$winget)" | Set-Content provas/loja.log -Encoding UTF8
+          if ($winget -and $env:AUTORIZAR_LOJA -eq 'true') {
+            foreach ($nome in 'Instagram','TikTok','Telegram') {
+              if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_REPOSITORY -ne 'JoaoPedroAN/foco-bloqueador') { throw 'Ambiente inválido' }
+              $id = @{ Instagram='9NBLGGH5L9XT'; TikTok='9NH2GPH4JZS4'; Telegram='9NZTWSQNTD0S' }[$nome]
+              $null = & $winget.Source show --source msstore --id $id --exact --accept-source-agreements --disable-interactivity 2>&1
+              $codigo = $LASTEXITCODE
+              "$nome produto=$id consulta=$codigo" | Add-Content provas/loja.log -Encoding UTF8
+              if ($codigo -ne 0) { continue }
+              # Aceite explícito da execução manual, restrito aos três IDs e ao runner hospedado.
+              $null = & $winget.Source install --source msstore --id $id --exact --accept-source-agreements --accept-package-agreements --disable-interactivity --silent 2>&1
+              "$nome instalacao=$LASTEXITCODE" | Add-Content provas/loja.log -Encoding UTF8
+              $novos = Get-AppxPackage | Where-Object { $_.Name -match $nome -and $_.PackageFullName -notin $pacotes.PackageFullName }
+              foreach ($pacote in $novos) {
+                $apps = (Get-AppxPackageManifest $pacote).Package.Applications.Application
+                foreach ($app in $apps) {
+                  $exe = [IO.Path]::GetFileName([string]$app.Executable)
+                  if ($exe -match '^[\w.-]+\.exe$') { "$nome executavel=$exe" | Add-Content provas/loja.log -Encoding UTF8 }
+                }
+              }
+            }
+            # Os resultados da Store são independentes da prova do Telegram portátil..
+            exit 0
+          }
+          throw 'Exige WinGet e aceite manual para os tr�s aplicativos'
       - name: ${{ matrix.caso }}
         env:
           CASO: ${{ matrix.caso }}
           FOCO_SERVICO_EXE: ${{ github.workspace }}\servico-dev\Foco.Servico.exe
           FOCO_EVIDENCIAS: ${{ github.workspace }}\provas
         run: |
-          New-Item -ItemType Directory provas
+          New-Item -ItemType Directory -Force provas
           dotnet test windows/Foco.Sistema.Testes --filter "Categoria=DiagnosticoR4&FullyQualifiedName~$env:CASO" --logger 'console;verbosity=normal' | Tee-Object provas/resultado.log
           if ($LASTEXITCODE -ne 0 -or !(Select-String -Path provas/resultado.log -Pattern 'Passed:\s+1$' -Quiet)) { throw 'Diagnóstico incompleto ou desvio observado' }
       - name: Remover registro temporário da ponte
@@ -106,9 +141,6 @@ jobs:
           }
       - name: Inventário de aplicativos de interesse sem dados de usuário
         if: always() && (matrix.caso == 'W02_VideoNosQuatro' || matrix.caso == 'W07_Telegram')
-        env:
-          CASO_LOJA: ${{ matrix.caso }}
-          AUTORIZAR_LOJA: ${{ inputs.loja }}
         shell: powershell
         run: |
           New-Item -ItemType Directory -Force provas | Out-Null
@@ -118,32 +150,6 @@ jobs:
             $loja = @($pacotes | Where-Object Name -Match $nome).Count
             $atalhos = @($menu | Where-Object Name -Match $nome).Count
             "$nome pacotes=$loja entradasMenu=$atalhos" | Add-Content provas/inventario.log -Encoding UTF8
-          }
-          $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
-          $store = @(Get-AppxPackage -Name Microsoft.WindowsStore -ErrorAction Stop).Count
-          "loja=$store winget=$([bool]$winget)" | Set-Content provas/loja.log -Encoding UTF8
-          if ($winget -and $env:AUTORIZAR_LOJA -eq 'true' -and $env:CASO_LOJA -eq 'W07_Telegram') {
-            foreach ($nome in 'Instagram','TikTok','Telegram') {
-              if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_REPOSITORY -ne 'JoaoPedroAN/foco-bloqueador') { throw 'Ambiente inválido' }
-              $id = @{ Instagram='9NBLGGH5L9XT'; TikTok='9NH2GPH4JZS4'; Telegram='9NZTWSQNTD0S' }[$nome]
-              $null = & $winget.Source show --source msstore --id $id --exact --accept-source-agreements --disable-interactivity 2>&1
-              $codigo = $LASTEXITCODE
-              "$nome produto=$id consulta=$codigo" | Add-Content provas/loja.log -Encoding UTF8
-              if ($codigo -ne 0 -or $env:CASO_LOJA -ne 'W07_Telegram') { continue }
-              # Aceite explícito da execução manual, restrito aos três IDs e ao runner hospedado.
-              $null = & $winget.Source install --source msstore --id $id --exact --accept-source-agreements --accept-package-agreements --disable-interactivity --silent 2>&1
-              "$nome instalacao=$LASTEXITCODE" | Add-Content provas/loja.log -Encoding UTF8
-              $novos = Get-AppxPackage | Where-Object { $_.Name -match $nome -and $_.PackageFullName -notin $pacotes.PackageFullName }
-              foreach ($pacote in $novos) {
-                $apps = (Get-AppxPackageManifest $pacote).Package.Applications.Application
-                foreach ($app in $apps) {
-                  $exe = [IO.Path]::GetFileName([string]$app.Executable)
-                  if ($exe -match '^[\w.-]+\.exe$') { "$nome executavel=$exe" | Add-Content provas/loja.log -Encoding UTF8 }
-                }
-              }
-            }
-            # Os resultados da Store são independentes da prova do Telegram portátil..
-            exit 0
           }
       - uses: actions/upload-artifact@v5
         if: always()

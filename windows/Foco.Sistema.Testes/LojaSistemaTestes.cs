@@ -1,0 +1,62 @@
+using System.Diagnostics;
+using System.Windows.Automation;
+using static Foco.Sistema.Testes.ProvasDoRunner;
+
+namespace Foco.Sistema.Testes;
+
+public partial class ServicoSistemaTestes
+{
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public async Task W07_Loja()
+    {
+        Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
+        var nomes = new[] { "Instagram", "TikTok", "Telegram" };
+        var log = Path.Combine(PastaEvidencias!, "loja.log");
+        var falhas = new List<string>();
+        void Abrir(string nome)
+        {
+            var id = Environment.GetEnvironmentVariable("FOCO_LOJA_" + nome);
+            if (string.IsNullOrEmpty(id)) { falhas.Add(nome + " sem atalho"); return; }
+            Assert.Matches(@"^[A-Za-z0-9_.!-]+$", id);
+            using var processo = Process.Start("explorer.exe", @"shell:AppsFolder\" + id);
+        }
+        bool Medir(string nome, string fase)
+        {
+            var hosts = new List<string>();
+            foreach (AutomationElement janela in AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition))
+            {
+                try
+                {
+                    if (!janela.Current.Name.Contains(nome, StringComparison.OrdinalIgnoreCase)) continue;
+                    using var processo = Process.GetProcessById(janela.Current.ProcessId);
+                    var exe = processo.ProcessName.ToLowerInvariant();
+                    hosts.Add(exe is "msedge" or "msedgewebview2" or "telegram" or "instagram" or "tiktok" or "applicationframehost" ? exe : "outro");
+                }
+                catch (ElementNotAvailableException) { }
+                catch (ArgumentException) { }
+            }
+            var qtd = Process.GetProcessesByName(nome).Length;
+            File.AppendAllText(log, $"{nome} {fase} janelas={hosts.Count} hosts={string.Join(",",hosts)} processos={qtd}\n");
+            return hosts.Count > 0 || qtd > 0;
+        }
+        await _s.UsarListaDeProducao();
+        foreach (var nome in nomes) Abrir(nome);
+        await Task.Delay(12000);
+        foreach (var nome in nomes) if (!Medir(nome,"antes")) falhas.Add(nome + " sem controle");
+        await _s.GarantirSessao();
+        await Task.Delay(3000);
+        foreach (var nome in nomes)
+        {
+            if (Medir(nome,"durante")) falhas.Add(nome + " janela ou processo presente");
+            Abrir(nome);
+        }
+        await Task.Delay(3000);
+        foreach (var nome in nomes) if (Medir(nome,"nova abertura")) falhas.Add(nome + " reabertura");
+        Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
+        await _s.EsperarSemBloqueioAsync();
+        foreach (var nome in nomes) Abrir(nome);
+        await Task.Delay(10000);
+        foreach (var nome in nomes) if (!Medir(nome,"depois")) falhas.Add(nome + " sem retorno");
+        Assert.True(falhas.Count == 0, string.Join(", ",falhas));
+    }
+}
