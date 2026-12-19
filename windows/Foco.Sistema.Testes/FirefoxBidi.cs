@@ -77,10 +77,7 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
             _contexto = aba;
             await NavegarAsync(url);
             if (conferir != null) await conferir();
-            const string arvore = "browsingContext.getTree";
-            var dados = ExigirSucesso(arvore, await EnviarAsync(arvore, new { maxDepth = 0 }));
-            return dados.GetProperty("contexts").EnumerateArray().Single(c => c.GetProperty("context").GetString() == aba)
-                .GetProperty("url").GetString()!;
+            return await UrlAtualAsync(default);
         }
         finally
         {
@@ -88,6 +85,14 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
             await EnviarAsync("browsingContext.close", new { context = aba });
             ExigirSucesso("browsingContext.activate", await EnviarAsync("browsingContext.activate", new { context = original }));
         }
+    }
+
+    internal async Task<string> UrlAtualAsync(CancellationToken ct)
+    {
+        const string arvore = "browsingContext.getTree";
+        var dados = ExigirSucesso(arvore, await EnviarAsync(arvore, new { maxDepth = 0 }, ct));
+        return dados.GetProperty("contexts").EnumerateArray().Single(c => c.GetProperty("context").GetString() == _contexto)
+            .GetProperty("url").GetString()!;
     }
 
     internal async Task ObservarRespostasAsync(Action<JsonElement> medir)

@@ -298,6 +298,8 @@ public partial class ServicoSistemaTestes
                 return new(false, $"{url}: {mensagem}", falhaDns);
             }
 
+            if (nome == "piloto" && (await firefox.UrlAtualAsync(ct)).StartsWith("moz-extension:", StringComparison.Ordinal))
+                return new(false, "Ainda na página interna da extensão");
             var documento = await firefox.LerDocumentoAsync(ct);
             var documentoValido = resposta.GetProperty("result").GetProperty("url").GetString() == url
                 && documento.Url == url && documento.Status is >= 200 and < 300 && documento.TemTexto;

@@ -152,6 +152,23 @@ public class ListaPadraoTestes
 
 public class ServicoListaTestes
 {
+    [Theory]
+    [InlineData("msedge.exe")]
+    [InlineData("wwahost.exe")]
+    [InlineData("msedgewebview2.exe")]
+    [InlineData("explorer.exe")]
+    public void Lista_RecusaProcessoProtegidoNasDuasOperacoes(string nome)
+    {
+        var (sessao, servico) = SessaoDeTrintaMinutos();
+        var atual = ListaPadrao.Carregar(false);
+        var item = ItemLista.Criar(TipoItem.ProcessoWindows, nome)!;
+        foreach (var s in new Sessao?[] { null, sessao })
+        {
+            Assert.False(servico.Adicionar(atual, item, s).Aceita);
+            Assert.False(servico.Salvar(atual, atual.ComItem(item), s).Aceita);
+        }
+    }
+
     private static (Sessao sessao, ServicoLista servico) SessaoDeTrintaMinutos()
     {
         var inicio = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);

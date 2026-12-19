@@ -33,11 +33,15 @@ public partial class ServicoSistemaTestes
                 var antes = int.Parse((await Js("String(window.quadros)"))!);
                 await Task.Delay(3500);
                 var depois = int.Parse((await Js("String(window.quadros)"))!);
-                File.AppendAllText(Path.Combine(PastaEvidencias!, "youtube.log"), $"{fase}: {antes} → {depois}\n");
+                var sinais = await Js("""
+                    JSON.stringify({pronto:v?.readyState, erro:v?.error?.code, pausado:v?.paused,
+                    aviso:!!document.querySelector('.ytp-error'), login:/sign in to confirm/i.test(document.body.innerText)})
+                    """);
+                File.AppendAllText(Path.Combine(PastaEvidencias!, "youtube.log"), $"{fase}: {antes} → {depois} {sinais}\n");
                 Assert.Equal("true", await Js("String(!!window.v && v === document.querySelector('video') && v.isConnected)"));
                 return depois - antes;
             }
-            await Task.Delay(5000);
+            await Task.Delay(10000);
             await Js("""
                 window.quadros=0; window.v=document.querySelector('video');
                 function contar(){window.quadros++; v.requestVideoFrameCallback(contar);}

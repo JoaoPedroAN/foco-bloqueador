@@ -1,0 +1,76 @@
+Bing antes estado=Moderate seleção=adlt_set_moderate
+antes UDP53=resposta TCP53=resposta TCP853=resposta UDP853=resposta DoH=resposta
+durante UDP53=Timeout TCP53=PermissionError10013 TCP853=PermissionError10013 UDP853=Timeout DoH=resposta Local=forcado
+Bing durante estado=Strict seleção=
+407ms sistema=0
+1516ms sistema=0
+2524ms sistema=0
+3141ms sistema=0
+3741ms sistema=0
+4348ms sistema=0
+4952ms sistema=0
+5608ms sistema=0
+6211ms sistema=0
+6812ms sistema=0
+7407ms sistema=0
+8002ms sistema=0
+8621ms sistema=0
+9219ms sistema=0
+9823ms sistema=0
+10423ms sistema=0
+11072ms sistema=0
+11664ms sistema=0
+12263ms sistema=0
+12839ms sistema=0
+13428ms sistema=0
+14016ms sistema=0
+14607ms sistema=0
+15300ms sistema=0
+15905ms sistema=0
+16565ms sistema=0
+17162ms sistema=0
+17788ms sistema=0
+18377ms sistema=0
+18967ms sistema=0
+19742ms sistema=0
+20472ms sistema=0
+21161ms sistema=0
+21849ms sistema=0
+22558ms sistema=0
+23239ms sistema=0
+23937ms sistema=0
+24627ms sistema=0
+25291ms sistema=0
+25948ms sistema=0
+26612ms sistema=0
+27323ms sistema=0
+28039ms sistema=0
+28765ms sistema=0
+29477ms sistema=0
+30297ms sistema=0
+31463ms sistema=0
+32259ms sistema=0
+0-5019ms externo=124
+5202-10233ms externo=124
+10674-15692ms externo=124
+16156-19568ms externo=0
+19993-20446ms externo=0
+20721-21148ms externo=0
+21412-21822ms externo=0
+22099-22519ms externo=0
+22811-23203ms externo=0
+23491-23914ms externo=0
+24189-24590ms externo=0
+24877-25259ms externo=0
+25542-25921ms externo=0
+26200-26583ms externo=0
+26863-27287ms externo=0
+27575-28007ms externo=0
+28290-28723ms externo=0
+29027-29437ms externo=0
+29727-30152ms externo=0
+30547-31432ms externo=0
+31715-32223ms externo=0
+Sucessos=48 falhas=0 maior intervalo entre sucessos=1166ms
+depois UDP53=resposta TCP53=resposta TCP853=resposta UDP853=resposta DoH=resposta
+Bing depois estado=Moderate seleção=adlt_set_moderate

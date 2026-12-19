@@ -70,6 +70,8 @@ public class InterfaceViewModelsTestes
         i.PedirConfirmacao();
         Assert.Contains("07:50", i.TextoConfirmacao); // 10:00 UTC = 07:00 em UTC-3, mais 50 min
         Assert.Contains("Não será possível parar", i.TextoConfirmacao);
+        Assert.Contains("DNS sobre HTTPS", i.TextoConfirmacao);
+        Assert.DoesNotContain("nada, nem este programa", i.TextoConfirmacao);
     }
 
     [Theory]
