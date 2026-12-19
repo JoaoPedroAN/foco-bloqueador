@@ -86,7 +86,7 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
             dados.GetProperty("temTexto").GetBoolean(), dados.GetProperty("rede").GetRawText());
     }
 
-    private async Task<string?> AvaliarTextoAsync(string expressao, CancellationToken ct)
+    internal async Task<string?> AvaliarTextoAsync(string expressao, CancellationToken ct)
     {
         const string metodo = "script.evaluate";
         var resposta = ExigirSucesso(metodo, await EnviarAsync(metodo, new
