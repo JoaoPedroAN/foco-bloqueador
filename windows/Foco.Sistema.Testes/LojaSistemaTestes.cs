@@ -7,7 +7,12 @@ namespace Foco.Sistema.Testes;
 public partial class ServicoSistemaTestes
 {
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
-    public async Task W07_Loja()
+    public Task W07_Loja() => MedirLoja(false);
+
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public Task P3_LojaEdge() => MedirLoja(true);
+
+    private async Task MedirLoja(bool extensao)
     {
         Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
         var nomes = new[] { "Instagram", "TikTok", "Telegram" };
@@ -22,6 +27,7 @@ public partial class ServicoSistemaTestes
         }
         bool Medir(string nome, string fase)
         {
+            int protegidas = 0;
             var hosts = new List<string>();
             foreach (AutomationElement janela in AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition))
             {
@@ -30,16 +36,27 @@ public partial class ServicoSistemaTestes
                     if (!janela.Current.Name.Contains(nome, StringComparison.OrdinalIgnoreCase)) continue;
                     using var processo = Process.GetProcessById(janela.Current.ProcessId);
                     var exe = processo.ProcessName.ToLowerInvariant();
+                    if (extensao && exe == "msedge")
+                    {
+                        var marcador = janela.FindFirst(TreeScope.Descendants, new OrCondition(
+                            new PropertyCondition(AutomationElement.NameProperty, "Foco — acesso pausado até o fim da sessão."),
+                            new PropertyCondition(AutomationElement.NameProperty, "ERR_BLOCKED_BY_CLIENT")));
+                        if (marcador is not null && !marcador.Current.IsOffscreen) protegidas++;
+                    }
                     hosts.Add(exe is "msedge" or "msedgewebview2" or "telegram" or "instagram" or "tiktok" or "applicationframehost" ? exe : "outro");
                 }
                 catch (ElementNotAvailableException) { }
                 catch (ArgumentException) { }
             }
             var qtd = Process.GetProcessesByName(nome).Length;
-            File.AppendAllText(log, $"{nome} {fase} janelas={hosts.Count} hosts={string.Join(",",hosts)} processos={qtd}\n");
-            return hosts.Count > 0 || qtd > 0;
+            File.AppendAllText(log, $"{nome} {fase} janelas={hosts.Count} hosts={string.Join(",",hosts)} processos={qtd} protegidas={protegidas}\n");
+            if (extensao && nome != "Telegram" && fase is "durante" or "nova abertura")
+                return hosts.Count == 0 || protegidas != hosts.Count || qtd > 0;
+            return (hosts.Count > 0 || qtd > 0) && protegidas == 0;
         }
         await _s.UsarListaDeProducao();
+        if (extensao)
+            File.AppendAllText(log, $"pontes={Process.GetProcessesByName("Foco.PonteFirefox").Length}\n");
         foreach (var nome in nomes) Abrir(nome);
         await Task.Delay(12000);
         foreach (var nome in nomes) if (!Medir(nome,"antes")) falhas.Add(nome + " sem controle");
