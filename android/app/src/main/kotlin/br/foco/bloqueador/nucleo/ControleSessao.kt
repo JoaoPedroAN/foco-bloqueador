@@ -66,7 +66,13 @@ class ControleSessao(
         a.regras.isNotEmpty() && a.consultar(agora(), zona).first
     }
 
-    val manualAtiva: Boolean get() = synchronized(trava) { sessao?.ativa == true || corrompida }
+    val manualAtiva: Boolean get() = synchronized(trava) {
+        val atual = sessao ?: return@synchronized corrompida
+        val ativa = atual.ativa
+        // A guarda do serviço pode observar o fim antes de tick() ou onDestroy().
+        if (!ativa && !fimGravado) salvarProgresso()
+        ativa
+    }
 
     private val arquivoSessao = File(pasta, "sessao.json")
     private val arquivoLista = File(pasta, "lista.json")
@@ -78,6 +84,7 @@ class ControleSessao(
         private set
     private var corrompidaAte: Instant? = null
     private var ultimaGravacao: Duration? = null
+    private var fimGravado = false
     private var ultimaTentativaRede: Duration? = null
     private var listaCache: ListaBloqueio? = null
     private var listaModificada = -1L
@@ -91,6 +98,9 @@ class ControleSessao(
             sessao = estado?.let { Sessao.restaurar(it, relogios) }
             corrompidaAte = null
             ultimaGravacao = relogios.monotonico.agora
+            fimGravado = estado != null && estado.ultimoHorarioUtc >= estado.fimUtc
+            // Uma segunda leitura offline não pode devolver tempo descontado pela rede.
+            if (estado != null && !fimGravado && sessao?.provisoria == false) salvarProgresso()
         } catch (e: SessaoCorrompidaException) {
             val ultima = Instant.ofEpochMilli(arquivoSessao.lastModified())
             corrompidaAte = ultima + LIMITE_SESSAO_CORROMPIDA
@@ -133,6 +143,7 @@ class ControleSessao(
         }
         lista() // Preparar a lista da sessão antes da primeira abertura de app.
         sessao = nova
+        fimGravado = false
         corrompidaAte = null
         gravarAgora()
         RespostaIniciar(true, null)
@@ -141,21 +152,33 @@ class ControleSessao(
     /** Grava o estado já (usado ao iniciar e em onDestroy/onTaskRemoved). */
     fun gravarAgora() = synchronized(trava) {
         val s = sessao ?: return
-        repoSessao.salvar(s.gerarEstado())
+        val estado = s.gerarEstado()
+        repoSessao.salvar(estado)
+        fimGravado = estado.ultimoHorarioUtc >= estado.fimUtc
         ultimaGravacao = relogios.monotonico.agora
+    }
+
+    private fun salvarProgresso() {
+        try {
+            gravarAgora()
+        } catch (_: java.io.IOException) {
+            // Não impedir a liberação. Sem confirmação em disco, a próxima consulta pode repetir.
+            log("Falha ao salvar o progresso da sessão.")
+        }
     }
 
     /** Chamado a cada segundo pelo serviço: grava a cada minuto e ressincroniza com a rede. */
     fun tick() = synchronized(trava) {
         val s = sessao ?: return
+        if (!manualAtiva) return
         val mono = relogios.monotonico.agora
         if (s.ativa && (ultimaGravacao == null || mono - ultimaGravacao!! >= intervaloGravacao)) gravarAgora()
         if (s.ativa && (s.provisoria || s.iniciadaSemRede)) {
             if (relogios.rede.obterHoraUtc() != null) {
-                val eraSemRede = s.iniciadaSemRede
+                val eraSemRede = s.iniciadaSemRede && !s.provisoria
                 s.ressincronizar(relogios)
                 log(if (eraSemRede) "sessão iniciada sem rede: fim refeito com a hora da internet." else "sessão provisória ressincronizada com a hora da internet.")
-                gravarAgora()
+                salvarProgresso()
             } else if (ultimaTentativaRede == null || mono - ultimaTentativaRede!! >= intervaloRede) {
                 ultimaTentativaRede = mono
                 atualizarRede?.invoke()
