@@ -13,20 +13,40 @@ PDF = ("https://drive.google.com/viewerng/viewer?embedded=true&url="
 
 
 async def documento(page, dados):
-    resposta = await page.goto(PDF, wait_until="domcontentloaded")
-    dados["pdf_http"] = resposta.status
-    for _ in range(22):
-        for frame in page.frames:
-            pagina = await frame.evaluate("""() => [...document.querySelectorAll('img, canvas')].some(e=>{
-                const b=e.getBoundingClientRect();
-                return b.width>300 && b.height>300 && b.bottom>0 && b.top<innerHeight
-                  && (e.naturalWidth || e.width)>300 && (e.naturalHeight || e.height)>300
-                  && (e.tagName==='CANVAS'||(e.complete && e.naturalWidth>0));
-            })""")
-            if pagina and resposta.ok and page.url.startswith("https://drive.google.com/"):
+    def observar(r):
+        if r.request.resource_type == "document" and r.url.startswith("https://drive.google.com/viewerng/"):
+            dados["pdf_http"] = r.status
+
+    page.on("response", observar)
+    dados["pdf_interrupcoes"] = 0
+    for tentativa in range(1, 4):
+        dados["pdf_tentativa"] = tentativa
+        try:
+            await page.goto(PDF, wait_until="commit", timeout=6000)
+        except Error as e:
+            dados["pdf_interrupcoes"] += 1
+            dados["pdf_navegacao"] = next((x for x in ("ERR_ABORTED", "ERR_FAILED", "ERR_NAME_NOT_RESOLVED")
+                                           if x in str(e)), type(e).__name__)
+        estavel = 0
+        for _ in range(7):
+            await asyncio.sleep(1)
+            try:
+                pagina = await page.evaluate("""() => [...document.querySelectorAll('img, canvas')].some(e=>{
+                    const b=e.getBoundingClientRect();
+                    return b.width>300 && b.height>300 && b.bottom>0 && b.top<innerHeight
+                      && b.right>0 && b.left<innerWidth && getComputedStyle(e).visibility==='visible'
+                      && (e.naturalWidth || e.width)>300 && (e.naturalHeight || e.height)>300
+                      && (e.tagName==='CANVAS'||(e.complete && e.naturalWidth>0));
+                })""")
+            except Error:
+                dados["pdf_interrupcoes"] += 1
+                estavel = 0
+                continue
+            estavel = estavel+1 if pagina and dados.get("pdf_http")==200 and page.url.startswith(
+                "https://drive.google.com/viewerng/") else 0
+            if estavel >= 2:
                 dados["pdf_renderizado"] = True
                 return
-        await asyncio.sleep(1)
 
 
 async def pasta(page, url, dados):
@@ -77,7 +97,7 @@ async def main():
         raise SystemExit(2)
     evento = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf8"))
     url = evento["inputs"]["pasta"]
-    if not re.fullmatch(r"https://drive\.google\.com/drive/folders/[\w-]+(?:\?resourcekey=[\w-]+)?", url):
+    if not re.fullmatch(r"https://drive\.google\.com/drive/folders/[\w-]+", url):
         raise SystemExit(2)
     dados = {"fase": sys.argv[1], "pdf_renderizado": False, "reproduziu": False}
     async with async_playwright() as pw:

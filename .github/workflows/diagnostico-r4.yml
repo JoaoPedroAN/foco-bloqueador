@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       pasta:
-        description: Apenas W02_DrivePublico. URL de pasta pública de teste, sem dados pessoais.
+        description: Apenas W02_DrivePublico. URL de pasta pública de teste sem chave, parâmetros ou dados pessoais.
         required: false
         type: string
       caso:
