@@ -7,7 +7,8 @@ internal inline fun lerConsultas(
     try {
         while (ativo()) {
             val n = ler()
-            if (n < 0) break
+            // O descritor pode ter sido fechado enquanto a leitura estava bloqueada.
+            if (n < 0 || !ativo()) break
             if (n > 0) receber(n)
         }
     } catch (e: Exception) {

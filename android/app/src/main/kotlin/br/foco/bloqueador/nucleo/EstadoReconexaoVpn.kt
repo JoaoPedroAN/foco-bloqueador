@@ -41,7 +41,8 @@ class EstadoReconexaoVpn(private val intervaloTentativaMs: Long = 5_000L) {
             reconexaoSolicitada.set(false)
             return PassoVpn(fecharTunel = tunelAtivo, gravarSessao = true, tentarReligar = false, encerrar = true)
         }
-        val foiRevogada = revogacaoPendente.getAndSet(false)
+        // prepare() pode detectar a perda de autorização antes de onRevoke().
+        val foiRevogada = revogacaoPendente.getAndSet(false) || (tunelAtivo && !temConsentimento)
         if (foiRevogada) {
             tunelAtivo = false
             proximaTentativaMs = 0L
