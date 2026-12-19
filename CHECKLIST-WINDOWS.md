@@ -33,7 +33,7 @@
 ## P4 · Instalação e recuperação
 - [ ] 4.1 Consolidar pacote DEV e documentar diferenças de produção.
 - [ ] 4.2 Validar remoção limpa, inclusive após falhas e estado sujo.
-- [ ] 4.3 Preparar orientação de recuperação em linguagem simples.
+- [x] 4.3 Preparar orientação de recuperação em linguagem simples.
 - [ ] 4.4 Entregar provas para revisão independente pela orquestração. Registrar parecer quando disponível.
 
 ## P5 · Notebook
@@ -51,3 +51,4 @@
 - [x] 2026-12-19 07:26 · 2.2–2.4 Preparado W02_EstudoDuranteRecuperacao. Conferir páginas públicas em Chrome e sondas de DNS e HTTPS com novas conexões durante atraso de 14 s na coordenação. Login não comprova reprodução. Próximo passo rodar esse caso no workflow diagnostico-r4 e revisar estudo.log.
 - [x] 2026-12-19 07:27 · P2 iniciado [50459714059](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50459714059). P3.1 preparado W04_FirefoxTresPerfis para comparar na mesma sessão perfis iniciados antes com e sem visita ao alvo, e iniciado durante. Sem modificar configurações do navegador. Próximo passo conferir estudo.log e rodar os diagnósticos de P3.
 - [x] 2026-12-19 07:29 · 2.3 [15/15 sondas positivas](evidencias/P2/50459714059.log) em 9239b47, artefato 17298686855. 2.1/2.2/2.4 parciais. Drive chegou ao login, PubMed falhou inclusive no controle anterior. Repetir com códigos de resposta. P3 em 50459802707. P4.2 preparado teste adicional independente de segunda instalação limpa após recuperação do estado sujo e comparação intermediária. Próximo passo rodar instalador-dev e W02_EstudoDuranteRecuperacao.
+- [x] 2026-12-19 07:32 · 4.3 Publicada [orientação em linguagem simples](RECUPERACAO.md) com interpretação de falhas e limites. README aponta para este checklist. Não existe reparador para notebook liberado. Próximo passo conferir 50459802707, 50460063544, 50460067226 e 50459186258, registrar resultados e preparar entrega à orquestração.

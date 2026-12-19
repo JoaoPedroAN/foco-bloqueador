@@ -2,6 +2,23 @@
 
 **Instalação bloqueada.** Este roteiro cobre diagnóstico e conservação de originais. O instalador, a remoção automática e o uso real dependem de R4. Usar somente em runner descartável.
 
+## Se o tempo terminou e algo continua bloqueado
+
+Este guia serve para reconhecer um problema e preservar o que será necessário para resolvê-lo. Ainda não há ferramenta aprovada para reparar um computador pessoal. O procedimento automático desta versão só funciona no laboratório.
+
+1. Confira o horário de fim e veja se existe outro período de estudos agendado em andamento. Se não conseguir ver o estado da sessão, anote isso.
+2. Se o horário já passou, tente abrir uma página de estudo e outra página comum. Anote se o problema atinge um site, um navegador ou toda a internet. Evite iniciar outra sessão enquanto houver dúvida.
+3. Guarde a hora, a versão e o texto do aviso, sem publicar dados da sua conta. Se a internet estiver indisponível, use outro dispositivo para pedir suporte.
+4. Preserve os arquivos de recuperação. Apagar a pasta do programa ou copiar configurações de outra máquina pode impedir a recuperação das suas preferências. Não altere manualmente permissões, endereços de rede ou regras de comunicação com base neste guia experimental.
+5. Peça ao suporte para comparar as configurações atuais com as anteriores à sessão. Só considere o problema resolvido quando seus sites e aplicativos voltarem a funcionar e a conferência terminar sem diferenças inesperadas.
+
+## Para quem conduz o teste no laboratório
+
+- Em [CHECKLIST-WINDOWS.md](CHECKLIST-WINDOWS.md), identifique a versão e o teste. Guarde o relatório anterior à limpeza de emergência.
+- Em `remocao-dev.log`, leia a última fase. `status` consulta o serviço, `originais` verifica pendências, `parada` solicita a parada, `aguardar` espera a confirmação, `excluir` solicita a remoção, `conferir` procura o serviço e `ausente` confirma que o Windows já não o encontra. Exija também código zero. O marcador `FOCO_PRAZO` junto com 124 indica espera excessiva. A saída -1 isolada no registro antigo não identifica a etapa.
+- Se o endereço atual diferir tanto do filtro local quanto da configuração anterior, preserve a escolha e examine o histórico. Se os registros discordarem e a placa continuar apontando para o filtro, não encerre a investigação. Um teste com arquivos simulados pode repor a referência conhecida. Ele não ensina a adivinhar a configuração perdida de uma máquina real.
+- Em caso de dúvida, mantenha a entrega suspensa. Registre o resultado e o próximo passo no checklist antes de descartar o ambiente.
+
 ## Caso ideal da conferência
 
 Antes da sessão, com a rede estável e sem bloqueios, registrar uma referência local do conteúdo e das permissões do hosts, configuração DNS por placa e políticas de navegador. Na mesma máquina e ambiente, depois da expiração e da limpeza normal, comparar novamente. Conferir marcadores, tarefa, SafeBoot, grupo de firewall e manifestos pendentes. Para a comparação final, o serviço DEV e o cadastro do instalador devem estar ausentes. A saída não deve conter nomes de placas, usuários, endereços ou valores de políticas.
