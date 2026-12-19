@@ -26,15 +26,17 @@ public partial class ServicoSistemaTestes
         async Task<string?> Avaliar(CdpSessao c, string js) =>
             (await c.EnviarAsync("Runtime.evaluate", new { expression = js, returnByValue = true }))
                 .GetProperty("result").GetProperty("result").GetProperty("value").GetString();
-        var leitores = new Dictionary<string, Func<string, Task<string?>>>
-        {
-            ["chrome"] = js => Avaliar(chrome, js), ["edge"] = js => Avaliar(edge, js),
-            ["brave"] = js => Avaliar(brave, js), ["firefox"] = js => firefox.AvaliarTextoAsync(js, default)
-        };
+        Dictionary<string, Func<string, Task<string?>>> Leitores(CdpSessao c, CdpSessao e, CdpSessao b, FirefoxBidi f) =>
+            new()
+            {
+                ["chrome"] = js => Avaliar(c, js), ["edge"] = js => Avaliar(e, js),
+                ["brave"] = js => Avaliar(b, js), ["firefox"] = js => f.AvaliarTextoAsync(js, default)
+            };
+        var leitores = Leitores(chrome, edge, brave, firefox);
         var falhas = new List<string>();
-        async Task Medir(string fase, bool novo, bool deveTocar)
+        async Task Medir(string fase, bool novo, bool deveTocar, Dictionary<string, Func<string, Task<string?>>>? outros = null)
         {
-            var provas = await Task.WhenAll(leitores.Select(async item =>
+            var provas = await Task.WhenAll((outros ?? leitores).Select(async item =>
             {
                 var ler = item.Value;
                 if (novo)
@@ -65,8 +67,11 @@ public partial class ServicoSistemaTestes
                     ? depois == 0 && erro is "2" or "4" : avancou == 0;
                 return (ok, linha: $"{fase} {item.Key} inicial={antes} final={depois} erro={erro} ok={ok}");
             }));
-            File.AppendAllLines(Path.Combine(PastaEvidencias!, "video.log"), provas.Select(p => p.linha));
-            falhas.AddRange(provas.Where(p => !p.ok).Select(p => p.linha));
+            lock (falhas)
+            {
+                File.AppendAllLines(Path.Combine(PastaEvidencias!, "video.log"), provas.Select(p => p.linha));
+                falhas.AddRange(provas.Where(p => !p.ok).Select(p => p.linha));
+            }
         }
 
         await Medir("antes", true, true);
@@ -77,11 +82,18 @@ public partial class ServicoSistemaTestes
         Assert.True(r.GetProperty("ok").GetBoolean());
         Assert.True(EsperarAte(() => EstaBloqueado(host), TimeSpan.FromSeconds(10)));
         await Medir("ja-carregado", false, false);
-        await Medir("nova-carga", true, false);
+        // Mesma máquina e mesmo instante, mas sem qualquer conexão anterior com a origem.
+        await using var novoChrome = await CdpSessao.IniciarAsync(Chrome());
+        await using var novoEdge = await CdpSessao.IniciarAsync(Edge());
+        await using var novoBrave = await CdpSessao.IniciarAsync(br);
+        await using var novoFirefox = await FirefoxBidi.IniciarAsync(ff, dir.FullName);
+        var novos = Leitores(novoChrome, novoEdge, novoBrave, novoFirefox);
+        Assert.True(EstaBloqueado(host));
+        await Task.WhenAll(Medir("nova-carga", true, false), Medir("perfil-novo", true, false, novos));
         Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
         await _s.EsperarSemBloqueioAsync();
         Assert.True(EsperarAte(() => HashHosts() == _s.HashOriginal && !EstaBloqueado(host), TimeSpan.FromSeconds(15)));
-        await Medir("depois", true, true);
+        await Task.WhenAll(Medir("depois", true, true), Medir("depois-novo", true, true, novos));
         Assert.True(falhas.Count == 0, string.Join(Environment.NewLine, falhas));
     }
 }
