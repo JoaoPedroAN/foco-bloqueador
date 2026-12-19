@@ -25,3 +25,10 @@ function Get-FocoResumo {
         return [BitConverter]::ToString($algoritmo.ComputeHash($bytes)).Replace('-', '')
     } finally { $algoritmo.Dispose() }
 }
+
+# Um inventário externo pode demorar vários segundos.
+function Test-FocoInventarioEstavel {
+    param($StatusInicial, [scriptblock]$ConsultarNovamente)
+    return ($StatusInicial.ativa -is [bool] -and !$StatusInicial.ativa -and
+        !$StatusInicial.corrompida -and !$StatusInicial.soAgenda -and !$StatusInicial.dnsIncompleto)
+}

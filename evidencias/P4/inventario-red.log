@@ -1,0 +1,6 @@
+16 casos simulados passaram
+Inventários indevidamente aceitos (18): ativa depois faltando, ativa depois tipo, ativa depois pendente, corrompida
+antes faltando, corrompida antes tipo, corrompida depois faltando, corrompida depois tipo, corrompida depois pendente,
+soAgenda antes faltando, soAgenda antes tipo, soAgenda depois faltando, soAgenda depois tipo, soAgenda depois
+pendente, dnsIncompleto antes faltando, dnsIncompleto antes tipo, dnsIncompleto depois faltando, dnsIncompleto depois
+tipo, dnsIncompleto depois pendente

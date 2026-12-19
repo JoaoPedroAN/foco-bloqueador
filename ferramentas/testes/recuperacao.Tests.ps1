@@ -38,3 +38,26 @@ $copia = $estado | ConvertTo-Json -Compress | ConvertFrom-Json
 if ((Compare-FocoEstado $estado $copia) -ne 0) { throw 'Referência perdeu dados no JSON' }
 if ((Get-FocoResumo @()) -eq (Get-FocoResumo @('novo'))) { throw 'Resumo não diferencia dados' }
 '16 casos simulados passaram'
+
+function New-FocoStatusSimulado {
+    [pscustomobject]@{ ativa=$false; corrompida=$false; soAgenda=$false; dnsIncompleto=$false }
+}
+$falhas = @()
+foreach ($campo in 'ativa','corrompida','soAgenda','dnsIncompleto') {
+    foreach ($momento in 'antes','depois') {
+        foreach ($mudanca in 'faltando','tipo','pendente') {
+            $inicio = New-FocoStatusSimulado
+            $fim = New-FocoStatusSimulado
+            $alvo = if ($momento -eq 'antes') { $inicio } else { $fim }
+            switch ($mudanca) {
+                'faltando' { $alvo.PSObject.Properties.Remove($campo) }
+                'tipo' { $alvo.$campo = 0 }
+                'pendente' { $alvo.$campo = $true }
+            }
+            if (Test-FocoInventarioEstavel $inicio { $fim }) { $falhas += "$campo $momento $mudanca" }
+        }
+    }
+}
+if (!(Test-FocoInventarioEstavel (New-FocoStatusSimulado) { New-FocoStatusSimulado })) { throw 'Estado normal recusado' }
+if ($falhas.Count) { throw "Inventários indevidamente aceitos ($($falhas.Count)): $($falhas -join ', ')" }
+'25 casos de consistência do inventário passaram'
