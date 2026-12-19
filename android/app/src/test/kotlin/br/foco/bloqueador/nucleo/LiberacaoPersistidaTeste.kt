@@ -70,4 +70,22 @@ class LiberacaoPersistidaTeste {
         assertFalse(provisoria.bloqueioAtivo)
         conferirLivreSemRede()
     }
+
+    @Test fun guardaDoServicoConstataOFimAntesDoUltimoTick() {
+        val controle = iniciar()
+        mono.avancar(Duration.ofMinutes(4))
+        // A condição do while do serviço vem antes do tick. O processo pode morrer aqui.
+        assertFalse(controle.bloqueioAtivo)
+        conferirLivreSemRede()
+    }
+
+    @Test fun erroDeGravacaoNaoImpedeLiberacaoNemDescartaNovaTentativa() {
+        val controle = iniciar()
+        val obstaculo = pasta.newFolder("sessao.json.tmp")
+        mono.avancar(Duration.ofMinutes(4))
+        assertFalse(controle.bloqueioAtivo)
+        assertTrue(obstaculo.delete())
+        assertFalse(controle.bloqueioAtivo)
+        conferirLivreSemRede()
+    }
 }

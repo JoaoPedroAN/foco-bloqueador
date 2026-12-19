@@ -59,7 +59,7 @@ jobs:
           for variante in Dev Prod; do
             base="app/build/reports/tests/test${variante}DebugUnitTest"
             if [ ! -d "$base" ]; then continue; fi
-            arquivo=$(find "$base" -type f -name '*LiberacaoPersistidaTeste*.html' -print -quit)
+            arquivo=$(find "$base" -type f \( -name '*LiberacaoPersistidaTeste*.html' -o -path '*LiberacaoPersistidaTeste/index.html' \) -print -quit)
             if [ -z "$arquivo" ]; then arquivo="$base/index.html"; fi
             test -s "$arquivo"
             destino="$PWD/../evidencias-runner/liberacao-$variante.png"

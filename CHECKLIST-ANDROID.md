@@ -8,7 +8,8 @@
 - [ ] [Suíte inicial 315c80a](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50479408668) disparada antes das alterações. Registrar falhas, ignorados e evidências.
 - [x] Cenário ideal R4: às 10:00 confirmar quatro minutos sem internet. Voltar à rede às 10:02: o fim continua 10:04. Se às 10:04 a expiração for constatada pelo contador ou pela rede, nem relógio local atrasado, perda de internet ou nova leitura do arquivo podem devolver minutos. Sem agenda ativa, DNS e alvo livres; falha se surgir novo bloqueio ou se o prazo for estendido. Não inferir desligamento de túnel que nunca voltou. Separar telemetria de boot do cálculo de prazo.
 - [ ] Capturar relatório Gradle real vermelho e verde, painel de confirmação, contagem e app-alvo livre. Guardar artefatos no Actions; não publicar capturas brutas no Git.
-- [ ] Escrever regressão, comprovar RED pela causa esperada, corrigir e rodar a suíte integral sem afrouxar testes.
+- [x] [RED 6effd2a](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50479693704): 247 passaram, três falhas DEV no arquivo real (expiração ao carregar, expiração no tick e devolução de dois minutos). Captura `evidencias-unitarios/liberacao-Dev.png`. PROD e AVDs não executados nesse vermelho.
+- [ ] Exercitar também a guarda do serviço antes do tick e a falha de gravação. Corrigir e repetir a suíte integral mantendo todas as asserções.
 - [ ] Registrar SHA, runs e riscos para outra IA. Rodadas independentes de revisão e correção dos problemas graves/maiores ainda pendentes.
 - [ ] Reportar etapa 1 antes de avançar: 2 VPN, 3 agenda, 4 painel, 5 navegadores, 6 manutenção.
 
