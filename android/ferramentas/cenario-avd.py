@@ -596,7 +596,108 @@ def exchange():
     log("R4: DNS livre e três amostras sem reabertura em 15 s")
 
 
-scenario = {"troca": exchange, "offline": offline, "rede": lambda: offline(False), "agenda": alarm,
+def browsers():
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from threading import Thread
+    chrome = "com.android.chrome"
+    packages = adb("shell", "pm list packages").decode().splitlines()
+    assert "package:android" in packages
+    inventory = {}
+    for name in ("com.sec.android.app.sbrowser", "org.mozilla.firefox", "com.microsoft.emmx",
+                 "com.brave.browser", chrome):
+        version = None
+        if "package:" + name in packages:
+            match = re.search(r"versionName=(\S+)", sh("dumpsys package " + name))
+            assert match, name
+            version = match[1]
+        inventory[name] = version
+        log(f"{name}: {version or 'ausente'}")
+    (out / "navegadores.json").write_text(json.dumps(inventory, indent=2))
+    assert inventory[chrome]
+    prepare()
+    prepare_list()
+    adb("shell", "pm grant com.android.chrome android.permission.POST_NOTIFICATIONS")
+    page = b'<meta name="viewport" content="width=device-width"><h1>Foco A04</h1>' + b'<p>Controle livre</p>' * 150
+    redirects = []
+
+    class Page(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/destino":
+                self.send_response(302)
+                self.send_header("Location", "https://instagram.com/")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                redirects.append(time.monotonic())
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(page)
+
+    def visit(path):
+        adb("shell", f"am start -W -a android.intent.action.VIEW -d 'http://127.0.0.1:8765/{path}' -p {chrome}")
+
+    def visible():
+        return any(n.get("resource-id") == chrome + ":id/url_bar" and "127.0.0.1" in n.get("text", "") for n in nodes())
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        adb("reverse", "tcp:8765", f"tcp:{server.server_port}")
+        try:
+            visit("livre?q=instagram.com")
+            for _ in range(8):
+                view = nodes()
+                if any(n.get("text") == "Foco A04" for n in view):
+                    break
+                for n in view:
+                    if n.get("text") in ("Use without an account", "No thanks", "No, thanks", "Not now", "Skip"):
+                        tap(n)
+                        break
+            wait(visible)
+            wait(lambda: any(n.get("text") == "Foco A04" for n in nodes()))
+            photo("01-origem")
+            adb("shell", f"am start -W -n {main} --ei sessao_min 2")
+            wait(vpn)
+            visit("livre?q=instagram.com")
+            wait(visible)
+            assert any(n.get("text") == "Foco A04" for n in nodes()) and vpn()
+            photo("02-livre")
+            sh("input swipe 360 1080 360 230 350")
+            time.sleep(1)
+            photo("03-rolagem")
+            log(f"barra identificável após rolar={visible()}")
+            assert chrome + "/" in sh("dumpsys activity activities | grep topResumedActivity")
+            assert not redirects
+            visit("destino")
+            wait(lambda: bool(redirects))
+            log("origem local respondeu 302 para instagram.com")
+            wait(lambda: any(n.get("package") == pkg and n.get("text", "").startswith("Bloqueado até") for n in nodes()))
+            assert vpn()
+            photo("04-bloqueio")
+            wait(lambda: not vpn(), 145)
+            assert resolves("example.com") and resolves("instagram.com")
+            previous = len(redirects)
+            visit("destino")
+            wait(lambda: len(redirects) > previous)
+            wait(lambda: any(n.get("resource-id") == chrome + ":id/url_bar" and "instagram.com" in n.get("text", "") for n in nodes()))
+            time.sleep(4)
+            assert chrome + "/" in sh("dumpsys activity activities | grep topResumedActivity") and not vpn()
+            photo("05-livre-apos-fim")
+            log("mesmo 302 após fim: Chrome em primeiro plano com endereço de destino")
+            # Só controles públicos do menu; não coletar árvore nem imagens da guia privada.
+            sh("input keyevent KEYCODE_MENU")
+            private = next((n for n in nodes() if n.get("text") == "New Incognito tab"), None)
+            if private is not None:
+                tap(private)
+                log("opção privada acionada, sem inspecionar conteúdo; compatibilidade não verificada")
+            else:
+                log("opção privada não identificada no menu")
+        finally:
+            adb("reverse", "--remove", "tcp:8765")
+            server.shutdown()
+
+
+scenario = {"navegadores": browsers, "troca": exchange, "offline": offline, "rede": lambda: offline(False), "agenda": alarm,
             "avisos": panel_notices, "reabrir": reopen_panel,
             "prazo": unreadable_schedule,
             "economia": lambda: alarm(True),
