@@ -399,19 +399,18 @@ public sealed class AplicadorDnsRede
 
     private CoordenacaoDnsData? CarregarCoordenacao()
     {
-        if (!File.Exists(_caminhoCoordenacao)) return null;
-        try
-        {
-            var c = JsonSerializer.Deserialize<CoordenacaoDnsData>(File.ReadAllText(_caminhoCoordenacao, Encoding.UTF8))
-                ?? throw new JsonException("coordenação DNS nula");
-            if (c.Versao != VersaoSchema) throw new InvalidDataException("versão inválida");
-            return c with { AmbientesAtivos = new HashSet<string>(c.AmbientesAtivos ?? [], StringComparer.OrdinalIgnoreCase) };
-        }
-        catch (Exception e) when (e is JsonException or InvalidDataException)
-        {
-            Quarentenar(_caminhoCoordenacao);
-            return null;
-        }
+        // Uma coordenação ilegível não equivale a uma instalação antiga sem arquivo.
+        // Movê-la para quarentena faria a próxima tentativa confiar em réplicas obsoletas.
+        string json;
+        try { json = File.ReadAllText(_caminhoCoordenacao, Encoding.UTF8); }
+        catch (FileNotFoundException) { return null; }
+
+        var c = JsonSerializer.Deserialize<CoordenacaoDnsData>(json)
+            ?? throw new JsonException("coordenação DNS nula");
+        if (c.Versao != VersaoSchema || c.Interfaces is null || c.AmbientesAtivos is null
+            || c.AmbientesAtivos.Count == 0 || c.AmbientesAtivos.Any(a => a is not ("Dev" or "Producao")))
+            throw new InvalidDataException("Coordenação DNS inválida. Preservar os originais para conferência.");
+        return c with { AmbientesAtivos = new HashSet<string>(c.AmbientesAtivos, StringComparer.OrdinalIgnoreCase) };
     }
 
     private void SalvarCoordenacao(CoordenacaoDnsData coord) => GravarJsonAtomico(_caminhoCoordenacao, coord);
@@ -502,8 +501,11 @@ public sealed class AplicadorDnsRede
 
     private sealed record CoordenacaoDnsData
     {
+        [System.Text.Json.Serialization.JsonRequired]
         public int Versao { get; init; } = VersaoSchema;
+        [System.Text.Json.Serialization.JsonRequired]
         public List<ConfiguracaoDnsInterface> Interfaces { get; init; } = [];
+        [System.Text.Json.Serialization.JsonRequired]
         public HashSet<string> AmbientesAtivos { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     }
 }
