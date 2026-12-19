@@ -1,0 +1,7 @@
+Bing antes estado=Moderate seleção=adlt_set_moderate
+antes UDP53=resposta TCP53=resposta TCP853=resposta UDP853=resposta DoH2=resposta DoH=resposta
+durante UDP53=Timeout TCP53=PermissionError10013 TCP853=PermissionError10013 UDP853=Timeout DoH2=PermissionError10013 DoH=PermissionError10013 Local=forcado
+Bing durante estado=Strict seleção=
+Sucessos=35 falhas=0 maior intervalo entre sucessos=1743ms
+depois UDP53=resposta TCP53=resposta TCP853=resposta UDP853=resposta DoH2=resposta DoH=resposta
+Bing depois estado=Moderate seleção=adlt_set_moderate

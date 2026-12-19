@@ -49,3 +49,9 @@ Prioridade Windows — aplicativo web instalado no Chrome continuou exibindo a i
 ## 19/12/2026 · Atualização da etapa 5
 
 O caso do aplicativo instalado pelo Chrome passou em 8bd6f86 com proteção da janela pela extensão. A requisição ainda pode ser atendida. Ver [medições](evidencias/P3/50534785732.log). Aplicativos da Store e etapas 2 e 4 permanecem abertos.
+
+## 19/12/2026 · Validação integrada e diagnósticos da Store
+
+[Estado e evidências](CHECKLIST-WINDOWS.md#19122026--windows--dns-mídia-e-store). A suíte Windows passou em 57cb160 com dois conflitos temporários de arquivos no log. Google Public DNS passou nos dois IPv4 testados. Demais provedores HTTPS continuam fora da garantia. Vídeo público do Drive e PDF passaram em Chrome e Edge. A página do YouTube foi interceptada, mas ambos os ensaios de reprodução real pediram login antes do bloqueio. A proteção de mídia depende da extensão de teste.
+
+Telegram da Store testado. Instagram e TikTok usam o Edge compartilhado. Não adicionar msedge.exe à lista. Com a extensão, passaram isolados, lado a lado e ao maximizar cada janela. Janelas simultâneas sem maximização apresentaram falhas e o erro de rede de uma tentativa bloqueada pode exigir recarga após o fim. A entrega continua sem liberação.

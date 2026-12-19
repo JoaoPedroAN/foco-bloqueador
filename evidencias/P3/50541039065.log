@@ -1,0 +1,13 @@
+loja=0 winget=True
+Instagram produto=9NBLGGH5L9XT consulta=0
+Instagram instalacao=0
+Instagram atalhos=1
+TikTok atalhos=0
+Telegram atalhos=0
+pontes=1
+Instagram antes janelas=1 hosts=msedge processos=0 protegidas=0 modais=0 erros=0 documentos=1 novasComDocumento=0 recargas=0 controles=1
+Instagram durante janelas=1 hosts=msedge processos=0 protegidas=1 modais=1 erros=0 documentos=1 novasComDocumento=0 recargas=0 controles=0
+Instagram nova abertura janelas=2 hosts=msedge,msedge processos=0 protegidas=2 modais=1 erros=1 documentos=2 novasComDocumento=0 recargas=0 controles=0
+Instagram expiração janelas=2 hosts=msedge,msedge processos=0 protegidas=1 modais=0 erros=1 documentos=2 novasComDocumento=0 recargas=1 controles=1
+Instagram depois janelas=3 hosts=msedge,msedge,msedge processos=0 protegidas=0 modais=0 erros=0 documentos=3 novasComDocumento=1 recargas=0 controles=3
+retornoMs=7743

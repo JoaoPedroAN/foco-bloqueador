@@ -1,0 +1,23 @@
+loja=0 winget=True
+Instagram produto=9NBLGGH5L9XT consulta=0
+Instagram instalacao=0
+TikTok produto=9NH2GPH4JZS4 consulta=0
+TikTok instalacao=0
+Telegram produto=9NZTWSQNTD0S consulta=0
+Telegram instalacao=0
+Telegram executavel=Telegram.exe
+Instagram atalhos=1
+TikTok atalhos=1
+Telegram atalhos=1
+Instagram antes janelas=1 hosts=msedge processos=0
+TikTok antes janelas=1 hosts=msedge processos=0
+Telegram antes janelas=1 hosts=telegram processos=1
+Instagram durante janelas=1 hosts=msedge processos=0
+TikTok durante janelas=1 hosts=msedge processos=0
+Telegram durante janelas=0 hosts= processos=0
+Instagram nova abertura janelas=2 hosts=msedge,msedge processos=0
+TikTok nova abertura janelas=2 hosts=msedge,msedge processos=0
+Telegram nova abertura janelas=0 hosts= processos=0
+Instagram depois janelas=3 hosts=msedge,msedge,msedge processos=0
+TikTok depois janelas=3 hosts=msedge,msedge,msedge processos=0
+Telegram depois janelas=1 hosts=telegram processos=1
