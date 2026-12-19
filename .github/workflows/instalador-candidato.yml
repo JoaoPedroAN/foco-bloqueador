@@ -1,0 +1,45 @@
+name: instalador-candidato
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  pacote:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Montar candidato com binários autocontidos de produção
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Exige runner descartável' }
+          foreach ($tipo in 'firefox','chromium') {
+            node ferramentas/extensao.cjs $tipo
+            if ($LASTEXITCODE) { throw 'Falha ao gerar extensão' }
+          }
+          foreach ($item in @{servico='Servico'; app='App'; ponte='PonteFirefox'}.GetEnumerator()) {
+            dotnet publish "windows/Foco.$($item.Value)" -c Release -r win-x64 --self-contained true -p:Dev=false -o "candidato/$($item.Key)"
+            if ($LASTEXITCODE) { throw 'Falha de publicação' }
+          }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $iscc)) { throw 'Inno Setup 6 ausente' }
+          & $iscc ferramentas\instalador-candidato.iss
+      - name: Registrar estado inicial do Windows
+        shell: powershell
+        run: ./ferramentas/recuperar.ps1 -Dev -RegistrarReferencia -Referencia "$env:RUNNER_TEMP\antes.json"
+      - name: Instalar, conferir ponte, expirar sessão real e remover
+        shell: powershell
+        run: ./ferramentas/testes/instalador-candidato.ps1
+      - name: Conferir originais e resíduos após a remoção
+        if: always()
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force provas-w10 | Out-Null
+          ./ferramentas/recuperar.ps1 -Dev -SoConferir -Referencia "$env:RUNNER_TEMP\antes.json" | Tee-Object -FilePath provas-w10/conferencia.log
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: provas-candidato
+          path: provas-w10/

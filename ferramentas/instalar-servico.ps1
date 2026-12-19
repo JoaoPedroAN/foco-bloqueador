@@ -3,7 +3,7 @@
   Instala (ou remove) o serviço do Foco Bloqueador no Windows: SYSTEM, início automático, reinício sozinho se for morto.
 .DESCRIPTION
   SEGURANÇA: este script mexe no sistema (cria serviço). Por isso RECUSA rodar fora do GitHub Actions
-  (GITHUB_ACTIONS=true). Exclusivo para o serviço DEV.
+   (GITHUB_ACTIONS=true). O candidato exige ainda um runner hospedado e pasta fixa.
   Nunca rode no notebook durante o desenvolvimento.
 #>
 param(
@@ -11,6 +11,7 @@ param(
   [string]$Nome = 'FocoServico',
   [string]$PastaDados = (Join-Path $env:ProgramData 'FocoDev'),
   [switch]$Desinstalar,
+  [switch]$Candidato,
   [switch]$InstalarDeVerdade
 )
 $ErrorActionPreference = 'Stop'
@@ -19,7 +20,16 @@ if ($env:GITHUB_ACTIONS -ne 'true' -and -not $InstalarDeVerdade) {
   exit 2
 }
 
-if ($env:GITHUB_ACTIONS -ne 'true' -or $Nome -ne 'FocoServicoDev' -or $InstalarDeVerdade) { exit 2 }
+if ($env:GITHUB_ACTIONS -ne 'true' -or $InstalarDeVerdade) { exit 2 }
+if ($Candidato) {
+  $esperado = Join-Path $env:ProgramFiles 'FocoBloqueador\servico\Foco.Servico.exe'
+  if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $Nome -ne 'FocoServico' -or $Exe -ne $esperado) { exit 2 }
+  $PastaDados = Join-Path $env:ProgramData 'Foco'
+  if ($Desinstalar) {
+    $imagem = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\$Nome").ImagePath
+    if ($imagem.Trim('"') -ne $esperado) { exit 2 }
+  } elseif ((Test-Path $PastaDados) -or (Get-Service $Nome -ErrorAction SilentlyContinue)) { exit 2 }
+} elseif ($Nome -ne 'FocoServicoDev') { exit 2 }
 if ($Desinstalar) {
   $tempo = [Diagnostics.Stopwatch]::StartNew()
   function Registrar-EtapaRemocao([string]$Etapa) {
@@ -30,7 +40,7 @@ if ($Desinstalar) {
   . (Join-Path $PSScriptRoot 'recuperacao.lib.ps1')
   $arquivoHosts = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
   $antes = Get-FocoEstadoParada $PastaDados $arquivoHosts
-  $r = Invoke-FocoDev @{ cmd='status' }
+  $r = Invoke-FocoDev @{ cmd='status' } -Candidato:$Candidato
   Registrar-EtapaRemocao originais
   foreach ($campo in 'ativa','corrompida','dnsIncompleto','soAgenda') {
     if ($r.status.$campo -isnot [bool]) { exit 4 }
@@ -72,10 +82,22 @@ $Exe = (Resolve-Path -LiteralPath $Exe).Path
 # Pasta de dados: o SYSTEM e os administradores escrevem; usuários comuns só leem (ninguém edita sessao.json).
 New-Item -ItemType Directory -Force -Path $PastaDados | Out-Null
 icacls.exe $PastaDados /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
+if ($LASTEXITCODE -ne 0) { exit 3 }
 
 sc.exe create $Nome binPath= "`"$Exe`"" start= auto obj= LocalSystem DisplayName= "Foco Bloqueador" | Out-Host
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 sc.exe description $Nome "Aplica e mantém as sessões de bloqueio do Foco." | Out-Null
+if ($Candidato) {
+  # Ensaio do pacote sem ativar as proteções experimentais nem o reinício automático.
+  try {
+    Start-Service $Nome
+    if ((Get-Service $Nome).Status -ne 'Running') { throw 'Falha de inicialização' }
+  } catch {
+    if ((Get-Service $Nome).Status -eq 'Stopped') { sc.exe delete $Nome | Out-Null }
+    exit 11
+  }
+  exit 0
+}
 # três reinícios automáticos, 1 s depois de cada queda; contador de falhas nunca zera (reset= 0)
 sc.exe failure $Nome reset= 0 actions= restart/1000/restart/1000/restart/1000 | Out-Host
 sc.exe failureflag $Nome 1 | Out-Null

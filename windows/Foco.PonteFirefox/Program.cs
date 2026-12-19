@@ -6,7 +6,7 @@ using Foco.Nucleo;
 if (!(args.Contains("piloto@foco.invalid") || args.Contains("chrome-extension://kafpffbpnmjobbnnipbedpnacjomgeai/")) ||
     Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted") return 1;
 
-var cliente = ClienteServico.Para(ConfigServico.Dev);
+var cliente = ClienteServico.Para(ConfigServico.Atual);
 using var entrada = Console.OpenStandardInput();
 using var saida = Console.OpenStandardOutput();
 var tamanho = new byte[4];

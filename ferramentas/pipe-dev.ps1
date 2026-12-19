@@ -1,6 +1,7 @@
-function Invoke-FocoDev([hashtable]$Pedido) {
+function Invoke-FocoDev([hashtable]$Pedido, [switch]$Candidato) {
     if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Exclusivo do runner' }
-    $pipe = [IO.Pipes.NamedPipeClientStream]::new('.', 'foco-servico-dev', 'InOut', 'Asynchronous', 'Identification')
+    $canal = if ($Candidato) { 'foco-servico' } else { 'foco-servico-dev' }
+    $pipe = [IO.Pipes.NamedPipeClientStream]::new('.', $canal, 'InOut', 'Asynchronous', 'Identification')
     try {
         $pipe.Connect(10000)
         $utf = [Text.UTF8Encoding]::new($false)

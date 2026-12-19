@@ -1,0 +1,11 @@
+chrome: 159.0.8154.112
+chrome: drive.google.com: HTTP=200 falha=
+chrome: example.org: HTTP=200 falha=
+chrome: antes=112, pontes=1
+chrome: tentativa de retomada=369 → 369
+chrome: example.org net::ERR_BLOCKED_BY_CLIENT
+chrome: www.youtube.com net::ERR_BLOCKED_BY_CLIENT
+chrome: www.instagram.com net::ERR_BLOCKED_BY_CLIENT
+chrome: drive.google.com: HTTP=200 falha=
+chrome: drive.google.com: HTTP=200 falha=
+chrome: controle público do Drive nas três fases e liberação dentro do prazo
