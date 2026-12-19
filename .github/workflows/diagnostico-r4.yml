@@ -120,7 +120,7 @@ jobs:
               $null = & $winget.Source search --source msstore --name $nome --disable-interactivity 2>&1
               "$nome consulta=$LASTEXITCODE" | Add-Content provas/loja.log -Encoding UTF8
             }
-            # O inventário registra indisponibilidade sem aceitar contratos ou instalar pacotes.
+            # O inventário registra indisponibilidade sem aceitar contratos dos aplicativos ou instalar pacotes.
             exit 0
           }
       - uses: actions/upload-artifact@v5
