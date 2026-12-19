@@ -650,7 +650,8 @@ def browsers():
                 if any(n.get("text") == "Foco A04" for n in view):
                     break
                 for n in view:
-                    if n.get("text") in ("Use without an account", "No thanks", "No, thanks", "Not now", "Skip"):
+                    if n.get("text") in ("Stay signed out", "Use without an account", "No thanks", "No, thanks", "Not now", "Skip", "Got it"):
+                        log("Chrome sem conta: " + n.get("text", ""))
                         tap(n)
                         break
             wait(visible)
@@ -684,6 +685,29 @@ def browsers():
             assert chrome + "/" in sh("dumpsys activity activities | grep topResumedActivity") and not vpn()
             photo("05-livre-apos-fim")
             log("mesmo 302 após fim: Chrome em primeiro plano com endereço de destino")
+            # Observar a configuração do próprio navegador, sem trocar provedor nem ligar DNS.
+            sh("input keyevent KEYCODE_MENU")
+            settings = next((n for n in nodes() if n.get("text") == "Settings"), None)
+            if settings is not None:
+                tap(settings)
+                for label in ("Privacy and security", "Use secure DNS"):
+                    for _ in range(4):
+                        option = next((n for n in nodes() if n.get("text") == label), None)
+                        if option is not None:
+                            tap(option)
+                            break
+                        sh("input swipe 350 1000 350 400 300")
+                    if option is None:
+                        log("opção não localizada: " + label)
+                        break
+                else:
+                    photo("06-dns-chrome")
+                    log("tela de DNS do Chrome aberta, sem alterar a configuração")
+                visit("livre")
+                wait(visible)
+            else:
+                sh("input keyevent BACK")
+                log("Settings ausente no menu")
             # Só controles públicos do menu; não coletar árvore nem imagens da guia privada.
             sh("input keyevent KEYCODE_MENU")
             private = next((n for n in nodes() if n.get("text") == "New Incognito tab"), None)
