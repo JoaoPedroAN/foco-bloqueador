@@ -749,7 +749,65 @@ def browsers():
             server.shutdown()
 
 
-scenario = {"navegadores": browsers, "troca": exchange, "offline": offline, "rede": lambda: offline(False), "agenda": alarm,
+def external_browser():
+    browser = {"samsung": "com.sec.android.app.sbrowser", "firefox": "org.mozilla.firefox",
+               "edge": "com.microsoft.emmx", "brave": "com.brave.browser"}[sys.argv[2]]
+    def visit(domain):
+        log(sh(f"am start -W -a android.intent.action.VIEW -d https://{domain}/ -p {browser}"))
+
+    def foreground():
+        return browser + "/" in sh("dumpsys activity activities | grep topResumedActivity")
+
+    def rendered():
+        return foreground() and any(n.get("text") == "Example Domain" for n in nodes())
+
+    prepare()
+    prepare_list()
+    visit("example.com")
+    for i in range(10):
+        if rendered():
+            break
+        view = nodes()
+        photo(f"config-{i}")
+        log(str([n.get("text") for n in view if n.get("text")])[:500])
+        options = ["Skip", "Skip intro", "Not now", "No thanks", "Maybe later", "Continue without an account",
+                   "Stay signed out", "Don't allow", "Start browsing", "Got it", "Continue", "Next"]
+        option = next((n for label in options for n in view if n.get("text") == label), None)
+        if option is not None:
+            tap(option)
+        elif i in (3, 7):
+            visit("example.com")
+    wait(rendered)
+    photo("01-livre")
+    adb("shell", f"am start -W -n {main} --ei sessao_min 1")
+    wait(vpn)
+    visit("example.com")
+    wait(rendered)
+    assert vpn()
+    photo("02-livre-durante")
+    log(str([(n.get("resource-id"), n.get("class")) for n in nodes() if 'example.com' in n.get('text', '')]))
+    visit("instagram.com")
+    try:
+        wait(lambda: any(n.get("package") == pkg and n.get("text", "").startswith("Bloqueado até") for n in nodes()))
+        blocked = vpn()
+    except TimeoutError:
+        blocked = False
+        log(str([(n.get("resource-id"), n.get("class")) for n in nodes() if 'instagram.com' in n.get('text', '')]))
+    photo("03-durante")
+    log(f"tela de bloqueio durante sessão={blocked}")
+    wait(lambda: not vpn(), 85)
+    assert resolves("example.com") and resolves("instagram.com")
+    visit("instagram.com")
+    wait(lambda: foreground() and any("instagram.com" in n.get("text", "") and n.get("resource-id", "").startswith(browser + ":id/") for n in nodes()))
+    time.sleep(4)
+    photo("04-apos")
+    assert foreground() and not vpn()
+    log("DNS livre e navegador em primeiro plano após expiração")
+    assert blocked
+
+
+scenario = {**dict.fromkeys(("samsung", "firefox", "edge", "brave"), external_browser),
+            "navegadores": browsers, "troca": exchange, "offline": offline, "rede": lambda: offline(False), "agenda": alarm,
             "avisos": panel_notices, "reabrir": reopen_panel,
             "prazo": unreadable_schedule,
             "economia": lambda: alarm(True),

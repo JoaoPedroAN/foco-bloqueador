@@ -150,7 +150,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prova: [emulador, offline, rede, agenda, economia, releitura, painel, troca, avisos, reabrir, prazo, navegadores]
+        prova: [samsung, firefox, edge, brave, emulador, offline, rede, agenda, economia, releitura, painel, troca, avisos, reabrir, prazo, navegadores]
     defaults:
       run:
         working-directory: android
@@ -222,6 +222,7 @@ jobs:
             printf '\n=== Espaço após boot do AVD ===\n' >> ../evidencias-runner/espaco-disco.txt && df -BM / /home/runner | tee -a ../evidencias-runner/espaco-disco.txt
             adb shell getprop ro.build.version.release | tee ../evidencias-runner/versao-android.txt
             adb shell wm density 300
+            case "${{ matrix.prova }}" in samsung|firefox|edge|brave) python3 ferramentas/apks-avd.py ${{ matrix.prova }} > ../evidencias-runner/apk.txt 2>&1 ;; esac
             gradle --console=plain :app-alvo-teste:installDebug
             if [ "${{ matrix.prova }}" = emulador ]; then bash ferramentas/prova-app.sh ../evidencias-runner; else gradle --console=plain installDevDebug && python3 ferramentas/cenario-avd.py ../evidencias-runner ${{ matrix.prova }}; fi
             if [ "${{ matrix.prova }}" = emulador ] && [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then gradle --console=plain installDevDebug && bash ferramentas/prova-chrome.sh ../evidencias-runner/chrome; fi
