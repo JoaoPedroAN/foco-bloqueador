@@ -15,6 +15,7 @@ alvos = {
     "TCP53": lambda consulta: dns.query.tcp(consulta, "8.8.8.8", timeout=4),
     "TCP853": lambda consulta: dns.query.tls(consulta, "8.8.8.8", server_hostname="dns.google", timeout=4),
     "UDP853": lambda consulta: dns.query.quic(consulta, "94.140.14.14", server_hostname="dns.adguard-dns.com", timeout=4),
+    "DoH2": lambda consulta: dns.query.https(consulta, "https://dns.google/dns-query", bootstrap_address="8.8.4.4", timeout=4),
     "DoH": lambda consulta: dns.query.https(consulta, "https://dns.google/dns-query", bootstrap_address="8.8.8.8", timeout=4),
 }
 if fase == "durante":
@@ -31,5 +32,5 @@ def executar(nome):
     except Exception as exc:
         return nome + "=" + classificar(exc)
 
-with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+with concurrent.futures.ThreadPoolExecutor(max_workers=7) as pool:
     print(fase, *pool.map(executar, alvos))

@@ -112,6 +112,17 @@ jobs:
             $atalhos = @($menu | Where-Object Name -Match $nome).Count
             "$nome pacotes=$loja entradasMenu=$atalhos" | Add-Content provas/inventario.log -Encoding UTF8
           }
+          $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
+          $store = @(Get-AppxPackage -Name Microsoft.WindowsStore -ErrorAction Stop).Count
+          "loja=$store winget=$([bool]$winget)" | Set-Content provas/loja.log -Encoding UTF8
+          if ($winget) {
+            foreach ($nome in 'Instagram','TikTok','Telegram') {
+              $null = & $winget.Source search --source msstore --name $nome --disable-interactivity 2>&1
+              "$nome consulta=$LASTEXITCODE" | Add-Content provas/loja.log -Encoding UTF8
+            }
+            # O inventário registra indisponibilidade sem aceitar contratos ou instalar pacotes.
+            exit 0
+          }
       - uses: actions/upload-artifact@v5
         if: always()
         with:

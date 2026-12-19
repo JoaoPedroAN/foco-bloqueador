@@ -291,7 +291,7 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
         if (!durante.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains("Local=forcado"))
             falhasProva.Add("filtro local");
         if (inicial != "Moderate" || ativo != "Strict" || final != "Moderate") falhasProva.Add("Bing Moderate/Strict/Moderate");
-        foreach (var tipo in new[] { "UDP53", "TCP53", "TCP853", "UDP853", "DoH" })
+        foreach (var tipo in new[] { "UDP53", "TCP53", "TCP853", "UDP853", "DoH", "DoH2" })
         {
             bool Tem(string fase, string valor) =>
                 fase.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains(tipo + "=" + valor);

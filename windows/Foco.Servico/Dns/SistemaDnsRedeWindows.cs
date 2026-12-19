@@ -156,11 +156,16 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
     internal static IReadOnlyList<EspecificacaoRegraFw> EspecificarRegras(string nomeGrupo, string? exeServico = null)
     {
         PlanejadorRedeDns.ValidarGrupoFirewallPermitido(nomeGrupo);
+        const string googleDns = "8.8.8.8,8.8.4.4,2001:4860:4860::8888,2001:4860:4860::8844";
         var exe = exeServico is null ? null : Path.GetFullPath(exeServico);
         return
         [
             // Os intervalos externos excluem loopback. O Windows rejeita ::1 na regra explícita.
             new($"{nomeGrupo}-Allow-Servico-DoH443", NetFwActionAllow, ProtocolTcp, "443", "1.1.1.3,1.0.0.3,1.1.1.1,1.0.0.1", exe),
+            // https://developers.google.com/speed/public-dns/docs/using
+            // Somente IPs do resolvedor. Não incluir o upstream do serviço nem faixas de sites.
+            new($"{nomeGrupo}-Block-GoogleDns-TCP443", NetFwActionBlock, ProtocolTcp, "443", googleDns, null),
+            new($"{nomeGrupo}-Block-GoogleDns-UDP443", NetFwActionBlock, ProtocolUdp, "443", googleDns, null),
             new($"{nomeGrupo}-Block-Ext-UDP53", NetFwActionBlock, ProtocolUdp, "53", EnderecosExternos, null),
             new($"{nomeGrupo}-Block-Ext-TCP53", NetFwActionBlock, ProtocolTcp, "53", EnderecosExternos, null),
             new($"{nomeGrupo}-Block-Ext-DoT853", NetFwActionBlock, ProtocolTcp, "853", EnderecosExternos, null),
