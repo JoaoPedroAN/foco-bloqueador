@@ -54,12 +54,26 @@ function sincronizar(estado) {
 
   // Mesmo sem a ponte, a aba nunca precisa esperar outra mensagem para liberar.
   temporizador = setTimeout(liberar, Math.ceil(limite - agora()));
-  document.querySelectorAll('video,audio').forEach(verificar);
   protegerJanela();
+  document.querySelectorAll('video,audio').forEach(verificar);
+}
+
+let canal;
+function aoRetomar() {
+  if (ativa()) protegerJanela();
+  else liberar();
+  // Solicita o estado atual sem enviar endereços nem dados do documento.
+  try { canal?.postMessage("estado"); } catch { /* reconexão em onDisconnect */ }
+}
+if (self === top) {
+  addEventListener("focus", aoRetomar);
+  addEventListener("pageshow", aoRetomar);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) aoRetomar(); });
 }
 
 function acompanhar() {
   const porta = (globalThis.browser ?? chrome).runtime.connect();
+  canal = porta;
   porta.onMessage.addListener(sincronizar);
   porta.onDisconnect.addListener(() => setTimeout(acompanhar, 1000));
 }

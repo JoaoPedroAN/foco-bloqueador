@@ -17,6 +17,9 @@ if (chromium) {
 }
 api.runtime.onConnect.addListener(aba => {
   abas.add(aba);
+  aba.onMessage.addListener(pedido => {
+    if (pedido === "estado" && abas.has(aba)) aba.postMessage(estado);
+  });
   aba.onDisconnect.addListener(() => abas.delete(aba));
   aba.postMessage(estado);
 });

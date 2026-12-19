@@ -43,7 +43,7 @@ public partial class ServicoSistemaTestes
                         if (fase != "depois") anteriores.Add(handle);
                         try { janela.SetFocus(); }
                         catch (InvalidOperationException) { }
-                        Thread.Sleep(500);
+                        Thread.Sleep(fase == "expiração" || fase == "depois" ? 120 : 750);
                         bool Tem(string texto) => janela.FindFirst(TreeScope.Descendants,
                             new PropertyCondition(AutomationElement.NameProperty, texto)) is { } elemento &&
                             !elemento.Current.IsOffscreen;
@@ -105,10 +105,10 @@ public partial class ServicoSistemaTestes
         Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
         await _s.EsperarSemBloqueioAsync();
         var liberacao = Stopwatch.StartNew();
-        await Task.Delay(1200);
+        await Task.Delay(700);
         foreach (var nome in nomes) Medir(nome, "expiração");
         foreach (var nome in nomes) Abrir(nome);
-        await Task.Delay(6500);
+        await Task.Delay(5500);
         foreach (var nome in nomes) if (!Medir(nome,"depois")) falhas.Add(nome + " sem retorno");
         File.AppendAllText(log, $"retornoMs={liberacao.ElapsedMilliseconds}\n");
         Assert.True(liberacao.Elapsed < TimeSpan.FromSeconds(15));
