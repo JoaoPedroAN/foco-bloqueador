@@ -29,14 +29,18 @@ public partial class ServicoSistemaTestes
         try
         {
             await Enviar("PWA.getOsAppState", new { manifestId });
-            var alvo = (await Enviar("PWA.launch", new { manifestId })).GetProperty("targetId").GetString();
+            // PWA.launch retorna a aba; Runtime e Page pertencem ao documento dela.
+            await Enviar("PWA.launch", new { manifestId });
+            await Task.Delay(5000);
+            var paginas = (await Enviar("Target.getTargets", new { })).GetProperty("targetInfos");
+            var alvo = paginas.EnumerateArray().Single(p => p.GetProperty("type").GetString() == "page" &&
+                p.GetProperty("url").GetString() == manifestId).GetProperty("targetId").GetString();
             var sessao = (await Enviar("Target.attachToTarget", new { targetId = alvo, flatten = true })).GetProperty("sessionId").GetString();
             async Task<bool> ExibeImagem() => (await Enviar("Runtime.evaluate", new
             {
                 expression = "location.hostname==='mdn.github.io' && !!document.querySelector('img')?.naturalWidth",
                 returnByValue = true
             }, sessao)).GetProperty("result").GetProperty("value").GetBoolean();
-            await Task.Delay(5000);
             Assert.True(await ExibeImagem());
             Log("Aplicativo instalado e aberto com imagem");
             await _s.GarantirSessao();
