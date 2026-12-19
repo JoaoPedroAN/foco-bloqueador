@@ -40,7 +40,7 @@ class PainelFocoIntegradoTeste {
             val cancelar = androidx.test.uiautomator.By.pkg("com.android.vpndialogs").text("Cancel")
             assertTrue(device.wait(androidx.test.uiautomator.Until.hasObject(cancelar), 10_000))
             Shell.foto("a06-recusar-vpn")
-            // A janela pode ser recriada durante a captura. Obter os limites na árvore atual.
+            // A janela pode ser recriada durante a captura. Obter os limites na Ã¡rvore atual.
             var tocou = false
             regra.waitUntil(10_000) {
                 try {

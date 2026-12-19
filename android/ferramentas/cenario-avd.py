@@ -1,4 +1,4 @@
-"""Provas de tempo real em um segundo AVD efêmero do Actions."""
+"""Provas de tempo real em AVD efÃªmero do Actions."""
 import datetime as dt
 import json
 import os
@@ -29,11 +29,14 @@ def sh(cmd):
 
 
 if sh("getprop ro.kernel.qemu") != "1" or not adb("get-serialno").startswith(b"emulator-"):
-    raise SystemExit("AVD obrigatório")
+    raise SystemExit("AVD obrigatÃ³rio")
 
 
 def log(msg):
-    print(dt.datetime.now(dt.timezone.utc).isoformat(), msg, flush=True)
+    line = f"{dt.datetime.now(dt.timezone.utc).isoformat()} {msg}"
+    print(line, flush=True)
+    with (out / "prova.log").open("a") as stream:
+        print(line, file=stream)
 
 
 def wait(fn, seconds=20):
@@ -88,7 +91,7 @@ def offline():
     wait(vpn)
     initial = state()
     assert initial["iniciadaSemRede"] and initial["duracaoSegundos"] == 240
-    log("início sem rede")
+    log("inÃ­cio sem rede")
     photo("offline-inicio")
     boot()
     wait(vpn, 45)
@@ -98,7 +101,7 @@ def offline():
     wait(lambda: "rmnet" in sh("ip route show table all | grep '^default '"), 45)
     wait(lambda: resolves("example.com"), 35)
     assert not resolves("instagram.com")
-    log("dados móveis com DNS seletivo")
+    log("dados mÃ³veis com DNS seletivo")
     sh("svc wifi enable")
     wait(lambda: "wlan0" in sh("ip -4 route show table all | grep -E '^default .*dev (wlan|rmnet|eth)'"), 35)
     sh("svc data disable")
@@ -106,10 +109,13 @@ def offline():
     assert not resolves("instagram.com")
     log("Wi-Fi com DNS seletivo")
     wait(lambda: not state()["iniciadaSemRede"], 65)
-    log("hora de rede ressincronizada")
+    state_end = state()["fimUtc"]
+    log("hora de rede ressincronizada, fim=" + state_end)
     wait(lambda: not vpn(), 255)
+    end = dt.datetime.fromisoformat(state_end.replace("Z", "+00:00")).timestamp()
+    assert end - 5 <= int(sh("date +%s")) <= end + 30
     assert resolves("instagram.com") and resolves("example.com")
-    log("R4 após reboot offline")
+    log("R4 apÃ³s reboot offline")
 
 
 def nodes():
@@ -134,7 +140,7 @@ def click(label):
 
 
 def alarm():
-    # O AVD da agenda não herda a lista da sessão offline.
+    # O AVD da agenda nÃ£o herda a lista da sessÃ£o offline.
     fixture = {"grupos": [{"id": "agenda", "nome": "Agenda", "ativo": True,
                            "dominios": ["instagram.com"], "pacotesAndroid": ["br.foco.alvo"]}]}
     adb("shell", "run-as " + pkg + " mkdir -p files")
@@ -146,10 +152,10 @@ def alarm():
     sh("settings put secure accessibility_enabled 1")
     time.sleep(3)
     sh("am start -W -n " + main)
-    click("VPN: verificar se necessário")
+    click("VPN: verificar se necessÃ¡rio")
     click("Continuar para VPN")
     sh("input swipe 340 350 340 1100 350")
-    click("Horários")
+    click("HorÃ¡rios")
     sh("input swipe 350 1050 350 250 350")
     start = (int(sh("date +%s")) // 60 + 3) * 60
     end = start + 300
@@ -161,7 +167,7 @@ def alarm():
         sh("input keyevent KEYCODE_MOVE_END; input keyevent 67 67 67 67 67; input text " + value)
         if "mInputShown=true" in sh("dumpsys input_method"):
             sh("input keyevent BACK")
-    click("Salvar horário")
+    click("Salvar horÃ¡rio")
     wait(lambda: "exato programado=" in logs())
     photo("agenda-real")
     log(f"programado {start} a {end}")
@@ -176,15 +182,15 @@ def alarm():
     wait(vpn, 210)
     assert start - 5 <= int(sh("date +%s")) <= start + 30
     assert "evento=alarme" in logs()
-    log("túnel após alarme")
+    log("tÃºnel apÃ³s alarme")
     sh("am start -W -n br.foco.alvo/.AlvoActivity")
     try:
-        wait(lambda: any("Bloqueado até" in n.get("text", "") for n in nodes()))
+        wait(lambda: any("Bloqueado atÃ©" in n.get("text", "") for n in nodes()))
         log("bloqueio observado")
         blocked = True
     except TimeoutError:
         blocked = False
-        log("bloqueio ausente, prosseguindo até expiração")
+        log("bloqueio ausente, prosseguindo atÃ© expiraÃ§Ã£o")
     photo("agenda-bloqueio")
     wait(lambda: not vpn(), 330)
     assert end - 5 <= int(sh("date +%s")) <= end + 30
@@ -202,6 +208,8 @@ scenario = {"offline": offline, "agenda": alarm}[sys.argv[2]]
 try:
     scenario()
 except Exception:
+    import traceback
+    log(traceback.format_exc())
     photo("erro")
     raise
 finally:
