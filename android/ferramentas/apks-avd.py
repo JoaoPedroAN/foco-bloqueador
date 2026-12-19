@@ -38,9 +38,9 @@ print(pkg, run('adb', 'shell', 'getprop', 'ro.product.cpu.abilist'), flush=True)
 
 def verify(apk):
     cert = run(tools / 'apksigner', 'verify', '--print-certs', apk)
-    keys = sorted(set(re.findall(r'^Signer [^\n]*?certificate SHA-256 digest: ([0-9a-f]{64})$', cert, re.M)))
-    if not keys or (name in pins and not set(keys).issubset(pins[name])):
-        print(cert[:1200], flush=True)
+    # O Source Stamp da loja não é assinatura do pacote.
+    keys = sorted(set(re.findall(r'^(?:V[0-9.]+ Signer:|Signer #\d+) certificate SHA-256 digest: ([0-9a-f]{64})$', cert, re.M)))
+    if len(keys) != 1 or (name in pins and keys[0] not in pins[name]):
         raise ValueError(f'certificado não reconhecido: {keys}')
     info = run(tools / 'aapt', 'dump', 'badging', apk).splitlines()[0]
     if not info.startswith(f"package: name='{pkg}'"):
@@ -57,6 +57,10 @@ def install(tmp, url):
     with file.open('rb') as stream:
         sha = hashlib.file_digest(stream, 'sha256').hexdigest()
     print('SHA256', sha, flush=True)
+    if name == 'edge' and sha != '146576a69fdfaefdcef7e3b7df37c7329549093774df2e782aac4fdeda794c2a':
+        raise ValueError('digest divergente do Edge')
+    if name == 'samsung' and sha != '7e0a2d9b02f6fc4f0d86aab894d6741a644cb17027415a2f94d4e8e6fba4e396':
+        raise ValueError('digest divergente do Samsung')
     if name == 'firefox' and sha != '2a7e00a2707a011310eb1ceca8b8557b72d423ddeace27fc0f98b3086081d33a':
         raise ValueError('digest divergente do arquivo Mozilla observado na CI')
     if name == 'brave' and sha != '5fa7aaea5dbd53a69ae97e4dadc3af57d7772deac3fec933a7d7d93c218a7bec':
