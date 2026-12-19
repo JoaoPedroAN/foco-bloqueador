@@ -573,6 +573,8 @@ public sealed class FiltroDnsTestes : IDisposable
     [InlineData("ausente")]
     [InlineData("coord")]
     [InlineData("manifesto")]
+    [InlineData("truncado")]
+    [InlineData("incompleto")]
     [InlineData("obsoleto")]
     public void W09_R3_Recuperacao(string falha)
     {
@@ -602,7 +604,7 @@ public sealed class FiltroDnsTestes : IDisposable
             var caminho = Path.Combine(_pasta, "coord.json");
             File.WriteAllText(caminho, File.ReadAllText(caminho).Replace("\"Dev\"", "\"Dev\", \"Producao\""));
         }
-        if (falha is "ausente" or "coord" or "manifesto")
+        if (falha is "ausente" or "coord" or "manifesto" or "truncado" or "incompleto")
         {
             var man = Path.Combine(cfg.PastaDados, "dns.json");
             var bak = Path.Combine(cfg.PastaDados, "dns.backup.json");
@@ -616,6 +618,24 @@ public sealed class FiltroDnsTestes : IDisposable
             placa = placa with { ServidoresIpv4 = ["192.0.2.99"] };
             rede.InserirInterface(placa);
             rede.InserirInterface(b);
+            if (falha is "truncado" or "incompleto")
+            {
+                // A já foi devolvida. Mesmo com réplicas antigas, preservar a escolha nova
+                // até recuperar a coordenação válida e devolver somente B.
+                var caminho = Path.Combine(_pasta, "coord.json");
+                var valida = File.ReadAllText(caminho);
+                var invalida = falha == "truncado" ? "{" : """{"Versao":1,"AmbientesAtivos":["Dev"]}""";
+                File.WriteAllText(man, velho);
+                File.WriteAllText(caminho, invalida);
+                for (var i = 0; i < 2; i++)
+                {
+                    Assert.True(Novo().Reverter().Erros > 0);
+                    Assert.True(Novo().TemPendenciasDeLimpeza());
+                    Assert.Equal(placa.ServidoresIpv4, rede.ObterInterface(10).ServidoresIpv4);
+                    Assert.Equal(invalida, File.ReadAllText(caminho));
+                }
+                File.WriteAllText(caminho, valida);
+            }
         }
         Assert.Equal(0, Novo().Reverter().Erros);
         Assert.False(dns.TemPendenciasDeLimpeza());
