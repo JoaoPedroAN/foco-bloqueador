@@ -3,14 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       pasta:
-        description: Apenas W02_DrivePublico. URL de pasta pública de teste sem chave, parâmetros ou dados pessoais.
+        description: W02_DrivePublico ou P3_DriveEdge. URL de pasta pública de teste sem chave, parâmetros ou dados pessoais.
         required: false
         type: string
       caso:
         description: Executar somente este caso ou todos
         type: choice
         default: todos
-        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_Chrome, P3_Edge, P3_Brave, W07_Telegram, P3_AplicativoWeb, P3_FontesFirefox, P3_FluxosEdge]
+        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_Chrome, P3_Edge, P3_Brave, W07_Telegram, P3_AplicativoWeb, P3_FontesFirefox, P3_FluxosEdge, P3_DriveEdge]
 permissions:
   contents: read
 jobs:
@@ -74,7 +74,7 @@ jobs:
           $assinatura = Get-AuthenticodeSignature $exe[0].FullName
           if ($assinatura.Status -ne 'Valid' -or $assinatura.SignerCertificate.Subject -notmatch 'CN=Telegram (FZ-LLC|Messenger Inc\.?|Desktop)') { throw 'Editor não confirmado' }
           "FOCO_TELEGRAM=$($exe[0].FullName)" >> $env:GITHUB_ENV
-      - if: matrix.caso == 'W02_DrivePublico'
+      - if: matrix.caso == 'W02_DrivePublico' || matrix.caso == 'P3_DriveEdge'
         run: python -m pip install playwright==1.56.0
       - name: Instalar Brave no runner
         if: matrix.caso == 'W04_AlvoVisitadoNosQuatro' || matrix.caso == 'W02_VideoNosQuatro' || matrix.caso == 'P3_Brave'

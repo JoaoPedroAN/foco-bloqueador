@@ -92,9 +92,11 @@ async def pasta(page, url, dados):
         await asyncio.sleep(0.75)
 
 
-async def candidato(fase):
+async def candidato(fase, url=None):
     """Carrega a extensão instalada só em perfil novo do Edge descartável."""
     extensao = Path(os.environ["ProgramFiles"]) / "FocoBloqueador/extensoes/chromium"
+    if url:
+        extensao = Path(os.environ["GITHUB_WORKSPACE"]) / "extensao-chromium"
     perfil = Path(os.environ["RUNNER_TEMP"]) / ("edge-foco-" + fase)
     dados = {"fase": fase, "pdf_renderizado": False, "alvo_ok": False}
     async with async_playwright() as pw:
@@ -104,21 +106,40 @@ async def candidato(fase):
             args=["--headless=new", f"--load-extension={extensao}"])
         try:
             pagina, alvo = await ctx.new_page(), await ctx.new_page()
-            await documento(pagina, dados)
+            if url:
+                try:
+                    await asyncio.wait_for(asyncio.gather(documento(pagina, dados),
+                                                          pasta(await ctx.new_page(), url, dados)), 32)
+                except Exception as erro:
+                    dados["erro_controle"] = type(erro).__name__
+            else:
+                await documento(pagina, dados)
             dados["extensao"] = any(w.url.startswith("chrome-extension://kafpffbpnmjobbnnipbedpnacjomgeai/")
                                     for w in ctx.service_workers)
             try:
-                r = await alvo.goto("https://www.youtube.com/robots.txt", timeout=15000)
+                destino = "https://www.youtube.com/watch?v=M7lc1UVf-VE" if url else "https://www.youtube.com/robots.txt"
+                r = await alvo.goto(destino, timeout=7000 if url else 15000, wait_until="domcontentloaded")
                 dados["alvo_http"] = r.status
-                dados["alvo_ok"] = fase != "durante" and r.status == 200 and "user-agent:" in (
-                    await alvo.locator("body").inner_text()).lower()
+                if not url:
+                    dados["alvo_ok"] = fase != "durante" and r.status == 200 and "user-agent:" in (
+                        await alvo.locator("body").inner_text()).lower()
             except Error as erro:
                 dados["interceptado"] = "net::ERR_BLOCKED_BY_CLIENT" in str(erro)
                 dados["alvo_ok"] = fase == "durante" and dados["interceptado"]
+            if url and "alvo_http" in dados:
+                dados["alvo_ok"] = fase != "durante" and dados["alvo_http"] == 200 and "youtube.com/watch" in alvo.url
+                await alvo.evaluate("() => {const v=document.querySelector('video'); if(v){v.muted=true;v.play().catch(()=>{});}}")
+                frames = "() => document.querySelector('video')?.getVideoPlaybackQuality().totalVideoFrames ?? 0"
+                inicial = await alvo.evaluate(frames)
+                await asyncio.sleep(3)
+                dados["quadros_youtube"] = await alvo.evaluate(frames) - inicial
+                dados["login_youtube"] = await alvo.evaluate("() => /sign in to confirm/i.test(document.body.innerText)")
+                dados["player_youtube"] = await alvo.locator("video").count()
         finally:
             await ctx.close()
     print(json.dumps(dados, sort_keys=True))
-    return 0 if dados["extensao"] and dados["alvo_ok"] and dados["pdf_renderizado"] else 1
+    ok = dados["extensao"] and dados.get("alvo_ok") and dados["pdf_renderizado"]
+    return 0 if ok and (not url or dados.get("reproduziu")) else 1
 
 
 async def main():
@@ -130,6 +151,8 @@ async def main():
     url = evento["inputs"]["pasta"]
     if not re.fullmatch(r"https://drive\.google\.com/drive/folders/[\w-]+", url):
         raise SystemExit(2)
+    if sys.argv[2:] == ["--edge"]:
+        return await candidato(sys.argv[1], url)
     dados = {"fase": sys.argv[1], "pdf_renderizado": False, "reproduziu": False}
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(channel="chrome", headless=True)

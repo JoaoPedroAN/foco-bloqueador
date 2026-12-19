@@ -5,14 +5,20 @@ namespace Foco.Sistema.Testes;
 public partial class ServicoSistemaTestes
 {
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
-    public async Task W02_DrivePublico()
+    public Task W02_DrivePublico() => MedirDriveAsync(false);
+
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public Task P3_DriveEdge() => MedirDriveAsync(true);
+
+    private async Task MedirDriveAsync(bool extensao)
     {
         Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
         var log = Path.Combine(PastaEvidencias!, "drive.log");
         bool Medir(string fase)
         {
             var script = Path.Combine(RaizDoRepositorio(), "ferramentas", "testes", "drive-publico.py");
-            var r = Executar("python", $"\"{script}\" {fase}", 45000);
+            var modo = extensao ? " --edge" : "";
+            var r = Executar("python", $"\"{script}\" {fase}{modo}", 45000);
             var resumo = r.Saida.Split(['\n','\r']).FirstOrDefault(l => l.StartsWith("{") && l.EndsWith("}"));
             File.AppendAllText(log, $"{fase} codigo={r.Codigo} {resumo}\n");
             return r.Codigo == 0 && resumo != null;
