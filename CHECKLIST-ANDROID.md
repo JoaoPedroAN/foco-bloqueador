@@ -11,7 +11,7 @@
 - [x] Base 874c101 (50543452548) e primeira matriz fa7772e (50543710632): JVM 533 passaram e 1 ignorado em ambas. APKPure 403 em APK e XAPK para Edge/Samsung; tentar arquivos ARM64 identificados no catálogo Aptoide com os mesmos certificados exigidos. Mozilla: apksigner terminou com sucesso mas sem correspondência no parser; registrar saída de diagnóstico, exigir digest do arquivo oficial e certificado.
 
 - [x] Base `9170ea0`, branches isoladas autorizadas para push. Somente runners Actions descartáveis, sem contas, sem publicar navegadores. Manter suspensões e sem merge.
-- [ ] Suíte original. Baixar Samsung, Firefox, Edge e Brave em AVDs separados. Verificar origem, assinatura e pacote. Exigir página livre, bloqueio na sessão e retorno após expiração. Distinguir download, instalação, execução e compatibilidade. Depois, etapa 6.
+- [x] Tentativas em quatro AVDs e [resultado por navegador](revisoes/android/complemento-05-9d37876.md). Compatibilidade completa pendente.
 
 ## Execução 05 — compatibilidade com navegadores (A04)
 
@@ -132,7 +132,7 @@ Atualizado em 19/12/2026 · [Resumo para a próxima IA](RESUMO-IA-ANDROID.md) ·
 ### P2 · Compatibilidade e manutenção
 
 - [x] A04 — Chrome 145 no AVD: acesso direto sem VPN, 302 com VPN, rolagem, liberação, opção privada e tela de DNS seguro. Retorno rápido provado na JVM.
-- [ ] A04 — Samsung Internet, Firefox, Edge e Brave ausentes no AVD. Priorizar nessa ordem quando disponíveis. Pendentes DNS personalizado, confirmação independente do modo privado e navegação com barra mantida recolhida.
+- [ ] A04 — Samsung sem ABI adequada, Edge não saiu da abertura, Firefox sem tela Foco, Brave com controle local aprovado mas título externo ausente. Pendentes DNS personalizado, modo privado independente e barra recolhida.
 - [ ] Avaliar as três regressões locais em CicloVpnTeste.kt e ControleSessaoTeste.kt sobre falhas repetidas, revogação concorrente e meia-noite com redução pendente. Estão fora do SHA testado. Preservar os originais fora dos commits e verificar cobertura equivalente na branch.
 - [ ] Comparar o legado recuperacao.py com cenario-avd.py, ativo na CI. Registrar cobertura antes de qualquer consolidação. Preservar o trabalho local.
 - [ ] Avaliar Gradle Wrapper e documentar a persistência JSON atômica, divergência do plano. Atualizar [contexto Android](android/CONTEXTO-ANDROID.md), [decisões](DECISOES-AUTONOMAS.md) e [pendências](PENDENCIAS.md).
