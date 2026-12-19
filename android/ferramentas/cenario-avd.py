@@ -68,15 +68,48 @@ def logs():
 
 
 def boot():
+    log("reiniciando AVD")
     adb("reboot")
     adb("wait-for-device", timeout=150)
     wait(lambda: sh("getprop sys.boot_completed") == "1", 150)
+    log("sys.boot_completed=1 uptime=" + sh("cat /proc/uptime"))
     sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
 
 
 def prepare():
     sh("appops set " + pkg + " ACTIVATE_VPN allow")
     sh("pm grant " + pkg + " android.permission.POST_NOTIFICATIONS")
+
+
+def observe_boot(initial, check):
+    boot()
+    start = time.monotonic()
+    seen = {}
+    while True:
+        events = logs()
+        signals = {
+            "desbloqueio": "RUNNING_UNLOCKED" in sh("am get-started-user-state 0"),
+            "agenda": "evento=android.intent.action.BOOT_COMPLETED" in events,
+            "sessão": "sessão ativa restaurada no boot" in events,
+            "túnel": vpn(),
+        }
+        elapsed = time.monotonic() - start
+        for key, present in signals.items():
+            if present and key not in seen:
+                seen[key] = elapsed
+                log(f"primeira observação {key} +{elapsed:.2f}s")
+        if all(signals.values()) or elapsed >= 100:
+            break
+        time.sleep(1)
+    for key in signals:
+        check(key, lambda: key in seen and seen[key] <= (45 if key == "túnel" else 100))
+    check("túnel antes da reconexão", vpn)
+    check("fim persistido", lambda: state()["fimUtc"] == initial["fimUtc"])
+    check("offline após boot", lambda: not resolves("example.com"))
+    log(sh("appops get " + pkg + " ACTIVATE_VPN"))
+    log(sh("dumpsys activity broadcasts | grep -i foco | tail -20"))
+    (out / "boot.txt").write_text(logs())
+    photo("apos-boot")
 
 
 def offline(reboot=True):
@@ -94,13 +127,19 @@ def offline(reboot=True):
     log("início sem rede")
     photo("offline-inicio")
     log("fim salvo=" + initial["fimUtc"])
+    failures = []
+    end = dt.datetime.fromisoformat(initial["fimUtc"].replace("Z", "+00:00")).timestamp()
+
+    def check(label, predicate, seconds=0):
+        try:
+            wait(predicate, seconds)
+            log("OK: " + label)
+        except (TimeoutError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            failures.append(label)
+            log(f"FALHA: {label}: {error}")
+
     if reboot:
-        boot()
-        log("sistema iniciado, aguardando receptor")
-        wait(lambda: "evento=android.intent.action.BOOT_COMPLETED" in logs(), 100)
-        wait(vpn, 30)
-        assert state()["fimUtc"] == initial["fimUtc"] and not resolves("example.com")
-        log("reboot offline preservou o fim salvo")
+        observe_boot(initial, check)
     sh("cmd connectivity airplane-mode disable; svc wifi disable; svc data enable")
     def mobile():
         routes = sh("ip -4 route show table all | grep '^default '")
@@ -111,27 +150,46 @@ def offline(reboot=True):
                     log("LTE no AVD via " + interface[1])
                     return True
         return False
-    wait(mobile, 45)
-    wait(lambda: resolves("example.com"), 35)
-    assert vpn()
-    assert "unknown host" in sh("ping -c 1 -W 2 instagram.com 2>&1")
-    log("dados móveis com DNS seletivo")
+    def during(label, predicate, seconds):
+        remaining = end - int(sh("date +%s"))
+        check(label, lambda: int(sh("date +%s")) < end and predicate(), min(seconds, remaining))
+
+    def selective(transport, seconds):
+        during(transport + " permitido", lambda: resolves("example.com"), seconds)
+        during(transport + " túnel", vpn, 0)
+        during(transport + " bloqueado", lambda: "unknown host" in sh("ping -c 1 -W 2 instagram.com 2>&1"), 0)
+
+    during("LTE", mobile, 45)
+    selective("LTE", 35)
     sh("svc wifi enable")
-    wait(lambda: "wlan0" in sh("ip -4 route show table all | grep -E '^default .*dev (wlan|rmnet|eth)'"), 35)
+    during("Wi-Fi", lambda: "wlan0" in sh("ip -4 route show table all | grep -E '^default .*dev (wlan|rmnet|eth)'"), 35)
     sh("svc data disable")
-    wait(lambda: resolves("example.com"), 30)
-    assert vpn()
-    assert "unknown host" in sh("ping -c 1 -W 2 instagram.com 2>&1")
-    log("Wi-Fi com DNS seletivo")
-    wait(lambda: not state()["iniciadaSemRede"], 65)
-    state_end = state()["fimUtc"]
-    log("hora de rede ressincronizada, fim=" + state_end)
-    wait(lambda: not vpn(), 255)
-    end = dt.datetime.fromisoformat(state_end.replace("Z", "+00:00")).timestamp()
-    assert end - 5 <= int(sh("date +%s")) <= end + 30
-    assert resolves("instagram.com") and resolves("example.com")
-    log("R4 após início offline")
+    selective("Wi-Fi", 30)
+
+    def synced():
+        current = state()
+        if current["iniciadaSemRede"]:
+            return False
+        log("fim após ressincronização=" + current["fimUtc"])
+        return current["duracaoSegundos"] == initial["duracaoSegundos"]
+
+    during("hora ressincronizada e duração", synced, 65)
+    # A ausência inicial do túnel não prova expiração. Usar o fim original.
+    wait(lambda: int(sh("date +%s")) >= end - 5 or not vpn(), 255)
+    check("sem encerramento antecipado", lambda: int(sh("date +%s")) >= end - 5)
+    wait(lambda: int(sh("date +%s")) >= end, 255)
+    check("túnel encerrado no prazo", lambda: not vpn() and int(sh("date +%s")) <= end + 30, 30)
+    log("observação de R4 no AVD=" + sh("date -u"))
+    for domain in ("instagram.com", "example.com"):
+        check("R4 DNS " + domain, lambda: resolves(domain), 10)
+    sh("am start -W -n br.foco.alvo/.AlvoActivity")
+    time.sleep(3)
+    check("R4 alvo livre", lambda: "br.foco.alvo/" in sh("dumpsys activity activities | grep topResumedActivity"))
     photo("rede-livre")
+    for _ in range(3):
+        time.sleep(5)
+        check("R4 sem túnel tardio", lambda: not vpn())
+    assert not failures, failures
 
 
 def nodes():
