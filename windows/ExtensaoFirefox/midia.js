@@ -23,6 +23,10 @@ function protegerJanela() {
   fecharAviso();
   aviso = document.createElement('dialog');
   aviso.setAttribute('data-foco', 'pausa');
+  aviso.setAttribute('closedby', 'none');
+  aviso.addEventListener('keydown', evento => {
+    if (evento.key === 'Escape') evento.preventDefault();
+  });
   aviso.textContent = 'Foco — acesso pausado até o fim da sessão.';
   aviso.addEventListener('cancel', evento => evento.preventDefault());
   for (const [nome, valor] of Object.entries({

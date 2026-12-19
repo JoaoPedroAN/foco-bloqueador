@@ -139,7 +139,7 @@ test('retira a fonte direta até o fim e não sobrescreve troca feita pela pági
 test('Chromium: aplicativo aberto fica inacessível até o prazo mesmo sem nova mensagem', () => {
   let receber, prazo, aberto = false, removido = false;
   const tela = { style: { setProperty() {} }, addEventListener() {},
-    showModal() { aberto = true; }, remove() { removido = true; }, setAttribute() {} };
+    showModal() { aberto = true; }, remove() { removido = true; }, setAttribute(k,v) { this[k]=v; } };
   const c = { URL, performance: {timeOrigin: 0, now: () => 10},
     location: {href: 'https://mdn.github.io/app'}, matchMedia: () => ({matches:false}), navigator: {},
     document: { addEventListener() {}, querySelectorAll: () => [], createElement: () => tela,
@@ -154,6 +154,7 @@ test('Chromium: aplicativo aberto fica inacessível até o prazo mesmo sem nova 
   assert.equal(aberto, false);
   receber({fim:100, dominios:['mdn.github.io']});
   assert.equal(aberto, true);
+  assert.equal(tela.closedby,'none');
   assert.equal(prazo[1],90);
   prazo[0]();
   assert.equal(removido,true);
