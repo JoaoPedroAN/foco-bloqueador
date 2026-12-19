@@ -1,5 +1,7 @@
 # Foco Bloqueador — contexto para a próxima IA
 
+**Etapa 1 em `android-estabilidade-01` — leia primeiro a [entrega de c1cdc49](revisoes/android/etapa-01-c1cdc49.md) e o topo do [checklist](CHECKLIST-ANDROID.md).** Correção de expiração salva passou nas regressões. Reboot offline passou duas vezes neste SHA, sem causa comprovada da intermitência. A05 continua vermelha. Revisão independente pendente. Não integrar sem autorização. O restante é histórico da base `android`.
+
 **Atualização de 19/12/2026 — prevalece sobre a base histórica abaixo.** Consulte o [registro de 6b2b5c2](revisoes/android/execucao-6b2b5c2.md) e o checklist. Prazo restaurado corrigido em JVM. Reboot offline passou uma vez e voltou a falhar. Priorizar a identificação da causa sem ampliar persistência. Painel offline e segundo ciclo periódico ocioso passaram. CI global vermelha; suspensões mantidas. Revisão independente pendente.
 
 **Entrega de 19/12/2026. Escopo exclusivo do Android.** Este arquivo pode ser enviado sozinho a uma IA sem acesso à conversa anterior.
