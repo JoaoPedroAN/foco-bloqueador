@@ -2,6 +2,10 @@ name: diagnostico-r4
 on:
   workflow_dispatch:
     inputs:
+      loja:
+        type: boolean
+        default: false
+        description: W07_Telegram. Autorizar termos da fonte e dos três apps da Store no runner descartável.
       pasta:
         description: W02_DrivePublico ou P3_DriveEdge. URL de pasta pública de teste sem chave, parâmetros ou dados pessoais.
         required: false
@@ -104,6 +108,7 @@ jobs:
         if: always() && (matrix.caso == 'W02_VideoNosQuatro' || matrix.caso == 'W07_Telegram')
         env:
           CASO_LOJA: ${{ matrix.caso }}
+          AUTORIZAR_LOJA: ${{ inputs.loja }}
         shell: powershell
         run: |
           New-Item -ItemType Directory -Force provas | Out-Null
@@ -117,7 +122,7 @@ jobs:
           $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
           $store = @(Get-AppxPackage -Name Microsoft.WindowsStore -ErrorAction Stop).Count
           "loja=$store winget=$([bool]$winget)" | Set-Content provas/loja.log -Encoding UTF8
-          if ($winget) {
+          if ($winget -and $env:AUTORIZAR_LOJA -eq 'true' -and $env:CASO_LOJA -eq 'W07_Telegram') {
             foreach ($nome in 'Instagram','TikTok','Telegram') {
               if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_REPOSITORY -ne 'JoaoPedroAN/foco-bloqueador') { throw 'Ambiente inválido' }
               $id = @{ Instagram='9NBLGGH5L9XT'; TikTok='9NH2GPH4JZS4'; Telegram='9NZTWSQNTD0S' }[$nome]
@@ -125,8 +130,8 @@ jobs:
               $codigo = $LASTEXITCODE
               "$nome produto=$id consulta=$codigo" | Add-Content provas/loja.log -Encoding UTF8
               if ($codigo -ne 0 -or $env:CASO_LOJA -ne 'W07_Telegram') { continue }
-              # Somente no runner. Não aceitar contratos de aplicativos nem solicitar login.
-              $null = & $winget.Source install --source msstore --id $id --exact --disable-interactivity --silent 2>&1
+              # Aceite explícito da execução manual, restrito aos três IDs e ao runner hospedado.
+              $null = & $winget.Source install --source msstore --id $id --exact --accept-source-agreements --accept-package-agreements --disable-interactivity --silent 2>&1
               "$nome instalacao=$LASTEXITCODE" | Add-Content provas/loja.log -Encoding UTF8
               $novos = Get-AppxPackage | Where-Object { $_.Name -match $nome -and $_.PackageFullName -notin $pacotes.PackageFullName }
               foreach ($pacote in $novos) {
@@ -137,7 +142,7 @@ jobs:
                 }
               }
             }
-            # Os códigos de cada produto ficam separados do teste do Telegram portátil..
+            # Os resultados da Store são independentes da prova do Telegram portátil..
             exit 0
           }
       - uses: actions/upload-artifact@v5
