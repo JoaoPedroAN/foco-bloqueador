@@ -142,7 +142,9 @@ class ControleSessao(
         val r = Sessao.iniciar(duracao, relogios, limites)
         val nova = r.sessao ?: return RespostaIniciar(false, r.motivo!!.paraTexto())
         if (minutoConfirmado != null) {
-            if (Math.floorDiv(fimComAgenda(nova.inicioUtc, nova.fimUtc).epochSecond, 60L) != minutoConfirmado) {
+            val horariosAtuais = agendaDisponivel() ?: return RespostaIniciar(false, "agenda_indisponivel")
+            val fim = horariosAtuais.consultar(nova.inicioUtc, zona, nova.fimUtc).second ?: nova.fimUtc
+            if (Math.floorDiv(fim.epochSecond, 60L) != minutoConfirmado) {
                 return RespostaIniciar(false, "fim_confirmado_mudou")
             }
         }

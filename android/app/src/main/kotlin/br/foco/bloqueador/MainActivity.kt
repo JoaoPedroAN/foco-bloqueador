@@ -108,7 +108,8 @@ class MainActivity : ComponentActivity() {
             permissoes[PermissaoPainel.ALARMES] = AgendaAndroid.permitido(this)
         }
         if (Build.VERSION.SDK_INT >= 33) {
-            permissoes[PermissaoPainel.RESTRITAS] = true.takeIf { acessibilidade }
+            // Acessibilidade ativa não comprova a autorização de configurações restritas.
+            permissoes[PermissaoPainel.RESTRITAS] = null
         }
         val impedimento = impedimentoInicio(acessibilidade)
         painel = EstadoPainel(
@@ -123,12 +124,15 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun impedimentoInicio(acessibilidade: Boolean): String? = impedimentoInicioPainel(
-        dev = BuildConfig.EH_DEV,
-        dnsEstrito = FocoVpnService.usaDnsParticularEstrito(this),
-        acessibilidade = acessibilidade,
-        vpnConferida = vpnConferida == true,
-    )
+    private fun impedimentoInicio(acessibilidade: Boolean): String? {
+        if (BuildConfig.EH_DEV && controle.agendaDisponivel() == null) return AVISO_AGENDA
+        return impedimentoInicioPainel(
+            dev = BuildConfig.EH_DEV,
+            dnsEstrito = FocoVpnService.usaDnsParticularEstrito(this),
+            acessibilidade = acessibilidade,
+            vpnConferida = vpnConferida == true,
+        )
+    }
 
     private fun conferirPermissao(permissao: PermissaoPainel) {
         erroPermissao = null
@@ -171,6 +175,7 @@ class MainActivity : ComponentActivity() {
                 erroPermissao = when (motivo) {
                     null -> null
                     "fim_confirmado_mudou" -> "O horário de término mudou. Confira o novo horário."
+                    "agenda_indisponivel" -> AVISO_AGENDA
                     "ja_ativa" -> "Já existe uma sessão em andamento."
                     "dns_particular_estrito" -> "Ajuste o DNS particular para iniciar uma sessão."
                     else -> "O Foco não conseguiu iniciar a sessão."

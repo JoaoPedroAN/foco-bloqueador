@@ -42,6 +42,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+internal const val AVISO_AGENDA = "Não foi possível ler os horários. Revise a agenda antes de iniciar."
+
 internal enum class PermissaoPainel(val nome: String) {
     ALARMES("Alarmes exatos"),
     VPN("VPN"),
@@ -261,7 +263,9 @@ internal fun PainelFoco(
             onDismissRequest = { minutosConfirmar = null },
             title = { Text("Confirmar sessão") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (estado.inicioIndisponivelMotivo == AVISO_AGENDA) {
+                    Text(AVISO_AGENDA)
+                } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Não será possível parar até $hora. Confirmar?")
                     val fim = Instant.ofEpochSecond(minutoApresentado * 60L).atZone(fuso)
                     val inicio = agora()
