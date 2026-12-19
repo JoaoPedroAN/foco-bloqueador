@@ -31,3 +31,7 @@ A [resposta do executor](revisoes/Windows-resposta-R4.md) atualiza o estado das 
 - R4 continua aberta para coordenação ausente ou irrecuperável, falha entre devolução da placa e escrita do registro, propriedade ambígua, transição real de ambiente e remoção incompleta do serviço em 50433673146.
 - W04 e a aplicação de W08 em produção permanecem suspensas. Firefox pré-aberto carregou o alvo. Brave foi exercitado em runner, sem validação de vídeo.
 - W09 continua sem liberação. DoH externo respondeu, o Bing variou e a continuidade só foi medida por amostragem. W10 não tem validação produtiva e W11 permanece bloqueada.
+
+## Windows · rodada de 19/12/2026
+
+Consultar o [checklist](CHECKLIST-WINDOWS.md) e a [entrega para revisão](revisoes/Windows-P1-P4.md). Persistem a falha antiga de remoção sem fase identificada, a recuperação ambígua sem originais, o limite de 15 s excedido pelo Brave em 50459802707, Firefox após visita anterior, DoH, variação no Bing e a falta de prova de aulas e aplicativos reais. PubMed respondeu 403 também no controle sem bloqueio. A nova suíte integrada e as provas personalizadas de permissões passaram. Não há aprovação independente desta rodada.

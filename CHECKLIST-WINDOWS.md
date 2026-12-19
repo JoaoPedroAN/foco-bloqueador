@@ -14,9 +14,9 @@
 ## P1 · Devolver o computador ao estado anterior
 - [ ] 1.1 Investigar falha de remoção do serviço, identificar a etapa e provar ausência após remoção e sinalização de falha.
 - [x] 1.2 Testar registros danificados ou ausentes, sem substituir escolhas posteriores.
-- [ ] 1.3 Comparar originais de rede e arquivo de endereços antes/depois, inclusive edição legítima.
+- [x] 1.3 Comparar originais de rede e arquivo de endereços antes/depois, inclusive edição legítima.
 - [x] 1.4 Simular interrupções durante gravação e recuperação e repetir após reinício do aplicador.
-- [ ] 1.5 Conferir permissões personalizadas, inclusive do processo, antes e depois.
+- [x] 1.5 Conferir permissões personalizadas, inclusive do processo, antes e depois.
 
 ## P2 · Preservar os estudos
 - [ ] 2.1 Provar reprodução de vídeo autorizado do Drive com avanço real do tempo.
@@ -62,3 +62,10 @@
 - [x] 2026-12-19 07:51 · P1 reaberta. [50459186258](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50459186258) em 889f036, 603 unidades, 30/32 sistema. [Falhas](evidencias/P1/50459186258-falhas.log) na leitura concorrente do hosts e DACL ainda diferente após sumirem os arquivos. Cinco remoções com ausência confirmada, conferência final limpa. Nenhum app alvo da loja disponível. Exigir que a leitura ocupada nunca valide o marcador e que a espera de limpeza só termine com permissões originais idênticas no mesmo processo. Próximo passo corrigir sincronização dos testes e repetir Windows integral.
 - [x] 2026-12-19 07:52 · P1 Testes agora repetem somente erro de compartilhamento 32 na leitura e incluem DACL binária na mesma espera de 15 s. PID, permissões, marcador e resposta DNS continuam obrigatórios. Não houve mudança no serviço. Conferir fim-limpeza.log e repetir ensaio personalizado.
 - [x] 2026-12-19 07:55 · 1.5 [Ensaio personalizado repetido em 6b7f75a](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50462060799), artefato 17299865513. [Permissões idênticas e serviço removido](evidencias/P1/50462060799.log). Aguardar [Windows 50462049475](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50462049475) antes de fechar o item.
+- [x] 2026-12-19 08:21 · 1.3 e 1.5 [Windows 50462049475](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50462049475) em 6b7f75a, artefatos 17300222197 e 17299766154. [Resumos](evidencias/P1/50462049475/). 554 Núcleo + 24 App + 25 unidades de Sistema, 32/32 sistema. Dois jobs experimentais ignorados. Demais itens em 1805 ms e permissões do mesmo processo idênticas em 1806 ms. Cinco remoções comprovadas. Nenhum resíduo medido. A aprovação desta execução não determina a causa da divergência anterior nem do prazo excedido de dezembro. Nenhuma mudança no serviço desde 889f036.
+
+## Próxima ação para quem assumir · 19/12/2026 08:21 UTC
+
+Não há execução desta rodada a aguardar. Veja [entrega para revisão](revisoes/Windows-P1-P4.md). Primeira tarefa aberta **1.1**. Reproduzir a falha de remoção após cancelamento do navegador em runner isolado, preservando `fixture-antes-emergencia.log`, `fixture-falha.log` e `remocao-dev.log`. Cada fase precisa de um erro induzido controlado para verificar o diagnóstico. Não inventar a etapa da falha antiga, pois o registro dela não tem essa informação. Só fechar após prova e revisão. Se não reproduzir, documentar o limite e prosseguir nos casos independentes.
+
+Depois, em P2, obter vídeo de teste autorizado sem login ou informações pessoais e medir reprodução. Em P3, reproduzir atraso do Brave e distinguir reuso de conexão de resolução no Firefox. Em P4, revisar a recuperação e a corrida entre consulta de estado e parada, sem ampliar bloqueios. Manter P5 bloqueada. Acrescente o próximo carimbo abaixo, com hora, evidência e instrução para retomar.
