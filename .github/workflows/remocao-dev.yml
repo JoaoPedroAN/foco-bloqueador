@@ -1,0 +1,39 @@
+name: remocao-dev
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  ensaio:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        fase: [controle, status, originais, parada, aguardar, excluir, conferir, ausente]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish windows/Foco.Servico -c Release -r win-x64 --self-contained true -p:Dev=true -o servico-dev
+      - shell: powershell
+        run: ./ferramentas/recuperar.ps1 -Dev -RegistrarReferencia -Referencia "$env:RUNNER_TEMP/antes.json"
+      - env:
+          FASE: ${{ matrix.fase }}
+          FOCO_SERVICO_EXE: ${{ github.workspace }}/servico-dev/Foco.Servico.exe
+          FOCO_EVIDENCIAS: ${{ github.workspace }}/provas
+        run: |
+          New-Item -ItemType Directory provas
+          dotnet test windows/Foco.Sistema.Testes --filter 'FullyQualifiedName~W10_CancelamentoAntesDeRemover' --logger 'console;verbosity=normal' | Tee-Object provas/resultado.log
+          if ($LASTEXITCODE -ne 0 -or !(Select-String -Path provas/resultado.log -Pattern 'Passed:\s+1$' -Quiet)) { throw 'Ensaio de remoção incompleto' }
+      - if: always()
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force provas | Out-Null
+          ./ferramentas/recuperar.ps1 -Dev -SoConferir -Referencia "$env:RUNNER_TEMP/antes.json" | Tee-Object provas/conferencia.log
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: remocao-${{ matrix.fase }}
+          path: provas/

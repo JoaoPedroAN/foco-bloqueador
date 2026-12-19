@@ -86,12 +86,14 @@ public sealed class ServicoFixture : IDisposable
         Assert.True(r.GetProperty("ok").GetBoolean(), r.ToString());
     }
 
-    public void Dispose()
+    public void Dispose() => Remover();
+
+    internal void Remover(string? scriptDeTeste = null)
     {
         if (!Instalado) return;
         // Não existe "parar": espera a última sessão acabar e o serviço soltar o hosts antes de desinstalar,
         // senão o bloco ficaria para trás e atrapalharia os testes seguintes.
-        try { VerificarERemover(); }
+        try { VerificarERemover(scriptDeTeste); }
         catch
         {
             CopiarLogDoServico("fixture-antes-emergencia.log");
@@ -102,7 +104,7 @@ public sealed class ServicoFixture : IDisposable
         }
     }
 
-    private void VerificarERemover()
+    private void VerificarERemover(string? scriptDeTeste)
     {
         Finalizar(etapa => etapa switch
         {
@@ -115,7 +117,7 @@ public sealed class ServicoFixture : IDisposable
         }, () =>
         {
             CopiarLogDoServico("servico.log");
-            var script = Path.Combine(RaizDoRepositorio(), "ferramentas", "instalar-servico.ps1");
+            var script = scriptDeTeste ?? Path.Combine(RaizDoRepositorio(), "ferramentas", "instalar-servico.ps1");
             var resultado = Executar("powershell.exe", $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{script}\" -Exe x -Nome {Nome} -Desinstalar");
             return ConferirRemocao(resultado.Codigo, resultado.Saida, PastaEvidencias);
         });
@@ -123,11 +125,21 @@ public sealed class ServicoFixture : IDisposable
 
     internal static int ConferirRemocao(int codigo, string saida, string? pasta)
     {
-        var fases = saida.Split(['\r', '\n'])
-            .Where(l => Regex.IsMatch(l, @"^FOCO_ETAPA=[a-z]+ [0-9]+ms$") || l == "FOCO_PRAZO");
+        string[] esperadas = ["status", "originais", "parada", "aguardar", "excluir", "conferir", "ausente"];
+        var linhas = saida.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        var prazo = linhas.Contains("FOCO_PRAZO");
+        var fases = linhas.Select(l => Regex.Match(l, @"^FOCO_ETAPA=([a-z]+) [0-9]+ms$"))
+            .Where(m => m.Success && esperadas.Contains(m.Groups[1].Value)).ToArray();
+        var nomes = fases.Select(m => m.Groups[1].Value).ToArray();
+        var final = codigo != 0 ? codigo : prazo ? 124 : nomes.SequenceEqual(esperadas) ? 0 : 125;
         if (pasta != null)
-            File.AppendAllLines(Path.Combine(pasta, "remocao-dev.log"), fases.Append($"codigo={codigo}"));
-        return codigo;
+        {
+            var registro = fases.Select(m => m.Value).ToList();
+            if (prazo) registro.Add("FOCO_PRAZO");
+            registro.Add($"ultima={nomes.LastOrDefault() ?? "inicio"} saida={codigo} codigo={final}");
+            File.AppendAllLines(Path.Combine(pasta, "remocao-dev.log"), registro);
+        }
+        return final;
     }
 
     internal static void Finalizar(Func<int, bool> verificar, Func<int> remover)

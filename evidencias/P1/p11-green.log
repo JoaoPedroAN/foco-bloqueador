@@ -1,0 +1,7 @@
+  Foco.Nucleo -> repo\windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> repo\windows\Foco.Servico\bin\Release\net10.0\Foco.Servico.dll
+  Foco.Sistema.Testes -> repo\windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll
+Execução de teste para repo\windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+
+Aprovado!  – Com falha:     0, Aprovado:    18, Ignorado:     0, Total:    18, Duração: 9 s - Foco.Sistema.Testes.dll (net10.0)
