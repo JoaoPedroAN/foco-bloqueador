@@ -1,0 +1,7 @@
+2026-12-19 09:05:05 serviço iniciado.
+2026-12-19 09:05:18 sessão iniciada: 00:01:00.
+2026-12-19 09:05:18 dns: servidor local iniciado em 127.0.0.1:53 (UDP/TCP).
+2026-12-19 09:06:21 dns: servidor local parado.
+2026-12-19 09:06:21 vigia: limpeza concluída fora de bloqueio para FocoServicoDev.
+2026-12-19 09:06:21 sessão manual terminou.
+2026-12-19 09:06:21 serviço parando (o bloqueio do hosts fica; a sessão continua gravada).

@@ -1,0 +1,12 @@
+FOCO_ETAPA=status 5ms
+FOCO_ETAPA=originais 172ms
+FOCO_ETAPA=parada 185ms
+ultima=parada saida=81 codigo=81
+FOCO_ETAPA=status 5ms
+FOCO_ETAPA=originais 131ms
+FOCO_ETAPA=parada 145ms
+FOCO_ETAPA=aguardar 160ms
+FOCO_ETAPA=excluir 173ms
+FOCO_ETAPA=conferir 188ms
+FOCO_ETAPA=ausente 203ms
+ultima=ausente saida=0 codigo=0
