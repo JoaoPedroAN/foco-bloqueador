@@ -1,0 +1,21 @@
+antes drive.google.com documento=True conteúdo=True login=True httpInicial=0 httpFinal=200 erroRede=False mesmoHost=False
+antes pubmed.ncbi.nlm.nih.gov documento=False conteúdo=False login=False httpInicial=403 httpFinal=403 erroRede=False mesmoHost=True
+durante drive.google.com documento=True conteúdo=True login=True httpInicial=0 httpFinal=200 erroRede=False mesmoHost=False
+durante pubmed.ncbi.nlm.nih.gov documento=False conteúdo=False login=False httpInicial=403 httpFinal=403 erroRede=False mesmoHost=True
+1-124ms dns=True https=True
+2129-2151ms dns=True https=True
+4152-4168ms dns=True https=True
+6170-6195ms dns=True https=True
+8208-8227ms dns=True https=True
+10234-10252ms dns=True https=True
+12253-12279ms dns=True https=True
+14280-14300ms dns=True https=True
+16300-16325ms dns=True https=True
+18324-18351ms dns=True https=True
+20358-20380ms dns=True https=True
+22381-22399ms dns=True https=True
+24400-24422ms dns=True https=True
+26425-26444ms dns=True https=True
+28447-28476ms dns=True https=True
+depois drive.google.com documento=True conteúdo=True login=True httpInicial=0 httpFinal=200 erroRede=False mesmoHost=False
+depois pubmed.ncbi.nlm.nih.gov documento=False conteúdo=False login=False httpInicial=403 httpFinal=403 erroRede=False mesmoHost=True
