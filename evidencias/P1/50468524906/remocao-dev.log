@@ -1,0 +1,40 @@
+FOCO_ETAPA=status 4ms
+FOCO_ETAPA=originais 127ms
+FOCO_ETAPA=parada 135ms
+FOCO_ETAPA=aguardar 144ms
+FOCO_ETAPA=excluir 151ms
+FOCO_ETAPA=conferir 159ms
+FOCO_ETAPA=ausente 167ms
+ultima=ausente saida=0 codigo=0
+FOCO_ETAPA=status 3ms
+FOCO_ETAPA=originais 87ms
+FOCO_ETAPA=parada 96ms
+FOCO_ETAPA=aguardar 106ms
+FOCO_ETAPA=excluir 113ms
+FOCO_ETAPA=conferir 121ms
+FOCO_ETAPA=ausente 128ms
+ultima=ausente saida=0 codigo=0
+FOCO_ETAPA=status 3ms
+FOCO_ETAPA=originais 87ms
+FOCO_ETAPA=parada 96ms
+FOCO_ETAPA=aguardar 105ms
+FOCO_ETAPA=excluir 113ms
+FOCO_ETAPA=conferir 121ms
+FOCO_ETAPA=ausente 128ms
+ultima=ausente saida=0 codigo=0
+FOCO_ETAPA=status 3ms
+FOCO_ETAPA=originais 88ms
+FOCO_ETAPA=parada 97ms
+FOCO_ETAPA=aguardar 105ms
+FOCO_ETAPA=excluir 112ms
+FOCO_ETAPA=conferir 121ms
+FOCO_ETAPA=ausente 129ms
+ultima=ausente saida=0 codigo=0
+FOCO_ETAPA=status 3ms
+FOCO_ETAPA=originais 85ms
+FOCO_ETAPA=parada 94ms
+FOCO_ETAPA=aguardar 103ms
+FOCO_ETAPA=excluir 111ms
+FOCO_ETAPA=conferir 119ms
+FOCO_ETAPA=ausente 126ms
+ultima=ausente saida=0 codigo=0

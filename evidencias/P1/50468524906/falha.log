@@ -1,0 +1,10 @@
+  Failed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Fim_RestauraSddlPersonalizadoAposServicoRecriado [1 m 5 s]
+  Error Message:
+   Assert.Equal() Failure: Strings differ
+                                  ↓ (pos 110)
+Expected: ···";;CCLCSWLOCRRC;;;SU)(A;;CCLCSWLOCRRC;;;LS"···
+Actual:   ···";;CCLCSWLOCRRC;;;SU)S:(AU;FA;CCDCLCSWRPWP"···
+                                  ↑ (pos 110)
+  Stack Trace:
+     at Foco.Sistema.Testes.EndurecimentoSistemaTestes.Fim_RestauraSddlPersonalizadoAposServicoRecriado() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\EndurecimentoSistemaTestes.cs:line 487
+   at Foco.Sistema.Testes.EndurecimentoSistemaTestes.Fim_RestauraSddlPersonalizadoAposServicoRecriado() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\EndurecimentoSistemaTestes.cs:line 496
