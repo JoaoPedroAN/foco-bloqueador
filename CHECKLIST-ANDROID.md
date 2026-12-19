@@ -3,10 +3,11 @@
 ## Execução 02 — VPN e internet (base f6f23bf)
 
 - [x] `android-vpn-02` deriva da etapa 1 sem integrar à principal. Só Actions, sem instalações reais, sem alteração de A05, PROD ou A07.
-- [ ] [Suíte de base dcdaa18](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50487587861) iniciada com filtro da nova branch. Registrar falhas anteriores.
+- [x] [Suíte de base dcdaa18](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50487587861): JVM 503 passaram, zero falhas, um ignorado. Instrumentados 21/21. Rede, offline, agenda e painel passaram. CI vermelha em Informações do Foco (A05).
 - [x] Exemplo ideal: em sessão DEV consentida de dois minutos, permitir example.com e filtrar instagram.com em LTE e Wi-Fi. EOF e IOException consecutivos não mudam o fim. Descartar leitura que termina após fechamento. Se o sistema retirar consentimento, fechar mesmo sem callback ou com reconexão pendente. Não disputar outra VPN. Recusar a troca mantém a VPN anterior; aceitar no diálogo oficial permite a troca. Expirada a sessão, ambos os nomes resolvem e não há reabertura tardia. Qualquer falha reprova a respectiva prova.
 - [x] [RED 5512a27](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50487855699): DEV 255 passaram, duas falhas, zero ignorados. `ConsentimentoVpnTeste`: sem callback não pediu fechamento e entregou pacote de 48 bytes após fechar. Três controles verdes, incluindo quatro falhas alternadas e expiração. `evidencias-unitarios/vpn-Dev.png` e XML. PROD e AVDs não executados nesse RED.
-- [ ] Provar comportamento no AVD, consentimento, LTE/Wi-Fi, liberação e ausência de reabertura tardia. Registrar limites.
+- [x] [RED repetido 1d8056b](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50488271987): mesmas duas falhas antes dos AVDs. Incluído cenário `troca`, com uma VPN apenas no alvo debug, sem rotas, DNS ou leitura de tráfego.
+- [ ] [Candidato 770fa88](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50489929459): apenas CicloVpn.kt e EstadoReconexaoVpn.kt alterados após o RED. Conferir consentimento, LTE/Wi-Fi, liberação e ausência de reabertura tardia.
 - [ ] Repetir suíte, comparar provas, registrar SHA para revisão independente e reportar antes da etapa 3.
 
 ## Execução 01 — estabilidade e liberação (base 455aadb)
