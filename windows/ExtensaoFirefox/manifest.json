@@ -1,15 +1,14 @@
 {
   "manifest_version": 2,
   "name": "Foco — ensaio temporário",
-  "version": "0.2",
+  "version": "0.3",
   "browser_specific_settings": { "gecko": { "id": "piloto@foco.invalid" } },
   "permissions": [
-    "webRequest", "webRequestBlocking", "nativeMessaging",
-    "https://example.org/*", "https://mdn.github.io/*"
+    "webRequest", "webRequestBlocking", "nativeMessaging"
   ],
   "background": { "scripts": ["regras.js", "rede.js"] },
   "content_scripts": [{
-    "matches": ["https://example.org/*", "https://mdn.github.io/*"],
+    "matches": [],
     "js": ["regras.js", "midia.js"],
     "run_at": "document_start",
     "all_frames": true

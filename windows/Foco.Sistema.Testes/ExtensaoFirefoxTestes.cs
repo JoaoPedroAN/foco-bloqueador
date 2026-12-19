@@ -85,7 +85,7 @@ public partial class ServicoSistemaTestes
                 Assert.True((await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "Dominio", valor })).GetProperty("ok").GetBoolean());
 
             await Adicionar("mdn.github.io");
-            await ff.InstalarPilotoAsync(Path.Combine(RaizDoRepositorio(), "windows", "ExtensaoFirefox"));
+            await ff.InstalarPilotoAsync(Path.Combine(RaizDoRepositorio(), "extensao-firefox"));
             await Drive("antes");
             Assert.True((await navegador.Navegar(NovaUrl(alvo), default)).DocumentoValido);
             await Video("antes");
@@ -141,6 +141,13 @@ public partial class ServicoSistemaTestes
             Assert.Equal("moz-extension", destino.Scheme);
             Assert.Equal("/bloqueado.html", destino.AbsolutePath);
             Assert.False(recebeuAlvo);
+            foreach (var site in new[] { "www.youtube.com/shorts/", "www.instagram.com/reels/", "www.tiktok.com/", "t.me/" })
+            {
+                var aviso = new Uri(await ff.EmNovaAbaAsync("https://" + site));
+                Assert.Equal("moz-extension", aviso.Scheme);
+                Assert.Equal("/bloqueado.html", aviso.AbsolutePath);
+                Log($"lista padrão: {site} interceptado");
+            }
             await Drive("durante");
             using var quedaFinal = interromper ? InterromperPonteDoEnsaio() : null;
             var aguardar = fim - tempo.Elapsed - TimeSpan.FromSeconds(2);

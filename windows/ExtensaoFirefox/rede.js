@@ -1,4 +1,4 @@
-const origens = browser.runtime.getManifest().permissions.filter(p => p.startsWith('https:'));
+const origens = browser.runtime.getManifest().content_scripts[0].matches;
 browser.webRequest.onBeforeRequest.addListener(pedido => {
   if (!bloqueia(pedido.url)) return {};
   return pedido.type === 'main_frame'

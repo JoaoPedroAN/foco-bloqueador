@@ -136,3 +136,4 @@ Ordem solicitada pelo usuário, sem pausas intermediárias. Retomar pelo diário
 - [ ] 7. Instalador autocontido, desinstalador, prova de instalação/remoção no runner; sem publicação de binários nem instalação pessoal.
 
 - 16:34 UTC · 1 · Teste de permissões: 6 verdes e 1 vermelho (falta gerar o manifesto a partir da lista). Gerar as permissões só para os domínios explícitos e os dois controles, sem pedir acesso geral aos sites.
+- 16:35 UTC · 1 · 7/7 JS após 987bcba. `node ferramentas/extensao.cjs firefox` gera pacote com os 32 domínios da lista, subdomínios e dois controles. A ponte decide quais estão ativos. Sites personalizados fora das permissões e listas externas seguem a cargo do Windows. Provar navegação em quatro destinos reais no Actions.

@@ -34,6 +34,8 @@ jobs:
         shell: pwsh
         run: |
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Exige runner descartável' }
+          node ferramentas/extensao.cjs firefox
+          if ($LASTEXITCODE) { throw 'Falha ao preparar extensão' }
           dotnet publish windows/Foco.PonteFirefox -c Release -r win-x64 --self-contained true -p:Dev=true -o ponte-dev
           if ($LASTEXITCODE) { throw 'Falha ao publicar ponte' }
           $arquivo = Join-Path $env:RUNNER_TEMP 'foco.piloto.json'
