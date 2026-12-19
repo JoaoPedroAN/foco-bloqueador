@@ -27,10 +27,16 @@ public partial class ServicoSistemaTestes
         var antes = Medir("antes");
         await _s.GarantirSessao();
         Assert.True(EsperarAte(() => EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(10)));
+        var rede = new Foco.Servico.Dns.SistemaDnsRedeWindows();
+        var grupo = Foco.Nucleo.ConfigServico.Dev.NomeGrupoFirewall;
+        Assert.True(EsperarAte(() => rede.RegrasFirewallAtivas(grupo, _s.Exe!), TimeSpan.FromSeconds(15)),
+            "Não foi possível confirmar o firewall antes da reprodução.");
         var durante = Medir("durante");
+        Assert.True(rede.RegrasFirewallAtivas(grupo, _s.Exe!));
         Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
         await _s.EsperarSemBloqueioAsync();
         Assert.True(EsperarAte(() => HashHosts() == _s.HashOriginal && !EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(15)));
+        Assert.True(EsperarAte(() => !rede.AlgumaRegraFirewallPresente(grupo), TimeSpan.FromSeconds(15)));
         var depois = Medir("depois");
         Assert.True(antes && durante && depois, "Conferir PDF e avanço de vídeo em drive.log");
     }
