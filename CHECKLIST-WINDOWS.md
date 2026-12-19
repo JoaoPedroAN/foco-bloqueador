@@ -16,7 +16,7 @@
 - [ ] 1.2 Testar registros danificados ou ausentes, sem substituir escolhas posteriores.
 - [ ] 1.3 Comparar originais de rede e arquivo de endereços antes/depois, inclusive edição legítima.
 - [ ] 1.4 Simular interrupções durante gravação e recuperação e repetir após reinício do aplicador.
-- [ ] 1.5 Conferir permissões personalizadas, inclusive do processo, antes e depois.
+- [x] 1.5 Conferir permissões personalizadas, inclusive do processo, antes e depois.
 
 ## P2 · Preservar os estudos
 - [ ] 2.1 Provar reprodução de vídeo autorizado do Drive com avanço real do tempo.
@@ -47,3 +47,4 @@
 - [x] 2026-12-19 07:18 · 1.2–1.4 [4 falhas em 4](evidencias/P1/dns-red.log). Simulações de coordenação ausente, devolução não confirmada, originais ilegíveis e lista vazia. Próximo passo preservar originais em conflito e impedir limpeza falsa em duas tentativas consecutivas.
 - [x] 2026-12-19 07:19 · 1.2–1.4 [66 casos isolados aprovados](evidencias/P1/dns-green.log), incluindo cortes no diário do hosts e DNS divergente. Não regravar endereço externo inesperado, preservar pendência se réplicas ilegíveis sem coordenação ou placa omitida ainda no filtro. A simulação recompõe o registro confiável manualmente. Não há reconstrução de todos os dados perdidos. Próximo passo 1.5, demonstrar permissões personalizadas do processo em runner e conferir a suíte completa.
 - [x] 2026-12-19 07:21 · 1.5 Preparado ensaio W08_PermissoesPersonalizadas, somente runner hospedado, com comparação byte a byte no mesmo processo e restauração da referência inicial. Próximo passo executar diagnostico-r4.yml com caso=W08_PermissoesPersonalizadas e conferir também os runs 50459186258 e 50459211078 em 889f036.
+- [x] 2026-12-19 07:24 · 1.5 [50459344742](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50459344742) em 8da75e8, artefato 17297574920. Permissões personalizadas idênticas após expiração e referência reposta. Remoção confirmada em 1445 ms. [Instalador 50459211078](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50459211078) em 889f036, artefato 17297698779, sem resíduo medido depois de recuperar hosts sujo. [Provas](evidencias/P1/). P1.1 permanece sem causa histórica conclusiva. Conferir Windows 50459186258 ao terminar. Próximo trabalho independente P2, acesso público sem contas. Não há vídeo público de teste autorizado identificado.
