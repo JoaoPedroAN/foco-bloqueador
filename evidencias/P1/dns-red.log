@@ -1,0 +1,47 @@
+  Foco.Nucleo -> repo\windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> repo\windows\Foco.Servico\bin\Release\net10.0\Foco.Servico.dll
+  Foco.Nucleo.Testes -> repo\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll
+Execução de teste para repo\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:02.10]     Foco.Nucleo.Testes.FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(cenario: "originais-ilegíveis") [FAIL]
+[xUnit.net 00:00:02.17]     Foco.Nucleo.Testes.FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(cenario: "sem-coordenacao") [FAIL]
+[xUnit.net 00:00:02.22]     Foco.Nucleo.Testes.FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(cenario: "antes-de-confirmar") [FAIL]
+[xUnit.net 00:00:02.27]     Foco.Nucleo.Testes.FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(cenario: "coordenacao-vazia") [FAIL]
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(cenario: "originais-ilegíveis") [123 ms]
+  Mensagem de erro:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(String cenario) in repo\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 609
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(cenario: "sem-coordenacao") [65 ms]
+  Mensagem de erro:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(String cenario) in repo\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 609
+   at InvokeStub_FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(cenario: "antes-de-confirmar") [57 ms]
+  Mensagem de erro:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(String cenario) in repo\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 609
+   at InvokeStub_FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(cenario: "coordenacao-vazia") [48 ms]
+  Mensagem de erro:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(String cenario) in repo\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 609
+   at InvokeStub_FiltroDnsTestes.R4_InterrupcaoPreservaEscolhaPosterior(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Com falha! – Com falha:     4, Aprovado:     0, Ignorado:     0, Total:     4, Duração: 295 ms - Foco.Nucleo.Testes.dll (net10.0)

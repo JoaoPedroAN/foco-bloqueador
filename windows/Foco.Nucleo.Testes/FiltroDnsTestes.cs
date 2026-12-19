@@ -568,6 +568,57 @@ public sealed class FiltroDnsTestes : IDisposable
     }
 
     [Theory]
+    [InlineData("sem-coordenacao")]
+    [InlineData("antes-de-confirmar")]
+    [InlineData("originais-ilegíveis")]
+    [InlineData("coordenacao-vazia")]
+    public void R4_InterrupcaoPreservaEscolhaPosterior(string cenario)
+    {
+        var original = new ConfiguracaoDnsInterface(10, "{A}", "A", true, false, ["192.0.2.53"], false, true, []);
+        var rede = new SistemaDnsRedeFalso([original]);
+        var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados") };
+        var coord = Path.Combine(_pasta, "coord.json");
+        var man = Path.Combine(cfg.PastaDados, "dns.json");
+        var bak = Path.Combine(cfg.PastaDados, "dns.backup.json");
+        AplicadorDnsRede Novo() => new(man, cfg, "fake.exe", rede, caminhoCoordenacao: coord);
+        Assert.Equal(0, Novo().Aplicar().Erros);
+        var integra = File.ReadAllText(coord);
+        var filtrada = rede.ObterInterface(10);
+        if (cenario == "coordenacao-vazia")
+        {
+            var estado = System.Text.Json.Nodes.JsonNode.Parse(integra)!;
+            estado["Interfaces"] = new System.Text.Json.Nodes.JsonArray();
+            File.WriteAllText(coord, estado.ToJsonString());
+        }
+        else if (cenario == "originais-ilegíveis")
+        {
+            File.Delete(coord);
+            File.WriteAllText(man, "{");
+            File.WriteAllText(bak, "{");
+        }
+        else
+        {
+            // A escrita no adaptador teve efeito, mas o arquivo ainda indica pendência.
+            rede.RestaurarDnsInterface(original);
+            rede.RestaurarDnsInterface(original with { ServidoresIpv4 = ["192.0.2.99"] });
+            if (cenario == "sem-coordenacao") File.Delete(coord);
+        }
+        var escolha = rede.ObterInterface(10);
+        for (var tentativa = 0; tentativa < 2; tentativa++)
+        {
+            Assert.True(Novo().Reverter().Erros > 0);
+            Assert.True(Novo().TemPendenciasDeLimpeza());
+            Assert.Equal(escolha.ServidoresIpv4, rede.ObterInterface(10).ServidoresIpv4);
+        }
+        // A reconciliação exige uma origem confiável. Não adivinhar a preferência.
+        File.WriteAllText(coord, integra);
+        rede.RestaurarDnsInterface(filtrada);
+        Assert.Equal(0, Novo().Reverter().Erros);
+        Assert.False(Novo().TemPendenciasDeLimpeza());
+        Assert.Equal(original.ServidoresIpv4, rede.ObterInterface(10).ServidoresIpv4);
+    }
+
+    [Theory]
     [InlineData("aplicar")]
     [InlineData("residual")]
     [InlineData("ausente")]
