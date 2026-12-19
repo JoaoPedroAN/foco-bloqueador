@@ -899,6 +899,34 @@ public class EndurecimentoTestes : IDisposable
         Assert.False(EndurecimentoHosts.EhSegurancaEndurecida(comAppend));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LimpezaPorOutroProcesso_PreservaPermissaoPosteriorMesmoAposRecriacao(bool cicloInativo)
+    {
+        const string padrao = "O:SYG:SYD:(A;;GA;;;SY)(A;;GA;;;BA)";
+        const string personalizado = padrao + "(A;;CCLCSWLOCRRC;;;LS)";
+        var falso = new SistemaEndurecimentoFalso(padrao, "D:AI(A;;FA;;;BA)");
+        AplicadorEndurecimento Novo() => new(Path.Combine(_pasta, "end.json"),
+            ConfigServico.Dev, "fake.exe", falso, _log.Add);
+        var servico = Novo();
+        Assert.Equal(0, servico.Aplicar().Erros);
+        Assert.Equal(0, Novo().Reverter().Erros);
+        Assert.Equal(padrao, falso.SddlServico);
+        falso.SddlServico = personalizado;
+        if (cicloInativo)
+        {
+            Assert.Equal(0, servico.Reverter().Erros);
+            Assert.Equal(personalizado, falso.SddlServico);
+        }
+        Assert.Equal(0, servico.Aplicar().Erros);
+        falso.SddlServico = padrao;
+        var recriado = Novo();
+        Assert.Equal(0, recriado.Aplicar().Erros);
+        Assert.Equal(0, recriado.Reverter().Erros);
+        Assert.Equal(personalizado, falso.SddlServico);
+    }
+
     [Fact]
     public void W08_R2_Item7_ServicoRecriadoComSddlPersonalizadoOriginal_RestauraSddlPersonalizado()
     {
