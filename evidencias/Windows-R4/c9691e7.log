@@ -1,0 +1,25 @@
+  Foco.Nucleo.Testes -> repo\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll
+Execução de teste para repo\windows\Foco.Nucleo.Testes\bin\Release\net10.0\Foco.Nucleo.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:02.80]     Foco.Nucleo.Testes.FiltroDnsTestes.W09_R3_Recuperacao(falha: "truncado") [FAIL]
+[xUnit.net 00:00:03.11]     Foco.Nucleo.Testes.FiltroDnsTestes.W09_R3_Recuperacao(falha: "incompleto") [FAIL]
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R3_Recuperacao(falha: "truncado") [256 ms]
+  Mensagem de erro:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R3_Recuperacao(String falha) in repo\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 632
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R3_Recuperacao(falha: "incompleto") [95 ms]
+  Mensagem de erro:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Rastreamento de pilha:
+     at Foco.Nucleo.Testes.FiltroDnsTestes.W09_R3_Recuperacao(String falha) in repo\windows\Foco.Nucleo.Testes\FiltroDnsTestes.cs:line 632
+   at InvokeStub_FiltroDnsTestes.W09_R3_Recuperacao(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Com falha! – Com falha:     2, Aprovado:     6, Ignorado:     0, Total:     8, Duração: 976 ms - Foco.Nucleo.Testes.dll (net10.0)

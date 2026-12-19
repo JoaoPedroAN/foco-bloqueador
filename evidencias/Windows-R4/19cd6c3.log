@@ -1,0 +1,17 @@
+Com falha Foco.Nucleo.Testes.FiltroDnsTestes.R4_TrocaSemEntregaImplicita(primeiroDev: False) [187 ms]
+Assert.True() Failure
+Expected: True
+Actual:   False
+Com falha Foco.Nucleo.Testes.EndurecimentoTestes.R4_VigiaUltimo(bloquearBackup: False) [216 ms]
+Assert.True() Failure
+Expected: True
+Actual:   False
+Com falha Foco.Nucleo.Testes.FiltroDnsTestes.R4_TrocaSemEntregaImplicita(primeiroDev: True) [84 ms]
+Assert.True() Failure
+Expected: True
+Actual:   False
+Com falha Foco.Nucleo.Testes.EndurecimentoTestes.R4_VigiaUltimo(bloquearBackup: True) [123 ms]
+Assert.True() Failure
+Expected: True
+Actual:   False
+Com falha! – Com falha:     4, Aprovado:     0, Ignorado:     0, Total:     4, Duração: 340 ms - Foco.Nucleo.Testes.dll (net10.0)

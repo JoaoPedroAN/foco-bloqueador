@@ -1,0 +1,28 @@
+Com falha Foco.Nucleo.Testes.AplicadorHostsTestes.R4_Diario(fase: "divergente") [93 ms]
+Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.IO.IOException)
+Com falha Foco.Nucleo.Testes.FerramentasTestes.R4_ProcessoSemModeloFixo [47 ms]
+Assert.DoesNotContain() Failure: Sub-string found
+Com falha Foco.Nucleo.Testes.AplicadorHostsTestes.R4_Diario(fase: "atualizar") [61 ms]
+Assert.False() Failure
+Expected: False
+Actual:   True
+Com falha Foco.Nucleo.Testes.AplicadorHostsTestes.R4_Diario(fase: "remover") [42 ms]
+Assert.False() Failure
+Expected: False
+Actual:   True
+Com falha Foco.Nucleo.Testes.AplicadorHostsTestes.R4_Diario(fase: "incluir") [30 ms]
+Assert.False() Failure
+Expected: False
+Actual:   True
+Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_MotorServico_FalhaNoFiltroDns_RestauraDnsEFirewall_EReiniciaQuandoCaiNaSessao [322 ms]
+Assert.DoesNotContain() Failure: Filter matched in collection
+Com falha Foco.Nucleo.Testes.EndurecimentoTestes.R4_PoliticaInacessivel [439 ms]
+Assert.True() Failure
+Expected: True
+Actual:   False
+Com falha Foco.Nucleo.Testes.EndurecimentoTestes.R4_SemOrigem [25 ms]
+Assert.Equal() Failure: Strings differ
+Expected: "D:P(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)(A"···
+Actual:   "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCS"···
+Com falha! – Com falha:     8, Aprovado:     0, Ignorado:     0, Total:     8, Duração: 465 ms - Foco.Nucleo.Testes.dll (net10.0)

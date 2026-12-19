@@ -1,0 +1,4 @@
+[xUnit.net 00:01:02.60]       System.Threading.Tasks.TaskCanceledException : The operation was canceled.
+   System.Threading.Tasks.TaskCanceledException : The operation was canceled.
+[xUnit.net 00:03:02.36]       System.InvalidOperationException : Desinstalação recusada ou incompleta (-1).
+[SC] CreateService FAILED 1073:

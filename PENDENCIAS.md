@@ -23,3 +23,11 @@
 | W09 | Falta comprovar DoH de terceiros e cada transporte em 853. O Bing tem prova DNS. | alta | O teste externo cobriu consulta ao servidor na porta 53. SHA fixado, amostra da categoria e SafeSearch do Chrome passaram. [Limites](revisoes/W09-resposta-rodada2.md) | pós-r2 |
 | W03 | A preservação de identidade do hosts evita substituir o arquivo. A gravação do sufixo pode ser interrompida em queda de energia. | alta | Manter backup e validar recuperação após interrupção antes de liberar. | W10 |
 | W10 e W11 | Dependências de recuperação e produção pendentes. | bloqueada | Conferência DEV e roteiro preparados. Faltam instalação, desinstalação, recuperação automática, teste de estado sujo e validação real pelo usuário. | W10 |
+
+## Atualização após o parecer sobre caa124d
+
+A [resposta do executor](revisoes/Windows-resposta-R4.md) atualiza o estado das provas anteriores. O instalador DEV já exercitou instalação, recuperação de hosts sujo e remoção em runner. A entrega permanece bloqueada.
+
+- R4 continua aberta para coordenação ausente ou irrecuperável, falha entre devolução da placa e escrita do registro, propriedade ambígua, transição real de ambiente e remoção incompleta do serviço em 50433673146.
+- W04 e a aplicação de W08 em produção permanecem suspensas. Firefox pré-aberto carregou o alvo. Brave foi exercitado em runner, sem validação de vídeo.
+- W09 continua sem liberação. DoH externo respondeu, o Bing variou e a continuidade só foi medida por amostragem. W10 não tem validação produtiva e W11 permanece bloqueada.

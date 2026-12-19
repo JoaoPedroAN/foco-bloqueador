@@ -17,6 +17,16 @@
 - [ ] Comparar com a referência por meio da futura conferência de produção. Exigir ausência de resíduos, permissões originais, DNS por placa e políticas externas intactas.
 - [ ] Em caso de divergência, não iniciar nova sessão nem apagar arquivos. Usar apenas o procedimento de recuperação validado para a versão. Não improvisar restauração de DNS, políticas ou permissões.
 
+## Cobertura complementar após liberação e autorização
+
+- [ ] Repetir o ciclo em Brave e Firefox. Abrir o alvo antes da sessão, manter uma aba com reprodução em curso, abrir outra durante o bloqueio e medir a liberação em cada processo. Separar conteúdo já carregado, novas requisições e falhas de DNS.
+- [ ] Em Chrome e Edge, incluir os mesmos controles e comparar as opções efetivamente selecionadas de busca segura no Google e no Bing. Conferir Drive com áudio, avanço e retomada. Registrar apenas resultados.
+- [ ] Para aplicativos Store e PWA já disponíveis, identificar o pacote e conferir bloqueio durante a janela e abertura normal ao final. Confirmar que abas e aplicativos sem relação continuam abertos.
+- [ ] Sobrepor uma janela agendada à sessão manual. Testar os dois finais em ordens diferentes. A primeira expiração deve manter o bloqueio, a última deve liberar e permitir remoção.
+- [ ] Verificar boot e logon, passagem por indisponibilidade de rede e retorno de placa desconectada. Confirmar DNS, permissões e ausência de tarefas ou regras residuais após liberação. SafeBoot com rede só entra no roteiro se W08 for reativada e autorizada.
+- [ ] Se a recuperação indicar política ilegível, propriedade incerta, arquivo divergente ou placa pendente, preservar originais, interromper novas sessões e seguir o procedimento aprovado daquela versão. Não provocar falhas destrutivas no notebook.
+- [ ] Desinstalar após a última expiração e comparar cadastro, binários, atalhos, serviço e pastas com a referência de produção. Registrar divergências sem publicar conteúdo do dispositivo.
+
 ## Registro privado
 
 | Observação | Resultado | Hora |

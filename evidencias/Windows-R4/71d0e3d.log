@@ -1,0 +1,29 @@
+Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.AusenciaNaoProvaZero(vazio: False) [356 ms]
+Assert.False() Failure
+Expected: False
+Actual:   True
+Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.AusenciaNaoProvaZero(vazio: True) [< 1 ms]
+Assert.False() Failure
+Expected: False
+Actual:   True
+Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.FalhaDaFixtureReprova(falha: 3) [5 ms]
+Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.InvalidOperationException)
+Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.FalhaDaFixtureReprova(falha: 4) [< 1 ms]
+Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.InvalidOperationException)
+Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.FalhaDaFixtureReprova(falha: 5) [< 1 ms]
+Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.InvalidOperationException)
+Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.FalhaDaFixtureReprova(falha: 0) [< 1 ms]
+Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.InvalidOperationException)
+Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.FalhaDaFixtureReprova(falha: 1) [< 1 ms]
+Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.InvalidOperationException)
+Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.FalhaDaFixtureReprova(falha: 2) [< 1 ms]
+Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.InvalidOperationException)
+Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.DesinstalacaoExigeEstadoEExclusao [22 ms]
+Assert.Contains() Failure: Sub-string not found
+Com falha! – Com falha:     9, Aprovado:     0, Ignorado:     0, Total:     9, Duração: 403 ms - Foco.Sistema.Testes.dll (net10.0)

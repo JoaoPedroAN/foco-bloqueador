@@ -1,0 +1,23 @@
+Com falha Foco.Nucleo.Testes.FiltroDnsTestes.R4_Legado(marca: null) [78 ms]
+Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.InvalidOperationException)
+Com falha Foco.Nucleo.Testes.FiltroDnsTestes.R4_Legado(marca: "nova") [70 ms]
+Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.InvalidOperationException)
+Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R3_Recuperacao(falha: "coord") [318 ms]
+Assert.Equal() Failure: Collections differ
+Expected: ["192.0.2.99"]
+Actual:   ["192.0.2.53"]
+Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R3_Recuperacao(falha: "obsoleto") [105 ms]
+Assert.Equal() Failure: Collections differ
+Expected: ["192.0.2.53"]
+Actual:   ["127.0.0.1"]
+Com falha Foco.Nucleo.Testes.FiltroDnsTestes.W09_R3_Recuperacao(falha: "manifesto") [131 ms]
+Assert.Equal() Failure: Collections differ
+Expected: ["192.0.2.99"]
+Actual:   ["192.0.2.53"]
+Com falha Foco.Nucleo.Testes.FiltroDnsTestes.R4_Contencao [5 s]
+Assert.True() Failure
+Expected: True
+Actual:   False
+Com falha! – Com falha:     6, Aprovado:     3, Ignorado:     0, Total:     9, Duração: 6 s - Foco.Nucleo.Testes.dll (net10.0)

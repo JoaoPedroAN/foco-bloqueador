@@ -1,0 +1,31 @@
+  Foco.Nucleo -> repo\windows\Foco.Nucleo\bin\Release\net10.0\Foco.Nucleo.dll
+  Foco.Servico -> repo\windows\Foco.Servico\bin\Release\net10.0\Foco.Servico.dll
+  Foco.Sistema.Testes -> repo\windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll
+Execução de teste para repo\windows\Foco.Sistema.Testes\bin\Release\net10.0-windows\Foco.Sistema.Testes.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+[xUnit.net 00:00:02.59]     Foco.Sistema.Testes.RecuperacaoIsoladaTestes.BingExigeEstadoInequivoco(texto: "Your country or region requires a strict Bing Safe"···, marcado: "adlt_set_moderate", esperado: "Inconclusivo") [FAIL]
+[xUnit.net 00:00:02.60]     Foco.Sistema.Testes.RecuperacaoIsoladaTestes.BingExigeEstadoInequivoco(texto: "Your country or region requires a strict Bing Safe"···, marcado: "", esperado: "Strict") [FAIL]
+  Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.BingExigeEstadoInequivoco(texto: "Your country or region requires a strict Bing Safe"···, marcado: "adlt_set_moderate", esperado: "Inconclusivo") [6 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Strings differ
+           ↓ (pos 0)
+Expected: "Inconclusivo"
+Actual:   "Moderate"
+           ↑ (pos 0)
+  Rastreamento de pilha:
+     at Foco.Sistema.Testes.RecuperacaoIsoladaTestes.BingExigeEstadoInequivoco(String texto, String marcado, String esperado) in repo\windows\Foco.Sistema.Testes\RecuperacaoIsoladaTestes.cs:line 15
+   at InvokeStub_RecuperacaoIsoladaTestes.BingExigeEstadoInequivoco(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha Foco.Sistema.Testes.RecuperacaoIsoladaTestes.BingExigeEstadoInequivoco(texto: "Your country or region requires a strict Bing Safe"···, marcado: "", esperado: "Strict") [< 1 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Strings differ
+           ↓ (pos 0)
+Expected: "Strict"
+Actual:   "Inconclusivo"
+           ↑ (pos 0)
+  Rastreamento de pilha:
+     at Foco.Sistema.Testes.RecuperacaoIsoladaTestes.BingExigeEstadoInequivoco(String texto, String marcado, String esperado) in repo\windows\Foco.Sistema.Testes\RecuperacaoIsoladaTestes.cs:line 15
+   at InvokeStub_RecuperacaoIsoladaTestes.BingExigeEstadoInequivoco(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Com falha! – Com falha:     2, Aprovado:     3, Ignorado:     0, Total:     5, Duração: 538 ms - Foco.Sistema.Testes.dll (net10.0)

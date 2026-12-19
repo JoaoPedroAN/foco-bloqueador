@@ -1,0 +1,69 @@
+Bing antes SafeSearch=True seleção=[["adlt_set_moderate","demote",false],["preferuilang","1",false],["bcra_1","1",false]]
+antes UDP53=resposta TCP53=resposta TCP853=resposta UDP853=resposta DoH=resposta
+durante UDP53=Timeout TCP53=PermissionError10013 TCP853=PermissionError10013 UDP853=Timeout DoH=resposta Local=forcado
+Bing durante SafeSearch=True seleção=[["preferuilang","1",false],["bcra_1","1",false],["hp_ap_auto","PlayAutomatically",false]]
+637ms sistema=0
+1432ms sistema=0
+2214ms sistema=0
+3014ms sistema=0
+3798ms sistema=0
+4610ms sistema=0
+5401ms sistema=0
+6244ms sistema=0
+7028ms sistema=0
+7800ms sistema=0
+8563ms sistema=0
+9326ms sistema=0
+10085ms sistema=0
+10853ms sistema=0
+11697ms sistema=0
+12456ms sistema=0
+13229ms sistema=0
+14045ms sistema=0
+14910ms sistema=0
+15822ms sistema=0
+16743ms sistema=0
+17669ms sistema=0
+18582ms sistema=0
+19474ms sistema=0
+20349ms sistema=0
+21214ms sistema=0
+22109ms sistema=0
+22982ms sistema=0
+23836ms sistema=0
+24724ms sistema=0
+25576ms sistema=0
+26437ms sistema=0
+27296ms sistema=0
+28161ms sistema=0
+29029ms sistema=0
+29901ms sistema=0
+30777ms sistema=0
+31620ms sistema=0
+32476ms sistema=0
+0-5013ms externo=-1
+5651-10668ms externo=-1
+11104-14699ms externo=0
+15160-15773ms externo=0
+16080-16714ms externo=0
+17001-17610ms externo=0
+17921-18528ms externo=0
+18833-19439ms externo=0
+19726-20291ms externo=0
+20600-21167ms externo=0
+21474-22069ms externo=0
+22361-22946ms externo=0
+23235-23793ms externo=0
+24087-24678ms externo=0
+24977-25534ms externo=0
+25828-26424ms externo=0
+26691-27283ms externo=0
+27549-28112ms externo=0
+28411-28982ms externo=0
+29280-29845ms externo=0
+30164-30731ms externo=0
+31037-31573ms externo=0
+31870-32418ms externo=0
+Sucessos=39 falhas=0 maior intervalo entre sucessos=926ms
+depois UDP53=resposta TCP53=resposta TCP853=resposta UDP853=resposta DoH=resposta
+Bing depois SafeSearch=True seleção=[["preferuilang","1",false],["bcra_1","1",false],["hp_ap_auto","PlayAutomatically",false]]
