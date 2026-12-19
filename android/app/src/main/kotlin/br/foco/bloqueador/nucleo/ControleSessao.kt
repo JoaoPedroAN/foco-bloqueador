@@ -43,12 +43,17 @@ class ControleSessao(
         false
     }
 
-    fun agenda(): Agenda = synchronized(trava) {
+    fun agenda(): Agenda = agendaDisponivel() ?: Agenda()
+
+    /** Sem leitura confiável, não substituir o arquivo nem cancelar verificações. */
+    internal fun agendaDisponivel(): Agenda? = synchronized(trava) {
         if (!agendaHabilitada) return Agenda()
-        val atual = horarios ?: runCatching { repoAgenda.carregar() }.getOrElse {
+        val atual = horarios ?: try {
+            repoAgenda.carregar().also { horarios = it }
+        } catch (_: Exception) {
             log("Agenda ilegível. Revise os horários.")
-            Agenda()
-        }.also { horarios = it }
+            return null
+        }
         val vigente = atual.vigente(agora())
         if (vigente !== atual) gravarAgenda(vigente)
         vigente
@@ -56,7 +61,7 @@ class ControleSessao(
 
     fun salvarAgenda(regras: List<Horario>?): Boolean = synchronized(trava) {
         if (!agendaHabilitada) return false
-        val atual = agenda()
+        val atual = agendaDisponivel() ?: return false
         val nova = if (regras == null) atual.cancelar() else atual.salvar(regras, agora(), zona) ?: return false
         gravarAgenda(nova)
     }

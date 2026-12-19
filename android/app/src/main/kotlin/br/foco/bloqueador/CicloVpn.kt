@@ -20,13 +20,16 @@ internal inline fun lerConsultas(
 
 internal enum class ResultadoAgenda { OCIOSA, SOLICITADA, REPETIR, FALHA }
 
+internal fun falhaAgenda(tentativa: Int) =
+    if (tentativa < 2) ResultadoAgenda.REPETIR else ResultadoAgenda.FALHA
+
 internal fun solicitarJanela(ativa: Boolean, tentativa: Int, erro: (Exception) -> Unit, iniciar: () -> Unit): ResultadoAgenda {
     if (!ativa) return ResultadoAgenda.OCIOSA
     try {
         iniciar()
     } catch (e: Exception) {
         erro(e)
-        return if (tentativa < 2) ResultadoAgenda.REPETIR else ResultadoAgenda.FALHA
+        return falhaAgenda(tentativa)
     }
     return ResultadoAgenda.SOLICITADA
 }

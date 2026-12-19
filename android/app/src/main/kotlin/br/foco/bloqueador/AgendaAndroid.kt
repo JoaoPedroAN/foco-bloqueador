@@ -25,7 +25,7 @@ object AgendaAndroid {
         if (!BuildConfig.EH_DEV) return ResultadoAgenda.OCIOSA
         val ctx = context.applicationContext
         val controle = ControleGlobal.obter(ctx)
-        val agenda = controle.agenda()
+        val agenda = controle.agendaDisponivel() ?: return falhaAgenda(tentativa)
         val alarme = ctx.getSystemService(AlarmManager::class.java)
         val evento = PendingIntent.getBroadcast(ctx, 8, Intent(ctx, AlarmeAgenda::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
