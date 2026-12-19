@@ -1,5 +1,9 @@
 ﻿# Decisões autônomas
 
+## Android — manutenção (19/12/2026)
+
+Manter Gradle 9.9.3 via Actions sem introduzir Wrapper não validado. Manter JSON com substituição atômica por arquivo em vez do DataStore previsto em A01. Não consolidar os roteiros de recuperação com prazos diferentes. Reavaliar separadamente após provas de paridade e migração. [Fundamentos](revisoes/android/etapa-06-5c2734f.md).
+
 > Decisões tomadas pelos modelos sem consultar o usuário (PLANO.md, seção 9.1). O usuário revisa ao acordar.
 
 | Data/hora | Recurso | Decisão | Motivo | Alternativa descartada | Como desfazer |

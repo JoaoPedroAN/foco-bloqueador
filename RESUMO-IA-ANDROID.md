@@ -1,5 +1,7 @@
 # Foco Bloqueador — contexto para a próxima IA
 
+**Etapa 06 — `android-manutencao-06`**: [entrega 5c2734f](revisoes/android/etapa-06-5c2734f.md), [APKs](revisoes/android/complemento-05-9d37876.md). Retomar pelo checklist desta branch. Resumo JUnit corrigido, 3/3 controles, JVM 533 passaram e 1 ignorado, 21/21 instrumentados. CI vermelha em A05, offline e quatro navegadores. Revisão independente pendente; sem merge. A05, PROD e A07 suspensas.
+
 **Etapa 5 em `android-navegadores-05` — [entrega 4367583](revisoes/android/etapa-05-4367583.md) e [checklist](CHECKLIST-ANDROID.md).** Retorno rápido após host livre corrigido. Chrome 145 passou nos percursos descritos, outros quatro navegadores ausentes no AVD. CI vermelha por A05; offline intermitente. Revisão independente pendente. Sem merge. A05, PROD e A07 suspensas. Histórico abaixo.
 
 **Etapa 4 em `android-painel-04` — [entrega 7f22e3d](revisoes/android/etapa-04-7f22e3d.md) e [checklist](CHECKLIST-ANDROID.md).** Sem confirmação com agenda ilegível nem inferência de autorização restrita. Avisos, prazo e reabertura passaram. A05 e reboot offline falharam. Revisão independente pendente. Não integrar. A05, PROD e A07 suspensas. Histórico abaixo.

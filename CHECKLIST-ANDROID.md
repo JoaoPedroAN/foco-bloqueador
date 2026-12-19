@@ -5,7 +5,8 @@
 - [x] `android-manutencao-06` sobre c64eb25, apenas documentação após [base integral 9d37876](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50548975698). 533 JVM passaram, 1 ignorado, 21/21 instrumentados. A05, offline e quatro APKs vermelhos. Sem alterar o app ou as suspensões.
 - [x] Ideal: se nenhum teste executou, a ferramenta deve reprovar a coleta. Exemplo: 1 aprovado + 1 ignorado retorna 0 e informa ambos; 2 ignorados retornam 1. Falha e erro continuam reprovando. Testar CLI, arquivo e stdout no Actions e capturar relatório.
 - [x] [RED 9e89d0a](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50551732897): 2 controles passaram, todos ignorados retornou 0 indevidamente (1 falha). JVM 533 aprovados, 1 ignorado, AVDs não iniciaram. `evidencias-unitarios/regressao-resumo.png`. Corrigir somente a condição sobre o total executado.
-- [ ] Conferir suíte integral, registrar P2 e entregar para outra IA.
+- [x] [5c2734f](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50552188514): 3/3 controles, mesmas contagens e seis jobs vermelhos da base. [Entrega P2](revisoes/android/etapa-06-5c2734f.md).
+- [ ] Parecer independente no SHA testado e novas rodadas para graves/maiores autorizados.
 
 ## Complemento 05 — APKs antes de 06
 
@@ -140,9 +141,9 @@ Atualizado em 19/12/2026 · [Resumo para a próxima IA](RESUMO-IA-ANDROID.md) ·
 
 - [x] A04 — Chrome 145 no AVD: acesso direto sem VPN, 302 com VPN, rolagem, liberação, opção privada e tela de DNS seguro. Retorno rápido provado na JVM.
 - [ ] A04 — Samsung sem ABI adequada, Edge não saiu da abertura, Firefox sem tela Foco, Brave com controle local aprovado mas título externo ausente. Pendentes DNS personalizado, modo privado independente e barra recolhida.
-- [ ] Avaliar as três regressões locais em CicloVpnTeste.kt e ControleSessaoTeste.kt sobre falhas repetidas, revogação concorrente e meia-noite com redução pendente. Estão fora do SHA testado. Preservar os originais fora dos commits e verificar cobertura equivalente na branch.
-- [ ] Comparar o legado recuperacao.py com cenario-avd.py, ativo na CI. Registrar cobertura antes de qualquer consolidação. Preservar o trabalho local.
-- [ ] Avaliar Gradle Wrapper e documentar a persistência JSON atômica, divergência do plano. Atualizar [contexto Android](android/CONTEXTO-ANDROID.md), [decisões](DECISOES-AUTONOMAS.md) e [pendências](PENDENCIAS.md).
+- [x] Cobertura comportamental de falhas repetidas, revogação durante leitura e redução na virada conferida em DEV/PROD. Originais avulsos não localizados para comparação literal; nada importado.
+- [x] Comparação de recuperacao.py e cenario-avd.py registrada na entrega 06. Sem consolidação: prazos e isolamento distintos.
+- [x] Wrapper avaliado e adiado; JSON atômico por arquivo documentado (divergência A01). Contexto, decisões e pendências atualizados.
 
 ## 4. Revisões independentes que já podem começar
 

@@ -1,5 +1,9 @@
 # Pendências
 
+## Android — etapa 06
+
+[Pendências do candidato](revisoes/android/etapa-06-5c2734f.md): A05 suspensa, reboot offline intermitente, compatibilidade parcial com quatro navegadores, comparação literal das regressões locais indisponível. Revisão independente e CI integral verde obrigatórias. Sem liberação PROD ou A07.
+
 > Itens aceitos com pendência ou bloqueados no modo autônomo (PLANO.md, seção 9.1).
 
 | Recurso | Pendência | Gravidade | Decisão tomada | Rodada |

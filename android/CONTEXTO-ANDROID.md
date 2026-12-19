@@ -1,5 +1,9 @@
 # Contexto — frente Android (Foco Bloqueador)
 
+## Atualização — etapa 06
+
+[Entrega e evidências](../revisoes/android/etapa-06-5c2734f.md). CI com Gradle 9.9.3 sem Wrapper. Sessão, lista e agenda usam JSON privado, temporário, sync e movimento atômico por arquivo (não DataStore, A01). Sem migração. Resumo JUnit reprova execução inteiramente ignorada. A05, PROD e A07 seguem suspensas.
+
 > Registro próprio do construtor Android; o `CONTEXTO-DO-PROJETO.md` da raiz é da frente Windows/orquestração. Ramo: `android`. Plano: `PLANO.md` seção 6, Fase 3.
 
 ## Estado atual
