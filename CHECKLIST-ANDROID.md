@@ -3,8 +3,9 @@
 ## Execução 02 — VPN e internet (base f6f23bf)
 
 - [x] `android-vpn-02` deriva da etapa 1 sem integrar à principal. Só Actions, sem instalações reais, sem alteração de A05, PROD ou A07.
-- [ ] Suíte original com filtro da nova branch. Registrar falhas anteriores.
-- [ ] Definir sucesso e falhas, acrescentar regressões de leitor, revogação e término; capturar RED antes de alterar a implementação.
+- [ ] [Suíte de base dcdaa18](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50487587861) iniciada com filtro da nova branch. Registrar falhas anteriores.
+- [x] Exemplo ideal: em sessão DEV consentida de dois minutos, permitir example.com e filtrar instagram.com em LTE e Wi-Fi. EOF e IOException consecutivos não mudam o fim. Descartar leitura que termina após fechamento. Se o sistema retirar consentimento, fechar mesmo sem callback ou com reconexão pendente. Não disputar outra VPN. Recusar a troca mantém a VPN anterior; aceitar no diálogo oficial permite a troca. Expirada a sessão, ambos os nomes resolvem e não há reabertura tardia. Qualquer falha reprova a respectiva prova.
+- [ ] Acrescentar regressões de leitor, revogação e término; capturar RED antes de alterar a implementação.
 - [ ] Provar comportamento no AVD, consentimento, LTE/Wi-Fi, liberação e ausência de reabertura tardia. Registrar limites.
 - [ ] Repetir suíte, comparar provas, registrar SHA para revisão independente e reportar antes da etapa 3.
 
