@@ -29,40 +29,60 @@ public partial class ServicoSistemaTestes
             await ff.InstalarPilotoAsync(Path.Combine(RaizDoRepositorio(), "extensao-firefox"));
             await ff.NavegarAsync("https://www.youtube.com/watch?v=M7lc1UVf-VE");
             Task<string?> Js(string js) => ff.AvaliarTextoAsync(js, default);
-            async Task<int> Medir(string fase)
-            {
-                await Js("document.querySelector('video')?.play().catch(()=>{}); 'ok'");
-                await Task.Delay(1500);
-                var antes = int.Parse((await Js("String(window.quadros)"))!);
-                await Task.Delay(3500);
-                var depois = int.Parse((await Js("String(window.quadros)"))!);
-                var sinais = await Js("""
-                    JSON.stringify({pronto:v?.readyState, erro:v?.error?.code, pausado:v?.paused,
-                    aviso:!!document.querySelector('.ytp-error'), login:/sign in to confirm/i.test(document.body.innerText)})
-                    """);
-                File.AppendAllText(Path.Combine(PastaEvidencias!, "youtube.log"), $"{fase}: {antes} → {depois} {sinais}\n");
-                Assert.Equal("true", await Js("String(!!window.v && v === document.querySelector('video') && v.isConnected)"));
-                return depois - antes;
-            }
-            await Task.Delay(10000);
-            await Js("""
-                window.quadros=0; window.v=document.querySelector('video');
-                function contar(){window.quadros++; v.requestVideoFrameCallback(contar);}
-                if(v){v.muted=true; v.requestVideoFrameCallback(contar);} 'ok'
-                """);
-            Assert.True(await Medir("antes") >= 5, "Sem reprodução pública de controle");
-            await _s.GarantirSessao();
-            await Task.Delay(2500);
-            Assert.Equal(0, await Medir("durante"));
-            Assert.Equal("true", await Js("String(v.paused)"));
-            await _s.EsperarSemBloqueioAsync();
-            Assert.True(await Medir("depois") >= 5);
+            await MedirYouTubeAsync(Js);
         }
         finally
         {
             await _s.EsperarSemBloqueioAsync();
             await ExcluirPerfisAsync(pasta);
         }
+    }
+
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public async Task P3_YouTubeEdge()
+    {
+        Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
+        await _s.UsarListaDeProducao();
+        await using var cdp = await PoliticasSistemaTestes.CdpSessao.IniciarAsync(PoliticasSistemaTestes.Edge(), piloto: true);
+        Assert.True(EsperarAte(() => Process.GetProcessesByName("Foco.PonteFirefox").Length == 1, TimeSpan.FromSeconds(12)));
+        await cdp.NavegarAsync("https://www.youtube.com/watch?v=M7lc1UVf-VE");
+        async Task<string?> Js(string js) =>
+            (await cdp.EnviarAsync("Runtime.evaluate", new { expression = js, returnByValue = true }))
+                .GetProperty("result").GetProperty("result").GetProperty("value").GetString();
+        try { await MedirYouTubeAsync(Js); }
+        finally { await _s.EsperarSemBloqueioAsync(); }
+    }
+
+    private async Task MedirYouTubeAsync(Func<string, Task<string?>> Js)
+    {
+        async Task<int> Medir(string fase)
+        {
+            await Js("document.querySelector('video')?.play().catch(()=>{}); 'ok'");
+            await Task.Delay(1500);
+            var antes = int.Parse((await Js("String(window.quadros)"))!);
+            await Task.Delay(3500);
+            var depois = int.Parse((await Js("String(window.quadros)"))!);
+            var sinais = await Js("""
+                JSON.stringify({pronto:v?.readyState, erro:v?.error?.code, pausado:v?.paused,
+                aviso:!!document.querySelector('.ytp-error'), login:/sign in to confirm/i.test(document.body.innerText)})
+                """);
+            File.AppendAllText(Path.Combine(PastaEvidencias!, "youtube.log"), $"{fase}: {antes} → {depois} {sinais}\n");
+            Assert.Equal("true", await Js("String(!!window.v && v === document.querySelector('video') && v.isConnected)"));
+            return depois - antes;
+        }
+        await Task.Delay(10000);
+        await Js("""
+            window.quadros=0; window.v=document.querySelector('video');
+            function contar(){window.quadros++; v.requestVideoFrameCallback(contar);}
+            if(v){v.muted=true; v.requestVideoFrameCallback(contar);} 'ok'
+            """);
+        Assert.True(await Medir("antes") >= 5, "Sem reprodução pública de controle");
+        await _s.GarantirSessao();
+        await Task.Delay(2500);
+        Assert.Equal(0, await Medir("durante"));
+        Assert.Equal("true", await Js("String(v.paused)"));
+        await _s.EsperarSemBloqueioAsync();
+        Assert.True(await Medir("depois") >= 5);
     }
 
     // Somente o auxiliar descartável deste ensaio. O serviço DEV e o Firefox continuam rodando.
