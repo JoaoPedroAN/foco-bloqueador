@@ -134,6 +134,22 @@ jobs:
             cp app/build/test-results/test${variante}DebugUnitTest/*VisitaNavegadorTeste.xml "$destino.xml"
           done
           test -s ../evidencias-runner/visita-Dev.png
+      - name: Contrato do resumo e capturas reais, inclusive no vermelho
+        if: always()
+        shell: bash
+        run: |
+          dir="$PWD/../evidencias-runner"
+          mkdir -p "$dir"
+          resultado=0
+          python3 ferramentas/teste-resumo.py > "$dir/regressao-resumo.txt" 2>&1 || resultado=$?
+          cat "$dir/regressao-resumo.txt"
+          for nome in regressao-resumo unitarios-resumo; do
+            test -s "$dir/$nome.txt"
+            google-chrome --headless --disable-gpu --window-size=1400,1150 \
+              --screenshot="$dir/$nome.png" "file://$dir/$nome.txt"
+            test -s "$dir/$nome.png"
+          done
+          exit "$resultado"
       - uses: actions/upload-artifact@v5
         if: always()
         with:

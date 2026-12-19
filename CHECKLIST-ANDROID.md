@@ -1,5 +1,11 @@
 # Checklist de conclusão do Foco Bloqueador para Android
 
+## Etapa 06 — manutenção e confiabilidade das evidências
+
+- [x] `android-manutencao-06` sobre c64eb25, apenas documentação após [base integral 9d37876](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50548975698). 533 JVM passaram, 1 ignorado, 21/21 instrumentados. A05, offline e quatro APKs vermelhos. Sem alterar o app ou as suspensões.
+- [x] Ideal: se nenhum teste executou, a ferramenta deve reprovar a coleta. Exemplo: 1 aprovado + 1 ignorado retorna 0 e informa ambos; 2 ignorados retornam 1. Falha e erro continuam reprovando. Testar CLI, arquivo e stdout no Actions e capturar relatório.
+- [ ] Comprovar RED, corrigir, repetir suíte, registrar P2 e entregar para outra IA.
+
 ## Complemento 05 — APKs antes de 06
 
 - [x] 2471548 (50547817165): Samsung 31/30/28 rejeitados por ABI, Edge 159/157 sem split e 144 instalado mas parado na abertura. Firefox expõe `ADDRESSBAR_URL_BOX` sem prefixo, via descrição. Não ampliar leitura. Brave abriu example.com sem o título exigido; acrescentar controle local sem suprimir a falha externa. Fixar SHA das alternativas observadas.
