@@ -21,22 +21,32 @@ if ($env:GITHUB_ACTIONS -ne 'true' -and -not $InstalarDeVerdade) {
 
 if ($env:GITHUB_ACTIONS -ne 'true' -or $Nome -ne 'FocoServicoDev' -or $InstalarDeVerdade) { exit 2 }
 if ($Desinstalar) {
+  $tempo = [Diagnostics.Stopwatch]::StartNew()
+  function Registrar-EtapaRemocao([string]$Etapa) {
+    [Console]::WriteLine("FOCO_ETAPA=$Etapa $($tempo.ElapsedMilliseconds)ms")
+  }
+  Registrar-EtapaRemocao status
   . (Join-Path $PSScriptRoot 'pipe-dev.ps1')
   $r = Invoke-FocoDev @{ cmd='status' }
+  Registrar-EtapaRemocao originais
   foreach ($campo in 'ativa','corrompida','dnsIncompleto','soAgenda') {
     if ($r.status.$campo -isnot [bool]) { exit 4 }
   }
   if ($r.status.ativa -or $r.status.soAgenda -or $r.status.corrompida -or $r.status.dnsIncompleto) { exit 5 }
   if (Get-ChildItem -LiteralPath $PastaDados -File -Force | Where-Object Name -Match 'manifesto.*\.json|\.operacao$|politicas-manifesto.json.corrompido') { exit 6 }
+  Registrar-EtapaRemocao parada
   sc.exe stop $Nome | Out-Null
   if ($LASTEXITCODE -ne 0) { exit 7 }
+  Registrar-EtapaRemocao aguardar
   $svc = Get-Service -Name $Nome
   try { $svc.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(20)) } finally { $svc.Dispose() }
+  Registrar-EtapaRemocao excluir
   sc.exe delete $Nome
   if ($LASTEXITCODE -ne 0) { exit 8 }
+  Registrar-EtapaRemocao conferir
   for ($i=0; $i -lt 40; $i++) {
     sc.exe query $Nome | Out-Null
-    if ($LASTEXITCODE -eq 1060) { exit 0 }
+    if ($LASTEXITCODE -eq 1060) { Registrar-EtapaRemocao ausente; exit 0 }
     Start-Sleep -Milliseconds 250
   }
   exit 9

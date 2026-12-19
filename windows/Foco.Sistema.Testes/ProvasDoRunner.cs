@@ -76,7 +76,12 @@ public static class ProvasDoRunner
         var psi = new ProcessStartInfo(exe, args) { RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
         using var p = Process.Start(psi)!;
         var o = p.StandardOutput.ReadToEndAsync(); var e = p.StandardError.ReadToEndAsync();
-        if (!p.WaitForExit(timeoutMs)) { try { p.Kill(true); } catch { } }
+        if (!p.WaitForExit(timeoutMs))
+        {
+            try { p.Kill(true); } catch (InvalidOperationException) when (p.HasExited) { }
+            if (!p.WaitForExit(5000)) throw new TimeoutException("Processo de teste ainda ativo após o prazo.");
+            return (124, "FOCO_PRAZO\n" + o.Result + e.Result);
+        }
         return (p.ExitCode, o.Result + e.Result);
     }
 

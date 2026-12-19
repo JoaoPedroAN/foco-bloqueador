@@ -116,7 +116,15 @@ public sealed class ServicoFixture : IDisposable
         {
             CopiarLogDoServico("servico.log");
             var script = Path.Combine(RaizDoRepositorio(), "ferramentas", "instalar-servico.ps1");
-            return Executar("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Exe x -Nome {Nome} -Desinstalar").Codigo;
+            var resultado = Executar("powershell.exe", $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{script}\" -Exe x -Nome {Nome} -Desinstalar");
+            if (PastaEvidencias != null)
+            {
+                var fases = resultado.Saida.Split(['\r', '\n'])
+                    .Where(l => Regex.IsMatch(l, @"^FOCO_ETAPA=[a-z]+ [0-9]+ms$") || l == "FOCO_PRAZO");
+                File.AppendAllLines(Path.Combine(PastaEvidencias, "remocao-dev.log"),
+                    fases.Append($"codigo={resultado.Codigo}"));
+            }
+            return resultado.Codigo;
         });
     }
 

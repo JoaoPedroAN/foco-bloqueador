@@ -102,3 +102,6 @@ A primeira medição completa de permissões acusou divergência depois da suít
 ## 18/12/2026 · 17h35 UTC−3 · W08
 
 O serviço e a recuperação podiam modificar em paralelo o mesmo manifesto. Uma trava por ambiente protege a transação completa. A trava compartilhada da ACL continua interna para coordenar ambientes distintos. Reverter apenas a trava externa voltaria a permitir a disputa comprovada em 04e284b. A operação fica pendente em caso de contenção além do prazo.
+
+## 19/12/2026 · 07h16 UTC · recuperação Windows
+Distinguir prazo excedido (124 e marcador) de saída -1 e registrar somente fases fixas e tempos do auxiliar DEV. Aumentar o prazo ocultaria a etapa. Para desfazer, reverter em conjunto os testes de prazo, a instrumentação e a mudança no executor. Manter a verificação da remoção.
