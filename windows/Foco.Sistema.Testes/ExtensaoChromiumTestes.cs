@@ -36,31 +36,50 @@ public partial class ServicoSistemaTestes
             var alvo = paginas.EnumerateArray().Single(p => p.GetProperty("type").GetString() == "page" &&
                 p.GetProperty("url").GetString() == manifestId).GetProperty("targetId").GetString();
             var sessao = (await Enviar("Target.attachToTarget", new { targetId = alvo, flatten = true })).GetProperty("sessionId").GetString();
-            async Task<bool> ExibeImagem() => (await Enviar("Runtime.evaluate", new
+            async Task<bool> Avaliar(string expression) => (await Enviar("Runtime.evaluate", new
             {
-                expression = "location.hostname==='mdn.github.io' && !!document.querySelector('img')?.naturalWidth",
+                expression,
                 returnByValue = true
             }, sessao)).GetProperty("result").GetProperty("value").GetBoolean();
+            Task<bool> ExibeImagem() => Avaliar("location.hostname==='mdn.github.io' && [...document.images].some(i => { const r=i.getBoundingClientRect(); return i.naturalWidth>0 && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===i; })");
+            Task<bool> Protegido() => Avaliar("""
+                (() => {
+                  const d = document.querySelector('dialog[data-foco="pausa"]:modal');
+                  if (!d || !d.textContent.includes('acesso pausado')) return false;
+                  const hit = (x,y) => document.elementFromPoint(x,y) === d;
+                  return hit(1,1) && hit(innerWidth-2,1) && hit(1,innerHeight-2) &&
+                    hit(innerWidth-2,innerHeight-2) && hit(innerWidth/2,innerHeight/2);
+                })()
+                """);
             Assert.True(await ExibeImagem());
             Log("Aplicativo instalado e aberto com imagem");
             await _s.GarantirSessao();
             var r = await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "Dominio", valor = "mdn.github.io" });
             Assert.True(r.GetProperty("ok").GetBoolean());
             await Task.Delay(3000);
+            Log($"janela protegida={await Protegido()} controle local={await Avaliar("!!navigator.serviceWorker?.controller")}");
+            Assert.True(await Protegido());
+            Assert.False(await ExibeImagem());
+            await Enviar("Input.dispatchKeyEvent", new { type = "keyDown", key = "Escape", windowsVirtualKeyCode = 27 }, sessao);
+            await Enviar("Input.dispatchKeyEvent", new { type = "keyUp", key = "Escape", windowsVirtualKeyCode = 27 }, sessao);
+            Assert.True(await Protegido());
             var tentativa = await Enviar("Page.navigate", new { url = manifestId }, sessao);
             await Task.Delay(2000);
             var bloqueado = tentativa.TryGetProperty("errorText", out var tipo) && tipo.GetString() == "net::ERR_BLOCKED_BY_CLIENT";
+            var modal = await Protegido();
             var exibiu = await ExibeImagem();
-            Log($"interceptado={bloqueado} imagem durante={exibiu}");
+            Log($"rede={bloqueado} modal={modal} imagem durante={exibiu}");
             await cdp.NavegarAsync("https://drive.google.com/robots.txt");
             Assert.Contains("User-agent:", (await cdp.LerPaginaAsync()).Texto, StringComparison.OrdinalIgnoreCase);
             await _s.EsperarSemBloqueioAsync();
             await Task.Delay(4000);
+            Assert.False(await Protegido());
+            if (modal) Assert.True(await ExibeImagem());
             await Enviar("Page.navigate", new { url = manifestId }, sessao);
             await Task.Delay(4000);
             Assert.True(await ExibeImagem());
             Log("Drive na outra aba e aplicativo após o fim funcionaram");
-            Assert.True(bloqueado && !exibiu);
+            Assert.True((bloqueado || modal) && !exibiu);
         }
         finally
         {

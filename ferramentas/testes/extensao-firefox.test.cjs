@@ -135,3 +135,26 @@ test('retira a fonte direta até o fim e não sobrescreve troca feita pela pági
     assert.equal(video.currentTime, trocou ? 0 : 7);
   }
 });
+
+test('Chromium: aplicativo aberto fica inacessível até o prazo mesmo sem nova mensagem', () => {
+  let receber, prazo, aberto = false, removido = false;
+  const tela = { style: { setProperty() {} }, addEventListener() {},
+    showModal() { aberto = true; }, remove() { removido = true; }, setAttribute() {} };
+  const c = { URL, performance: {timeOrigin: 0, now: () => 10},
+    location: {href: 'https://mdn.github.io/app'}, matchMedia: () => ({matches:true}),
+    document: { addEventListener() {}, querySelectorAll: () => [], createElement: () => tela,
+      documentElement: { append() {} } },
+    chrome: {runtime: {getManifest: () => ({manifest_version:3}), connect: () => ({
+      onMessage:{addListener(f){receber=f;}}, onDisconnect:{addListener(){}}
+    })}}, clearTimeout() {}, setTimeout(f, ms) { prazo = [f, ms]; } };
+  c.top = c.self = c;
+  for (const nome of ['regras','midia'])
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../windows/ExtensaoFirefox/', nome+'.js'),'utf8'), c);
+  receber({fim:100, dominios:['example.org']});
+  assert.equal(aberto, false);
+  receber({fim:100, dominios:['mdn.github.io']});
+  assert.equal(aberto, true);
+  assert.equal(prazo[1],90);
+  prazo[0]();
+  assert.equal(removido,true);
+});
