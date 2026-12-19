@@ -5,7 +5,8 @@
 - [x] `android-painel-04` sobre `6a11e85`, apenas filtro e checklist. A05, PROD e A07 suspensas; sem merge. Testes só em Actions.
 - [ ] [Base integral b06be47](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50529404080) em execução.
 - [x] Ideal: às 23:58, cinco minutos terminam às 00:03. Acrescentar janelas contíguas até 00:15 entre revisão e aceite deve invalidar o aceite anterior. Agenda ilegível não autoriza início confirmado. Sem prova direta, configurações restritas ficam por verificar mesmo com Acessibilidade ativa. Mostrar avisos reais de administrador e bateria. Em DEV, reabrir manualmente após término do processo com prazo preservado, conferir edição com teclado, remoção só após expirar e DNS livre.
-- [ ] RED e capturas; correção; suíte integral e provas de reabertura, avisos, confirmação e edição; entrega independente.
+- [x] [RED 1843e2e](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50529774771): agenda ilegível aceitou confirmação parcial. 263 passaram, 1 falhou, 0 ignorados em DEV; PROD e AVD não executados. Virada, novo aceite e remoção após expiração passaram. Base JVM 521 passaram e 1 ignorado.
+- [ ] [Provas a8f53b1](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50529679971), correção, suíte integral, capturas e entrega independente.
 
 ## Execução 03 — agenda (base ee288e9)
 

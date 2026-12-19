@@ -304,6 +304,32 @@ def panel_notices():
     assert "Configurações restritas: verificar se necessário" in labels
 
 
+def unreadable_schedule():
+    prepare()
+    adb("shell", f"run-as {pkg} mkdir -p files")
+    adb("shell", f"echo '{{' | run-as {pkg} tee files/agenda.json")
+    prepare_list()
+    open_panel()
+    click("3 min")
+    click("Revisar sessão")
+    view = nodes()
+    photo("prazo-indisponivel")
+    assert any("Não foi possível ler os horários" in n.get("text", "") for n in view)
+    tree = ET.fromstring(sh("cat /data/local/tmp/ui.xml"))
+    (out / "prazo.xml").write_text(ET.tostring(tree, encoding="unicode"))
+    labels = [n for n in tree.iter("node") if n.get("text") == "Confirmar"]
+    assert len(labels) == 1
+    parents = {child: n for n in tree.iter() for child in n}
+    button = labels[0]
+    while button.get("class") != "android.widget.Button" and button.get("clickable") != "true":
+        button = parents[button]
+    assert button.get("enabled") == "false"
+    tap(button)
+    assert not vpn() and sh(f"run-as {pkg} cat files/agenda.json") == "{"
+    assert sh("run-as " + pkg + " sh -c '[ ! -e files/sessao.json ] && echo ausente'") == "ausente"
+    log("agenda ilegível preservada; confirmação desativada e sem sessão após toque")
+
+
 def reopen_panel():
     prepare()
     prepare_list()
@@ -569,6 +595,7 @@ def exchange():
 
 scenario = {"troca": exchange, "offline": offline, "rede": lambda: offline(False), "agenda": alarm,
             "avisos": panel_notices, "reabrir": reopen_panel,
+            "prazo": unreadable_schedule,
             "economia": lambda: alarm(True),
             "releitura": lambda: alarm(retry=True),
             "painel": lambda: offline(False, panel=True)}[sys.argv[2]]
