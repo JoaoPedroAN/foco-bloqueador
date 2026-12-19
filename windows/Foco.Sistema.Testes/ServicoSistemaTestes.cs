@@ -293,9 +293,14 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
         var (codHosts, saidaHosts) = ExecutarComoSystem(
             "$p = \"$env:SystemRoot\\System32\\drivers\\etc\\hosts\"; " +
             "$enc = [Text.Encoding]::GetEncoding(28591); " +
+            // Somente na prepara��o. Releia o arquivo se o Windows negar o compartilhamento.
+            "for ($n = 0; ; $n++) { try { " +
             "$t = [IO.File]::ReadAllText($p, $enc); " +
             "$limpo = [regex]::Replace($t, '# FOCO-DEV-INICIO.*?# FOCO-DEV-FIM\\r?\\n?', '', 'Singleline'); " +
             "[IO.File]::WriteAllText($p, $limpo, $enc); " +
+            "break } catch { $e = $_.Exception.GetBaseException(); " +
+            "if ($n -ge 20 -or $e -isnot [IO.IOException] -or ($e.HResult -band 65535) -ne 32) { throw }; " +
+            "Start-Sleep -Milliseconds 100 } }; " +
             "ipconfig.exe /flushdns | Out-Null");
         try
         {
