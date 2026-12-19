@@ -67,13 +67,16 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
         ExigirSucesso(metodo, await EnviarAsync(metodo, new { extensionData = new { type = "path", path = pasta } }));
     }
 
-    internal async Task<string> DestinoEmNovaAbaAsync(string url)
+    internal async Task<string> EmNovaAbaAsync(string url, Func<Task>? conferir = null)
     {
         const string criar = "browsingContext.create";
-        var aba = ExigirSucesso(criar, await EnviarAsync(criar, new { type = "tab" })).GetProperty("context").GetString();
+        var original = _contexto;
+        var aba = ExigirSucesso(criar, await EnviarAsync(criar, new { type = "tab" })).GetProperty("context").GetString()!;
         try
         {
-            await EnviarAsync("browsingContext.navigate", new { context = aba, url, wait = "complete" });
+            _contexto = aba;
+            await NavegarAsync(url);
+            if (conferir != null) await conferir();
             const string arvore = "browsingContext.getTree";
             var dados = ExigirSucesso(arvore, await EnviarAsync(arvore, new { maxDepth = 0 }));
             return dados.GetProperty("contexts").EnumerateArray().Single(c => c.GetProperty("context").GetString() == aba)
@@ -81,7 +84,9 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
         }
         finally
         {
+            _contexto = original;
             await EnviarAsync("browsingContext.close", new { context = aba });
+            ExigirSucesso("browsingContext.activate", await EnviarAsync("browsingContext.activate", new { context = original }));
         }
     }
 

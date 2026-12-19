@@ -24,10 +24,15 @@ public partial class ServicoSistemaTestes
             Task<string?> Js(string js) => ff.AvaliarTextoAsync(js, default);
             async Task Drive(string fase)
             {
-                var r = await navegador.Navegar("https://drive.google.com/robots.txt", default);
-                var ok = r.DocumentoValido && (await ff.LerTextoAsync())?.Contains("User-agent:", StringComparison.OrdinalIgnoreCase) == true;
-                Log($"drive {fase} documento={ok}");
-                Assert.True(ok, r.Diagnostico);
+                const string url = "https://drive.google.com/robots.txt";
+                await ff.EmNovaAbaAsync(url, async () =>
+                {
+                    var r = await ff.LerDocumentoAsync(default);
+                    var ok = r.Url == url && r.Status == 200 && r.TemTexto &&
+                        (await ff.LerTextoAsync())?.Contains("User-agent:", StringComparison.OrdinalIgnoreCase) == true;
+                    Log($"drive {fase} documento={ok}");
+                    Assert.True(ok);
+                });
             }
             async Task Video(string fase)
             {
@@ -36,6 +41,7 @@ public partial class ServicoSistemaTestes
                       const v = document.createElement('video');
                       v.muted = v.loop = true;
                       v.src = 'https://mdn.github.io/shared-assets/videos/flower.webm?teste=' + crypto.randomUUID();
+                      window.original = v.src;
                       document.body.append(v);
                       window.quadros = 0;
                       function contar() { window.quadros++; v.requestVideoFrameCallback(contar); }
@@ -89,14 +95,25 @@ public partial class ServicoSistemaTestes
                 if (r.GetProperty("url").GetString() == tentativa && r.GetProperty("status").GetInt32() == 200)
                     recebeuAlvo = true;
             });
-            var destino = new Uri(await ff.DestinoEmNovaAbaAsync(tentativa));
+            var destino = new Uri(await ff.EmNovaAbaAsync(tentativa));
             Log($"destino={destino.Scheme} aviso={destino.AbsolutePath == "/bloqueado.html"} alvoHTTP200={recebeuAlvo}");
             Assert.Equal("moz-extension", destino.Scheme);
             Assert.Equal("/bloqueado.html", destino.AbsolutePath);
             Assert.False(recebeuAlvo);
             await Drive("durante");
+            var aguardar = fim - tempo.Elapsed - TimeSpan.FromSeconds(2);
+            if (aguardar > TimeSpan.Zero) await Task.Delay(aguardar);
+            Assert.Equal(final, await Js("String(window.quadros)"));
             Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
             if (tempo.Elapsed < fim) await Task.Delay(fim - tempo.Elapsed);
+            await _s.EsperarSemBloqueioAsync(TimeSpan.FromSeconds(10));
+            Assert.Equal("true", await Js("String(document.querySelector('video').paused)"));
+            Assert.Equal("true", await Js("String(document.querySelector('video').src === window.original)"));
+            await Js("document.querySelector('video').play().catch(() => {}); 'ok'");
+            await Task.Delay(1500);
+            var retomada = int.Parse((await Js("String(window.quadros)"))!);
+            Log($"mesmo vídeo após liberação: {final} → {retomada}");
+            Assert.True(retomada >= int.Parse(final!) + 5);
             await ConferirLiberacao(navegador, alvo, tempo, fim, fim + TimeSpan.FromSeconds(15), "piloto");
             Assert.False((await _s.Status()).GetProperty("ativa").GetBoolean());
             await Video("depois");
