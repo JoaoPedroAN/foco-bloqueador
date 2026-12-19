@@ -1,5 +1,7 @@
 # Foco Bloqueador — contexto para a próxima IA
 
+**Etapa 4 em `android-painel-04` — [entrega 7f22e3d](revisoes/android/etapa-04-7f22e3d.md) e [checklist](CHECKLIST-ANDROID.md).** Sem confirmação com agenda ilegível nem inferência de autorização restrita. Avisos, prazo e reabertura passaram. A05 e reboot offline falharam. Revisão independente pendente. Não integrar. A05, PROD e A07 suspensas. Histórico abaixo.
+
 **Etapa 3 em `android-agenda-03` — [entrega 64bdb5e](revisoes/android/etapa-03-64bdb5e.md) e [checklist](CHECKLIST-ANDROID.md).** Agenda, economia plena e releitura pelo Worker após expiração passaram separadamente. A05 e reboot offline falharam. Não integrar. Revisão independente pendente. A05, PROD e A07 suspensas. Histórico abaixo.
 
 **Etapa 2 em `android-vpn-02` — [entrega beb42d6](revisoes/android/etapa-02-beb42d6.md) e [checklist](CHECKLIST-ANDROID.md).** Leitura tardia e perda de consentimento corrigidas nos testes. Troca consentida passou no AVD. Reboot offline falhou duas vezes com `stopped=true notLaunched=true` após reiniciar. A05 continua suspensa. CI vermelha. Revisão independente pendente. Não integrar. Abaixo, histórico.

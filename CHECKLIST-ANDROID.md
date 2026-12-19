@@ -7,7 +7,8 @@
 - [x] Ideal: às 23:58, cinco minutos terminam às 00:03. Acrescentar janelas contíguas até 00:15 entre revisão e aceite deve invalidar o aceite anterior. Agenda ilegível não autoriza início confirmado. Sem prova direta, configurações restritas ficam por verificar mesmo com Acessibilidade ativa. Mostrar avisos reais de administrador e bateria. Em DEV, reabrir manualmente após término do processo com prazo preservado, conferir edição com teclado, remoção só após expirar e DNS livre.
 - [x] [RED 1843e2e](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50529774771): agenda ilegível aceitou confirmação parcial. 263 passaram, 1 falhou, 0 ignorados em DEV; PROD e AVD não executados. Virada, novo aceite e remoção após expiração passaram. Base JVM 521 passaram e 1 ignorado.
 - [x] [RED AVD a8f53b1](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50529679971): permissão restrita marcada concluída sem prova; reabertura passou. [Correção b49a981](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50530860121): 527 JVM aprovados, 0 falhas e 1 ignorado. Reabertura e prazo passaram. Avisos parou de rolar antes do texto da bateria (avisos-1.xml); painel e rede sem prova.log. Repetir sem remover asserções, exigir também orientação restrita.
-- [ ] Suíte final, capturas e entrega independente.
+- [x] [Final 7f22e3d](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50532920925): 527 JVM aprovados, 0 falhas, 1 ignorado. Instrumentados 21/21. Avisos, prazo e reabertura passaram. CI vermelha: A05 e reboot offline. [Evidências e limites](revisoes/android/etapa-04-7f22e3d.md).
+- [ ] Revisão independente, rodadas de graves/maiores. Não integrar. Etapa 5 não iniciada.
 
 ## Execução 03 — agenda (base ee288e9)
 
@@ -98,10 +99,11 @@ Atualizado em 19/12/2026 · [Resumo para a próxima IA](RESUMO-IA-ANDROID.md) ·
 ### P1 · A06 — consentimento e painel
 
 - [x] 6b2b5c2: início offline pela interface, sem atalho de sessão. Avisos, fim confirmado persistido, contagem após Home, ressincronização e liberação. Permissões pré-configuradas no AVD.
-- [ ] Comprovar reabertura após morte do processo, não apenas retorno de Home.
+- [x] 7f22e3d: force-stop, ausência de PID, reabertura explícita em novo processo com contagem e prazo preservados. Acessibilidade pendente, sem prova de bloqueio contínuo.
 - [x] Recusa e substituição consentida de outra VPN de teste em AVD via diálogos reais em beb42d6. Não extrapolar para VPN comercial.
-- [ ] Conferir avisos de bateria, administrador e configurações restritas. Não declarar autorização apenas por inferência.
-- [ ] Repetir alteração de agenda entre abertura e confirmação, janelas contíguas e meia-noite. Mudança de término deve exigir nova confirmação. Validar edição com teclado e retirada de itens somente fora da sessão.
+- [x] 7f22e3d: avisos de bateria e administrador e estado restrito não inferido. Sem aceite com agenda ilegível.
+- [x] 7f22e3d: virada, união contígua, novo aceite, persistência da remoção após expirar na JVM. Toque com teclado, recusa e reconfirmação no AVD.
+- [ ] Complementar prova de remoção por toque e releitura após expiração, sem confundir com teste JVM.
 
 ### P2 · Compatibilidade e manutenção
 
@@ -122,7 +124,7 @@ Cada linha pede um parecer com SHA, evidências, achados por severidade, critér
 
 ## 5. Condições para liberar uma versão
 
-- [ ] CI integral verde, com testes JVM, instrumentados e oito cenários do workflow (incluindo economia e releitura). Conferir contagens, ignorados, capturas e logs. Não usar apenas o resumo instrumentado.
+- [ ] CI integral verde, com testes JVM, instrumentados e onze cenários do workflow (incluindo avisos, reabrir e prazo). Conferir contagens, ignorados, capturas e logs. Não usar apenas o resumo instrumentado.
 - [ ] A05 resolvida conforme decisão autorizada, R4 comprovada nos cenários de erro, pendências críticas encerradas e revisão independente favorável.
 - [ ] Somente após desbloqueio, integrar e validar PROD sem atalhos DEV. Identificar APK de distribuição, assinatura e SHA-256. Não publicar chaves ou usar APK Debug para distribuição.
 - [ ] Atualizar [roteiro do celular](android/ROTEIRO-TESTE-CELULAR.md) e procedimento de recuperação. A07 exige autorização específica e supervisão do usuário. Não instalar nesta etapa.
