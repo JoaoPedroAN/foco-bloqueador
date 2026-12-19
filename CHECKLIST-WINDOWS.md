@@ -122,3 +122,17 @@ Depois, em P2, obter vídeo de teste autorizado sem login ou informações pesso
 - [x] 19/12/2026 11:46 UTC · Sincronização do piloto confirmada em fb687a9. [Ciclo normal](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50483061872) ([log](evidencias/P3/50483061872.log)): pausa 122 → 122, bloqueio confirmado 2,631 s após inclusão, retomada 122 → 157 e alvo liberado em 2,596 s. [Duas quedas](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50483061811) ([log](evidencias/P3/50483061811.log)): 115 → 115, regra nova recebida após reconexão, canal novamente indisponível até o fim, retomada 115 → 153 e alvo liberado em 2,934 s. Esses tempos incluem as esperas do teste. Drive público (`robots.txt`) acessível nas três fases em ambos.
 - [x] 19/12/2026 12:04 UTC · [Suíte Windows 50482472593](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50482472593) em 433e7fa: 607 unitários (556 + 24 + 27), 1 DEV e 32/32 de sistema. Nenhum resíduo nos itens medidos. As duas etapas experimentais foram ignoradas. Os ensaios da extensão foram executados separadamente em fb687a9, sem mudanças no código da ponte ou da extensão desde 433e7fa.
 - [ ] Próximas provas: agenda, duas sessões seguidas com listas diferentes, páginas e mídias além dos dois domínios autorizados e reprodução de aula com extensão ativa. Até aqui o piloto é exclusivo de Firefox DEV no Actions. A ponte recebe os domínios explícitos, mas as permissões de navegação e de mídia estão limitadas a `example.org` e `mdn.github.io`. Nenhuma liberação para instalação. Revisão independente pendente.
+
+## Sequência 1–7 · 19/12/2026 16:33 UTC · base ff97c06
+
+Ordem solicitada pelo usuário, sem pausas intermediárias. Retomar pelo diário abaixo. Manter as restrições do início do arquivo. Se faltar acesso externo, registrar e avançar nos itens independentes. Etapas 8 (revisão) e 9 (notebook) fora do pedido.
+
+- [ ] 1. Firefox: domínios explícitos da lista padrão, subdomínios e controles permitidos.
+- [ ] 2. Mídia real, agenda, sobreposição, sessões consecutivas e controle de estudos.
+- [ ] 3. Chrome, Edge e Brave: testar extensão em perfis descartáveis, incluindo liberação em até 15 s.
+- [ ] 4. Filtro: verificar buscas, listas externas e delimitar DNS sobre HTTPS sem quebrar os estudos.
+- [ ] 5. Aplicativos reais disponíveis, proteção dos processos compartilhados e retorno após o fim.
+- [ ] 6. Recuperação e remoção: falhas, estado sujo, concorrência e conferência dos originais.
+- [ ] 7. Instalador autocontido, desinstalador, prova de instalação/remoção no runner; sem publicação de binários nem instalação pessoal.
+
+- 16:34 UTC · 1 · Teste de permissões: 6 verdes e 1 vermelho (falta gerar o manifesto a partir da lista). Gerar as permissões só para os domínios explícitos e os dois controles, sem pedir acesso geral aos sites.

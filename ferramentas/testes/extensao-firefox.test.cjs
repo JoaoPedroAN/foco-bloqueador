@@ -4,6 +4,20 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
+test('permissões de mídia e navegação limitadas à lista padrão e aos dois controles', () => {
+  const lista = require('../../listas/padrao.json');
+  const hosts = lista.grupos.flatMap(g => g.dominios);
+  const esperados = [...hosts, 'example.org', 'mdn.github.io'].map(h => `*://*.${h}/*`);
+  const manifesto = require('../extensao.cjs').manifesto('firefox');
+  assert.deepEqual(manifesto.permissions.filter(p => p.includes('://')), esperados);
+  assert.deepEqual(manifesto.content_scripts[0].matches, esperados);
+  const c = iniciar();
+  c.atualizar({fim: 5000, dominios: hosts});
+  for (const h of hosts) assert.ok(c.bloqueia(`https://www.${h}/`));
+  for (const h of ['drive.google.com','docs.google.com','pubmed.ncbi.nlm.nih.gov','example.org'])
+    assert.equal(c.bloqueia(`https://${h}/`), false);
+});
+
 function iniciar(ms = 5000) {
   const contexto = {
     URL, agora: 0, performance: {timeOrigin: 0, now: () => contexto.agora}
