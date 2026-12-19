@@ -21,5 +21,16 @@ function bloqueia(endereco) {
 }
 
 function pausar(midia, pagina) {
-  if (bloqueia(pagina) || bloqueia(midia.currentSrc || midia.src)) midia.pause();
+  if (!bloqueia(pagina) && !bloqueia(midia.currentSrc || midia.src)) return;
+  midia.pause();
+  const fonte = midia.getAttribute('src');
+  if (!fonte || !/^https?:\/\//i.test(midia.src) || midia.srcObject || midia.querySelector('source')) return;
+  const posicao = midia.currentTime;
+  midia.removeAttribute('src');
+  midia.load();
+  return () => {
+    if (midia.getAttribute('src') !== null || midia.srcObject || midia.querySelector('source')) return;
+    midia.setAttribute('src', fonte);
+    if (Number.isFinite(posicao)) midia.currentTime = posicao;
+  };
 }

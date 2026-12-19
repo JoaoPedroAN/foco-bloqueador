@@ -34,7 +34,7 @@ test('libera no limite e ignora duração ausente ou negativa', () => {
 
 test('pausa mídia do domínio ou da página bloqueada e preserva outros vídeos', () => {
   const c = iniciar();
-  const video = { currentSrc: 'https://mdn.github.io/flower.webm', pause() { this.pausas++; }, pausas: 0 };
+  const video = { currentSrc: 'https://mdn.github.io/flower.webm', getAttribute() { return null; }, pause() { this.pausas++; }, pausas: 0 };
   c.pausar(video, 'https://example.net');
   assert.equal(video.pausas, 1);
   video.currentSrc = 'blob:https://example.org/id';
@@ -53,7 +53,7 @@ test('retira a fonte direta até o fim e não sobrescreve troca feita pela pági
     const video = {
       src, currentTime: 7, pause() {}, load() { this.currentTime = 0; },
       getAttribute() { return this.src; }, removeAttribute() { this.src = null; },
-      setAttribute(_, v) { this.src = v; }
+      setAttribute(_, v) { this.src = v; }, querySelector() { return null; }
     };
     const restaurar = c.pausar(video, 'https://example.org');
     assert.equal(video.src, null);
