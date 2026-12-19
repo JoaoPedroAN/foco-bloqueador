@@ -21,6 +21,21 @@ public sealed class FiltroDnsTestes : IDisposable
     private static readonly DateTimeOffset T0 = new(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
     private readonly string _pasta = Path.Combine(Path.GetTempPath(), "foco-w09-" + Guid.NewGuid().ToString("N"));
 
+    [Fact]
+    public void W09_DoH_SomenteEnderecosDoGooglePublicDns()
+    {
+        const string grupo = "FocoBloqueadorDev";
+        var regras = SistemaDnsRedeWindows.EspecificarRegras(grupo)
+            .Where(r => r.PortaRemota == "443" && r.Acao == 0).ToArray();
+        Assert.Equal(new[] { 6, 17 }, regras.Select(r => r.Protocolo).Order().ToArray());
+        foreach (var r in regras)
+        {
+            Assert.Null(r.Programa);
+            Assert.StartsWith(grupo + "-", r.Nome);
+            Assert.True(new HashSet<string> { "8.8.8.8", "8.8.4.4", "2001:4860:4860::8888", "2001:4860:4860::8844" }
+                .SetEquals(r.EnderecosRemotos.Split(',')));
+        }
+    }
     public FiltroDnsTestes() => Directory.CreateDirectory(_pasta);
     public void Dispose() { try { Directory.Delete(_pasta, true); } catch { } }
 

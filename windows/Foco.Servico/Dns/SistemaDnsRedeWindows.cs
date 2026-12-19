@@ -153,7 +153,7 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         string EnderecosRemotos,
         string? Programa);
 
-    private static IReadOnlyList<EspecificacaoRegraFw> EspecificarRegras(string nomeGrupo, string? exeServico = null)
+    internal static IReadOnlyList<EspecificacaoRegraFw> EspecificarRegras(string nomeGrupo, string? exeServico = null)
     {
         PlanejadorRedeDns.ValidarGrupoFirewallPermitido(nomeGrupo);
         var exe = exeServico is null ? null : Path.GetFullPath(exeServico);
