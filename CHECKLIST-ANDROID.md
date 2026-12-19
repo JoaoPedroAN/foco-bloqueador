@@ -3,7 +3,9 @@
 ## Execução 05 — compatibilidade com navegadores (A04)
 
 - [x] `android-navegadores-05` sobre `c6d2e24`, só filtro da CI e checklist. A05, PROD e A07 suspensas. Sem merge. Testes só em Actions.
-- [ ] Base integral, disponibilidade no AVD, caso ideal, regressões RED, correção, suíte final e capturas. Separar evidência por navegador e cenário; entregar para revisão independente.
+- [ ] [Base integral 756eebd](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50536098684) em execução. Inventariar pacotes e versões no AVD, sem APK externo.
+- [x] Ideal: em sessão, destino permitido com domínio da lista só na consulta permanece livre. Ao redirecionar para domínio da lista, mostrar bloqueio. Se o navegador voltar a um endereço livre e redirecionar de novo em menos de 750 ms, reconhecer nova visita, sem repetir em rajada na mesma página. Não decidir por barra ausente nem após o fim. Provar separadamente por navegador, sem extrapolar para modo privado ou DNS próprio.
+- [ ] RED, correção, suíte final, capturas, limites e entrega independente.
 
 ## Execução 04 — painel e consentimento (A06)
 
