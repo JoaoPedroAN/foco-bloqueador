@@ -25,7 +25,7 @@ function sincronizar(estado) {
 }
 
 function acompanhar() {
-  const porta = browser.runtime.connect();
+  const porta = (globalThis.browser ?? chrome).runtime.connect();
   porta.onMessage.addListener(sincronizar);
   porta.onDisconnect.addListener(() => setTimeout(acompanhar, 1000));
 }

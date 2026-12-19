@@ -1,0 +1,17 @@
+drive antes documento=True
+vídeo antes quadros=95
+início até pausa: 5116 ms
+pausa e tentativa de retomada: 126 → 126
+site ainda permitido durante sessão antes da inclusão
+canal interrompido, vídeo segue pausado
+inclusão até conferência: 5150 ms
+destino=moz-extension aviso=True alvoHTTP200=False
+lista padrão: www.youtube.com/shorts/ interceptado
+lista padrão: www.instagram.com/reels/ interceptado
+lista padrão: www.tiktok.com/ interceptado
+lista padrão: t.me/ interceptado
+drive durante documento=True
+mesmo vídeo após liberação: 126 → 166
+liberação sem ponte até o fim
+vídeo depois quadros=98
+drive depois documento=True

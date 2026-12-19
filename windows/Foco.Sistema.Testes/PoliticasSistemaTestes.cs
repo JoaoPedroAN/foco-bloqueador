@@ -53,13 +53,19 @@ public class PoliticasSistemaTestes
 
         private CdpSessao(Process proc, string perfil) => (_proc, _perfil) = (proc, perfil);
 
-        public static async Task<CdpSessao> IniciarAsync(string exe)
+        public static async Task<CdpSessao> IniciarAsync(string exe, bool piloto = false)
         {
             var porta = PortaLivre();
             var perfil = Path.Combine(Path.GetTempPath(), "foco-cdp-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(perfil);
 
             var args = $"--headless=new --disable-gpu --no-sandbox --remote-debugging-port={porta} --remote-allow-origins=* --user-data-dir=\"{perfil}\" --window-size=1280,800 about:blank";
+            if (piloto)
+            {
+                Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
+                var pasta = Path.Combine(ProvasDoRunner.RaizDoRepositorio(), "extensao-chromium");
+                args = $"--headless=new --no-first-run --no-default-browser-check --remote-debugging-port={porta} --user-data-dir=\"{perfil}\" --load-extension=\"{pasta}\" about:blank";
+            }
             var proc = Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true })!;
             var s = new CdpSessao(proc, perfil);
 

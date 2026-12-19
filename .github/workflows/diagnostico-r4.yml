@@ -10,7 +10,7 @@ on:
         description: Executar somente este caso ou todos
         type: choice
         default: todos
-        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox]
+        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_Chrome, P3_Edge, P3_Brave]
 permissions:
   contents: read
 jobs:
@@ -34,25 +34,39 @@ jobs:
         shell: pwsh
         run: |
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Exige runner descartável' }
-          node ferramentas/extensao.cjs firefox
+          $firefox = '${{ matrix.caso }}' -like '*Firefox'
+          $tipo = if ($firefox) { 'firefox' } else { 'chromium' }
+          node ferramentas/extensao.cjs $tipo
           if ($LASTEXITCODE) { throw 'Falha ao preparar extensão' }
           dotnet publish windows/Foco.PonteFirefox -c Release -r win-x64 --self-contained true -p:Dev=true -o ponte-dev
           if ($LASTEXITCODE) { throw 'Falha ao publicar ponte' }
           $arquivo = Join-Path $env:RUNNER_TEMP 'foco.piloto.json'
-          @{
+          $manifesto = @{
             name='foco.piloto'; description='Foco DEV'; type='stdio'
             path=(Resolve-Path 'ponte-dev/Foco.PonteFirefox.exe').Path
-            allowed_extensions=@('piloto@foco.invalid')
-          } | ConvertTo-Json | Set-Content $arquivo -Encoding utf8NoBOM
-          $chave = 'HKCU:\Software\Mozilla\NativeMessagingHosts\foco.piloto'
+          }
+          if ($firefox) { $manifesto.allowed_extensions=@('piloto@foco.invalid') }
+          else { $manifesto.allowed_origins=@('chrome-extension://kafpffbpnmjobbnnipbedpnacjomgeai/') }
+          $manifesto | ConvertTo-Json | Set-Content $arquivo -Encoding utf8NoBOM
+          $base = if ($firefox) { 'Mozilla' } elseif ('${{ matrix.caso }}' -eq 'P3_Edge') { 'Microsoft\Edge' } else { 'Google\Chrome' }
+          $chave = "HKCU:\Software\$base\NativeMessagingHosts\foco.piloto"
           if (Test-Path $chave) { throw 'Registro pré-existente' }
+          "FOCO_CHAVE=$chave" >> $env:GITHUB_ENV
           New-Item $chave -Force -Value $arquivo | Out-Null
+      - name: Chrome for Testing estável com suporte a extensões de teste
+        if: matrix.caso == 'P3_Chrome'
+        run: |
+          $catalogo = Invoke-RestMethod 'https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json'
+          $url = ($catalogo.channels.Stable.downloads.chrome | Where-Object platform -eq win64).url
+          if ($url -notmatch '^https://storage\.googleapis\.com/chrome-for-testing-public/[\d.]+/win64/chrome-win64\.zip$') { throw 'Origem inválida' }
+          Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP\chrome.zip"
+          Expand-Archive "$env:RUNNER_TEMP\chrome.zip" -DestinationPath .
       - if: matrix.caso == 'W09_TransportesEContencao'
         run: python -m pip install "dnspython[doh,doq]==2.8.0"
       - if: matrix.caso == 'W02_DrivePublico'
         run: python -m pip install playwright==1.56.0
       - name: Instalar Brave no runner
-        if: matrix.caso == 'W04_AlvoVisitadoNosQuatro' || matrix.caso == 'W02_VideoNosQuatro'
+        if: matrix.caso == 'W04_AlvoVisitadoNosQuatro' || matrix.caso == 'W02_VideoNosQuatro' || matrix.caso == 'P3_Brave'
         run: choco install brave --yes --no-progress
         continue-on-error: true
       - name: ${{ matrix.caso }}
@@ -68,7 +82,8 @@ jobs:
         if: always() && startsWith(matrix.caso, 'P3_')
         shell: pwsh
         run: |
-          $chave = 'HKCU:\Software\Mozilla\NativeMessagingHosts\foco.piloto'
+          $chave = $env:FOCO_CHAVE
+          if (!$chave) { exit 0 }
           $arquivo = Join-Path $env:RUNNER_TEMP 'foco.piloto.json'
           if ((Test-Path $chave) -and (Get-Item $chave).GetValue('') -eq $arquivo) {
             Remove-Item $chave

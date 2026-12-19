@@ -127,7 +127,7 @@ Depois, em P2, obter vídeo de teste autorizado sem login ou informações pesso
 
 Ordem solicitada pelo usuário, sem pausas intermediárias. Retomar pelo diário abaixo. Manter as restrições do início do arquivo. Se faltar acesso externo, registrar e avançar nos itens independentes. Etapas 8 (revisão) e 9 (notebook) fora do pedido.
 
-- [ ] 1. Firefox: domínios explícitos da lista padrão, subdomínios e controles permitidos.
+- [x] 1. Firefox: domínios explícitos da lista padrão, subdomínios e controles permitidos.
 - [ ] 2. Mídia real, agenda, sobreposição, sessões consecutivas e controle de estudos.
 - [ ] 3. Chrome, Edge e Brave: testar extensão em perfis descartáveis, incluindo liberação em até 15 s.
 - [ ] 4. Filtro: verificar buscas, listas externas e delimitar DNS sobre HTTPS sem quebrar os estudos.
@@ -138,3 +138,4 @@ Ordem solicitada pelo usuário, sem pausas intermediárias. Retomar pelo diário
 - 16:34 UTC · 1 · Teste de permissões: 6 verdes e 1 vermelho (falta gerar o manifesto a partir da lista). Gerar as permissões só para os domínios explícitos e os dois controles, sem pedir acesso geral aos sites.
 - 16:35 UTC · 1 · 7/7 JS após 987bcba. `node ferramentas/extensao.cjs firefox` gera pacote com os 32 domínios da lista, subdomínios e dois controles. A ponte decide quais estão ativos. Sites personalizados fora das permissões e listas externas seguem a cargo do Windows. Provar navegação em quatro destinos reais no Actions.
 - 16:37 UTC · 2 · Provas separadas `P3_ExtensaoFirefox` (duas sessões, troca da lista, agenda DEV atravessando a meia-noite, sobreposição, liberação e nova janela) e `P3_YouTubeFirefox` (controle público com quadros reais, sem login). Conferir também 50511884394 (queda), 50511884358 (transportes) e 50511884369 (busca) em 9fa3190.
+- 16:41 UTC · 1–3 · [Firefox 50511884394](evidencias/P3/50511884394.log) passou: Shorts, Reels, TikTok e t.me interceptados, 126 → 126, retomada 126 → 166 e liberação em 2,610 s sem ponte. A URL interceptada não comprova mídia já carregada. YouTube 50512107864 falhou no controle anterior à sessão. Conferir agenda em 50512107773. Chromium: teste JS falhou com navegador desconhecido, depois 8/8 verdes; compila. Testar `P3_Chrome` (Chrome for Testing estável), `P3_Edge` e `P3_Brave`. Usar regras de sessão Manifest V3 com prazo e alarme. Sem políticas ou instalação forçada.

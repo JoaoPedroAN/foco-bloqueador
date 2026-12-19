@@ -4,6 +4,21 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
+test('Chromium: regras temporárias só para domínios permitidos e ativos', () => {
+  const { manifesto } = require('../extensao.cjs');
+  const m = manifesto('chromium');
+  assert.equal(m.manifest_version, 3);
+  assert.deepEqual(m.host_permissions, manifesto('firefox').content_scripts[0].matches);
+  assert.ok(!m.permissions.includes('webRequestBlocking'));
+  const origem = path.join(__dirname, '../../windows/ExtensaoFirefox/');
+  const contexto = { chrome: { runtime: { getManifest: () => m } }, importScripts() {} };
+  vm.runInNewContext(fs.readFileSync(origem + 'chromium.js','utf8'), contexto);
+  const regras = contexto.regrasAtivas(['youtube.com', 'drive.google.com', 'example.org']);
+  assert.deepEqual([...regras[0].condition.requestDomains], ['youtube.com','example.org']);
+  assert.equal(regras[0].action.type, 'block');
+  assert.equal(contexto.regrasAtivas([]).length, 0);
+});
+
 test('permissões de mídia e navegação limitadas à lista padrão e aos dois controles', () => {
   const lista = require('../../listas/padrao.json');
   const hosts = lista.grupos.flatMap(g => g.dominios);
