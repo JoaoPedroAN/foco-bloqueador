@@ -10,7 +10,7 @@ on:
         description: Executar somente este caso ou todos
         type: choice
         default: todos
-        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_Chrome, P3_Edge, P3_Brave, W07_Telegram, P3_AplicativoWeb]
+        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_Chrome, P3_Edge, P3_Brave, W07_Telegram, P3_AplicativoWeb, P3_FontesFirefox]
 permissions:
   contents: read
 jobs:

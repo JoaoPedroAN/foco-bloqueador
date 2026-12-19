@@ -30,13 +30,22 @@ function pausar(midia, pagina) {
   if (!bloqueia(pagina) && !bloqueia(midia.currentSrc || midia.src)) return;
   midia.pause();
   const fonte = midia.getAttribute('src');
-  if (!fonte || !/^https?:\/\//i.test(midia.src) || midia.srcObject || midia.querySelector('source')) return;
+  if (midia.srcObject || fonte === '') return;
+  const alternativas = midia.querySelector?.('source');
+  if (fonte === null && !alternativas) return;
+  if (fonte !== null && !/^https?:\/\//i.test(midia.src)) return;
   const posicao = midia.currentTime;
-  midia.removeAttribute('src');
+  // Sem src o navegador tenta a próxima <source>. Um src vazio interrompe a seleção.
+  if (alternativas) midia.setAttribute('src', '');
+  else midia.removeAttribute('src');
   midia.load();
   return () => {
-    if (midia.getAttribute('src') !== null || midia.srcObject || midia.querySelector('source')) return;
-    midia.setAttribute('src', fonte);
+    if (midia.getAttribute('src') !== (alternativas ? '' : null) || midia.srcObject) return;
+    if (fonte === null) {
+      midia.removeAttribute('src');
+      midia.load();
+    } else if (alternativas || !midia.querySelector('source')) midia.setAttribute('src', fonte);
+    else return;
     if (Number.isFinite(posicao)) midia.currentTime = posicao;
   };
 }

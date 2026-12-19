@@ -14,6 +14,9 @@ public partial class ServicoSistemaTestes
     public Task P3_QuedaFirefox() => VerificarExtensaoAsync(true);
 
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public Task P3_FontesFirefox() => VerificarExtensaoAsync(false, alternativas: true);
+
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
     public async Task P3_YouTubeFirefox()
     {
         Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
@@ -84,7 +87,7 @@ public partial class ServicoSistemaTestes
         }
     }
 
-    private async Task VerificarExtensaoAsync(bool interromper)
+    private async Task VerificarExtensaoAsync(bool interromper, bool alternativas = false)
     {
         Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
         var pasta = Directory.CreateTempSubdirectory("foco-p3-");
@@ -111,12 +114,17 @@ public partial class ServicoSistemaTestes
             }
             async Task Video(string fase)
             {
+                await Js($"window.alternativas={(alternativas ? "true" : "false")}; 'ok'");
                 await Js("""
                     (() => {
                       const v = document.createElement('video');
                       v.muted = v.loop = true;
-                      v.src = 'https://mdn.github.io/shared-assets/videos/flower.webm?teste=' + crypto.randomUUID();
-                      window.original = v.src;
+                      window.original = 'https://mdn.github.io/shared-assets/videos/flower.webm?teste=' + crypto.randomUUID();
+                      if (window.alternativas) {
+                        for (const src of [window.original, window.original.replace('.webm', '.mp4')]) {
+                          const s = document.createElement('source'); s.src = src; v.append(s);
+                        }
+                      } else v.src = window.original;
                       document.body.append(v);
                       window.quadros = 0;
                       function contar() { window.quadros++; v.requestVideoFrameCallback(contar); }
@@ -145,11 +153,12 @@ public partial class ServicoSistemaTestes
             var restante = (await _s.Status()).GetProperty("restanteSegundos").GetDouble();
             Assert.InRange(restante, 25, 60);
             var fim = TimeSpan.FromSeconds(restante - 0.05);
-            while (tempo.Elapsed < TimeSpan.FromSeconds(8) &&
-                await Js("String(document.querySelector('video').hasAttribute('src'))") == "true")
+            var suspenso = alternativas ? "String(document.querySelector('video').getAttribute('src') === '')"
+                : "String(!document.querySelector('video').hasAttribute('src'))";
+            while (tempo.Elapsed < TimeSpan.FromSeconds(8) && await Js(suspenso) != "true")
                 await Task.Delay(150);
             Log($"início até pausa: {inicio.ElapsedMilliseconds} ms");
-            Assert.Equal("false", await Js("String(document.querySelector('video').hasAttribute('src'))"));
+            Assert.Equal("true", await Js(suspenso));
             var inicial = await Js("String(window.quadros)");
             Assert.Equal("true", await Js("String(document.querySelector('video').paused)"));
             await Js("document.querySelector('video').play().catch(() => {}); 'ok'");
@@ -207,7 +216,9 @@ public partial class ServicoSistemaTestes
             if (tempo.Elapsed < fim) await Task.Delay(fim - tempo.Elapsed);
             await _s.EsperarSemBloqueioAsync(TimeSpan.FromSeconds(10));
             Assert.Equal("true", await Js("String(document.querySelector('video').paused)"));
-            Assert.Equal("true", await Js("String(document.querySelector('video').src === window.original)"));
+            Assert.Equal("true", await Js(alternativas
+                ? "String(document.querySelectorAll('video source').length===2 && !document.querySelector('video').hasAttribute('src') && document.querySelector('source').src===window.original)"
+                : "String(document.querySelector('video').src === window.original)"));
             await Js("document.querySelector('video').play().catch(() => {}); 'ok'");
             await Task.Delay(1500);
             var retomada = int.Parse((await Js("String(window.quadros)"))!);
@@ -222,7 +233,7 @@ public partial class ServicoSistemaTestes
             Assert.False((await _s.Status()).GetProperty("ativa").GetBoolean());
             await Video("depois");
             await Drive("depois");
-            if (!interromper)
+            if (!interromper && !alternativas)
             {
                 // Segunda sessão, agora sem os dois domínios incluídos na anterior.
                 await _s.UsarListaDeProducao();
