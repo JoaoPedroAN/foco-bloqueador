@@ -8,7 +8,8 @@
 - [x] [RED caa98ba](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50536432357): DEV 266 aprovados, 1 falha, 0 ignorados. Retorno após host livre indevidamente suprimido nos cinco identificadores. Controles de barra ausente, rajada e fim passaram. PROD e AVD não rodaram. Base JVM 527 aprovados, 0 falhas e 1 ignorado.
 - [x] [2b259b4](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50536931620) só DecisorDeUrl.kt sobre 155f9be. JVM 533 aprovados, 1 ignorado, 0 falhas. Novos 3/3 em cada variante. AVD só com Chrome 145.0.7632.218; prova 302 parou na tela inicial “Stay signed out”, antes de navegar. Não é prova de bloqueio.
 - [x] [104bddf](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50538411622): Chrome sem conta, origem livre, barra não identificada após rolar, 302 bloqueado e depois liberado. Settings não visível; só acionou opção privada, sem prova de navegação privada.
-- [ ] Procurar DNS rolando o menu e testar nova sessão em guia privada sem captura de conteúdo. Conferir suíte, limites e entrega independente.
+- [x] [Final 4367583](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50539725084): 533 JVM aprovados, 0 falhas, 1 ignorado; 21/21 instrumentados. 302 e bloqueio após selecionar guia privada, DNS seguro com provedor atual. Offline passou, sem encerrar intermitência. CI vermelha só por A05. [Evidências e limites](revisoes/android/etapa-05-4367583.md).
+- [ ] Revisão independente, rodadas de graves/maiores e compatibilidade restante abaixo. Sem integração. Etapa 6 não iniciada.
 
 ## Execução 04 — painel e consentimento (A06)
 
@@ -117,7 +118,8 @@ Atualizado em 19/12/2026 · [Resumo para a próxima IA](RESUMO-IA-ANDROID.md) ·
 
 ### P2 · Compatibilidade e manutenção
 
-- [ ] A04 — priorizar Samsung Internet, depois Firefox, Edge e Brave quando disponíveis no ambiente autorizado. Cobrir modo privado, redirecionamentos, barra recolhida e DNS próprio. Registrar indisponibilidade sem declarar compatibilidade.
+- [x] A04 — Chrome 145 no AVD: acesso direto sem VPN, 302 com VPN, rolagem, liberação, opção privada e tela de DNS seguro. Retorno rápido provado na JVM.
+- [ ] A04 — Samsung Internet, Firefox, Edge e Brave ausentes no AVD. Priorizar nessa ordem quando disponíveis. Pendentes DNS personalizado, confirmação independente do modo privado e navegação com barra mantida recolhida.
 - [ ] Avaliar as três regressões locais em CicloVpnTeste.kt e ControleSessaoTeste.kt sobre falhas repetidas, revogação concorrente e meia-noite com redução pendente. Estão fora do SHA testado. Preservar os originais fora dos commits e verificar cobertura equivalente na branch.
 - [ ] Comparar o legado recuperacao.py com cenario-avd.py, ativo na CI. Registrar cobertura antes de qualquer consolidação. Preservar o trabalho local.
 - [ ] Avaliar Gradle Wrapper e documentar a persistência JSON atômica, divergência do plano. Atualizar [contexto Android](android/CONTEXTO-ANDROID.md), [decisões](DECISOES-AUTONOMAS.md) e [pendências](PENDENCIAS.md).
@@ -134,7 +136,7 @@ Cada linha pede um parecer com SHA, evidências, achados por severidade, critér
 
 ## 5. Condições para liberar uma versão
 
-- [ ] CI integral verde, com testes JVM, instrumentados e onze cenários do workflow (incluindo avisos, reabrir e prazo). Conferir contagens, ignorados, capturas e logs. Não usar apenas o resumo instrumentado.
+- [ ] CI integral verde, com testes JVM, instrumentados e doze cenários do workflow (incluindo navegadores). Conferir contagens, ignorados, capturas e logs. Não usar apenas o resumo instrumentado.
 - [ ] A05 resolvida conforme decisão autorizada, R4 comprovada nos cenários de erro, pendências críticas encerradas e revisão independente favorável.
 - [ ] Somente após desbloqueio, integrar e validar PROD sem atalhos DEV. Identificar APK de distribuição, assinatura e SHA-256. Não publicar chaves ou usar APK Debug para distribuição.
 - [ ] Atualizar [roteiro do celular](android/ROTEIRO-TESTE-CELULAR.md) e procedimento de recuperação. A07 exige autorização específica e supervisão do usuário. Não instalar nesta etapa.

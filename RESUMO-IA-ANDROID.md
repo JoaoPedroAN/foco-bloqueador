@@ -1,5 +1,7 @@
 # Foco Bloqueador — contexto para a próxima IA
 
+**Etapa 5 em `android-navegadores-05` — [entrega 4367583](revisoes/android/etapa-05-4367583.md) e [checklist](CHECKLIST-ANDROID.md).** Retorno rápido após host livre corrigido. Chrome 145 passou nos percursos descritos, outros quatro navegadores ausentes no AVD. CI vermelha por A05; offline intermitente. Revisão independente pendente. Sem merge. A05, PROD e A07 suspensas. Histórico abaixo.
+
 **Etapa 4 em `android-painel-04` — [entrega 7f22e3d](revisoes/android/etapa-04-7f22e3d.md) e [checklist](CHECKLIST-ANDROID.md).** Sem confirmação com agenda ilegível nem inferência de autorização restrita. Avisos, prazo e reabertura passaram. A05 e reboot offline falharam. Revisão independente pendente. Não integrar. A05, PROD e A07 suspensas. Histórico abaixo.
 
 **Etapa 3 em `android-agenda-03` — [entrega 64bdb5e](revisoes/android/etapa-03-64bdb5e.md) e [checklist](CHECKLIST-ANDROID.md).** Agenda, economia plena e releitura pelo Worker após expiração passaram separadamente. A05 e reboot offline falharam. Não integrar. Revisão independente pendente. A05, PROD e A07 suspensas. Histórico abaixo.
