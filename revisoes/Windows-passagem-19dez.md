@@ -1,0 +1,11 @@
+# Windows · passagem para revisão independente · 19/12/2026
+
+**Pronto para revisão, sem autorização de instalação.** Nenhum revisor acionado. Comparar c01b2c0..60872e2 para esta rodada e f68f1c6..60872e2 para incluir a alteração anterior da recuperação DNS em 889f036. Esta rodada modificou testes e recuperação DEV, sem mudar o serviço, o bloqueio ou as permissões do usuário.
+
+## Decisão solicitada ao revisor
+
+1. P1.1. Determinar se a evidência de cancelamento em Chrome e dos sete erros controlados permite encerrar a investigação com a causa histórica documentada como desconhecida. [Oito máquinas](../evidencias/P1/50468535774/) terminaram limpas em b54baaf. O teste induziu código 81, não o atraso de dois minutos de 50433673146. Verificar os riscos de falha antes de capturar a saída e o que acontece se a comunicação travar.
+2. R4. Rever a preservação dos originais com registros ambíguos, incluindo as [ressalvas anteriores](Windows-P1-P4.md). O pacote experimental em 52c50ad confere duas leituras e passou em [dois ciclos](../evidencias/P4/50469194072.log). Ainda há intervalo entre verificação e parada. Não acrescentar mecanismos para dificultar a desinstalação.
+3. P2. [Prova do Drive](../evidencias/P2/50470030319.log) em f17c67c. Sem credenciais, o PDF precisou de duas tentativas antes e uma durante e depois. O vídeo público avançou nas três fases. Não extrapolar para aulas privadas. PubMed 403 inclusive sem bloqueio. Repetir no fluxo diagnostico-r4, caso W02_DrivePublico, com URL pública de pasta sem chave ou parâmetros, se autorizado.
+4. P3. [Comparação de oito perfis](../evidencias/P3/50469755474.log). O mesmo vídeo público de exemplo da MDN foi permitido nas fases de controle. Depois de incluir o domínio durante a sessão, quatro perfis com visita anterior continuaram reproduzindo até uma nova carga. Os quatro novos não reproduziram. Não generalizar para todos os serviços de vídeo. Atraso do Brave, DoH externo e instabilidade do Bing continuam pendentes. O teste com blocos e os testes de vídeo são independentes da suíte habitual.
+5. P4. Emitir parecer por prioridade, com critério e evidência. W04 e aplicação produtiva de W08 permanecem suspensas. W09/W10 sem liberação. Não iniciar W11, A07 ou testes reais no notebook. O [diário de continuidade](../CHECKLIST-WINDOWS.md) traz os resultados finais e a próxima ação.
