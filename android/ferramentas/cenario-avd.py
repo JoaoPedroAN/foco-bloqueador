@@ -81,9 +81,19 @@ def prepare():
     sh("pm grant " + pkg + " android.permission.POST_NOTIFICATIONS")
 
 
+def boot_snapshot(stage):
+    # Observação passiva: não iniciar o app nem reenviar broadcasts.
+    status = sh(f"dumpsys package {pkg} | grep -E 'User 0:|RECEIVE_BOOT_COMPLETED:'")
+    process = sh("pidof " + pkg)
+    events = sh("logcat -b events -d | grep -F '" + pkg + "' | grep -E 'am_proc_start|am_proc_died|am_crash|am_anr' | tail -12")
+    (out / f"pacote-{stage}.txt").write_text(f"{status}\npid={process}\n{events}\n")
+
+
 def observe_boot(initial, check):
+    boot_snapshot("antes")
     boot()
     start = time.monotonic()
+    boot_snapshot("sistema")
     seen = {}
     while True:
         events = logs()
@@ -109,6 +119,7 @@ def observe_boot(initial, check):
     log(sh("appops get " + pkg + " ACTIVATE_VPN"))
     log(sh("dumpsys activity broadcasts | grep -i foco | tail -20"))
     (out / "boot.txt").write_text(logs())
+    boot_snapshot("antes-reconexao")
     photo("apos-boot")
 
 
@@ -196,6 +207,8 @@ def offline(reboot=True, panel=False):
     time.sleep(3)
     check("R4 alvo livre", lambda: "br.foco.alvo/" in sh("dumpsys activity activities | grep topResumedActivity"))
     photo("rede-livre")
+    if reboot:
+        boot_snapshot("fim")
     for _ in range(3):
         time.sleep(5)
         check("R4 sem túnel tardio", lambda: not vpn())
