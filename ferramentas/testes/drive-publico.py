@@ -1,0 +1,100 @@
+"""Teste anônimo no runner. Não grava mídia, identificadores, títulos ou páginas."""
+import asyncio
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+from playwright.async_api import async_playwright, Error
+
+PDF = ("https://drive.google.com/viewerng/viewer?embedded=true&url="
+       "npr.brightspotcdn.com/5a/69/5824db2a421e80b199abdd1cfa42/impact-report-2025-6-24-web.pdf")
+
+
+async def documento(page, dados):
+    resposta = await page.goto(PDF, wait_until="domcontentloaded")
+    dados["pdf_http"] = resposta.status
+    for _ in range(22):
+        for frame in page.frames:
+            pagina = await frame.evaluate("""() => [...document.querySelectorAll('img, canvas')].some(e=>{
+                const b=e.getBoundingClientRect();
+                return b.width>300 && b.height>300 && b.bottom>0 && b.top<innerHeight
+                  && (e.naturalWidth || e.width)>300 && (e.naturalHeight || e.height)>300
+                  && (e.tagName==='CANVAS'||(e.complete && e.naturalWidth>0));
+            })""")
+            if pagina and resposta.ok and page.url.startswith("https://drive.google.com/"):
+                dados["pdf_renderizado"] = True
+                return
+        await asyncio.sleep(1)
+
+
+async def pasta(page, url, dados):
+    resposta = await page.goto(url, wait_until="domcontentloaded")
+    dados["pasta_http"] = resposta.status
+    await page.wait_for_timeout(5000)
+    dados["login"] = page.url.startswith("https://accounts.google.com/")
+    itens = page.locator("[data-id]:visible")
+    dados["itens"] = await itens.count()
+    if not resposta.ok or not page.url.startswith("https://drive.google.com/"):
+        return
+    alvo = itens.filter(has_text=re.compile(r"\.(mp4|webm|m4v|mov|avi|mkv)\b", re.I))
+    if not await alvo.count():
+        alvo = itens.filter(has=page.locator('[data-mime-type^="video/"],[aria-label*="Video" i]'))
+    dados["videos"] = await alvo.count()
+    if not dados["videos"]:
+        return
+    await alvo.first.dblclick(timeout=4000)
+    for _ in range(18):
+        for frame in page.frames:
+            try:
+                player = frame.locator("video").first
+                if not await player.count():
+                    botao = frame.locator(".ytp-large-play-button:visible").first
+                    if await botao.count():
+                        await botao.click(timeout=1000)
+                    continue
+                await player.evaluate("(v)=>{v.muted=true;v.play().catch(()=>{});}")
+                await asyncio.sleep(2)
+                amostra = "(v)=>[v.currentTime,v.getVideoPlaybackQuality().totalVideoFrames,v.ended]"
+                t0, q0, _ = await player.evaluate(amostra)
+                await asyncio.sleep(3)
+                t1, q1, fim = await player.evaluate(amostra)
+                dados["avanco_ms"] = round((t1-t0)*1000)
+                dados["quadros"] = q1-q0
+                if t1-t0 >= 1 and q1-q0 >= 5:
+                    dados["reproduziu"] = True
+                    return
+                if fim:
+                    return
+            except Error:
+                continue
+        await asyncio.sleep(0.75)
+
+
+async def main():
+    if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted":
+        raise SystemExit(2)
+    evento = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf8"))
+    url = evento["inputs"]["pasta"]
+    if not re.fullmatch(r"https://drive\.google\.com/drive/folders/[\w-]+(?:\?resourcekey=[\w-]+)?", url):
+        raise SystemExit(2)
+    dados = {"fase": sys.argv[1], "pdf_renderizado": False, "reproduziu": False}
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(channel="chrome", headless=True)
+        try:
+            a, b = await browser.new_page(), await browser.new_page()
+            async def medir(chave, trabalho):
+                try:
+                    await asyncio.wait_for(trabalho, 33)
+                except Exception as erro:
+                    dados[chave] = type(erro).__name__
+            await asyncio.gather(medir("pdf_erro", documento(a, dados)), medir("pasta_erro", pasta(b, url, dados)))
+        finally:
+            await browser.close()
+    print(json.dumps(dados, sort_keys=True))
+    return 0 if dados["pdf_renderizado"] and dados["reproduziu"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
