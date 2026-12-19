@@ -45,3 +45,7 @@ Consultar o [checklist](CHECKLIST-WINDOWS.md) e a [entrega para revisão](reviso
 ## 19/12/2026 · Conferência de 6da3ece
 
 Prioridade Windows — aplicativo web instalado no Chrome continuou exibindo a imagem durante a sessão. Permanecem abertas as etapas 2, 4 e 5. Ver [provas e próximos testes](CHECKLIST-WINDOWS.md#conferência-de-19122026--2005-utc--master-6da3ece). Sem liberação para instalação pessoal.
+
+## 19/12/2026 · Atualização da etapa 5
+
+O caso do aplicativo instalado pelo Chrome passou em 8bd6f86 com proteção da janela pela extensão. A requisição ainda pode ser atendida. Ver [medições](evidencias/P3/50534785732.log). Aplicativos da Store e etapas 2 e 4 permanecem abertos.
