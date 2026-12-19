@@ -79,7 +79,7 @@ def prepare():
     sh("pm grant " + pkg + " android.permission.POST_NOTIFICATIONS")
 
 
-def offline():
+def offline(reboot=True):
     prepare()
     sh("cmd connectivity airplane-mode enable")
     sh("svc wifi disable; svc data disable")
@@ -93,20 +93,35 @@ def offline():
     assert initial["iniciadaSemRede"] and initial["duracaoSegundos"] == 240
     log("início sem rede")
     photo("offline-inicio")
-    boot()
-    wait(vpn, 45)
-    assert state()["fimUtc"] == initial["fimUtc"] and not resolves("example.com")
-    log("reboot offline preservou o fim salvo")
+    log("fim salvo=" + initial["fimUtc"])
+    if reboot:
+        boot()
+        log("sistema iniciado, aguardando receptor")
+        wait(lambda: "evento=android.intent.action.BOOT_COMPLETED" in logs(), 100)
+        wait(vpn, 30)
+        assert state()["fimUtc"] == initial["fimUtc"] and not resolves("example.com")
+        log("reboot offline preservou o fim salvo")
     sh("cmd connectivity airplane-mode disable; svc wifi disable; svc data enable")
-    wait(lambda: "rmnet" in sh("ip route show table all | grep '^default '"), 45)
+    def mobile():
+        routes = sh("ip -4 route show table all | grep '^default '")
+        for line in sh("dumpsys connectivity").splitlines():
+            if "NetworkAgentInfo{" in line and "ni{MOBILE[" in line and "] CONNECTED" in line:
+                interface = re.search(r"InterfaceName: (\w+)", line)
+                if interface and "dev " + interface[1] + " " in routes and "dev wlan" not in routes:
+                    log("LTE no AVD via " + interface[1])
+                    return True
+        return False
+    wait(mobile, 45)
     wait(lambda: resolves("example.com"), 35)
-    assert not resolves("instagram.com")
+    assert vpn()
+    assert "unknown host" in sh("ping -c 1 -W 2 instagram.com 2>&1")
     log("dados móveis com DNS seletivo")
     sh("svc wifi enable")
     wait(lambda: "wlan0" in sh("ip -4 route show table all | grep -E '^default .*dev (wlan|rmnet|eth)'"), 35)
     sh("svc data disable")
     wait(lambda: resolves("example.com"), 30)
-    assert not resolves("instagram.com")
+    assert vpn()
+    assert "unknown host" in sh("ping -c 1 -W 2 instagram.com 2>&1")
     log("Wi-Fi com DNS seletivo")
     wait(lambda: not state()["iniciadaSemRede"], 65)
     state_end = state()["fimUtc"]
@@ -115,7 +130,8 @@ def offline():
     end = dt.datetime.fromisoformat(state_end.replace("Z", "+00:00")).timestamp()
     assert end - 5 <= int(sh("date +%s")) <= end + 30
     assert resolves("instagram.com") and resolves("example.com")
-    log("R4 após reboot offline")
+    log("R4 após início offline")
+    photo("rede-livre")
 
 
 def nodes():
@@ -204,12 +220,14 @@ def alarm():
     assert blocked
 
 
-scenario = {"offline": offline, "agenda": alarm}[sys.argv[2]]
+scenario = {"offline": offline, "rede": lambda: offline(False), "agenda": alarm}[sys.argv[2]]
 try:
     scenario()
 except Exception:
     import traceback
     log(traceback.format_exc())
+    log(sh("appops get " + pkg + " ACTIVATE_VPN"))
+    log(sh("dumpsys activity broadcasts | grep -i foco | tail -20"))
     photo("erro")
     raise
 finally:
