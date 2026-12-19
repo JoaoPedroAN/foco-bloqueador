@@ -102,6 +102,22 @@ jobs:
             cp app/build/test-results/test${variante}DebugUnitTest/*AgendaCasosCompartilhadosTeste.xml "$destino-compartilhados.xml"
           done
           test -s ../evidencias-runner/agenda-Dev.png
+      - name: Capturar relatório real do painel antes e depois da correção
+        if: always()
+        shell: bash
+        run: |
+          for variante in Dev Prod; do
+            base="app/build/reports/tests/test${variante}DebugUnitTest"
+            if [ ! -d "$base" ]; then continue; fi
+            arquivo=$(find "$base" -type f \( -name '*ConsentimentoPainelTeste.html' -o -path '*ConsentimentoPainelTeste/index.html' \) -print -quit)
+            test -s "$arquivo"
+            destino="$PWD/../evidencias-runner/painel-$variante"
+            google-chrome --headless --disable-gpu --window-size=1440,1300 --virtual-time-budget=2000 \
+              --screenshot="$destino.png" "file://$PWD/$arquivo"
+            test -s "$destino.png"
+            cp app/build/test-results/test${variante}DebugUnitTest/*ConsentimentoPainelTeste.xml "$destino.xml"
+          done
+          test -s ../evidencias-runner/painel-Dev.png
       - uses: actions/upload-artifact@v5
         if: always()
         with:
