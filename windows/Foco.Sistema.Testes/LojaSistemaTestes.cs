@@ -25,9 +25,10 @@ public partial class ServicoSistemaTestes
             Assert.Matches(@"^[A-Za-z0-9_.!-]+$", id);
             using var processo = Process.Start("explorer.exe", @"shell:AppsFolder\" + id);
         }
+        var anteriores = new HashSet<int>();
         bool Medir(string nome, string fase)
         {
-            int protegidas = 0, modais = 0, erros = 0, documentos = 0;
+            int novasComDocumento = 0, protegidas = 0, modais = 0, erros = 0, documentos = 0;
             var hosts = new List<string>();
             foreach (AutomationElement janela in AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition))
             {
@@ -38,6 +39,11 @@ public partial class ServicoSistemaTestes
                     var exe = processo.ProcessName.ToLowerInvariant();
                     if (extensao && exe == "msedge")
                     {
+                        var handle = janela.Current.NativeWindowHandle;
+                        if (fase != "depois") anteriores.Add(handle);
+                        try { janela.SetFocus(); }
+                        catch (InvalidOperationException) { }
+                        Thread.Sleep(500);
                         bool Tem(string texto) => janela.FindFirst(TreeScope.Descendants,
                             new PropertyCondition(AutomationElement.NameProperty, texto)) is { } elemento &&
                             !elemento.Current.IsOffscreen;
@@ -47,7 +53,11 @@ public partial class ServicoSistemaTestes
                         if (erro) erros++;
                         if (modal || erro) protegidas++;
                         if (janela.FindFirst(TreeScope.Descendants, new PropertyCondition(
-                            AutomationElement.ControlTypeProperty, ControlType.Document)) != null) documentos++;
+                            AutomationElement.ControlTypeProperty, ControlType.Document)) != null)
+                        {
+                            documentos++;
+                            if (!anteriores.Contains(handle) && !modal && !erro) novasComDocumento++;
+                        }
                     }
                     hosts.Add(exe is "msedge" or "msedgewebview2" or "telegram" or "instagram" or "tiktok" or "applicationframehost" ? exe : "outro");
                 }
@@ -55,9 +65,11 @@ public partial class ServicoSistemaTestes
                 catch (ArgumentException) { }
             }
             var qtd = Process.GetProcessesByName(nome).Length;
-            File.AppendAllText(log, $"{nome} {fase} janelas={hosts.Count} hosts={string.Join(",",hosts)} processos={qtd} protegidas={protegidas} modais={modais} erros={erros} documentos={documentos}\n");
+            File.AppendAllText(log, $"{nome} {fase} janelas={hosts.Count} hosts={string.Join(",",hosts)} processos={qtd} protegidas={protegidas} modais={modais} erros={erros} documentos={documentos} novasComDocumento={novasComDocumento}\n");
             if (extensao && nome != "Telegram" && fase is "durante" or "nova abertura")
                 return hosts.Count == 0 || protegidas != hosts.Count || qtd > 0;
+            if (extensao && nome != "Telegram" && fase == "depois" && novasComDocumento == 0)
+                falhas.Add(nome + " sem documento novo confirmado");
             return (hosts.Count > 0 || qtd > 0) && protegidas == 0;
         }
         await _s.UsarListaDeProducao();
