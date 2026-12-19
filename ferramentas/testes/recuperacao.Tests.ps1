@@ -61,3 +61,30 @@ foreach ($campo in 'ativa','corrompida','soAgenda','dnsIncompleto') {
 if (!(Test-FocoInventarioEstavel (New-FocoStatusSimulado) { New-FocoStatusSimulado })) { throw 'Estado normal recusado' }
 if ($falhas.Count) { throw "Inventarios indevidamente aceitos ($($falhas.Count)): $($falhas -join ', ')" }
 '25 casos de consistencia do inventario passaram'
+
+$pasta = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory $pasta | Out-Null
+try {
+    $hostsTeste = Join-Path $pasta hosts
+    [IO.File]::WriteAllText($hostsTeste, 'original')
+    $antes = Get-FocoEstadoParada $pasta $hostsTeste
+    if (!$antes -or $antes -ne (Get-FocoEstadoParada $pasta $hostsTeste)) { throw 'Estado limpo instável' }
+    foreach ($nome in 'sessao.json','agenda.json','hora-agenda-dev.txt','lista.json') {
+        $arq = Join-Path $pasta $nome
+        [IO.File]::WriteAllText($arq,'novo')
+        $depois = Get-FocoEstadoParada $pasta $hostsTeste
+        if ($antes -eq $depois) { throw "Criação ignorada: $nome" }
+        [IO.File]::WriteAllText($arq,'outra')
+        if ($depois -eq (Get-FocoEstadoParada $pasta $hostsTeste)) { throw "Edição ignorada: $nome" }
+        Remove-Item $arq
+    }
+    foreach ($nome in 'dns-manifesto.json','hosts.foco-original.operacao','politicas-manifesto.json.corrompido') {
+        $arq = Join-Path $pasta $nome
+        [IO.File]::WriteAllText($arq,'pendente')
+        if (Get-FocoEstadoParada $pasta $hostsTeste) { throw "Pendência ignorada: $nome" }
+        Remove-Item $arq
+    }
+    [IO.File]::WriteAllText($hostsTeste, '# FOCO-DEV-INICIO')
+    if (Get-FocoEstadoParada $pasta $hostsTeste) { throw 'Bloco ainda ativo' }
+    '13 verificacoes de parada passaram'
+} finally { Remove-Item -LiteralPath $pasta -Recurse -Force }

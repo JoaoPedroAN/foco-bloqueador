@@ -1,0 +1,20 @@
+drive antes documento=True
+vídeo antes quadros=85
+início até pausa: 4011 ms
+pausa e tentativa de retomada: 109 → 109
+site ainda permitido durante sessão antes da inclusão
+inclusão até conferência: 2615 ms
+destino=moz-extension aviso=True alvoHTTP200=False
+lista padrão: www.youtube.com/shorts/ interceptado
+lista padrão: www.instagram.com/reels/ interceptado
+lista padrão: www.tiktok.com/ interceptado
+lista padrão: t.me/ interceptado
+drive durante documento=True
+mesmo vídeo após liberação: 109 → 147
+vídeo depois quadros=98
+drive depois documento=True
+segunda sessão manual: Instagram interceptado, vídeo permitido avançou
+sobreposição: Instagram interceptado, vídeo permitido avançou
+só agenda: Instagram interceptado, vídeo permitido avançou
+drive fim da agenda documento=True
+nova agenda: alvo interceptado

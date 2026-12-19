@@ -36,6 +36,19 @@ $p = Start-Process -WindowStyle Hidden -FilePath '.\pacote-dev\FocoInstalar.exe'
 if ($p.ExitCode -ne 0 -or (Get-ItemProperty $chave).DisplayName -notlike 'Foco Bloqueador DEV*') { throw "Instalação falhou $($p.ExitCode)" }
 Confirmar-Estado { (Get-Service FocoServicoDev).Status -eq 'Running' }
 Registrar-Etapa 'Instalação confirmada no cadastro de aplicativos e no SCM'
+# Simula uma mudança entre a última leitura e a parada, somente na cópia do ensaio.
+$copia = Join-Path $env:RUNNER_TEMP 'ensaio-parada'
+New-Item -ItemType Directory $copia | Out-Null
+Copy-Item "$destino\*.ps1" $copia
+$script = Join-Path $copia 'instalar-servico.ps1'
+$original = [IO.File]::ReadAllText($script)
+$marca = 'Registrar-EtapaRemocao aguardar'
+if (!$original.Contains($marca)) { throw 'Fase de parada ausente' }
+[IO.File]::WriteAllText($script, $original.Replace($marca, $marca + "`n" + '  [IO.File]::WriteAllText("$PastaDados\hora-agenda-dev.txt","2026-12-20T21:59:00+00:00")'))
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -Nome FocoServicoDev -Exe "$destino\servico\Foco.Servico.exe" -Desinstalar
+if ($LASTEXITCODE -ne 10) { throw 'Mudança durante a parada não foi tratada' }
+Confirmar-Estado { (Get-Service FocoServicoDev).Status -eq 'Running' }
+Registrar-Etapa 'Mudança durante a parada: código 10 e serviço novamente disponível'
 & "$PSScriptRoot\..\print-teste.ps1" -Comando "Get-ItemProperty '$chave' | Format-List DisplayName,DisplayVersion; Get-Service FocoServicoDev" -Saida "$provas\instalado.png"
 $atalho = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Foco Bloqueador DEV.lnk'
 if (!(Test-Path $atalho)) { throw 'Atalho ausente' }
