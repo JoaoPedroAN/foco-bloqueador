@@ -6,8 +6,35 @@ browser.webRequest.onBeforeRequest.addListener(pedido => {
     : { cancel: true };
 }, { urls: origens }, ['blocking']);
 
-// A página e o vídeo já existiam antes de iniciar o ensaio.
-browser.tabs.query({ url: origens }).then(abas => Promise.all(abas.map(async aba => {
-  for (const file of ['sessao.js', 'regras.js', 'midia.js'])
-    await browser.tabs.executeScript(aba.id, { file });
-})));
+const abas = new Set();
+let estado = { fim: 0, dominios: [] };
+browser.runtime.onConnect.addListener(aba => {
+  abas.add(aba);
+  aba.onDisconnect.addListener(() => abas.delete(aba));
+  aba.postMessage(estado);
+});
+
+function conectar() {
+  const canal = browser.runtime.connectNative('foco.piloto');
+  let espera;
+  function consultar() {
+    espera = setTimeout(() => {
+      canal.disconnect();
+      conectar();
+    }, 9000);
+    canal.postMessage('estado');
+  }
+  canal.onDisconnect.addListener(() => {
+    clearTimeout(espera);
+    setTimeout(conectar, 1500);
+  });
+  canal.onMessage.addListener(({ restanteMs, dominios }) => {
+    clearTimeout(espera);
+    estado = { fim: restanteMs > 0 ? agora() + restanteMs : 0, dominios };
+    atualizar(estado);
+    for (const aba of abas) aba.postMessage(estado);
+    espera = setTimeout(consultar, 1000);
+  });
+  consultar();
+}
+conectar();

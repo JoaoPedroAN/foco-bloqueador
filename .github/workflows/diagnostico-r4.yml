@@ -29,6 +29,22 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet publish windows/Foco.Servico -c Release -r win-x64 --self-contained true -p:Dev=true -o servico-dev
+      - name: Registrar ponte de leitura apenas no perfil do runner
+        if: matrix.caso == 'P3_ExtensaoFirefox'
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Exige runner descartável' }
+          dotnet publish windows/Foco.PonteFirefox -c Release -r win-x64 --self-contained true -p:Dev=true -o ponte-dev
+          if ($LASTEXITCODE) { throw 'Falha ao publicar ponte' }
+          $arquivo = Join-Path $env:RUNNER_TEMP 'foco.piloto.json'
+          @{
+            name='foco.piloto'; description='Foco DEV'; type='stdio'
+            path=(Resolve-Path 'ponte-dev/Foco.PonteFirefox.exe').Path
+            allowed_extensions=@('piloto@foco.invalid')
+          } | ConvertTo-Json | Set-Content $arquivo -Encoding utf8NoBOM
+          $chave = 'HKCU:\Software\Mozilla\NativeMessagingHosts\foco.piloto'
+          if (Test-Path $chave) { throw 'Registro pré-existente' }
+          New-Item $chave -Force -Value $arquivo | Out-Null
       - if: matrix.caso == 'W09_TransportesEContencao'
         run: python -m pip install "dnspython[doh,doq]==2.8.0"
       - if: matrix.caso == 'W02_DrivePublico'
@@ -46,6 +62,16 @@ jobs:
           New-Item -ItemType Directory provas
           dotnet test windows/Foco.Sistema.Testes --filter "Categoria=DiagnosticoR4&FullyQualifiedName~$env:CASO" --logger 'console;verbosity=normal' | Tee-Object provas/resultado.log
           if ($LASTEXITCODE -ne 0 -or !(Select-String -Path provas/resultado.log -Pattern 'Passed:\s+1$' -Quiet)) { throw 'Diagnóstico incompleto ou desvio observado' }
+      - name: Remover registro temporário da ponte
+        if: always() && matrix.caso == 'P3_ExtensaoFirefox'
+        shell: pwsh
+        run: |
+          $chave = 'HKCU:\Software\Mozilla\NativeMessagingHosts\foco.piloto'
+          $arquivo = Join-Path $env:RUNNER_TEMP 'foco.piloto.json'
+          if ((Test-Path $chave) -and (Get-Item $chave).GetValue('') -eq $arquivo) {
+            Remove-Item $chave
+            Remove-Item $arquivo
+          }
       - name: Inventário de aplicativos de interesse sem dados de usuário
         if: always() && matrix.caso == 'W02_VideoNosQuatro'
         shell: powershell

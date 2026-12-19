@@ -1,9 +1,15 @@
-// A cópia da sessão só existe no perfil temporário do ensaio.
-const limite = performance.now() + (Number.isFinite(sessao.restanteMs) ? sessao.restanteMs : 0);
-const dominios = new Set(sessao.dominios);
+// Mesmo referencial monotônico entre a página de fundo e as abas.
+const agora = () => performance.timeOrigin + performance.now();
+let limite = 0;
+let dominios = new Set();
+
+function atualizar(estado) {
+  limite = Number.isFinite(estado.fim) ? estado.fim : 0;
+  dominios = new Set(ativa() ? estado.dominios : []);
+}
 
 function ativa() {
-  return performance.now() < limite && (sessao.fimUtc == null || Date.now() < sessao.fimUtc);
+  return agora() < limite;
 }
 
 function bloqueia(endereco) {

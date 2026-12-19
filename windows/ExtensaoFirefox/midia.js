@@ -7,11 +7,26 @@ function aoTocar(evento) {
   if (evento.target instanceof HTMLMediaElement) verificar(evento.target);
 }
 document.addEventListener('play', aoTocar, true);
-document.querySelectorAll('video,audio').forEach(verificar);
-setTimeout(() => {
-  document.removeEventListener('play', aoTocar, true);
+let temporizador;
+function liberar() {
   for (const [midia, restaurar] of restauracoes) {
     if (midia.isConnected) restaurar();
   }
   restauracoes.clear();
-}, Math.max(0, sessao.fimUtc - Date.now()));
+}
+
+function sincronizar(estado) {
+  clearTimeout(temporizador);
+  atualizar(estado);
+  if (!ativa()) return liberar();
+  document.querySelectorAll('video,audio').forEach(verificar);
+  // Mesmo sem a ponte, a aba nunca precisa esperar outra mensagem para liberar.
+  temporizador = setTimeout(liberar, Math.ceil(limite - agora()));
+}
+
+function acompanhar() {
+  const porta = browser.runtime.connect();
+  porta.onMessage.addListener(sincronizar);
+  porta.onDisconnect.addListener(() => setTimeout(acompanhar, 1000));
+}
+acompanhar();

@@ -116,5 +116,7 @@ Uma configuração externa divergente durante a devolução deixa pendência em 
 - Medir quadros do vídeo público e estabilidade da página do PDF em navegador descartável. Uma tela de login não basta. O fluxo W02_DrivePublico aceita apenas o endereço da pasta pública sem parâmetros, informado no disparo. Não salvar chave, nomes, mídia ou credenciais. A entrada opcional fica separada dos testes gerais. Se a pasta sair do ar, usar outro controle público autorizado e registrar a mudança.
 ## 19/12/2026 · P3 · Piloto Firefox
 
+Sincronização autorizada pelo usuário. Substituir o arquivo estático pelo recurso Native Messaging do Firefox: só a extensão de ensaio pode pedir `estado`, sem enviar URLs. A ponte verifica o processo que responde no canal DEV e só lê o status e os domínios explícitos ativos. Se a conexão cair, vale o último prazo conhecido até a reconexão ou expiração. Não há servidor HTTP local. Registro temporário apenas no usuário do runner hospedado pelo GitHub.
+
 O usuário autorizou testar uma extensão adicional no Firefox descartável do Actions. Usar perfil temporário e lista de teste, sem transmitir histórico, sem instalação pessoal ou integração de produção. A prova inicial usa uma cópia da sessão em andamento; alterações posteriores da lista e da agenda exigem sincronização antes da entrega.
 
