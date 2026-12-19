@@ -139,8 +139,14 @@ public partial class ServicoSistemaTestes
             if (brave is not null) await brave.DisposeAsync();
             if (edge is not null) await edge.DisposeAsync();
             if (chrome is not null) await chrome.DisposeAsync();
-            pasta.Delete(recursive: true);
+            await ExcluirPerfisAsync(pasta);
         }
+    }
+
+    internal static Task ExcluirPerfisAsync(DirectoryInfo pasta)
+    {
+        pasta.Delete(recursive: true);
+        return Task.CompletedTask;
     }
 
     private static string NovaUrl(string endereco) => $"{endereco}?foco={Guid.NewGuid():N}";
