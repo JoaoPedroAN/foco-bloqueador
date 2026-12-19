@@ -1,5 +1,16 @@
 # Checklist de conclusão do Foco Bloqueador para Android
 
+## Execução 01 — estabilidade e liberação (base 455aadb)
+
+**Regra atual:** pedir autorização antes de publicar; a autorização geral anterior não vale como consentimento para novos pushes. Usar commits por etapa e branch separada para mudanças grandes. Não integrar sem revisão. Somente Actions descartável. A05, PROD e A07 continuam suspensas.
+
+- [x] Criar `android-estabilidade-01` com código e suíte idênticos aos de 6b2b5c2. Apenas incluir a branch no filtro da CI para obter a linha de base.
+- [ ] Executar toda a suíte antes da implementação, registrar falhas, ignorados e evidências.
+- [ ] Definir cenário ideal, exemplo de sucesso e critérios de falha para expiração, relógio, reboot e retorno de rede.
+- [ ] Escrever regressão, comprovar RED pela causa esperada, corrigir e rodar a suíte integral sem afrouxar testes.
+- [ ] Registrar SHA, runs e riscos para outra IA. Rodadas independentes de revisão e correção dos problemas graves/maiores ainda pendentes.
+- [ ] Reportar etapa 1 antes de avançar: 2 VPN, 3 agenda, 4 painel, 5 navegadores, 6 manutenção.
+
 Atualizado em 19/12/2026 · [Resumo para a próxima IA](RESUMO-IA-ANDROID.md) · [Plano](PLANO.md) · [Parecer e resposta](revisoes/android/retorno-4339421.md)
 
 **Estado de entrega — DEV em validação. A05 suspensa pelo §9.1(c). PROD e instalação A07 bloqueadas.** Uma caixa marcada registra uma observação na versão indicada. A aprovação independente é registrada separadamente.
