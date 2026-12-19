@@ -1,5 +1,13 @@
 # Checklist de conclusão do Foco Bloqueador para Android
 
+## Execução 02 — VPN e internet (base f6f23bf)
+
+- [x] `android-vpn-02` deriva da etapa 1 sem integrar à principal. Só Actions, sem instalações reais, sem alteração de A05, PROD ou A07.
+- [ ] Suíte original com filtro da nova branch. Registrar falhas anteriores.
+- [ ] Definir sucesso e falhas, acrescentar regressões de leitor, revogação e término; capturar RED antes de alterar a implementação.
+- [ ] Provar comportamento no AVD, consentimento, LTE/Wi-Fi, liberação e ausência de reabertura tardia. Registrar limites.
+- [ ] Repetir suíte, comparar provas, registrar SHA para revisão independente e reportar antes da etapa 3.
+
 ## Execução 01 — estabilidade e liberação (base 455aadb)
 
 **Regra atual:** pushes de trabalho anonimizados autorizados nas branches de desenvolvimento, sem force push. Mudanças grandes em branch própria. Não atualizar a principal sem nova autorização após validação e revisão. Somente Actions descartável. A05, PROD e A07 continuam suspensas.
@@ -14,7 +22,7 @@
 - [x] [Entrega à próxima IA](revisoes/android/etapa-01-c1cdc49.md) com SHA, runs, riscos e instruções para a revisão.
 - [ ] Obter prova da causa do boot intermitente; capturar estado do pacote em execução falha, sem forçar reativação. Validar relógio inicial incorreto após reboot, ausência de rede e morte do processo no limite em AVD.
 - [ ] Parecer independente e rodadas de correção de graves/maiores. Não integrar à principal.
-- [ ] Reportar etapa 1 antes de avançar: 2 VPN, 3 agenda, 4 painel, 5 navegadores, 6 manutenção.
+- [x] Etapa 1 reportada. Continuação: 2 VPN, 3 agenda, 4 painel, 5 navegadores, 6 manutenção.
 
 Atualizado em 19/12/2026 · [Resumo para a próxima IA](RESUMO-IA-ANDROID.md) · [Plano](PLANO.md) · [Parecer e resposta](revisoes/android/retorno-4339421.md)
 
