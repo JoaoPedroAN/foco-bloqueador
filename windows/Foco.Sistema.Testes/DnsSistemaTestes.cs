@@ -65,6 +65,10 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             throw;
         }
     }
+    internal static string EstadoBing(string texto, string marcado) =>
+        marcado.Contains("adlt_set_moderate") ? "Moderate" :
+        marcado.Contains("adlt_set_strict") ? "Strict" : "Inconclusivo";
+
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
     public async Task W09_TransportesEContencao()
     {

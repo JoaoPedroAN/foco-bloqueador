@@ -6,6 +6,15 @@ namespace Foco.Sistema.Testes;
 public class RecuperacaoIsoladaTestes
 {
     [Theory]
+    [InlineData("SafeSearch", "adlt_set_moderate", "Moderate")]
+    [InlineData("Your country or region requires a strict Bing SafeSearch setting", "", "Strict")]
+    [InlineData("SafeSearch", "adlt_set_strict", "Strict")]
+    [InlineData("SafeSearch Strict Moderate Off", "", "Inconclusivo")]
+    [InlineData("Your country or region requires a strict Bing SafeSearch setting", "adlt_set_moderate", "Inconclusivo")]
+    public void BingExigeEstadoInequivoco(string texto, string marcado, string esperado)
+        => Assert.Equal(esperado, DnsSistemaTestes.EstadoBing(texto, marcado));
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
