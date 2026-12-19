@@ -10,7 +10,7 @@ on:
         description: Executar somente este caso ou todos
         type: choice
         default: todos
-        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox]
+        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox]
 permissions:
   contents: read
 jobs:
@@ -23,14 +23,14 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - if: matrix.caso == 'P3_ExtensaoFirefox'
+      - if: startsWith(matrix.caso, 'P3_')
         run: node --test ferramentas/testes/extensao-firefox.test.cjs
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet publish windows/Foco.Servico -c Release -r win-x64 --self-contained true -p:Dev=true -o servico-dev
       - name: Registrar ponte de leitura apenas no perfil do runner
-        if: matrix.caso == 'P3_ExtensaoFirefox'
+        if: startsWith(matrix.caso, 'P3_')
         shell: pwsh
         run: |
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Exige runner descartável' }
@@ -63,7 +63,7 @@ jobs:
           dotnet test windows/Foco.Sistema.Testes --filter "Categoria=DiagnosticoR4&FullyQualifiedName~$env:CASO" --logger 'console;verbosity=normal' | Tee-Object provas/resultado.log
           if ($LASTEXITCODE -ne 0 -or !(Select-String -Path provas/resultado.log -Pattern 'Passed:\s+1$' -Quiet)) { throw 'Diagnóstico incompleto ou desvio observado' }
       - name: Remover registro temporário da ponte
-        if: always() && matrix.caso == 'P3_ExtensaoFirefox'
+        if: always() && startsWith(matrix.caso, 'P3_')
         shell: pwsh
         run: |
           $chave = 'HKCU:\Software\Mozilla\NativeMessagingHosts\foco.piloto'

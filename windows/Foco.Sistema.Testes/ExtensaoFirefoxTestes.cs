@@ -7,7 +7,34 @@ namespace Foco.Sistema.Testes;
 public partial class ServicoSistemaTestes
 {
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
-    public async Task P3_ExtensaoFirefox()
+    public Task P3_ExtensaoFirefox() => VerificarExtensaoAsync(false);
+
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public Task P3_QuedaFirefox() => VerificarExtensaoAsync(true);
+
+    // Somente o auxiliar descartável deste ensaio. O serviço DEV e o Firefox continuam rodando.
+    private static FileStream InterromperPonteDoEnsaio()
+    {
+        Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
+        var caminho = Path.Combine(RaizDoRepositorio(), "ponte-dev", "Foco.PonteFirefox.exe");
+        using var auxiliar = Assert.Single(Process.GetProcessesByName("Foco.PonteFirefox"));
+        Assert.Equal(caminho, auxiliar.MainModule!.FileName, ignoreCase: true);
+        var arquivo = Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP")!, "foco.piloto.json");
+        var trava = File.Open(arquivo, FileMode.Open, FileAccess.Read, FileShare.None);
+        try
+        {
+            auxiliar.Kill();
+            Assert.True(auxiliar.WaitForExit(3000));
+            return trava;
+        }
+        catch
+        {
+            trava.Dispose();
+            throw;
+        }
+    }
+
+    private async Task VerificarExtensaoAsync(bool interromper)
     {
         Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
         var pasta = Directory.CreateTempSubdirectory("foco-p3-");
@@ -88,9 +115,19 @@ public partial class ServicoSistemaTestes
                 Assert.True(pagina.Status == 200 && pagina.TemTexto);
             }));
             Log("site ainda permitido durante sessão antes da inclusão");
+            if (interromper)
+            {
+                using (InterromperPonteDoEnsaio())
+                {
+                    await Task.Delay(3000);
+                    Assert.Empty(Process.GetProcessesByName("Foco.PonteFirefox"));
+                    Assert.Equal(final, await Js("String(window.quadros)"));
+                    Log("canal interrompido, vídeo segue pausado");
+                }
+            }
             await Adicionar("example.org");
             var inclusao = Stopwatch.StartNew();
-            await Task.Delay(2500);
+            await Task.Delay(interromper ? 5000 : 2500);
             var tentativa = NovaUrl(alvo);
             var recebeuAlvo = false;
             await ff.ObservarRespostasAsync(r =>
@@ -105,6 +142,7 @@ public partial class ServicoSistemaTestes
             Assert.Equal("/bloqueado.html", destino.AbsolutePath);
             Assert.False(recebeuAlvo);
             await Drive("durante");
+            using var quedaFinal = interromper ? InterromperPonteDoEnsaio() : null;
             var aguardar = fim - tempo.Elapsed - TimeSpan.FromSeconds(2);
             if (aguardar > TimeSpan.Zero) await Task.Delay(aguardar);
             Assert.Equal(final, await Js("String(window.quadros)"));
@@ -118,6 +156,11 @@ public partial class ServicoSistemaTestes
             var retomada = int.Parse((await Js("String(window.quadros)"))!);
             Log($"mesmo vídeo após liberação: {final} → {retomada}");
             Assert.True(retomada >= int.Parse(final!) + 5);
+            if (interromper)
+            {
+                Assert.Empty(Process.GetProcessesByName("Foco.PonteFirefox"));
+                Log("liberação sem ponte até o fim");
+            }
             await ConferirLiberacao(navegador, alvo, tempo, fim, fim + TimeSpan.FromSeconds(15), "piloto");
             Assert.False((await _s.Status()).GetProperty("ativa").GetBoolean());
             await Video("depois");
