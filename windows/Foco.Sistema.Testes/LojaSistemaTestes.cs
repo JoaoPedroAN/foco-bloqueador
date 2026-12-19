@@ -21,7 +21,10 @@ public partial class ServicoSistemaTestes
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
     public Task P3_LadoALadoEdge() => MedirLoja(true, ladoALado: true);
 
-    private async Task MedirLoja(bool extensao, string? alvo = null, bool ladoALado = false)
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public Task P3_RetomarEdge() => MedirLoja(true, retomar: true);
+
+    private async Task MedirLoja(bool extensao, string? alvo = null, bool ladoALado = false, bool retomar = false)
     {
         Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
         var nomes = alvo == null ? new[] { "Instagram", "TikTok", "Telegram" } : new[] { alvo };
@@ -69,6 +72,11 @@ public partial class ServicoSistemaTestes
                     {
                         var handle = janela.Current.NativeWindowHandle;
                         if (fase != "depois") anteriores.Add(handle);
+                        if (retomar && fase is "durante" or "nova abertura" or "depois")
+                        {
+                            var w = (WindowPattern)janela.GetCurrentPattern(WindowPattern.Pattern);
+                            w.SetWindowVisualState(WindowVisualState.Maximized);
+                        }
                         try { janela.SetFocus(); }
                         catch (InvalidOperationException) { }
                         Thread.Sleep(fase == "expiração" || fase == "depois" ? 120 : 750);
