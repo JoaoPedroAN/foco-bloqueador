@@ -92,9 +92,40 @@ async def pasta(page, url, dados):
         await asyncio.sleep(0.75)
 
 
+async def candidato(fase):
+    """Carrega a extensão instalada só em perfil novo do Edge descartável."""
+    extensao = Path(os.environ["ProgramFiles"]) / "FocoBloqueador/extensoes/chromium"
+    perfil = Path(os.environ["RUNNER_TEMP"]) / ("edge-foco-" + fase)
+    dados = {"fase": fase, "pdf_renderizado": False, "alvo_ok": False}
+    async with async_playwright() as pw:
+        ctx = await pw.chromium.launch_persistent_context(
+            perfil, channel="msedge", headless=True, chromium_sandbox=True,
+            ignore_default_args=["--disable-extensions"],
+            args=["--headless=new", f"--load-extension={extensao}"])
+        try:
+            pagina, alvo = await ctx.new_page(), await ctx.new_page()
+            await documento(pagina, dados)
+            dados["extensao"] = any(w.url.startswith("chrome-extension://kafpffbpnmjobbnnipbedpnacjomgeai/")
+                                    for w in ctx.service_workers)
+            try:
+                r = await alvo.goto("https://www.youtube.com/robots.txt", timeout=15000)
+                dados["alvo_http"] = r.status
+                dados["alvo_ok"] = fase != "durante" and r.status == 200 and "user-agent:" in (
+                    await alvo.locator("body").inner_text()).lower()
+            except Error as erro:
+                dados["interceptado"] = "net::ERR_BLOCKED_BY_CLIENT" in str(erro)
+                dados["alvo_ok"] = fase == "durante" and dados["interceptado"]
+        finally:
+            await ctx.close()
+    print(json.dumps(dados, sort_keys=True))
+    return 0 if dados["extensao"] and dados["alvo_ok"] and dados["pdf_renderizado"] else 1
+
+
 async def main():
     if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted":
         raise SystemExit(2)
+    if sys.argv[2:] == ["--candidato"] and sys.argv[1] in ("antes", "durante", "depois"):
+        return await candidato(sys.argv[1])
     evento = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf8"))
     url = evento["inputs"]["pasta"]
     if not re.fullmatch(r"https://drive\.google\.com/drive/folders/[\w-]+", url):

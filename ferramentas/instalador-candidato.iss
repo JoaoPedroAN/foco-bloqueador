@@ -33,6 +33,12 @@ Source: "..\RECUPERACAO.md"; DestDir: "{app}"
 [Icons]
 Name: "{commonprograms}\Foco Bloqueador"; Filename: "{app}\app\Foco.App.exe"
 
+; Somente descoberta da ponte no perfil descartável. A extensão é carregada pelo ensaio.
+[Registry]
+Root: HKCU; Subkey: "Software\Mozilla\NativeMessagingHosts\foco.piloto"; ValueType: string; ValueData: "{app}\ponte\firefox.json"; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\foco.piloto"; ValueType: string; ValueData: "{app}\ponte\chromium.json"; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKCU; Subkey: "Software\Google\Chrome\NativeMessagingHosts\foco.piloto"; ValueType: string; ValueData: "{app}\ponte\chromium.json"; Flags: uninsdeletevalue uninsdeletekeyifempty
+
 [UninstallDelete]
 Type: files; Name: "{commonappdata}\Foco\agenda.json"
 Type: files; Name: "{commonappdata}\Foco\sessao.json"
@@ -55,6 +61,9 @@ end;
 function InitializeSetup(): Boolean;
 begin
   Result := Runner() and not DirExists(ExpandConstant('{commonappdata}\FocoCompartilhado'))
+    and not RegKeyExists(HKCU, 'Software\Mozilla\NativeMessagingHosts\foco.piloto')
+    and not RegKeyExists(HKCU, 'Software\Microsoft\Edge\NativeMessagingHosts\foco.piloto')
+    and not RegKeyExists(HKCU, 'Software\Google\Chrome\NativeMessagingHosts\foco.piloto')
     and not DirExists(ExpandConstant('{commonappdata}\Foco'))
     and not DirExists(ExpandConstant('{commonappdata}\FocoDev'))
     and not DirExists(ExpandConstant('{autopf}\FocoBloqueador'))

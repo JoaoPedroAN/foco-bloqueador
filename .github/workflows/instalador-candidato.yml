@@ -22,9 +22,16 @@ jobs:
             dotnet publish "windows/Foco.$($item.Value)" -c Release -r win-x64 --self-contained true -p:Dev=false -o "candidato/$($item.Key)"
             if ($LASTEXITCODE) { throw 'Falha de publicação' }
           }
+          $ponte = @{
+            name='foco.piloto'; description='Foco candidato'; type='stdio'
+            path='Foco.PonteFirefox.exe'
+          }
+          ($ponte + @{allowed_extensions=@('piloto@foco.invalid')}) | ConvertTo-Json | Set-Content candidato/ponte/firefox.json -Encoding utf8NoBOM
+          ($ponte + @{allowed_origins=@('chrome-extension://kafpffbpnmjobbnnipbedpnacjomgeai/')}) | ConvertTo-Json | Set-Content candidato/ponte/chromium.json -Encoding utf8NoBOM
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           if (!(Test-Path $iscc)) { throw 'Inno Setup 6 ausente' }
           & $iscc ferramentas\instalador-candidato.iss
+      - run: python -m pip install playwright==1.56.0
       - name: Registrar estado inicial do Windows
         shell: powershell
         run: ./ferramentas/recuperar.ps1 -Dev -RegistrarReferencia -Referencia "$env:RUNNER_TEMP\antes.json"
