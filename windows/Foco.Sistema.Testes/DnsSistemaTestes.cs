@@ -146,6 +146,50 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
         Assert.True(falhas.Count == 0, string.Join(", ", falhas));
     }
 
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public async Task W09_GoogleNaMesmaAba()
+    {
+        await _s.UsarListaDeProducao();
+        await using var chrome = await CdpSessao.IniciarAsync(Chrome());
+        await chrome.EnviarAsync("Network.setCacheDisabled", new { cacheDisabled = true });
+        async Task<string> Ler(string fase)
+        {
+            await chrome.NavegarAsync("https://www.google.com/safesearch?hl=en", 3500);
+            var pagina = await chrome.LerPaginaAsync();
+            await chrome.SalvarScreenshotAsync($"google-{fase}.png");
+            var r = await chrome.EnviarAsync("Runtime.evaluate", new
+            {
+                expression = """
+                    [...document.querySelectorAll('input[type=radio]:checked,[role=radio][aria-checked=true]')]
+                     .filter(e => !e.disabled && e.getAttribute('aria-disabled') !== 'true')
+                     .map(e => e.value || e.getAttribute('aria-label') || e.textContent.trim()).join(',')
+                    """,
+                returnByValue = true
+            });
+            var escolha = r.GetProperty("result").GetProperty("result").GetProperty("value").GetString();
+            var texto = pagina.Texto.Replace('\u2019', '\'');
+            var confirma = pagina.Url.StartsWith("https://www.google.com/safesearch", StringComparison.Ordinal)
+                && chrome.DocumentosHttpOk.Contains(pagina.Url) && texto.Contains("SafeSearch");
+            var travado = texto.Contains("can't change your SafeSearch setting", StringComparison.OrdinalIgnoreCase);
+            var estado = !confirma ? "inconclusivo" :
+                travado && texto.Contains("Filtering on") ? "imposto" :
+                !travado && !string.IsNullOrWhiteSpace(escolha) ? "editável" : "inconclusivo";
+            File.AppendAllText(Path.Combine(PastaEvidencias!, "google.log"), $"{fase} {estado}\n");
+            return estado == "editável" ? estado + escolha : estado;
+        }
+
+        var antes = await Ler("antes");
+        await _s.GarantirSessao();
+        Assert.True(EsperarAte(() => EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(15)));
+        var durante = await Ler("durante");
+        await _s.EsperarSemBloqueioAsync();
+        Assert.True(EsperarAte(() => !File.Exists(CaminhoManifestoDns), TimeSpan.FromSeconds(15)));
+        var depois = await Ler("depois");
+        Assert.StartsWith("editável", antes);
+        Assert.Equal("imposto", durante);
+        Assert.Equal(antes, depois);
+    }
+
     internal static string EstadoBing(string texto, string marcado)
     {
         var imposto = texto.Contains("requires a strict Bing SafeSearch setting", StringComparison.OrdinalIgnoreCase);

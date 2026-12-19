@@ -13,9 +13,9 @@
 
 ## P1 · Devolver o computador ao estado anterior
 - [ ] 1.1 Investigar falha de remoção do serviço, identificar a etapa e provar ausência após remoção e sinalização de falha.
-- [ ] 1.2 Testar registros danificados ou ausentes, sem substituir escolhas posteriores.
+- [x] 1.2 Testar registros danificados ou ausentes, sem substituir escolhas posteriores.
 - [ ] 1.3 Comparar originais de rede e arquivo de endereços antes/depois, inclusive edição legítima.
-- [ ] 1.4 Simular interrupções durante gravação e recuperação e repetir após reinício do aplicador.
+- [x] 1.4 Simular interrupções durante gravação e recuperação e repetir após reinício do aplicador.
 - [x] 1.5 Conferir permissões personalizadas, inclusive do processo, antes e depois.
 
 ## P2 · Preservar os estudos
@@ -26,7 +26,7 @@
 
 ## P3 · Avaliar bloqueios
 - [ ] 3.1 Investigar Firefox pré-aberto e reprodução já iniciada nos quatro navegadores.
-- [ ] 3.2 Medir limites de DNS externo e DoH com controles positivos e negativos.
+- [x] 3.2 Medir limites de DNS externo e DoH com controles positivos e negativos.
 - [ ] 3.3 Repetir ciclo de busca segura Google/Bing e confirmar liberação.
 - [ ] 3.4 Verificar aplicativos da loja e instalados pelo navegador quando disponíveis.
 
@@ -56,3 +56,4 @@
 - [x] 2026-12-19 07:34 · P3 [50459802707](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50459802707) em a7bcbe9. [Logs dos casos](evidencias/P3/50459802707/). Entre três perfis Firefox só aquele que visitou o alvo antes passou pelo bloqueio (HTTP 200, h3, 634 bytes, resolução e conexão em 0 ms). Reuso de conexão é hipótese. Brave não liberou em 15 s. Chrome 14,330 s e Edge 14,158 s. DoH respondeu. Bing fez o ciclo correto nesta execução. W08 passou novamente. Os cinco runners confirmaram remoção. Próximo passo registrar eventual atraso além de 15 s sem mudar o critério.
 - [x] 2026-12-19 07:34 · 4.1 e parte de 4.2 [50460063544](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50460063544) em 5fbc487, artefato 17298277667. [Dois ciclos](evidencias/P4/) com comparação limpa intermediária e final. Exclusivo DEV. Não cobre interrupção simultânea de várias camadas ou corrida entre verificação e parada.
 - [x] 2026-12-19 07:35 · P3.1 Instrumentação adicional em W04_AlvoVisitadoNosQuatro. Após reprovação no limite original, consultar o destino do sistema e acompanhar a mesma aba por mais 45 s. Próximo passo executar o caso em runner e conferir prazo e remoção.
+- [x] 2026-12-19 07:37 · 1.2 e 1.4 fechados no escopo simulado dos 66 testes. 3.2 medição concluída com desvio de DoH confirmado, sem liberação. 3.3 preparado W09_GoogleNaMesmaAba, exigindo seleção editável antes, filtro obrigatório durante e mesma seleção depois. Aguardar 50460562280 do Brave e disparar o caso Google.
