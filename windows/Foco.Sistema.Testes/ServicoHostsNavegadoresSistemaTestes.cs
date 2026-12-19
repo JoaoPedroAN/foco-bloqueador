@@ -190,6 +190,31 @@ public partial class ServicoSistemaTestes
                     if (tempo.Elapsed >= ate) break;
                 }
             }
+            // A falha já ocorreu. Medir a recuperação tardia sem reiniciar o navegador
+            // e sem mudar a nota do teste de 15 segundos.
+            if (prefixoLog == "w04-quatro")
+            {
+                log.Add("Prazo de 15s reprovado. Medição adicional.");
+                using var coleta = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+                try
+                {
+                    var ips = await System.Net.Dns.GetHostAddressesAsync(new Uri(alvo).Host, coleta.Token);
+                    var externo = ips.Length > 0 && ips.All(ip => !System.Net.IPAddress.IsLoopback(ip)
+                        && !ip.Equals(System.Net.IPAddress.Any) && !ip.Equals(System.Net.IPAddress.IPv6Any));
+                    log.Add($"+{(tempo.Elapsed - fim).TotalSeconds:F3}s: sistema com destino externo={externo}");
+                    while (!coleta.IsCancellationRequested)
+                    {
+                        await Task.Delay(2000, coleta.Token);
+                        var tardio = await navegador.Navegar(NovaUrl(alvo), coleta.Token);
+                        log.Add($"+{(tempo.Elapsed - fim).TotalSeconds:F3}s: {tardio.Diagnostico}");
+                        if (tardio.DocumentoValido) break;
+                    }
+                }
+                catch (Exception e)
+                {
+                    log.Add($"Medição adicional interrompida por {e.GetType().Name}");
+                }
+            }
             Assert.Fail($"{navegador.Nome} não liberou {alvo} na mesma aba em até 15 s. {string.Join(Environment.NewLine, log)}");
         }
         finally
