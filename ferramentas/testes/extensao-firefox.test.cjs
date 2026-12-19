@@ -98,6 +98,25 @@ test('pausa mídia do domínio ou da página bloqueada e preserva outros vídeos
   assert.equal(video.pausas, 2);
 });
 
+test('fontes alternativas ficam intactas; só reativa se a página não trocou a origem', () => {
+  for (const troca of [false, true]) {
+    const c = iniciar();
+    const video = {
+      src: null, currentSrc: 'https://mdn.github.io/video.webm', currentTime: 11,
+      pause() {}, querySelector() { return true; }, load() { this.currentTime = 0; },
+      getAttribute() { return this.src; }, setAttribute(_, src) { this.src = src; },
+      removeAttribute() { this.src = null; }
+    };
+    const restaurar = c.pausar(video, 'https://example.org/');
+    assert.equal(video.src, '');
+    assert.equal(c.pausar(video, 'https://example.org/'), undefined);
+    if (troca) video.src = 'https://example.org/outro.mp4';
+    restaurar();
+    assert.equal(video.src, troca ? 'https://example.org/outro.mp4' : null);
+    assert.equal(video.currentTime, troca ? 0 : 11);
+  }
+});
+
 test('retira a fonte direta até o fim e não sobrescreve troca feita pela página', () => {
   for (const trocou of [false, true]) {
     const c = iniciar();

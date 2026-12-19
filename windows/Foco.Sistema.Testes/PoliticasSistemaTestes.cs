@@ -44,6 +44,7 @@ public class PoliticasSistemaTestes
         private readonly ClientWebSocket _ws = new();
         private readonly string _perfil;
         private int _seq;
+        private string? _abaPrincipal;
         internal Action<JsonElement>? MedirResposta { get; set; }
         public List<string> FalhasRede { get; } = [];
         public HashSet<string> DocumentosHttpOk { get; } = [];
@@ -53,7 +54,7 @@ public class PoliticasSistemaTestes
 
         private CdpSessao(Process proc, string perfil) => (_proc, _perfil) = (proc, perfil);
 
-        public static async Task<CdpSessao> IniciarAsync(string exe, bool piloto = false)
+        public static async Task<CdpSessao> IniciarAsync(string exe, bool piloto = false, bool aplicativoWeb = false)
         {
             var porta = PortaLivre();
             var perfil = Path.Combine(Path.GetTempPath(), "foco-cdp-" + Guid.NewGuid().ToString("N"));
@@ -71,6 +72,7 @@ public class PoliticasSistemaTestes
 
             using var http = new HttpClient();
             string? wsUrl = null;
+            string? alvo = null;
             for (var i = 0; i < 40; i++)
             {
                 try
@@ -79,6 +81,7 @@ public class PoliticasSistemaTestes
                     var arr = JsonNode.Parse(json)?.AsArray();
                     var page = arr?.FirstOrDefault(n => n?["type"]?.GetValue<string>() == "page");
                     wsUrl = page?["webSocketDebuggerUrl"]?.GetValue<string>();
+                    alvo = page?["id"]?.GetValue<string>();
                     if (!string.IsNullOrEmpty(wsUrl)) break;
                 }
                 catch { }
@@ -90,7 +93,16 @@ public class PoliticasSistemaTestes
                 throw new InvalidOperationException("Não foi possível conectar ao CDP do Chrome.");
             }
 
+            if (aplicativoWeb)
+            {
+                Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
+                var versao = await http.GetStringAsync($"http://127.0.0.1:{porta}/json/version");
+                wsUrl = JsonNode.Parse(versao)!["webSocketDebuggerUrl"]!.GetValue<string>();
+            }
             await s._ws.ConnectAsync(new Uri(wsUrl), CancellationToken.None);
+            if (aplicativoWeb)
+                s._abaPrincipal = (await s.EnviarAsync("Target.attachToTarget", new { targetId = alvo, flatten = true }))
+                    .GetProperty("result").GetProperty("sessionId").GetString();
             await s.EnviarAsync("Page.enable");
             await s.EnviarAsync("Network.enable");
             await s.EnviarAsync("Runtime.enable");
@@ -106,6 +118,7 @@ public class PoliticasSistemaTestes
         public async Task<JsonElement> EnviarAsync(string metodo, object? parametros, CancellationToken ct, string? sessionId = null)
         {
             var id = Interlocked.Increment(ref _seq);
+            if (!metodo.StartsWith("PWA.") && !metodo.StartsWith("Target.")) sessionId ??= _abaPrincipal;
             var payload = sessionId == null
                 ? JsonSerializer.Serialize(new { id, method = metodo, @params = parametros ?? new { } })
                 : JsonSerializer.Serialize(new { id, method = metodo, @params = parametros, sessionId });

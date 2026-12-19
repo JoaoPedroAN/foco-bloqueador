@@ -16,7 +16,7 @@ public partial class ServicoSistemaTestes
         const string manifestId = "https://mdn.github.io/pwa-examples/a2hs/index.html";
         void Log(string msg) => File.AppendAllText(Path.Combine(PastaEvidencias!, "aplicativo.log"), msg + "\n");
         await _s.UsarListaDeProducao();
-        await using var cdp = await CdpSessao.IniciarAsync(Path.Combine(RaizDoRepositorio(), "chrome-win64", "chrome.exe"), true);
+        await using var cdp = await CdpSessao.IniciarAsync(Path.Combine(RaizDoRepositorio(), "chrome-win64", "chrome.exe"), piloto: true, aplicativoWeb: true);
         Assert.True(EsperarAte(() => Process.GetProcessesByName("Foco.PonteFirefox").Length == 1, TimeSpan.FromSeconds(12)));
         async Task<System.Text.Json.JsonElement> Enviar(string metodo, object pedido, string? sessao = null)
         {
