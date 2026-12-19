@@ -4,6 +4,10 @@ permissions:
   contents: read
 jobs:
   ensaio:
+    strategy:
+      fail-fast: false
+      matrix:
+        caso: [W04_AlvoVisitadoNosQuatro, W09_TransportesEContencao]
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -12,20 +16,22 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet publish windows/Foco.Servico -c Release -r win-x64 --self-contained true -p:Dev=true -o servico-dev
-      - run: python -m pip install "dnspython[doh,doq]==2.8.0"
+      - if: startsWith(matrix.caso, 'W09_')
+        run: python -m pip install "dnspython[doh,doq]==2.8.0"
       - name: Instalar Brave no runner
+        if: startsWith(matrix.caso, 'W04_')
         run: choco install brave --yes --no-progress
         continue-on-error: true
-      - name: Quatro navegadores, transportes e contenção
+      - name: ${{ matrix.caso }}
         env:
           FOCO_SERVICO_EXE: ${{ github.workspace }}\servico-dev\Foco.Servico.exe
           FOCO_EVIDENCIAS: ${{ github.workspace }}\provas
         run: |
           New-Item -ItemType Directory provas
-          dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=DiagnosticoR4' --logger 'console;verbosity=normal' | Tee-Object provas/resultado.log
-          if ($LASTEXITCODE -ne 0 -or !(Select-String -Path provas/resultado.log -Pattern 'Passed:\s+2$' -Quiet)) { throw 'Diagnóstico incompleto ou desvio observado' }
+          dotnet test windows/Foco.Sistema.Testes --filter 'Categoria=DiagnosticoR4&FullyQualifiedName~${{ matrix.caso }}' --logger 'console;verbosity=normal' | Tee-Object provas/resultado.log
+          if ($LASTEXITCODE -ne 0 -or !(Select-String -Path provas/resultado.log -Pattern 'Passed:\s+1$' -Quiet)) { throw 'Diagnóstico incompleto ou desvio observado' }
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: diagnostico-r4
+          name: diagnostico-r4-${{ matrix.caso }}
           path: provas/
