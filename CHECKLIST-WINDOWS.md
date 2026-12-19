@@ -1,0 +1,44 @@
+# Checklist de continuidade · Foco Bloqueador Windows
+
+**Leia primeiro o último registro no fim deste arquivo.** Vale o registro mais recente de cada item. Um ensaio concluído pode revelar uma falha. Só marque a meta quando houver prova suficiente. Sem liberação de produção.
+
+## Como retomar após interrupção ou troca de conta
+
+1. Use o repositório público JoaoPedroAN/foco-bloqueador, ramo master. Confira `git remote -v`, `git status -sb`, `git log -5 --oneline` e `git ls-remote origin refs/heads/master`. Se a pasta for antiga, use uma cópia independente. Preserve arquivos locais, inclusive revisoes/W09-resposta-rodada1.md se presente. Nunca publique dados pessoais, caminhos locais, segredos ou cópias de configurações reais.
+2. Leia [plano](PLANO.md) §9.1, [parecer respondido](revisoes/Windows-resposta-R4.md), [recuperação](RECUPERACAO.md), [pendências](PENDENCIAS.md) e decisões. Mantenha o plano intacto. A publicação neste repositório público foi autorizada expressamente pelo usuário. Sem push forçado.
+3. Confira `gh run list -b master -L 12` e `gh run view ID` antes de repetir trabalhos. Verifique SHA, logs, capturas e artefatos. Um job ignorado não prova aprovação. Se houver trabalho local posterior ao diário, inspecione antes de editar.
+4. Antes da correção, escreva o caso ideal e registre o teste falhando. Depois corrija, valide e registre também o verde. **A cada etapa** acrescente data UTC, item, ação, evidência, resultado, limites e próximo passo. Faça commit junto com o carimbo e envie ao GitHub. Para achar o SHA do próprio carimbo use `git log --oneline -- CHECKLIST-WINDOWS.md`. Use [skip ci] em documentação e vermelhos, valide mudanças funcionais no Actions.
+5. Localmente só testes isolados. Sistema, navegador, instalação, rede, serviço, Registro e permissões reais exclusivamente em Windows descartável do GitHub Actions. Não ampliar resistência à remoção, persistência ou controle administrativo. W04 e aplicação produtiva de W08 suspensas. W09/W10 sem liberação. Não acionar revisores nesta execução. W11 e A07 proibidas sem autorização específica posterior.
+6. Ordem P1 → P2 → P3 → P4 → P5. Se um caso depender de conta, dispositivo ou decisão indisponível, registre o bloqueio e avance apenas no que for independente. Não declarar aprovação pelo próprio executor.
+
+## P1 · Devolver o computador ao estado anterior
+- [ ] 1.1 Investigar falha de remoção do serviço, identificar a etapa e provar ausência após remoção e sinalização de falha.
+- [ ] 1.2 Testar registros danificados ou ausentes, sem substituir escolhas posteriores.
+- [ ] 1.3 Comparar originais de rede e arquivo de endereços antes/depois, inclusive edição legítima.
+- [ ] 1.4 Simular interrupções durante gravação e recuperação e repetir após reinício do aplicador.
+- [ ] 1.5 Conferir permissões personalizadas, inclusive do processo, antes e depois.
+
+## P2 · Preservar os estudos
+- [ ] 2.1 Provar reprodução de vídeo autorizado do Drive com avanço real do tempo.
+- [ ] 2.2 Verificar plataformas de estudo em uso sem publicar dados privados.
+- [ ] 2.3 Medir resolução e acesso seguro durante contenção e recuperação.
+- [ ] 2.4 Confirmar abertura e conteúdo de páginas permitidas antes, durante e depois.
+
+## P3 · Avaliar bloqueios
+- [ ] 3.1 Investigar Firefox pré-aberto e reprodução já iniciada nos quatro navegadores.
+- [ ] 3.2 Medir limites de DNS externo e DoH com controles positivos e negativos.
+- [ ] 3.3 Repetir ciclo de busca segura Google/Bing e confirmar liberação.
+- [ ] 3.4 Verificar aplicativos da loja e instalados pelo navegador quando disponíveis.
+
+## P4 · Instalação e recuperação
+- [ ] 4.1 Consolidar pacote DEV e documentar diferenças de produção.
+- [ ] 4.2 Validar remoção limpa, inclusive após falhas e estado sujo.
+- [ ] 4.3 Preparar orientação de recuperação em linguagem simples.
+- [ ] 4.4 Entregar provas para revisão independente pela orquestração. Registrar parecer quando disponível.
+
+## P5 · Notebook
+- [ ] 5.1 Bloqueada até aprovação e autorização expressa. Seguir [roteiro](ROTEIRO-TESTE-NOTEBOOK.md).
+
+## Diário de passagem de trabalho · UTC
+
+- [x] 2026-12-19 07:12 · Preparação. Origem e master local/remoto conferidos em f68f1c6. [Suíte 456d34e](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50433653843) com 591 unidades e 32 casos de sistema. [Diagnóstico separado](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50434584529) falhou em Firefox e DoH. Próximo passo 1.1, rastrear código -1 no [run 50433673146](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50433673146) entre ServicoFixture, ProvasDoRunner.Executar e ferramentas/instalar-servico.ps1.
