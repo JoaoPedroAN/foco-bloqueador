@@ -271,6 +271,86 @@ def start_panel():
     return match[1]
 
 
+def panel_notices():
+    prepare()
+    prepare_list()
+    open_panel()
+    labels = set()
+    for i in range(5):
+        view = nodes()
+        labels.update(n.get("text", "") for n in view)
+        (out / f"avisos-{i}.xml").write_text(sh("cat /data/local/tmp/ui.xml"))
+        photo(f"avisos-{i}")
+        if any(x.startswith("Configurações restritas:") for x in labels):
+            break
+        sh("input swipe 350 1020 350 500 350")
+    log(str(sorted(labels)))
+    assert "Acessibilidade: concluído" in labels
+    assert "Administrador do dispositivo: pendente" in labels
+    assert "Isenção de bateria: pendente" in labels
+    assert "O administrador adiciona proteção contra desinstalação no dispositivo." in labels
+    assert "A isenção de bateria ajuda o Android a manter o serviço em segundo plano." in labels
+    for _ in range(4):
+        sh("input swipe 350 350 350 1120 350")
+    click("1 min")
+    click("Revisar sessão")
+    dialog = [n.get("text") for n in nodes()]
+    photo("avisos-confirmacao")
+    assert "Sem proteção adicional contra desinstalação." in dialog
+    assert "O Android pode limitar o serviço em segundo plano." in dialog
+    click("Cancelar")
+    assert not vpn()
+    assert "Configurações restritas: concluído" not in labels, "Acessibilidade não comprova permissão restrita"
+    assert "Configurações restritas: verificar se necessário" in labels
+
+
+def reopen_panel():
+    prepare()
+    prepare_list()
+    open_panel()
+    click("3 min")
+    wait(lambda: int(sh("date +%s")) % 60 < 45)
+    click("Revisar sessão")
+    match = re.search(r"Não será possível parar até (\d\d:\d\d)", " ".join(n.get("text", "") for n in nodes()))
+    assert match and not vpn()
+    photo("01-confirmar")
+    click("Confirmar")
+    wait(vpn)
+    original = state()
+    end = dt.datetime.fromisoformat(original["fimUtc"].replace("Z", "+00:00")).timestamp()
+    assert original["duracaoSegundos"] == 180 and sh(f"date -d @{int(end)} +%H:%M") == match[1]
+    def countdown():
+        for n in nodes():
+            value = n.get("text", "")
+            if re.fullmatch(r"00:0[012]:[0-5]\d", value):
+                return int(value[3:5]) * 60 + int(value[6:])
+        return 0
+    wait(countdown)
+    before = countdown()
+    old = sh("pidof " + pkg)
+    assert old and before > 0
+    photo("02-antes")
+    adb("shell", "am force-stop " + pkg)
+    wait(lambda: not sh("pidof " + pkg) and not vpn())
+    time.sleep(5)
+    assert not sh("pidof " + pkg) and not vpn()
+    log(f"PID {old} encerrado; sem processo nem túnel antes da reabertura explícita")
+    adb("shell", "am start -W -n " + main)
+    wait(countdown)
+    after = countdown()
+    new = sh("pidof " + pkg)
+    assert new and new != old and 0 < after < before
+    assert state()["fimUtc"] == original["fimUtc"]
+    assert abs(after - (end - int(sh("date +%s")))) <= 6
+    log(f"novo PID {new}; contagem {before} -> {after}; mesmo fim {original['fimUtc']}")
+    photo("03-reaberto")
+    wait(lambda: int(sh("date +%s")) >= end, 195)
+    wait(lambda: not vpn() and any(n.get("text") == "Revisar sessão" for n in nodes()))
+    assert resolves("example.com") and resolves("instagram.com")
+    photo("04-livre")
+    log("prazo encerrado, painel e DNS livres")
+
+
 def worker_time():
     lines = sh("logcat -d -v epoch -s FocoAgenda:I")
     matches = re.findall(r"^\s*(\d+\.\d+) .*Worker tentativa=0 resultado=OCIOSA", lines, re.M)
@@ -488,6 +568,7 @@ def exchange():
 
 
 scenario = {"troca": exchange, "offline": offline, "rede": lambda: offline(False), "agenda": alarm,
+            "avisos": panel_notices, "reabrir": reopen_panel,
             "economia": lambda: alarm(True),
             "releitura": lambda: alarm(retry=True),
             "painel": lambda: offline(False, panel=True)}[sys.argv[2]]
