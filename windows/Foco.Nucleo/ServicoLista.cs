@@ -13,12 +13,14 @@ public sealed class ServicoLista
     private readonly TimeZoneInfo _fuso;
     public ServicoLista(TimeZoneInfo? fuso = null) => _fuso = fuso ?? TimeZoneInfo.Local;
 
-    /// <summary>Adiciona um item: aceito sempre (com ou sem sessão). Repetido não duplica.</summary>
+    /// <summary>Adiciona um item válido, com ou sem sessão. Repetido não duplica.</summary>
     public ResultadoLista Adicionar(ListaBloqueio atual, ItemLista item, Sessao? sessao)
     {
         // Um ItemLista montado na marra (sem passar por ItemLista.Criar) não entra na lista.
         if (ItemLista.Criar(item.Tipo, item.Valor)?.Valor != item.Valor)
             return new(false, atual, "Item inválido.", []);
+        if (item.Tipo == TipoItem.ProcessoWindows && ProcessosProtegidos.EhProtegidoNaLista(item.Valor))
+            return new(false, atual, "Processo protegido pelo Windows ou pelo Foco.", [item]);
         var proxima = atual.ComItem(item);
         if (item.Tipo == TipoItem.Redirecionamento && proxima.Validar().Count > 0)
             return new(false, atual, "Já existe redirecionamento ativo para esse domínio.", []);
@@ -33,6 +35,9 @@ public sealed class ServicoLista
     {
         var erros = nova.Validar();
         if (erros.Count > 0) return new(false, atual, "Lista inválida: " + string.Join(" ", erros), []);
+        // Validar na edição, sem considerar arquivos legados corrompidos durante a leitura.
+        if (nova.Grupos.SelectMany(g => g.ProcessosWindows).Any(ProcessosProtegidos.EhProtegidoNaLista))
+            return new(false, atual, "A lista contém um processo protegido.", []);
         if (sessao is { Ativa: true })
         {
             var perdidos = atual.ItensAtivos().Except(nova.ItensAtivos()).OrderBy(i => i.Tipo).ThenBy(i => i.Valor, StringComparer.Ordinal).ToList();

@@ -10,7 +10,7 @@ on:
         description: Executar somente este caso ou todos
         type: choice
         default: todos
-        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_Chrome, P3_Edge, P3_Brave]
+        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_Chrome, P3_Edge, P3_Brave, W07_Telegram]
 permissions:
   contents: read
 jobs:
@@ -63,6 +63,17 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP\chrome.zip" -DestinationPath .
       - if: matrix.caso == 'W09_TransportesEContencao'
         run: python -m pip install "dnspython[doh,doq]==2.8.0"
+      - name: Conferir assinatura do Telegram Desktop portátil sem conta
+        if: matrix.caso == 'W07_Telegram'
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Exige runner descartável' }
+          Invoke-WebRequest 'https://telegram.org/dl/desktop/win64_portable' -OutFile "$env:RUNNER_TEMP\telegram.zip"
+          Expand-Archive "$env:RUNNER_TEMP\telegram.zip" -DestinationPath "$env:RUNNER_TEMP\telegram"
+          $exe = @(Get-ChildItem "$env:RUNNER_TEMP\telegram" -Recurse -Filter Telegram.exe)
+          if ($exe.Count -ne 1) { throw 'Executável inesperado' }
+          $assinatura = Get-AuthenticodeSignature $exe[0].FullName
+          if ($assinatura.Status -ne 'Valid' -or $assinatura.SignerCertificate.Subject -notmatch 'CN=Telegram (FZ-LLC|Messenger Inc\.?|Desktop)') { throw 'Editor não confirmado' }
+          "FOCO_TELEGRAM=$($exe[0].FullName)" >> $env:GITHUB_ENV
       - if: matrix.caso == 'W02_DrivePublico'
         run: python -m pip install playwright==1.56.0
       - name: Instalar Brave no runner
@@ -90,9 +101,10 @@ jobs:
             Remove-Item $arquivo
           }
       - name: Inventário de aplicativos de interesse sem dados de usuário
-        if: always() && matrix.caso == 'W02_VideoNosQuatro'
+        if: always() && (matrix.caso == 'W02_VideoNosQuatro' || matrix.caso == 'W07_Telegram')
         shell: powershell
         run: |
+          New-Item -ItemType Directory -Force provas | Out-Null
           $pacotes = Get-AppxPackage -ErrorAction Stop
           $menu = Get-StartApps -ErrorAction Stop
           foreach ($nome in 'Instagram','TikTok','Telegram') {

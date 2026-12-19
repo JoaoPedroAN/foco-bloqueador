@@ -235,15 +235,12 @@ public sealed class MotorServico
             {
                 Carregar();
                 var atual = ListaAtual();
-                if ((CorrompidaAtiva() || JanelaAtiva()) && !SessaoAtiva())
+                r = _servicoLista.Salvar(atual, nova, _sessao);
+                if (r.Aceita && (CorrompidaAtiva() || JanelaAtiva()) && !SessaoAtiva())
                 {
-                    var erros = nova.Validar();
                     var perdidos = atual.ItensAtivos().Except(nova.ItensAtivos()).ToList();
-                    r = erros.Count > 0 ? new(false, atual, "Lista inválida: " + string.Join(" ", erros), [])
-                      : perdidos.Count > 0 ? new(false, atual, "Remoção travada durante o bloqueio.", perdidos)
-                      : new(true, nova, null, []);
+                    if (perdidos.Count > 0) r = new(false, atual, "Remoção travada durante o bloqueio.", perdidos);
                 }
-                else r = _servicoLista.Salvar(atual, nova, _sessao);
                 if (!r.Aceita) return r;
                 _lista = r.Lista;
                 _repoLista.Salvar(_lista);

@@ -28,14 +28,25 @@ public partial class ServicoSistemaTestes
         async Task<string?> Js(string js) =>
             (await cdp.EnviarAsync("Runtime.evaluate", new { expression = js, returnByValue = true }))
             .GetProperty("result").GetProperty("result").GetProperty("value").GetString();
+        const string drive = "https://drive.google.com/robots.txt";
         async Task Abrir(string url)
         {
             using var ct = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            Assert.True((await navegador.Navegar(url, ct.Token)).DocumentoValido);
+            try
+            {
+                var resultado = await navegador.Navegar(url, ct.Token);
+                Assert.True(resultado.DocumentoValido, resultado.Diagnostico);
+                if (url == drive) Assert.Contains("User-agent:", (await cdp.LerPaginaAsync(ct.Token)).Texto, StringComparison.OrdinalIgnoreCase);
+            }
+            finally
+            {
+                Log($"{new Uri(url).Host}: HTTP={cdp.DocumentosHttpStatus.GetValueOrDefault(url)} falha={cdp.DocumentosFalhas.GetValueOrDefault(url)}");
+            }
         }
         const string alvo = "https://example.org/";
-        const string drive = "https://drive.google.com/robots.txt";
         Log(FileVersionInfo.GetVersionInfo(exe).ProductVersion!);
+        Assert.True(EsperarAte(() => Process.GetProcessesByName("Foco.PonteFirefox").Length == 1, TimeSpan.FromSeconds(12)),
+            "O navegador não iniciou a ponte nativa.");
         await Abrir(drive);
         await Abrir(NovaUrl(alvo));
         await Js("""

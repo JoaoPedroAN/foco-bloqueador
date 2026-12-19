@@ -103,7 +103,7 @@
                                    FontSize="72" FontWeight="Bold" Foreground="#1F4E79" HorizontalAlignment="Center" FontFamily="Consolas"/>
                         <TextBlock x:Name="TextoBloqueioAte" AutomationProperties.AutomationId="TextoBloqueioAte"
                                    Text="{Binding Status.BloqueioAteTexto, StringFormat=Bloqueio até {0}}" FontSize="24" HorizontalAlignment="Center" Margin="0,8,0,0"/>
-                        <TextBlock Text="Os sites e apps da sua lista ficam bloqueados até lá. Não existe botão para parar: é assim que a sessão funciona. Você pode adicionar itens na aba Lista."
+                        <TextBlock Text="O bloqueio termina automaticamente. Vídeos já carregados e navegadores com DNS próprio podem escapar do filtro. Você pode adicionar itens na aba Lista."
                                    TextWrapping="Wrap" Foreground="#444" FontSize="16" Margin="0,24,0,0" MaxWidth="440" TextAlignment="Center"/>
                     </StackPanel>
                 </StackPanel>

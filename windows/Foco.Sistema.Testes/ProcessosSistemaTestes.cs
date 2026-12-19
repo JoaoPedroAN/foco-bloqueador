@@ -35,6 +35,54 @@ public class ProcessosSistemaTestes : IClassFixture<ServicoFixture>
         try { if (!p.HasExited) p.Kill(true); } catch { }
     }
 
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public async Task W07_Telegram()
+    {
+        Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
+        var exe = Environment.GetEnvironmentVariable("FOCO_TELEGRAM")!;
+        Assert.Equal("Telegram.exe", Path.GetFileName(exe), ignoreCase: true);
+        Assert.Empty(Process.GetProcessesByName("Telegram"));
+        void Log(string linha) => File.AppendAllText(Path.Combine(PastaEvidencias!, "telegram.log"), linha + "\n");
+        Process Abrir() => Process.Start(new ProcessStartInfo(exe, "-noupdate")
+            { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! })!;
+        await _s.UsarListaDeProducao();
+        await using var edge = await PoliticasSistemaTestes.CdpSessao.IniciarAsync(PoliticasSistemaTestes.Edge());
+        using var antes = Abrir();
+        try
+        {
+            await Task.Delay(5000);
+            Assert.False(antes.HasExited);
+            Log($"controle ativo, versão {FileVersionInfo.GetVersionInfo(exe).ProductVersion}");
+            await _s.GarantirSessao();
+            Assert.True(antes.WaitForExit(3000));
+            var tempo = Stopwatch.StartNew();
+            using var durante = Abrir();
+            try
+            {
+                Assert.True(durante.WaitForExit(3000));
+                Log($"nova abertura encerrada em {tempo.ElapsedMilliseconds} ms");
+                var aviso = (await _s.Status()).GetProperty("ultimoBloqueioApp");
+                Assert.Contains("telegram", aviso.GetProperty("aplicativo").GetString()!, StringComparison.OrdinalIgnoreCase);
+                Assert.True(aviso.GetProperty("sequencia").GetInt32() >= 2);
+                Assert.False((await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "ProcessoWindows", valor = "msedge.exe" })).GetProperty("ok").GetBoolean());
+                await edge.EnviarAsync("Runtime.evaluate", new { expression = "document.title='controle'" });
+                Assert.Equal("controle", (await edge.LerPaginaAsync()).Title);
+                Log("dois bloqueios confirmados pelo serviço, Edge preservado");
+            }
+            finally { EncerrarSeVivo(durante); }
+            await _s.EsperarSemBloqueioAsync();
+            using var depois = Abrir();
+            try
+            {
+                await Task.Delay(5000);
+                Assert.False(depois.HasExited);
+                Log("reaberto após o fim");
+            }
+            finally { EncerrarSeVivo(depois); }
+        }
+        finally { EncerrarSeVivo(antes); }
+    }
+
     [FatoSistema, Trait("Categoria", "Sistema")]
     public async Task Processos_ForaDaSessao_NaoEncerra()
     {

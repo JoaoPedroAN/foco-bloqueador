@@ -83,7 +83,7 @@ public sealed class InicioViewModel : Observavel
         if (!DentroDosLimites(d)) { Erro = MensagemLimites; return false; }
         var fim = _agora() + d;
         if (_status.SoAgenda && _status.Fim is { } ate && ate > fim) fim = ate;
-        TextoConfirmacao = $"Não será possível parar até {Textos.Hora(fim, _fuso)}. Durante esse tempo os sites e apps da sua lista ficam bloqueados e nada, nem este programa, consegue desfazer isso antes da hora.";
+        TextoConfirmacao = $"Não será possível parar até {Textos.Hora(fim, _fuso)}. O filtro pode não alcançar sites em navegadores com DNS sobre HTTPS próprio ou vídeos já carregados.";
         Erro = null;
         Fase = FaseInicio.Confirmando;
         return true;
