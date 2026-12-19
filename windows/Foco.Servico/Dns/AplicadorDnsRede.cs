@@ -101,7 +101,8 @@ public sealed class AplicadorDnsRede
     private ResultadoDnsRede AplicarSobTrava()
     {
         var backup = CarregarBackup();
-        var manifesto = CarregarManifesto() ?? NovoManifestoVazio();
+        var lido = CarregarManifesto();
+        var manifesto = lido ?? NovoManifestoVazio();
         var alterou = false;
         var erros = 0;
 
@@ -116,6 +117,7 @@ public sealed class AplicadorDnsRede
                 return new(false, 1);
             }
             var originaisPorGuid = Originais(existente, backup, manifesto);
+            ConferirReplicas(existente, backup, lido, originaisPorGuid);
             var ativas = _sistema.ObterInterfacesAtivas();
             var novasOriginais = false;
             foreach (var iface in ativas)
@@ -250,6 +252,7 @@ public sealed class AplicadorDnsRede
                     throw new IOException("Coordenação DNS concorrente sem entrega confirmada.");
             }
             var alvos = Originais(coord, backup, manifesto);
+            ConferirReplicas(coord, backup, manifesto, alvos);
             coord = new CoordenacaoDnsData { AmbientesAtivos = [AmbienteAtual], Interfaces = [.. alvos.Values] };
             SalvarCoordenacao(coord);
             var placas = _sistema.ObterInterfacesDisponiveis()
@@ -266,6 +269,8 @@ public sealed class AplicadorDnsRede
                         throw new InvalidDataException("configuração DNS original inválida");
                     if (!PlanejadorRedeDns.ConfiguracaoEquivalente(atual, original))
                     {
+                        if (!MudancaCompativel(atual, original))
+                            throw new InvalidDataException("DNS atual divergente. Preservada possível escolha posterior.");
                         _sistema.RestaurarDnsInterface(original with { Indice = atual.Indice });
                         mudouPlaca = true;
                         alterou = true;
@@ -322,6 +327,48 @@ public sealed class AplicadorDnsRede
         return new(alterou, erros);
     }
 
+    private void ConferirReplicas(CoordenacaoDnsData? coord, BackupDnsData? backup,
+        ManifestoDnsData? manifesto, Dictionary<string, ConfiguracaoDnsInterface> alvos)
+    {
+        if (coord is null)
+        {
+            if ((backup is null && File.Exists(_caminhoBackup)) ||
+                (File.Exists(_caminhoManifesto) && manifesto is null))
+                throw new InvalidDataException("Originais DNS ilegíveis sem coordenação confiável.");
+            return;
+        }
+
+        // Réplicas antigas nunca autorizam nova escrita. Se a placa omitida ainda aponta
+        // ao filtro, porém, também não podemos encerrar a recuperação silenciosamente.
+        var omitidas = Originais(null, backup, manifesto).Values
+            .Where(i => !alvos.ContainsKey(i.IdInterface)).ToArray();
+        if (omitidas.Length == 0) return;
+        var atuais = _sistema.ObterInterfacesDisponiveis();
+        foreach (var anterior in omitidas)
+        {
+            var atual = atuais.FirstOrDefault(i =>
+                string.Equals(i.IdInterface, anterior.IdInterface, StringComparison.OrdinalIgnoreCase));
+            if (atual != null && PlanejadorRedeDns.EstaApontandoParaFiltroLocal(atual)
+                && !PlanejadorRedeDns.ConfiguracaoEquivalente(atual, anterior))
+                throw new InvalidDataException("Placa ainda no filtro fora da coordenação DNS.");
+        }
+    }
+
+    private static bool MudancaCompativel(ConfiguracaoDnsInterface atual, ConfiguracaoDnsInterface original)
+    {
+        // Uma família pode ter voltado parcialmente enquanto a outra ainda usa o filtro.
+        static bool Parcial(string[] servidores, string[] anteriores) =>
+            servidores.Length > 0 && servidores.SequenceEqual(anteriores.Take(servidores.Length),
+                StringComparer.OrdinalIgnoreCase);
+        var local4 = atual.Ipv4Suportado && !atual.Ipv4Dhcp && atual.ServidoresIpv4.SequenceEqual(["127.0.0.1"]);
+        var local6 = atual.Ipv6Suportado && !atual.Ipv6Dhcp && atual.ServidoresIpv6.SequenceEqual(["::1"]);
+        return (local4 || local6)
+            && (!atual.Ipv4Suportado || local4 || (atual.Ipv4Dhcp == original.Ipv4Dhcp
+                && (atual.Ipv4Dhcp || Parcial(atual.ServidoresIpv4, original.ServidoresIpv4))))
+            && (!atual.Ipv6Suportado || local6 || (atual.Ipv6Dhcp == original.Ipv6Dhcp
+                && (atual.Ipv6Dhcp || Parcial(atual.ServidoresIpv6, original.ServidoresIpv6))));
+    }
+
     private static bool ParadoOuAusente(string nome)
     {
         using var servico = new System.ServiceProcess.ServiceController(nome);
@@ -359,8 +406,8 @@ public sealed class AplicadorDnsRede
         }
         catch (Exception e) when (e is JsonException or InvalidDataException)
         {
-            _log($"dns-manifesto.json inválido ({e.Message}); movendo para .corrompido.");
-            Quarentenar(_caminhoManifesto);
+            _log($"dns-manifesto.json inválido ({e.Message}). Preservando evidência.");
+            if (File.Exists(_caminhoCoordenacao)) Quarentenar(_caminhoManifesto);
             return null;
         }
     }
@@ -378,8 +425,8 @@ public sealed class AplicadorDnsRede
         }
         catch (Exception e) when (e is JsonException or InvalidDataException)
         {
-            _log($"dns-manifesto.backup.json inválido ({e.Message}); movendo para .corrompido.");
-            Quarentenar(_caminhoBackup);
+            _log($"dns-manifesto.backup.json inválido ({e.Message}). Preservando evidência.");
+            if (File.Exists(_caminhoCoordenacao)) Quarentenar(_caminhoBackup);
             return null;
         }
     }

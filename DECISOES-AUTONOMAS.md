@@ -105,3 +105,6 @@ O serviço e a recuperação podiam modificar em paralelo o mesmo manifesto. Uma
 
 ## 19/12/2026 · 07h16 UTC · recuperação Windows
 Distinguir prazo excedido (124 e marcador) de saída -1 e registrar somente fases fixas e tempos do auxiliar DEV. Aumentar o prazo ocultaria a etapa. Para desfazer, reverter em conjunto os testes de prazo, a instrumentação e a mudança no executor. Manter a verificação da remoção.
+
+## 19/12/2026 · 07h19 UTC · W09
+Uma configuração externa divergente durante a devolução deixa pendência em vez de ser substituída. Só retomar quando houver indicação do filtro local e a outra família estiver compatível com o original ou sua restauração parcial. Réplicas antigas podem indicar conflito, nunca incluir novamente uma placa quando há coordenação. Reverter esta mudança recria os quatro casos de e67b3bb. Não liberar recuperação ambígua sem análise.
