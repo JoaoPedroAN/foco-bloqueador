@@ -31,6 +31,10 @@ if ($Candidato) {
   } elseif ((Test-Path $PastaDados) -or (Get-Service $Nome -ErrorAction SilentlyContinue)) { exit 2 }
 } elseif ($Nome -ne 'FocoServicoDev') { exit 2 }
 if ($Desinstalar) {
+  trap {
+    [Console]::WriteLine("FOCO_ERRO=$($_.Exception.GetType().Name) linha=$($_.InvocationInfo.ScriptLineNumber) categoria=$($_.CategoryInfo.Category)")
+    exit 1
+  }
   $tempo = [Diagnostics.Stopwatch]::StartNew()
   function Registrar-EtapaRemocao([string]$Etapa) {
     [Console]::WriteLine("FOCO_ETAPA=$Etapa $($tempo.ElapsedMilliseconds)ms")

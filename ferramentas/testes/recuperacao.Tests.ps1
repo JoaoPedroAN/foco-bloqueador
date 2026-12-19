@@ -87,4 +87,9 @@ try {
     [IO.File]::WriteAllText($hostsTeste, '# FOCO-DEV-INICIO')
     if (Get-FocoEstadoParada $pasta $hostsTeste) { throw 'Bloco ainda ativo' }
     '13 verificacoes de parada passaram'
+    [IO.File]::WriteAllText($hostsTeste,'original')
+    [IO.File]::WriteAllText((Join-Path $pasta 'sessao.json'),'fim')
+    function Get-FileHash { throw 'Cmdlet indisponível no ambiente filho' }
+    if (!(Get-FocoEstadoParada $pasta $hostsTeste)) { throw 'Falha sem cmdlet opcional' }
+    'Parada sem dependencia de Get-FileHash passou'
 } finally { Remove-Item -LiteralPath $pasta -Recurse -Force }

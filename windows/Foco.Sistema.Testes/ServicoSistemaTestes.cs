@@ -135,6 +135,7 @@ public sealed class ServicoFixture : IDisposable
         if (pasta != null)
         {
             var registro = fases.Select(m => m.Value).ToList();
+            registro.AddRange(linhas.Where(l => Regex.IsMatch(l, @"^FOCO_ERRO=[A-Za-z]+ linha=\d+ categoria=[A-Za-z]+$")));
             if (prazo) registro.Add("FOCO_PRAZO");
             registro.Add($"ultima={nomes.LastOrDefault() ?? "inicio"} saida={codigo} codigo={final}");
             File.AppendAllLines(Path.Combine(pasta, "remocao-dev.log"), registro);

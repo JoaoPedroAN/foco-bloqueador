@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Foco.Nucleo;
 
-// Piloto exclusivo do Firefox descartável. Não aceita comandos do serviço nem URLs.
+// Piloto exclusivo dos navegadores descartáveis. Não aceita comandos do serviço nem URLs.
 if (!(args.Contains("piloto@foco.invalid") || args.Contains("chrome-extension://kafpffbpnmjobbnnipbedpnacjomgeai/")) ||
     Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted") return 1;
 
@@ -17,9 +17,9 @@ try
     while (true)
     {
         await entrada.ReadExactlyAsync(tamanho);
-        if (BitConverter.ToInt32(tamanho) != pedido.Length) return 1;
+        if (BitConverter.ToInt32(tamanho) != pedido.Length) return 2;
         await entrada.ReadExactlyAsync(pedido);
-        if (!pedido.SequenceEqual(consulta)) return 1;
+        if (!pedido.SequenceEqual(consulta)) return 3;
 
         var tempo = Stopwatch.StartNew();
         var estado = await cliente.StatusAsync();
@@ -39,6 +39,6 @@ try
 catch (EndOfStreamException) { return 0; }
 catch (Exception e) when (e is IOException or ServicoIndisponivelException or JsonException)
 {
-    // O Firefox detecta o fechamento do canal e tenta reconectar.
-    return 1;
+    // A extensão detecta o fechamento do canal e tenta reconectar.
+    return e is ServicoIndisponivelException ? 4 : 5;
 }

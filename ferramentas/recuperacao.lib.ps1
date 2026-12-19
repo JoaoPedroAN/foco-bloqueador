@@ -49,7 +49,7 @@ function Get-FocoEstadoParada {
     foreach ($nome in 'sessao.json','agenda.json','hora-agenda-dev.txt','lista.json') {
         $arquivo = Join-Path $Pasta $nome
         if (Test-Path -LiteralPath $arquivo -ErrorAction Stop) {
-            $resumo[$nome] = (Get-FileHash -LiteralPath $arquivo -ErrorAction Stop).Hash
+            $resumo[$nome] = [Convert]::ToBase64String([IO.File]::ReadAllBytes($arquivo))
         }
     }
     return Get-FocoResumo $resumo

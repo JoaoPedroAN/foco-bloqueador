@@ -29,27 +29,9 @@ function Executar-Pacote($exe,$fase) {
     }
 }
 function Ler-Ponte {
-    $p = New-Object Diagnostics.Process
-    $p.StartInfo.FileName = "$pasta\ponte\Foco.PonteFirefox.exe"
-    $p.StartInfo.Arguments = 'piloto@foco.invalid'
-    $p.StartInfo.UseShellExecute = $false
-    $p.StartInfo.RedirectStandardInput = $true
-    $p.StartInfo.RedirectStandardOutput = $true
-    try {
-        [void]$p.Start()
-        $pedido = [Text.Encoding]::UTF8.GetBytes('"estado"')
-        $entrada = [IO.BinaryWriter]::new($p.StandardInput.BaseStream)
-        $entrada.Write([int]$pedido.Length)
-        $entrada.Write($pedido)
-        $entrada.Flush()
-        $p.StandardInput.Close()
-        $saida = [IO.BinaryReader]::new($p.StandardOutput.BaseStream)
-        $tamanho = $saida.ReadInt32()
-        if ($tamanho -lt 1 -or $tamanho -gt 1MB) { throw 'Resposta inválida' }
-        $estado = [Text.Encoding]::UTF8.GetString($saida.ReadBytes($tamanho)) | ConvertFrom-Json
-        if (!$p.WaitForExit(5000) -or $p.ExitCode -ne 0) { throw 'Ponte não terminou normalmente' }
-        return $estado
-    } finally { $p.Dispose() }
+    $estado = node "$PSScriptRoot\consultar-ponte.cjs" "$pasta\ponte\Foco.PonteFirefox.exe"
+    if ($LASTEXITCODE) { throw 'Ponte sem resposta válida' }
+    return $estado | ConvertFrom-Json
 }
 Conferir-Ausencia
 Executar-Pacote '.\pacote\FocoInstalar.exe' 'instalar'
@@ -58,6 +40,7 @@ if ((Get-Service FocoServico).Status -ne 'Running' -or !(Test-Path $atalho) -or
 foreach ($item in 'app\Foco.App.exe','extensoes\chromium\manifest.json','extensoes\firefox\manifest.json','RECUPERACAO.md') {
     if (!(Test-Path "$pasta\$item")) { throw "Ausente: $item" }
 }
+if ((Invoke-FocoDev @{cmd='status'} -Candidato).status.ativa -ne $false) { throw 'Serviço não iniciou inativo' }
 if ((Ler-Ponte).restanteMs -ne 0) { throw 'Ponte não iniciou inativa' }
 Registrar 'Instalação, cadastro, atalho, app, serviço, extensões empacotadas e ponte inativa'
 & "$PSScriptRoot\..\print-teste.ps1" -Comando "Get-ItemProperty '$chave' | Format-List DisplayName,DisplayVersion; Get-Service FocoServico" -Saida "$provas\instalado.png"
