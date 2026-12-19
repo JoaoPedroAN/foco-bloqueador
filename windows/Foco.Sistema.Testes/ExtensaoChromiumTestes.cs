@@ -46,9 +46,10 @@ public partial class ServicoSistemaTestes
                 (() => {
                   const d = document.querySelector('dialog[data-foco="pausa"]:modal');
                   if (!d || !d.textContent.includes('acesso pausado')) return false;
+                  const w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
                   const hit = (x,y) => document.elementFromPoint(x,y) === d;
-                  return hit(1,1) && hit(innerWidth-2,1) && hit(1,innerHeight-2) &&
-                    hit(innerWidth-2,innerHeight-2) && hit(innerWidth/2,innerHeight/2);
+                  return hit(1,1) && hit(w-2,1) && hit(1,h-2) &&
+                    hit(w-2,h-2) && hit(innerWidth/2,innerHeight/2);
                 })()
                 """);
             Assert.True(await ExibeImagem());
@@ -57,7 +58,7 @@ public partial class ServicoSistemaTestes
             var r = await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "Dominio", valor = "mdn.github.io" });
             Assert.True(r.GetProperty("ok").GetBoolean());
             await Task.Delay(3000);
-            Log($"janela protegida={await Protegido()} controle local={await Avaliar("!!navigator.serviceWorker?.controller")}");
+            Log($"dialogo={await Avaliar("!!document.querySelector('dialog[data-foco]:modal')")} standalone={await Avaliar("matchMedia('(display-mode: standalone)').matches")} janela protegida={await Protegido()} controle local={await Avaliar("!!navigator.serviceWorker?.controller")}");
             Assert.True(await Protegido());
             Assert.False(await ExibeImagem());
             await Enviar("Input.dispatchKeyEvent", new { type = "keyDown", key = "Escape", windowsVirtualKeyCode = 27 }, sessao);

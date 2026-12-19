@@ -141,7 +141,7 @@ test('Chromium: aplicativo aberto fica inacessível até o prazo mesmo sem nova 
   const tela = { style: { setProperty() {} }, addEventListener() {},
     showModal() { aberto = true; }, remove() { removido = true; }, setAttribute() {} };
   const c = { URL, performance: {timeOrigin: 0, now: () => 10},
-    location: {href: 'https://mdn.github.io/app'}, matchMedia: () => ({matches:true}),
+    location: {href: 'https://mdn.github.io/app'}, matchMedia: () => ({matches:false}), navigator: {},
     document: { addEventListener() {}, querySelectorAll: () => [], createElement: () => tela,
       documentElement: { append() {} } },
     chrome: {runtime: {getManifest: () => ({manifest_version:3}), connect: () => ({

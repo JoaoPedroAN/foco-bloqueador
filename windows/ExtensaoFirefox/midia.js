@@ -18,8 +18,6 @@ function fecharAviso() {
 function protegerJanela() {
   if (self !== top || (globalThis.browser ?? chrome).runtime.getManifest().manifest_version !== 3) return;
   if (!bloqueia(location.href)) return fecharAviso();
-  if (!matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)').matches &&
-      !navigator.serviceWorker?.controller) return;
   if (aviso?.isConnected && aviso.open) return;
   if (!document.documentElement) return;
   fecharAviso();
