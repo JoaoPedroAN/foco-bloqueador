@@ -1,5 +1,10 @@
 # Checklist de conclusão do Foco Bloqueador para Android
 
+## Execução 05 — compatibilidade com navegadores (A04)
+
+- [x] `android-navegadores-05` sobre `c6d2e24`, só filtro da CI e checklist. A05, PROD e A07 suspensas. Sem merge. Testes só em Actions.
+- [ ] Base integral, disponibilidade no AVD, caso ideal, regressões RED, correção, suíte final e capturas. Separar evidência por navegador e cenário; entregar para revisão independente.
+
 ## Execução 04 — painel e consentimento (A06)
 
 - [x] `android-painel-04` sobre `6a11e85`, apenas filtro e checklist. A05, PROD e A07 suspensas; sem merge. Testes só em Actions.
