@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Text.Json;
-using Foco.Nucleo;
 using Foco.Servico;
 using static Foco.Sistema.Testes.ProvasDoRunner;
 
@@ -56,30 +54,25 @@ public partial class ServicoSistemaTestes
                 Assert.True(quadros >= 5);
             }
 
+            async Task Adicionar(string valor) =>
+                Assert.True((await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "Dominio", valor })).GetProperty("ok").GetBoolean());
+
+            await Adicionar("mdn.github.io");
+            await ff.InstalarPilotoAsync(Path.Combine(RaizDoRepositorio(), "windows", "ExtensaoFirefox"));
             await Drive("antes");
             Assert.True((await navegador.Navegar(NovaUrl(alvo), default)).DocumentoValido);
             await Video("antes");
+            var inicio = Stopwatch.StartNew();
             await _s.GarantirSessao();
-            string[] dominios = ["example.org", "mdn.github.io"];
-            foreach (var valor in dominios)
-                Assert.True((await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "Dominio", valor })).GetProperty("ok").GetBoolean());
-            var lista = ListaBloqueio.DeJson((await _s.Enviar(new { cmd = "ler-lista" })).GetProperty("lista").GetRawText());
-            foreach (var host in dominios)
-                Assert.Contains(lista.ItensAtivos(), i => i.Tipo == TipoItem.Dominio && i.Valor == host);
-
-            var piloto = pasta.CreateSubdirectory("piloto");
-            foreach (var arquivo in new DirectoryInfo(Path.Combine(RaizDoRepositorio(), "windows", "ExtensaoFirefox")).GetFiles())
-                arquivo.CopyTo(Path.Combine(piloto.FullName, arquivo.Name));
             var tempo = Stopwatch.StartNew();
             var restante = (await _s.Status()).GetProperty("restanteSegundos").GetDouble();
             Assert.InRange(restante, 25, 60);
             var fim = TimeSpan.FromSeconds(restante - 0.05);
-            var restanteMs = (long)(fim - tempo.Elapsed).TotalMilliseconds;
-            var fimUtc = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + restanteMs;
-            File.WriteAllText(Path.Combine(piloto.FullName, "sessao.js"),
-                "var sessao = " + JsonSerializer.Serialize(new { dominios, restanteMs, fimUtc }) + ";");
-            await ff.InstalarPilotoAsync(piloto.FullName);
-            await Task.Delay(2000);
+            while (tempo.Elapsed < TimeSpan.FromSeconds(8) &&
+                await Js("String(document.querySelector('video').hasAttribute('src'))") == "true")
+                await Task.Delay(150);
+            Log($"início até pausa: {inicio.ElapsedMilliseconds} ms");
+            Assert.Equal("false", await Js("String(document.querySelector('video').hasAttribute('src'))"));
             var inicial = await Js("String(window.quadros)");
             Assert.Equal("true", await Js("String(document.querySelector('video').paused)"));
             await Js("document.querySelector('video').play().catch(() => {}); 'ok'");
@@ -88,6 +81,16 @@ public partial class ServicoSistemaTestes
             Log($"pausa e tentativa de retomada: {inicial} → {final}");
             Assert.Equal(inicial, final);
             Assert.Equal("true", await Js("String(document.querySelector('video').paused)"));
+            var livre = NovaUrl(alvo);
+            Assert.Equal(livre, await ff.EmNovaAbaAsync(livre, async () =>
+            {
+                var pagina = await ff.LerDocumentoAsync(default);
+                Assert.True(pagina.Status == 200 && pagina.TemTexto);
+            }));
+            Log("site ainda permitido durante sessão antes da inclusão");
+            await Adicionar("example.org");
+            var inclusao = Stopwatch.StartNew();
+            await Task.Delay(2500);
             var tentativa = NovaUrl(alvo);
             var recebeuAlvo = false;
             await ff.ObservarRespostasAsync(r =>
@@ -96,6 +99,7 @@ public partial class ServicoSistemaTestes
                     recebeuAlvo = true;
             });
             var destino = new Uri(await ff.EmNovaAbaAsync(tentativa));
+            Log($"inclusão até conferência: {inclusao.ElapsedMilliseconds} ms");
             Log($"destino={destino.Scheme} aviso={destino.AbsolutePath == "/bloqueado.html"} alvoHTTP200={recebeuAlvo}");
             Assert.Equal("moz-extension", destino.Scheme);
             Assert.Equal("/bloqueado.html", destino.AbsolutePath);

@@ -6,12 +6,35 @@ const path = require('node:path');
 
 function iniciar(ms = 5000) {
   const contexto = {
-    URL, agora: 0, performance: {now: () => contexto.agora},
-    sessao: {restanteMs: ms, dominios: ['example.org', 'mdn.github.io']}
+    URL, agora: 0, performance: {timeOrigin: 0, now: () => contexto.agora}
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../windows/ExtensaoFirefox/regras.js'), 'utf8'), contexto);
+  contexto.atualizar({fim: ms, dominios: ['example.org', 'mdn.github.io']});
   return contexto;
 }
+
+test('início, inclusão durante a sessão e fim no mesmo contexto', () => {
+  const c = iniciar(0);
+  const alvo = 'https://example.org';
+  assert.equal(c.bloqueia(alvo), false);
+  c.atualizar({fim: 30000, dominios: ['mdn.github.io']});
+  assert.ok(c.bloqueia('https://mdn.github.io'));
+  assert.equal(c.bloqueia(alvo), false);
+  c.atualizar({fim: 30000, dominios: ['mdn.github.io', 'example.org']});
+  assert.ok(c.bloqueia(alvo));
+  c.atualizar({fim: 0, dominios: []});
+  assert.equal(c.bloqueia(alvo), false);
+});
+
+test('perda de comunicação e entrega atrasada não prolongam o prazo', () => {
+  const c = iniciar();
+  c.agora = 4000;
+  assert.ok(c.bloqueia('https://example.org/'));
+  c.agora = 5100;
+  assert.equal(c.bloqueia('https://example.org/'), false);
+  c.atualizar({fim: 5000, dominios: ['example.org']});
+  assert.equal(c.bloqueia('https://example.org/'), false);
+});
 
 test('domínio e subdomínio, sem atingir sufixos semelhantes ou o Drive', () => {
   const { bloqueia } = iniciar();
