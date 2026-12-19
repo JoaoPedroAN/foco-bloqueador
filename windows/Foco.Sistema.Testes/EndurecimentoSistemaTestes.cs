@@ -289,7 +289,7 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
             await _s.GarantirSessao();
             Assert.True(EsperarAte(() => !Dacl(processo).AsSpan().SequenceEqual(personalizada), TimeSpan.FromSeconds(15)));
             await _s.EsperarSemBloqueioAsync();
-            Assert.True(EsperarAte(() => !File.Exists(CaminhoManifesto), TimeSpan.FromSeconds(20)));
+            Assert.True(EsperarAte(() => !File.Exists(CaminhoManifesto) && personalizada.AsSpan().SequenceEqual(Dacl(processo)), TimeSpan.FromSeconds(20)));
             Assert.Equal(pid, _s.Pid());
             Assert.Equal(personalizada, Dacl(processo));
         }
@@ -328,11 +328,21 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
             Assert.False(daclOriginal.AsSpan().SequenceEqual(Dacl(processo)));
             // Espera a sessão de 1 min terminar naturalmente (R4)
             Assert.True(EsperarAte(() => !(_s.Status().GetAwaiter().GetResult().GetProperty("ativa").GetBoolean()), TimeSpan.FromSeconds(80), 1000));
-            Assert.True(EsperarAte(() =>
-                !File.Exists(CaminhoManifesto)
-                && !SafeBootExiste()
-                && !TarefaVigiaExiste()
-                && HashHosts() == _s.HashOriginal, TimeSpan.FromSeconds(15)));
+            // O vigia pode limpar o manifesto antes de o serviço devolver a DACL
+            // do próprio processo. Todas as condições compartilham o mesmo prazo.
+            var espera = Stopwatch.StartNew();
+            long? arquivosMs = null;
+            var restaurou = EsperarAte(() =>
+            {
+                if (File.Exists(CaminhoManifesto) || SafeBootExiste() || TarefaVigiaExiste()
+                    || HashHosts() != _s.HashOriginal) return false;
+                arquivosMs ??= espera.ElapsedMilliseconds;
+                return daclOriginal.AsSpan().SequenceEqual(Dacl(processo));
+            }, TimeSpan.FromSeconds(15));
+            if (PastaEvidencias != null)
+                File.WriteAllText(Path.Combine(PastaEvidencias, "fim-limpeza.log"),
+                    $"demaisItensMs={arquivosMs} totalMs={espera.ElapsedMilliseconds} daclIdentica={restaurou}");
+            Assert.True(restaurou, "Limpeza incompleta, inclusive DACL do processo, no prazo de 15 s.");
 
             Assert.Equal(sddlServicoAntes, ObterSddlServico());
             Assert.Equal(sddlHostsAntes, ObterSddlHosts());

@@ -296,7 +296,13 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
         var resposta = false;
         Assert.True(EsperarAte(() =>
         {
-            marcador = File.ReadAllText(CaminhoHosts).Contains("# FOCO-DEV-INICIO");
+            try { marcador = File.ReadAllText(CaminhoHosts).Contains("# FOCO-DEV-INICIO"); }
+            catch (IOException e) when ((e.HResult & 0xffff) == 32)
+            {
+                // Um escritor ainda mantém o hosts aberto. Repetir dentro dos mesmos 15 s.
+                marcador = false;
+                return false;
+            }
             if (!marcador) return false;
             var consulta = Executar("powershell.exe",
                 "-NoProfile -Command \"(Resolve-DnsName instagram.com -Type A -DnsOnly -QuickTimeout -ErrorAction Stop).IPAddress\"", 3000);
