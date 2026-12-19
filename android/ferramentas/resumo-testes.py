@@ -31,7 +31,7 @@ def main(argv):
     total, falhas, ignorados, detalhes = resumir(padroes)
     linha = f"{rotulo}: {total} testes, {total - falhas - ignorados} passaram, {falhas} falharam, {ignorados} ignorados"
     problemas = []
-    if total == 0:
+    if total <= ignorados:
         problemas.append("ERRO: nenhum teste rodou (zero testes não é sucesso)")
     if falhas > 0:
         problemas.append(f"ERRO: {falhas} teste(s) falharam")

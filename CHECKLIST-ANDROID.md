@@ -4,7 +4,8 @@
 
 - [x] `android-manutencao-06` sobre c64eb25, apenas documentação após [base integral 9d37876](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50548975698). 533 JVM passaram, 1 ignorado, 21/21 instrumentados. A05, offline e quatro APKs vermelhos. Sem alterar o app ou as suspensões.
 - [x] Ideal: se nenhum teste executou, a ferramenta deve reprovar a coleta. Exemplo: 1 aprovado + 1 ignorado retorna 0 e informa ambos; 2 ignorados retornam 1. Falha e erro continuam reprovando. Testar CLI, arquivo e stdout no Actions e capturar relatório.
-- [ ] Comprovar RED, corrigir, repetir suíte, registrar P2 e entregar para outra IA.
+- [x] [RED 9e89d0a](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50551732897): 2 controles passaram, todos ignorados retornou 0 indevidamente (1 falha). JVM 533 aprovados, 1 ignorado, AVDs não iniciaram. `evidencias-unitarios/regressao-resumo.png`. Corrigir somente a condição sobre o total executado.
+- [ ] Conferir suíte integral, registrar P2 e entregar para outra IA.
 
 ## Complemento 05 — APKs antes de 06
 
