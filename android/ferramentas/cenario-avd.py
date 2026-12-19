@@ -396,8 +396,12 @@ def exchange():
     wait(lambda: allowed() and not other())
     assert not vpn(), "autorizar não equivale a iniciar sessão"
     log("troca autorizada pelo sistema; sessão ainda não iniciada")
-    sh(f"am start -W -n {main} --ei sessao_min 1 --es bloquear_extra instagram.com")
-    wait(vpn)
+    # A tela já está no topo. Sem SINGLE_TOP, am start pode só trazer a tarefa
+    # existente à frente, sem entregar os extras a onNewIntent.
+    start = sh(f"am start -W --activity-single-top -n {main} --ei sessao_min 1 --es bloquear_extra instagram.com 2>&1")
+    log(start)
+    assert "Status: ok" in start
+    wait(lambda: vpn() and "iniciar(1 min): aceita=true" in logs())
     assert not other() and state()["duracaoSegundos"] == 60
     wait(lambda: resolves("example.com"))
     assert "unknown host" in sh("ping -c 1 -W 2 instagram.com 2>&1")
