@@ -10,7 +10,7 @@ on:
         description: Executar somente este caso ou todos
         type: choice
         default: todos
-        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao]
+        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox]
 permissions:
   contents: read
 jobs:
@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+      - if: matrix.caso == 'P3_ExtensaoFirefox'
+        run: node --test ferramentas/testes/extensao-firefox.test.cjs
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x

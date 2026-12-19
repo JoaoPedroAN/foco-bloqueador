@@ -1,0 +1,11 @@
+{
+  "manifest_version": 2,
+  "name": "Foco — ensaio temporário",
+  "version": "0.1",
+  "permissions": [
+    "webRequest", "webRequestBlocking",
+    "https://example.org/*", "https://mdn.github.io/*"
+  ],
+  "background": { "scripts": ["sessao.js", "regras.js", "rede.js"] },
+  "web_accessible_resources": ["bloqueado.html"]
+}

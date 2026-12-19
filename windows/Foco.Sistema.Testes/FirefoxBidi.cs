@@ -61,6 +61,12 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
 
     private Action<JsonElement>? _medirResposta;
 
+    internal async Task InstalarPilotoAsync(string pasta)
+    {
+        const string metodo = "webExtension.install";
+        ExigirSucesso(metodo, await EnviarAsync(metodo, new { extensionData = new { type = "path", path = pasta } }));
+    }
+
     internal async Task ObservarRespostasAsync(Action<JsonElement> medir)
     {
         const string metodo = "session.subscribe";
