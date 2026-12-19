@@ -65,19 +65,25 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
     public Task<string?> LerTextoAsync(CancellationToken ct = default) =>
         AvaliarTextoAsync("document.body.innerText", ct);
 
-    public async Task<(string Url, int Status, bool TemTexto)> LerDocumentoAsync(CancellationToken ct)
+    public async Task<(string Url, int Status, bool TemTexto, string Rede)> LerDocumentoAsync(CancellationToken ct)
     {
         const string expressao = """
             JSON.stringify({
                 url: location.href,
                 status: performance.getEntriesByType("navigation")[0]?.responseStatus ?? 0,
+                rede: performance.getEntriesByType("navigation").map(n => ({
+                    dnsMs: n.domainLookupEnd - n.domainLookupStart,
+                    conexaoMs: n.connectEnd - n.connectStart,
+                    bytes: n.transferSize,
+                    protocolo: n.nextHopProtocol
+                })),
                 temTexto: Boolean(document.body?.innerText.trim())
             })
             """;
         using var documento = JsonDocument.Parse(await AvaliarTextoAsync(expressao, ct) ?? "{}");
         var dados = documento.RootElement;
         return (dados.GetProperty("url").GetString()!, dados.GetProperty("status").GetInt32(),
-            dados.GetProperty("temTexto").GetBoolean());
+            dados.GetProperty("temTexto").GetBoolean(), dados.GetProperty("rede").GetRawText());
     }
 
     private async Task<string?> AvaliarTextoAsync(string expressao, CancellationToken ct)

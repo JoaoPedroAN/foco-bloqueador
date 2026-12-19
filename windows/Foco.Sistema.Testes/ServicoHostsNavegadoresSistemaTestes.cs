@@ -24,8 +24,12 @@ public partial class ServicoSistemaTestes
     public Task W04_AlvoVisitadoNosQuatro() =>
         ExecutarEnsaioHostsNavegadoresAsync(true, true, false, "w04-quatro", visitarAlvo: true);
 
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public Task W04_FirefoxTresPerfis() =>
+        ExecutarEnsaioHostsNavegadoresAsync(false, true, true, "w04-perfis", compararPerfis: true);
+
     private async Task ExecutarEnsaioHostsNavegadoresAsync(
-        bool incluirChromium, bool incluirFirefoxPreAberto, bool incluirFirefoxDurante, string prefixoLog = "w04-hosts", bool visitarAlvo = false)
+        bool incluirChromium, bool incluirFirefoxPreAberto, bool incluirFirefoxDurante, string prefixoLog = "w04-hosts", bool visitarAlvo = false, bool compararPerfis = false)
     {
         const string alvo = "example.org";
         const string controle = "github.com";
@@ -42,6 +46,7 @@ public partial class ServicoSistemaTestes
         CdpSessao? edge = null;
         CdpSessao? brave = null;
         FirefoxBidi? firefox = null;
+        FirefoxBidi? visitou = null;
         FirefoxBidi? firefoxDurante = null;
         try
         {
@@ -62,6 +67,14 @@ public partial class ServicoSistemaTestes
             }
 
             await Task.WhenAll(abertos.Select(n => ConferirAcesso(n, urlControle, "antes", prefixoLog)));
+            if (compararPerfis)
+            {
+                visitou = await FirefoxBidi.IniciarAsync(exeFirefox, pasta.FullName);
+                var perfil = Firefox("visitou", visitou);
+                await ConferirAcesso(perfil, urlControle, "antes", prefixoLog);
+                await ConferirAcesso(perfil, urlAlvo, "preaberto", prefixoLog);
+                abertos.Add(perfil);
+            }
             if (visitarAlvo)
             {
                 var exe = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.LocalApplicationData }
@@ -120,6 +133,7 @@ public partial class ServicoSistemaTestes
         }
         finally
         {
+            if (visitou is not null) await visitou.DisposeAsync();
             if (firefoxDurante is not null) await firefoxDurante.DisposeAsync();
             if (firefox is not null) await firefox.DisposeAsync();
             if (brave is not null) await brave.DisposeAsync();
@@ -246,7 +260,7 @@ public partial class ServicoSistemaTestes
             var documentoValido = resposta.GetProperty("result").GetProperty("url").GetString() == url
                 && documento.Url == url && documento.Status is >= 200 and < 300 && documento.TemTexto;
             return new(documentoValido,
-                $"{url}: URL final={documento.Url}; HTTP {documento.Status}; documento com texto={documento.TemTexto}");
+                $"{url}: URL final={documento.Url}; HTTP {documento.Status}; documento com texto={documento.TemTexto}; rede={documento.Rede}");
         },
         firefox.SalvarScreenshotAsync);
 }
