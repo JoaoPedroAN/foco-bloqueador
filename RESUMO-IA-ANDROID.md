@@ -1,0 +1,44 @@
+# Foco Bloqueador — contexto para a próxima IA
+
+**Entrega de 19/12/2026. Escopo exclusivo do Android.** Este arquivo pode ser enviado sozinho a uma IA sem acesso à conversa anterior.
+
+## Missão
+
+Continue a frente Android do Foco Bloqueador a partir da [branch pública android](https://github.com/JoaoPedroAN/foco-bloqueador/tree/android). Use o [checklist de execução e revisão](https://github.com/JoaoPedroAN/foco-bloqueador/blob/android/CHECKLIST-ANDROID.md). O projeto também tem uma frente Windows, fora desta tarefa.
+
+O aplicativo ajuda a manter o foco nos estudos. O usuário escolhe a duração ou programa horários. Durante a sessão, a VPN local filtra DNS e a Acessibilidade identifica apps e URLs da lista. A lista permite adições imediatas durante a sessão. Remoções ficam para depois. A confirmação deve informar o fim efetivo da união de horários manuais e agendados. **R4 exige que a internet e os aplicativos voltem a funcionar ao terminar a sessão, inclusive após falhas.**
+
+O projeto usa Kotlin, Jetpack Compose, VpnService, AlarmManager e WorkManager. O módulo principal está em `android/app` e o alvo de teste em `android/app-alvo-teste`. O emulador é Android 17. DEV permite sessões curtas de 1 a 5 minutos. PROD tem início manual e agenda desabilitados intencionalmente. O aparelho previsto é Samsung com One UI 9, ainda sem validação física.
+
+## Primeiro passo
+
+Confira origin, branch, alterações locais, HEAD remoto e últimos runs antes de editar. A referência inicial desta entrega era `b54a775`, apenas documentação, sobre a implementação `43394213ab5809b1357878a46bb6427a73b877c2`. Estes arquivos de passagem de trabalho também são documentação. Se houver código mais recente, compare as mudanças antes de assumir que as falhas continuam.
+
+Leia o [plano](https://github.com/JoaoPedroAN/foco-bloqueador/blob/android/PLANO.md), especialmente §§ 3.2, 4, 6 e 9.1, a [resposta ao parecer](https://github.com/JoaoPedroAN/foco-bloqueador/blob/android/revisoes/android/retorno-4339421.md) e o [workflow Android](https://github.com/JoaoPedroAN/foco-bloqueador/blob/android/.github/workflows/android.yml).
+
+## Estado verificado
+
+A [execução 50434714770](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50434714770) terminou **vermelha**. Houve 487 testes JVM aprovados, um ignorado e 21/21 instrumentados DEV. Os testes externos acrescentam verificações que esses números não incluem.
+
+| Percurso | Resultado observado |
+|---|---|
+| Rede sem reboot | Passou. Início offline por atalho DEV, LTE, Wi-Fi, DNS seletivo, hora ressincronizada e liberação. |
+| Agenda real | Passou. Reboot antes da janela, alarmes de início e fim, bloqueio e alvo livre. O Worker executou em estado ocioso. |
+| Reboot durante sessão offline | Falhou. O teste não observou a mensagem de boot da agenda em 100 s. A recuperação e R4 desse percurso ficaram sem prova. |
+| Instrumentação e prova externa A05 | Instrumentação passou. Informações do Foco permaneceu acessível. O restante do fluxo demonstrou reboot com rede, liberação e desinstalação após desativar o administrador. |
+
+O [vermelho inicial 50395366046](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50395366046) reproduziu seis falhas no leitor DNS, na confirmação de horários e no Worker. As correções posteriores recuperaram EOF e IOException com término preservado, corrigiram a previsão da união e distinguiram falha recuperável do Worker. A recusa real da VPN passou após corrigir uma referência obsoleta do teste. Esses avanços aguardam revisão independente.
+
+## Escolha a tarefa conforme o papel recebido
+
+**Se você for executor**, comece pelo reboot offline. Em [cenario-avd.py](https://github.com/JoaoPedroAN/foco-bloqueador/blob/4339421/android/ferramentas/cenario-avd.py#L100), o teste aguarda uma mensagem de AlarmeAgenda. FocoBootReceiver, que trata a sessão, tem outro registro. Na [execução anterior](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50433372838) também faltou túnel em 45 s. A causa segue aberta. Separe as observações e preserve a reprovação se qualquer requisito falhar. Prove o término, a reconexão e a liberação mesmo quando faltar um evento. Em seguida, avance no ciclo periódico do Worker e no início offline pela interface completa. Use TDD com evidências de vermelho e verde.
+
+**Se você for revisor independente**, não edite o projeto. Confira primeiro o SHA e os artefatos. Escolha o bloco atribuído no checklist, registre defeitos com arquivo, linha, gravidade e evidência, separe hipóteses de fatos e dê um veredito por etapa. Se os artefatos tiverem expirado, declare o limite. A aprovação deve ser independente de quem implementou.
+
+## Limites e preservação
+
+- A05 está suspensa pelo §9.1(c). PROD e A07 seguem bloqueadas. Não instalar no Samsung ou notebook, criar tags de aprovação, liberar APK ou alterar o plano. Não ampliar persistência, restrições de remoção, revogação de permissões ou controle administrativo.
+- Builds, testes e comandos Android somente em runners descartáveis do GitHub Actions. Não modificar serviços, DNS, Registro, navegadores ou dispositivos pessoais.
+- Use a cópia pública da branch android. Se receber a cópia local, preserve fora dos commits CicloVpnTeste.kt, ControleSessaoTeste.kt, recuperacao.py, revisoes/android/resposta-pos-05ab12a.md, .a05-r3-artifacts/ e evidencias/android-50434714770/. Um clone limpo pode não conter as edições locais. O workflow ativo usa cenario-avd.py.
+- Só publique mudanças autorizadas, anonimizadas e sem force push. Nunca publique segredos, dados pessoais ou evidências brutas. Não considere este documento autorização para instalar, publicar uma versão ou acionar terceiros.
+- Ao terminar, informe SHA, links dos runs, testes aprovados, falhas e ignorados, evidências, limitações e o próximo passo. Atualize o checklist conforme o que tiver sido comprovado.
