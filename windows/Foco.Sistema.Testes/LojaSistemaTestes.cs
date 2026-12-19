@@ -28,7 +28,7 @@ public partial class ServicoSistemaTestes
         var anteriores = new HashSet<int>();
         bool Medir(string nome, string fase)
         {
-            int novasComDocumento = 0, protegidas = 0, modais = 0, erros = 0, documentos = 0;
+            int recargas = 0, controles = 0, novasComDocumento = 0, protegidas = 0, modais = 0, erros = 0, documentos = 0;
             var hosts = new List<string>();
             foreach (AutomationElement janela in AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition))
             {
@@ -49,6 +49,21 @@ public partial class ServicoSistemaTestes
                             !elemento.Current.IsOffscreen;
                         var modal = Tem("Foco — acesso pausado até o fim da sessão.");
                         var erro = Tem("ERR_BLOCKED_BY_CLIENT");
+                        if (Tem("Log in") || Tem("Sign up") || Tem("For You") || Tem("Log In")) controles++;
+                        if (erro && fase == "expiração")
+                        {
+                            // Exercita a recarga normal do aplicativo apenas após o fim.
+                            var botao = janela.FindFirst(TreeScope.Descendants, new AndCondition(
+                                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+                                new OrCondition(new PropertyCondition(AutomationElement.NameProperty, "Reload"),
+                                    new PropertyCondition(AutomationElement.NameProperty, "Refresh"),
+                                    new PropertyCondition(AutomationElement.NameProperty, "Refresh (Ctrl+R)"))));
+                            if (botao != null && botao.TryGetCurrentPattern(InvokePattern.Pattern, out var acao))
+                            {
+                                ((InvokePattern)acao).Invoke();
+                                recargas++;
+                            }
+                        }
                         if (modal) modais++;
                         if (erro) erros++;
                         if (modal || erro) protegidas++;
@@ -65,7 +80,7 @@ public partial class ServicoSistemaTestes
                 catch (ArgumentException) { }
             }
             var qtd = Process.GetProcessesByName(nome).Length;
-            File.AppendAllText(log, $"{nome} {fase} janelas={hosts.Count} hosts={string.Join(",",hosts)} processos={qtd} protegidas={protegidas} modais={modais} erros={erros} documentos={documentos} novasComDocumento={novasComDocumento}\n");
+            File.AppendAllText(log, $"{nome} {fase} janelas={hosts.Count} hosts={string.Join(",",hosts)} processos={qtd} protegidas={protegidas} modais={modais} erros={erros} documentos={documentos} novasComDocumento={novasComDocumento} recargas={recargas} controles={controles}\n");
             if (extensao && nome != "Telegram" && fase is "durante" or "nova abertura")
                 return hosts.Count == 0 || protegidas != hosts.Count || qtd > 0;
             if (extensao && nome != "Telegram" && fase == "depois" && novasComDocumento == 0)
@@ -75,8 +90,8 @@ public partial class ServicoSistemaTestes
         await _s.UsarListaDeProducao();
         if (extensao)
             File.AppendAllText(log, $"pontes={Process.GetProcessesByName("Foco.PonteFirefox").Length}\n");
-        foreach (var nome in nomes) Abrir(nome);
-        await Task.Delay(12000);
+        foreach (var nome in nomes) { Abrir(nome); await Task.Delay(3000); }
+        await Task.Delay(18000);
         foreach (var nome in nomes) if (!Medir(nome,"antes")) falhas.Add(nome + " sem controle");
         await _s.GarantirSessao();
         await Task.Delay(3000);
@@ -89,11 +104,14 @@ public partial class ServicoSistemaTestes
         foreach (var nome in nomes) if (Medir(nome,"nova abertura")) falhas.Add(nome + " reabertura");
         Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
         await _s.EsperarSemBloqueioAsync();
-        await Task.Delay(2500);
+        var liberacao = Stopwatch.StartNew();
+        await Task.Delay(1200);
         foreach (var nome in nomes) Medir(nome, "expiração");
         foreach (var nome in nomes) Abrir(nome);
-        await Task.Delay(10000);
+        await Task.Delay(6500);
         foreach (var nome in nomes) if (!Medir(nome,"depois")) falhas.Add(nome + " sem retorno");
+        File.AppendAllText(log, $"retornoMs={liberacao.ElapsedMilliseconds}\n");
+        Assert.True(liberacao.Elapsed < TimeSpan.FromSeconds(15));
         Assert.True(falhas.Count == 0, string.Join(", ",falhas));
     }
 }

@@ -293,7 +293,7 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
         var (codHosts, saidaHosts) = ExecutarComoSystem(
             "$p = \"$env:SystemRoot\\System32\\drivers\\etc\\hosts\"; " +
             "$enc = [Text.Encoding]::GetEncoding(28591); " +
-            // Somente na prepara��o. Releia o arquivo se o Windows negar o compartilhamento.
+            // Somente na preparação. Releia o arquivo se o Windows negar o compartilhamento.
             "for ($n = 0; ; $n++) { try { " +
             "$t = [IO.File]::ReadAllText($p, $enc); " +
             "$limpo = [regex]::Replace($t, '# FOCO-DEV-INICIO.*?# FOCO-DEV-FIM\\r?\\n?', '', 'Singleline'); " +
