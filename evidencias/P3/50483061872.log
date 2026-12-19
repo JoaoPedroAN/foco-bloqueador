@@ -1,0 +1,11 @@
+drive antes documento=True
+vídeo antes quadros=92
+início até pausa: 5126 ms
+pausa e tentativa de retomada: 122 → 122
+site ainda permitido durante sessão antes da inclusão
+inclusão até conferência: 2631 ms
+destino=moz-extension aviso=True alvoHTTP200=False
+drive durante documento=True
+mesmo vídeo após liberação: 122 → 157
+vídeo depois quadros=98
+drive depois documento=True

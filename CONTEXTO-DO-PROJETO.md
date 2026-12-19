@@ -2,9 +2,9 @@
 
 ## Windows · 19/12/2026 · piloto Firefox da prioridade 3
 
-O usuário priorizou P3 e autorizou o teste de extensão no Firefox descartável. `windows/ExtensaoFirefox` só funciona no ensaio: `sessao.js` é criado temporariamente para dois domínios e uma sessão. O piloto 50480487331 comprovou bloqueio de nova navegação ao alvo visitado e interrupção e retomada de um WebM direto na mesma aba. O diagnóstico original sem extensão continua reprovado. Próxima etapa no fim de [CHECKLIST-WINDOWS.md](CHECKLIST-WINDOWS.md). Sem instalação local.
+O usuário priorizou P3 e autorizou o teste no Firefox descartável. `windows/ExtensaoFirefox` lê estado e domínios explícitos do serviço DEV via `windows/Foco.PonteFirefox` (Native Messaging, sem `sessao.js`). A conexão só funciona no runner hospedado; a extensão só tem permissão sobre dois domínios de teste. As execuções 50483061872 e 50483061811 em fb687a9 comprovaram início, adição durante sessão, reconexão e liberação sem a ponte. A aba conserva o último prazo conhecido quando desconectada. O diagnóstico sem extensão continua reprovado. Próxima etapa no fim de [CHECKLIST-WINDOWS.md](CHECKLIST-WINDOWS.md). Sem instalação local.
 
-Regras locais: `node --test ferramentas/testes/extensao-firefox.test.cjs`. Ensaio remoto: `gh workflow run diagnostico-r4.yml -R JoaoPedroAN/foco-bloqueador --ref master -f caso=P3_ExtensaoFirefox`.
+Regras locais: `node --test ferramentas/testes/extensao-firefox.test.cjs`. Compilar a ponte separadamente: `dotnet build windows/Foco.PonteFirefox -c Release -p:Dev=true`. Ensaio remoto: `gh workflow run diagnostico-r4.yml -R JoaoPedroAN/foco-bloqueador --ref master -f caso=P3_ExtensaoFirefox`. Repetir com `-f caso=P3_QuedaFirefox` para testar desconexões. A suíte Windows habitual não inclui esses diagnósticos.
 
 ## Windows · 19/12/2026 · prioridade 1.5
 
