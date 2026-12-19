@@ -3,11 +3,12 @@
 ## Execução 05 — compatibilidade com navegadores (A04)
 
 - [x] `android-navegadores-05` sobre `c6d2e24`, só filtro da CI e checklist. A05, PROD e A07 suspensas. Sem merge. Testes só em Actions.
-- [ ] [Base integral 756eebd](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50536098684) em execução. Inventariar pacotes e versões no AVD, sem APK externo.
+- [x] [Base integral 756eebd](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50536098684): JVM 527 aprovados e 1 ignorado, instrumentados 21/21; A05 e offline falharam, painel não iniciou por plugin Compose 2.4.21 não resolvido.
 - [x] Ideal: em sessão, destino permitido com domínio da lista só na consulta permanece livre. Ao redirecionar para domínio da lista, mostrar bloqueio. Se o navegador voltar a um endereço livre e redirecionar de novo em menos de 750 ms, reconhecer nova visita, sem repetir em rajada na mesma página. Não decidir por barra ausente nem após o fim. Provar separadamente por navegador, sem extrapolar para modo privado ou DNS próprio.
 - [x] [RED caa98ba](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50536432357): DEV 266 aprovados, 1 falha, 0 ignorados. Retorno após host livre indevidamente suprimido nos cinco identificadores. Controles de barra ausente, rajada e fim passaram. PROD e AVD não rodaram. Base JVM 527 aprovados, 0 falhas e 1 ignorado.
 - [x] [2b259b4](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50536931620) só DecisorDeUrl.kt sobre 155f9be. JVM 533 aprovados, 1 ignorado, 0 falhas. Novos 3/3 em cada variante. AVD só com Chrome 145.0.7632.218; prova 302 parou na tela inicial “Stay signed out”, antes de navegar. Não é prova de bloqueio.
-- [ ] Reconhecer opção sem conta no roteiro, repetir suíte e conferir capturas, limites e entrega independente.
+- [x] [104bddf](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50538411622): Chrome sem conta, origem livre, barra não identificada após rolar, 302 bloqueado e depois liberado. Settings não visível; só acionou opção privada, sem prova de navegação privada.
+- [ ] Procurar DNS rolando o menu e testar nova sessão em guia privada sem captura de conteúdo. Conferir suíte, limites e entrega independente.
 
 ## Execução 04 — painel e consentimento (A06)
 

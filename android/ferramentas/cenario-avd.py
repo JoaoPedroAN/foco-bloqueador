@@ -687,7 +687,11 @@ def browsers():
             log("mesmo 302 após fim: Chrome em primeiro plano com endereço de destino")
             # Observar a configuração do próprio navegador, sem trocar provedor nem ligar DNS.
             sh("input keyevent KEYCODE_MENU")
-            settings = next((n for n in nodes() if n.get("text") == "Settings"), None)
+            for _ in range(4):
+                settings = next((n for n in nodes() if n.get("text") == "Settings"), None)
+                if settings is not None:
+                    break
+                sh("input swipe 550 1050 550 390 400")
             if settings is not None:
                 tap(settings)
                 for label in ("Privacy and security", "Use secure DNS"):
@@ -708,14 +712,38 @@ def browsers():
             else:
                 sh("input keyevent BACK")
                 log("Settings ausente no menu")
-            # Só controles públicos do menu; não coletar árvore nem imagens da guia privada.
+            adb("shell", f"am start -W --activity-single-top -n {main} --ei sessao_min 1")
+            wait(vpn)
+            visit("livre")
+            wait(visible)
+            # Perfil descartável, sem login. Verificar apenas a Activity em primeiro plano
+            # e o pedido da origem local, sem capturar a tela ou árvore da guia privada.
             sh("input keyevent KEYCODE_MENU")
+            sh("input swipe 550 380 550 1050 350")
             private = next((n for n in nodes() if n.get("text") == "New Incognito tab"), None)
             if private is not None:
-                tap(private)
-                log("opção privada acionada, sem inspecionar conteúdo; compatibilidade não verificada")
+                try:
+                    tap(private)
+                    time.sleep(2)
+                    log("opção privada acionada; prova sem capturas da guia")
+                    sh("input keycombination 113 40")
+                    time.sleep(1)
+                    previous = len(redirects)
+                    sh("input text http://127.0.0.1:8765/destino; input keyevent ENTER")
+                    time.sleep(6)
+                    top = sh("dumpsys activity activities | grep topResumedActivity")
+                    log(f"302 após opção privada={len(redirects) > previous}; VPN={vpn()}; "
+                        f"Chrome em primeiro plano={chrome + '/' in top}; bloqueio={'BloqueioActivity' in top}")
+                    private_ok = len(redirects) > previous and vpn() and 'BloqueioActivity' in top
+                finally:
+                    sh("am force-stop com.android.chrome")
             else:
                 log("opção privada não identificada no menu")
+                private_ok = False
+            wait(lambda: not vpn(), 85)
+            assert resolves("example.com") and resolves("instagram.com")
+            log("DNS livre no fim da segunda sessão")
+            assert private_ok, "sem prova de 302 e bloqueio após selecionar guia privada"
         finally:
             adb("reverse", "--remove", "tcp:8765")
             server.shutdown()
