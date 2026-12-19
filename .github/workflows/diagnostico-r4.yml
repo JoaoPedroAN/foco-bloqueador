@@ -10,7 +10,7 @@ on:
         description: Executar somente este caso ou todos
         type: choice
         default: todos
-        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_Chrome, P3_Edge, P3_Brave, W07_Telegram, P3_AplicativoWeb, P3_FontesFirefox]
+        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_Chrome, P3_Edge, P3_Brave, W07_Telegram, P3_AplicativoWeb, P3_FontesFirefox, P3_FluxosEdge]
 permissions:
   contents: read
 jobs:
@@ -48,7 +48,7 @@ jobs:
           if ($firefox) { $manifesto.allowed_extensions=@('piloto@foco.invalid') }
           else { $manifesto.allowed_origins=@('chrome-extension://kafpffbpnmjobbnnipbedpnacjomgeai/') }
           $manifesto | ConvertTo-Json | Set-Content $arquivo -Encoding utf8NoBOM
-          $base = if ($firefox) { 'Mozilla' } elseif ('${{ matrix.caso }}' -eq 'P3_Edge') { 'Microsoft\Edge' } else { 'Google\Chrome' }
+          $base = if ($firefox) { 'Mozilla' } elseif ('${{ matrix.caso }}' -like '*Edge') { 'Microsoft\Edge' } else { 'Google\Chrome' }
           $chave = "HKCU:\Software\$base\NativeMessagingHosts\foco.piloto"
           if (Test-Path $chave) { throw 'Registro pré-existente' }
           "FOCO_CHAVE=$chave" >> $env:GITHUB_ENV

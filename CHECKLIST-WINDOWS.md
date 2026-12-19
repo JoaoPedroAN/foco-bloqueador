@@ -32,7 +32,7 @@
 
 ## P4 · Instalação e recuperação
 - [x] 4.1 Consolidar pacote DEV e documentar diferenças de produção.
-- [ ] 4.2 Validar remoção limpa, inclusive após falhas e estado sujo.
+- [x] 4.2 Validar remoção limpa, inclusive após falhas e estado sujo.
 - [x] 4.3 Preparar orientação de recuperação em linguagem simples.
 - [ ] 4.4 Entregar provas para revisão independente pela orquestração. Registrar parecer quando disponível.
 
@@ -150,3 +150,4 @@ Ordem solicitada pelo usuário, sem pausas intermediárias. Retomar pelo diário
 - 17:05 UTC · 2/5/6 · 280c6d6: Chrome 50514345640 e queda Firefox 50514345864 passaram incluindo remoção, retomada da navegação em 1,131 e 2,608 s. DEV 50514345677 passou. PWA 50514699402 falhou pois `PWA.install` não está na conexão de aba: verificar pela conexão do navegador. Mídia: 1 falha JS com fontes alternativas, 8 verdes. 610 isolados + 1 DEV passaram em 921cf5e. Conferir Windows 50514698741, remoção 50514698682 e Firefox 50514698617.
 - 17:08 UTC · 2/6/7 · [Remoção](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50514698682) passou nos 8 cenários, todos com serviço ausente (1060) e conferência externa limpa. [Candidato](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50514345623) em 280c6d6: instalou, recebeu a lista pela ponte, recusou a remoção durante a sessão de 5 min, restaurou hosts e saiu sem resíduos medidos. Extensões incluídas, ainda sem ativação pelo instalador. Firefox 50514698617 passou com agenda e remoção. Fontes alternativas: 9/9 JS após correção; repetir em Firefox e testar aplicativo web no Chrome.
 - 17:11 UTC · 5/7 · PWA 50515339339 repetiu erro -32601. O [Chromium](https://github.com/chromium/chromium/blob/main/chrome/common/chrome_switches.h) exige habilitar a API PWA no processo descartável de teste. Candidato e54478a registra a ponte no perfil de teste e recusa registros preexistentes. O ensaio carrega a extensão empacotada no Edge e verifica PDF público pelo Drive e alvo de controle nas três fases (50515537564). Suíte geral 50515537481.
+- 17:13 UTC · 2/5 · [Firefox com duas fontes](evidencias/P3/50515339422.log): 109 → 109, retomada até 147, navegação liberada em 2,583 s. Agenda 50515339451 passou de novo. [Telegram](evidencias/P3/50513230012.log). Nova prova P3_FluxosEdge com transmissão e mídia segmentada geradas no próprio navegador, em quadro incorporado, sem câmera ou microfone. Não representa um serviço de streaming autenticado.

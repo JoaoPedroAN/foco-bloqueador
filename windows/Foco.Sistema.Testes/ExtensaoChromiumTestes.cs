@@ -69,6 +69,80 @@ public partial class ServicoSistemaTestes
     public Task P3_Edge() => CicloChromium("edge", Edge());
 
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public async Task P3_FluxosEdge()
+    {
+        Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
+        await _s.UsarListaDeProducao();
+        await using var cdp = await CdpSessao.IniciarAsync(Edge(), piloto: true);
+        Assert.True(EsperarAte(() => Process.GetProcessesByName("Foco.PonteFirefox").Length == 1, TimeSpan.FromSeconds(12)));
+        await cdp.NavegarAsync("https://example.org/");
+        async Task<string> Js(string expression)
+        {
+            var r = (await cdp.EnviarAsync("Runtime.evaluate", new { expression, awaitPromise = true, returnByValue = true }))
+                .GetProperty("result").GetProperty("result");
+            if (r.TryGetProperty("description", out var erro)) throw new InvalidOperationException(erro.GetString());
+            return r.GetProperty("value").GetString()!;
+        }
+        // Duas saídas do mesmo canvas: MediaStream e WebM em segmentos no quadro incorporado.
+        await Js("""
+            (async () => {
+              const f = document.createElement('iframe');
+              f.src = '/?incorporado';
+              await new Promise(resolve => { f.onload = resolve; document.body.append(f); });
+              const d = f.contentDocument, c = d.createElement('canvas'), ctx = c.getContext('2d');
+              let i = 0;
+              setInterval(() => {
+                ctx.clearRect(0, 0, c.width, c.height);
+                ctx.fillRect(i++ % c.width, 0, 8, c.height);
+              }, 50);
+              const stream = c.captureStream(20);
+              window.q = [0,0];
+              window.videos = q.map((_, n) => {
+                const v = d.createElement('video');
+                v.muted = true; d.body.prepend(v);
+                function contar(){ q[n]++; v.requestVideoFrameCallback(contar); }
+                v.requestVideoFrameCallback(contar);
+                return v;
+              });
+              videos[0].srcObject = stream;
+              const mse = new MediaSource();
+              await new Promise(resolve => {
+                mse.onsourceopen = resolve; videos[1].src = URL.createObjectURL(mse);
+              });
+              const mimeType = 'video/webm;codecs=vp8', buffer = mse.addSourceBuffer(mimeType);
+              const gravador = new MediaRecorder(stream, {mimeType});
+              gravador.ondataavailable = async e => buffer.appendBuffer(await e.data.arrayBuffer());
+              gravador.start(500);
+              window.tocar = () => { videos.forEach(v => v.play().catch(()=>{})); return 'ok'; };
+              return tocar();
+            })()
+            """);
+        async Task<int[]> Medir(string fase)
+        {
+            var amostra = await Js("q.join(',')");
+            File.AppendAllText(Path.Combine(PastaEvidencias!, "fluxos.log"), $"{fase} (ao vivo,segmentado)={amostra}\n");
+            return amostra.Split(',').Select(int.Parse).ToArray();
+        }
+        await Task.Delay(6500);
+        Assert.All(await Medir("antes"), x => Assert.True(x >= 5));
+        await _s.GarantirSessao();
+        Assert.True((await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "Dominio", valor = "example.org" })).GetProperty("ok").GetBoolean());
+        await Task.Delay(3500);
+        var pausa = await Medir("pausa");
+        await Js("tocar()");
+        await Task.Delay(3000);
+        var tentativa = await Medir("tentativa");
+        Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
+        await _s.EsperarSemBloqueioAsync();
+        await Task.Delay(2000);
+        await Js("tocar()");
+        await Task.Delay(3500);
+        var fim = await Medir("retomada");
+        Assert.Equal(pausa, tentativa);
+        Assert.All(fim.Zip(tentativa), x => Assert.True(x.First >= x.Second + 5));
+    }
+
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
     public Task P3_Brave() => CicloChromium("brave",
         new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.LocalApplicationData }
             .Select(p => Path.Combine(Environment.GetFolderPath(p), @"BraveSoftware\Brave-Browser\Application\brave.exe"))
