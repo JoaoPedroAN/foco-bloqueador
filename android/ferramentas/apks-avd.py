@@ -28,7 +28,9 @@ pkg = packages[name]
 pins = {'samsung': {'34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42'},
         'edge': {'01e1999710a82c2749b4d50c445dc85d670b6136089d0a766a73827c82a1eac9',
                  'f6a17139956be7c7dd0e537710025dd21690ae805b20b619eed9d6678ac46b28'}}
-urls = {'brave': ['https://github.com/brave/brave-browser/releases/download/v1.101.67/BraveMonox64.apk'],
+urls = {'edge': ['https://pool.apk.aptoide.com/appupdater/com-microsoft-emmx-440205623-77892303-c3e079f23305ffae6d4acfa37eaa9004.apk'],
+        'samsung': ['https://pool.apk.aptoide.com/appupdater/com-sec-android-app-sbrowser-1310081502-77605750-bd05f275ccfe00d2a57db08195793541.apk'],
+        'brave': ['https://github.com/brave/brave-browser/releases/download/v1.101.67/BraveMonox64.apk'],
         'firefox': ['https://archive.mozilla.org/pub/fenix/releases/162.0.1/android/fenix-162.0.1-android-x86_64/fenix-162.0.1.multi.android-x86_64.apk']}
 tools = Path(run('bash', '-c', 'find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1')).parent
 print(pkg, run('adb', 'shell', 'getprop', 'ro.product.cpu.abilist'), flush=True)
@@ -36,14 +38,15 @@ print(pkg, run('adb', 'shell', 'getprop', 'ro.product.cpu.abilist'), flush=True)
 
 def verify(apk):
     cert = run(tools / 'apksigner', 'verify', '--print-certs', apk)
-    keys = re.findall(r'Signer #\d+ certificate SHA-256 digest: (\w+)', cert)
-    if len(keys) != 1 or (name in pins and keys[0] not in pins[name]):
+    keys = sorted(set(re.findall(r'^Signer [^\n]*?certificate SHA-256 digest: ([0-9a-f]{64})$', cert, re.M)))
+    if not keys or (name in pins and not set(keys).issubset(pins[name])):
+        print(cert[:1200], flush=True)
         raise ValueError(f'certificado não reconhecido: {keys}')
     info = run(tools / 'aapt', 'dump', 'badging', apk).splitlines()[0]
     if not info.startswith(f"package: name='{pkg}'"):
         raise ValueError('pacote inesperado')
-    print(info[:180], keys[0], flush=True)
-    return keys[0]
+    print(info[:180], keys, flush=True)
+    return tuple(keys)
 
 
 def install(tmp, url):
@@ -54,6 +57,8 @@ def install(tmp, url):
     with file.open('rb') as stream:
         sha = hashlib.file_digest(stream, 'sha256').hexdigest()
     print('SHA256', sha, flush=True)
+    if name == 'firefox' and sha != '2a7e00a2707a011310eb1ceca8b8557b72d423ddeace27fc0f98b3086081d33a':
+        raise ValueError('digest divergente do arquivo Mozilla observado na CI')
     if name == 'brave' and sha != '5fa7aaea5dbd53a69ae97e4dadc3af57d7772deac3fec933a7d7d93c218a7bec':
         raise ValueError('digest divergente do release')
     files = [file]
@@ -75,7 +80,7 @@ def install(tmp, url):
         raise RuntimeError('instalação não confirmada')
 
 
-for url in urls.get(name, [f'https://d.apkpure.com/b/{kind}/{pkg}?version=latest' for kind in ('APK', 'XAPK')]):
+for url in urls[name]:
     try:
         with tempfile.TemporaryDirectory(dir=os.environ['RUNNER_TEMP']) as d:
             install(Path(d), url)

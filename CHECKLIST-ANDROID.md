@@ -2,6 +2,8 @@
 
 ## Complemento 05 — APKs antes de 06
 
+- [x] Base 874c101 (50543452548) e primeira matriz fa7772e (50543710632): JVM 533 passaram e 1 ignorado em ambas. APKPure 403 em APK e XAPK para Edge/Samsung; tentar arquivos ARM64 identificados no catálogo Aptoide com os mesmos certificados exigidos. Mozilla: apksigner terminou com sucesso mas sem correspondência no parser; registrar saída de diagnóstico, exigir digest do arquivo oficial e certificado.
+
 - [x] Base `9170ea0`, branches isoladas autorizadas para push. Somente runners Actions descartáveis, sem contas, sem publicar navegadores. Manter suspensões e sem merge.
 - [ ] Suíte original. Baixar Samsung, Firefox, Edge e Brave em AVDs separados. Verificar origem, assinatura e pacote. Exigir página livre, bloqueio na sessão e retorno após expiração. Distinguir download, instalação, execução e compatibilidade. Depois, etapa 6.
 
