@@ -70,12 +70,13 @@ class Sessao private constructor(
          */
         fun restaurar(estado: EstadoSessao, relogios: Relogios): Sessao {
             val horaRede = relogios.rede.obterHoraUtc()
-            val confiavel = horaRede != null && !estado.iniciadaSemRede
-            val agora = if (confiavel) horaRede!! else estado.ultimoHorarioUtc
+            // Após reinício não há continuidade do contador. A rede pode descontar
+            // tempo desligado, mas nunca devolver tempo já consumido.
+            val agora = maxOf(horaRede ?: estado.ultimoHorarioUtc, estado.ultimoHorarioUtc)
             return Sessao(
                 relogios.monotonico, estado.inicioUtc, estado.fimUtc, estado.duracaoSegundos,
                 restanteEntre(estado.fimUtc, agora, estado.duracaoSegundos), estado.ultimoHorarioUtc,
-                !confiavel, estado.iniciadaSemRede,
+                horaRede == null, estado.iniciadaSemRede && horaRede == null,
             )
         }
 
@@ -94,31 +95,27 @@ class Sessao private constructor(
     fun ressincronizar(relogios: Relogios) {
         if (!provisoria && !iniciadaSemRede) return
         val horaRede = relogios.rede.obterHoraUtc() ?: return
-        if (iniciadaSemRede) {
-            // O fim não é confiável: o restante (monotônico) fica como está e só o fim absoluto é refeito.
-            reancorarFim(relogios)
-            provisoria = false
+        if (iniciadaSemRede && !provisoria) {
+            // Sem reinício ainda temos o contador original, mesmo com relógio local errado.
+            reancorarFim(horaRede)
             return
         }
         val novo = restanteEntre(fimUtc, horaRede, duracaoSegundos)
         val atual = tempoRestante
         restanteNaAncora = if (novo < atual) novo else atual // a rede nunca alonga a sessão: só a encurta
         ancora = monotonico.agora
+        iniciadaSemRede = false
         provisoria = false
     }
 
     /**
-     * Sessão iniciada sem rede: quando a hora da rede aparece, refaz fim = hora da rede + tempo restante
-     * (o tempo que falta, medido pelo contador monotônico, não muda). Devolve true se refez.
+     * Só na sessão contínua: o contador monotônico ainda mede toda a duração.
      */
-    fun reancorarFim(relogios: Relogios): Boolean {
-        if (!iniciadaSemRede) return false
-        val horaRede = relogios.rede.obterHoraUtc() ?: return false
+    private fun reancorarFim(horaRede: Instant) {
         fimUtc = horaRede + tempoRestante
         inicioUtc = fimUtc - Duration.ofSeconds(duracaoSegundos)
         ultimoHorarioSalvo = horaRede
         iniciadaSemRede = false
-        return true
     }
 
     /** Tempo que falta (nunca negativo, nunca maior do que no instante da âncora). */
