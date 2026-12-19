@@ -2,7 +2,7 @@ name: android
 
 on:
   push:
-    branches: [android, android-estabilidade-01, android-vpn-02]
+    branches: [android, android-estabilidade-01, android-vpn-02, android-agenda-03]
     paths:
       - 'android/**'
       - '!android/**/*.md'

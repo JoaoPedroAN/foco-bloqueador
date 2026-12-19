@@ -1,5 +1,10 @@
 # Checklist de conclusão do Foco Bloqueador para Android
 
+## Execução 03 — agenda (base ee288e9)
+
+- [x] Branch `android-agenda-03` isolada; só filtro da CI e checklist. Preservar A05, PROD e A07 suspensas, sem merge, somente Actions.
+- [ ] Base integral, caso ideal A08, regressão RED, correção, suíte final, capturas e entrega independente. Ver §3 A08. Não confundir Worker ocioso com recuperação.
+
 ## Execução 02 — VPN e internet (base f6f23bf)
 
 - [x] `android-vpn-02` deriva da etapa 1 sem integrar à principal. Só Actions, sem instalações reais, sem alteração de A05, PROD ou A07.
