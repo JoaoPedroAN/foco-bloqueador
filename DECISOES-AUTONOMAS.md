@@ -114,3 +114,7 @@ Uma configuração externa divergente durante a devolução deixa pendência em 
 - Reproduzir a remoção em oito máquinas descartáveis com uma cópia temporária do auxiliar. A alternativa de adicionar opções de falha ao instalador real introduziria comportamento desnecessário. Para desfazer, retirar o fluxo remocao-dev e o ensaio W10_CancelamentoAntesDeRemover, mantendo o verificador de sequência e as provas.
 - Conferir novamente o estado ao fim do inventário DEV porque o primeiro resultado pode estar desatualizado. Não alterar o controle administrativo ou a capacidade de remover o aplicativo. Reverter 52c50ad reabre os casos de inventário inconsistente.
 - Medir quadros do vídeo público e estabilidade da página do PDF em navegador descartável. Uma tela de login não basta. O fluxo W02_DrivePublico aceita apenas o endereço da pasta pública sem parâmetros, informado no disparo. Não salvar chave, nomes, mídia ou credenciais. A entrada opcional fica separada dos testes gerais. Se a pasta sair do ar, usar outro controle público autorizado e registrar a mudança.
+## 19/12/2026 · P3 · Piloto Firefox
+
+O usuário autorizou testar uma extensão adicional no Firefox descartável do Actions. Usar perfil temporário e lista de teste, sem transmitir histórico, sem instalação pessoal ou integração de produção. A prova inicial usa uma cópia da sessão em andamento; alterações posteriores da lista e da agenda exigem sincronização antes da entrega.
+

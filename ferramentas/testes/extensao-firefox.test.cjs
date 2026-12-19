@@ -1,0 +1,47 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+
+function iniciar(ms = 5000) {
+  const contexto = {
+    URL, agora: 0, performance: {now: () => contexto.agora},
+    sessao: {restanteMs: ms, dominios: ['example.org', 'mdn.github.io']}
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../windows/ExtensaoFirefox/regras.js'), 'utf8'), contexto);
+  return contexto;
+}
+
+test('domínio e subdomínio, sem atingir sufixos semelhantes ou o Drive', () => {
+  const { bloqueia } = iniciar();
+  assert.ok(bloqueia('https://example.org:8443/'));
+  assert.ok(bloqueia('https://a.EXAMPLE.org./'));
+  for (const url of ['https://drive.google.com/?url=example.org', 'https://outroexample.org',
+    'https://example.org.test', 'about:blank', 'blob:https://drive.google.com/id', ''])
+    assert.equal(bloqueia(url), false);
+});
+
+test('libera no limite e ignora duração ausente ou negativa', () => {
+  const c = iniciar();
+  c.agora = 4999;
+  assert.ok(c.bloqueia('https://example.org/'));
+  c.agora = 5000;
+  assert.equal(c.bloqueia('https://example.org/'), false);
+  for (const ms of [null, -1, Infinity, NaN])
+    assert.equal(iniciar(ms).bloqueia('https://example.org/'), false);
+});
+
+test('pausa mídia do domínio ou da página bloqueada e preserva outros vídeos', () => {
+  const c = iniciar();
+  const video = { currentSrc: 'https://mdn.github.io/flower.webm', pause() { this.pausas++; }, pausas: 0 };
+  c.pausar(video, 'https://example.net');
+  assert.equal(video.pausas, 1);
+  video.currentSrc = 'blob:https://example.org/id';
+  c.pausar(video, 'https://example.org');
+  assert.equal(video.pausas, 2);
+  c.pausar(video, 'https://drive.google.com/');
+  c.agora = 5000;
+  c.pausar(video, 'https://example.org');
+  assert.equal(video.pausas, 2);
+});
