@@ -349,7 +349,72 @@ def alarm():
     assert blocked
 
 
-scenario = {"offline": offline, "rede": lambda: offline(False), "agenda": alarm,
+def vpn_dialog(name, accept):
+    labels = ("OK", "Allow", "Permitir") if accept else ("Cancel", "Cancelar")
+
+    def button():
+        return next((n for n in nodes() if n.get("package") == "com.android.vpndialogs"
+                     and n.get("enabled") == "true" and n.get("text") in labels), None)
+
+    wait(lambda: button() is not None)
+    photo(name)
+    target = button()
+    assert target is not None, "diálogo oficial desapareceu antes da decisão"
+    tap(target)
+    log(f"{name}: {target.get('text')}")
+
+
+def exchange():
+    # AVD próprio, sem appops de VPN pré-concedido e sem a Acessibilidade do Foco.
+    def other():
+        return "192.0.2.2/" in sh("ip -4 addr show")
+
+    def allowed():
+        return "ACTIVATE_VPN: allow" in sh("appops get " + pkg + " ACTIVATE_VPN")
+
+    assert not allowed() and not vpn() and not other()
+    sh("pm grant " + pkg + " android.permission.POST_NOTIFICATIONS")
+    sh("am start -W -n br.foco.alvo/.ConsentimentoAlvo")
+    vpn_dialog("01-ativar-alvo", True)
+    wait(other)
+    log("VPN do alvo ativa sem rotas")
+    sh("am start -W -n " + main)
+    click("VPN: verificar se necessário")
+    for accept in (False, True):
+        if accept:
+            click("VPN: pendente")
+        wait(lambda: any("substituir uma VPN" in n.get("text", "") for n in nodes()))
+        assert other() and not vpn()
+        photo("04-aviso" if accept else "02-aviso")
+        click("Continuar para VPN")
+        vpn_dialog("05-aceitar" if accept else "03-recusar", accept)
+        if not accept:
+            wait(lambda: any(n.get("text") == "VPN: pendente" for n in nodes()))
+            assert other() and not vpn() and not allowed()
+            assert sh("run-as " + pkg + " sh -c '[ ! -e files/sessao.json ] && echo ausente'") == "ausente"
+            log("recusa manteve a outra VPN e não iniciou sessão")
+    wait(lambda: allowed() and not other())
+    assert not vpn(), "autorizar não equivale a iniciar sessão"
+    log("troca autorizada pelo sistema; sessão ainda não iniciada")
+    sh(f"am start -W -n {main} --ei sessao_min 1 --es bloquear_extra instagram.com")
+    wait(vpn)
+    assert not other() and state()["duracaoSegundos"] == 60
+    wait(lambda: resolves("example.com"))
+    assert "unknown host" in sh("ping -c 1 -W 2 instagram.com 2>&1")
+    log("Foco ativo com DNS seletivo")
+    photo("06-foco-ativo")
+    wait(lambda: not vpn(), 85)
+    end = dt.datetime.fromisoformat(state()["fimUtc"].replace("Z", "+00:00")).timestamp()
+    assert end - 5 <= int(sh("date +%s")) <= end + 30
+    assert resolves("instagram.com") and resolves("example.com")
+    for _ in range(3):
+        time.sleep(5)
+        assert not vpn() and not other()
+    photo("07-fim")
+    log("R4: DNS livre e três amostras sem reabertura em 15 s")
+
+
+scenario = {"troca": exchange, "offline": offline, "rede": lambda: offline(False), "agenda": alarm,
             "painel": lambda: offline(False, panel=True)}[sys.argv[2]]
 try:
     scenario()

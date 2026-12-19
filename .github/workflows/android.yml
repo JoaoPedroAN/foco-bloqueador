@@ -101,7 +101,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prova: [emulador, offline, rede, agenda, painel]
+        prova: [emulador, offline, rede, agenda, painel, troca]
     defaults:
       run:
         working-directory: android
