@@ -103,10 +103,12 @@ public class PoliticasSistemaTestes
             return await EnviarAsync(metodo, parametros, cts.Token);
         }
 
-        public async Task<JsonElement> EnviarAsync(string metodo, object? parametros, CancellationToken ct)
+        public async Task<JsonElement> EnviarAsync(string metodo, object? parametros, CancellationToken ct, string? sessionId = null)
         {
             var id = Interlocked.Increment(ref _seq);
-            var payload = JsonSerializer.Serialize(new { id, method = metodo, @params = parametros ?? new { } });
+            var payload = sessionId == null
+                ? JsonSerializer.Serialize(new { id, method = metodo, @params = parametros ?? new { } })
+                : JsonSerializer.Serialize(new { id, method = metodo, @params = parametros, sessionId });
             await _ws.SendAsync(Encoding.UTF8.GetBytes(payload), WebSocketMessageType.Text, true, ct);
 
             var buffer = new byte[64 * 1024];

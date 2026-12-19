@@ -10,6 +10,62 @@ public partial class ServicoSistemaTestes
     public Task P3_Chrome() => CicloChromium("chrome", Path.Combine(RaizDoRepositorio(), "chrome-win64", "chrome.exe"));
 
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public async Task P3_AplicativoWeb()
+    {
+        Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
+        const string manifestId = "https://mdn.github.io/pwa-examples/a2hs/index.html";
+        void Log(string msg) => File.AppendAllText(Path.Combine(PastaEvidencias!, "aplicativo.log"), msg + "\n");
+        await _s.UsarListaDeProducao();
+        await using var cdp = await CdpSessao.IniciarAsync(Path.Combine(RaizDoRepositorio(), "chrome-win64", "chrome.exe"), true);
+        Assert.True(EsperarAte(() => Process.GetProcessesByName("Foco.PonteFirefox").Length == 1, TimeSpan.FromSeconds(12)));
+        async Task<System.Text.Json.JsonElement> Enviar(string metodo, object pedido, string? sessao = null)
+        {
+            using var ct = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            var r = await cdp.EnviarAsync(metodo, pedido, ct.Token, sessao);
+            if (r.TryGetProperty("error", out var erro)) throw new InvalidOperationException($"{metodo}: {erro}");
+            return r.GetProperty("result");
+        }
+        await Enviar("PWA.install", new { manifestId, installUrlOrBundleUrl = manifestId });
+        try
+        {
+            await Enviar("PWA.getOsAppState", new { manifestId });
+            var alvo = (await Enviar("PWA.launch", new { manifestId })).GetProperty("targetId").GetString();
+            var sessao = (await Enviar("Target.attachToTarget", new { targetId = alvo, flatten = true })).GetProperty("sessionId").GetString();
+            async Task<bool> ExibeImagem() => (await Enviar("Runtime.evaluate", new
+            {
+                expression = "location.hostname==='mdn.github.io' && !!document.querySelector('img')?.naturalWidth",
+                returnByValue = true
+            }, sessao)).GetProperty("result").GetProperty("value").GetBoolean();
+            await Task.Delay(5000);
+            Assert.True(await ExibeImagem());
+            Log("Aplicativo instalado e aberto com imagem");
+            await _s.GarantirSessao();
+            var r = await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "Dominio", valor = "mdn.github.io" });
+            Assert.True(r.GetProperty("ok").GetBoolean());
+            await Task.Delay(3000);
+            var tentativa = await Enviar("Page.navigate", new { url = manifestId }, sessao);
+            await Task.Delay(2000);
+            var bloqueado = tentativa.TryGetProperty("errorText", out var tipo) && tipo.GetString() == "net::ERR_BLOCKED_BY_CLIENT";
+            var exibiu = await ExibeImagem();
+            Log($"interceptado={bloqueado} imagem durante={exibiu}");
+            await cdp.NavegarAsync("https://drive.google.com/robots.txt");
+            Assert.Contains("User-agent:", (await cdp.LerPaginaAsync()).Texto, StringComparison.OrdinalIgnoreCase);
+            await _s.EsperarSemBloqueioAsync();
+            await Task.Delay(4000);
+            await Enviar("Page.navigate", new { url = manifestId }, sessao);
+            await Task.Delay(4000);
+            Assert.True(await ExibeImagem());
+            Log("Drive na outra aba e aplicativo após o fim funcionaram");
+            Assert.True(bloqueado && !exibiu);
+        }
+        finally
+        {
+            await Enviar("PWA.uninstall", new { manifestId });
+            Log("Aplicativo removido");
+        }
+    }
+
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
     public Task P3_Edge() => CicloChromium("edge", Edge());
 
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
