@@ -1,0 +1,3 @@
+antes codigo=1 {"avanco_ms": 3017, "fase": "antes", "itens": 151, "login": false, "pasta_http": 200, "pdf_erro": "Error", "pdf_http": 200, "pdf_renderizado": false, "quadros": 91, "reproduziu": true, "videos": 39}
+durante codigo=1 {"avanco_ms": 3009, "fase": "durante", "itens": 151, "login": false, "pasta_http": 200, "pdf_erro": "Error", "pdf_renderizado": false, "quadros": 90, "reproduziu": true, "videos": 39}
+depois codigo=0 {"avanco_ms": 3009, "fase": "depois", "itens": 151, "login": false, "pasta_http": 200, "pdf_http": 200, "pdf_renderizado": true, "quadros": 90, "reproduziu": true, "videos": 39}

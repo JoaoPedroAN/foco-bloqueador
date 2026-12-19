@@ -19,7 +19,7 @@
 - [x] 1.5 Conferir permissões personalizadas, inclusive do processo, antes e depois.
 
 ## P2 · Preservar os estudos
-- [ ] 2.1 Provar reprodução de vídeo autorizado do Drive com avanço real do tempo.
+- [x] 2.1 Provar reprodução de vídeo autorizado do Drive com avanço real do tempo.
 - [ ] 2.2 Verificar plataformas de estudo em uso sem publicar dados privados.
 - [x] 2.3 Medir resolução e acesso seguro durante contenção e recuperação.
 - [ ] 2.4 Confirmar abertura e conteúdo de páginas permitidas antes, durante e depois.
@@ -78,3 +78,4 @@ Depois, em P2, obter vídeo de teste autorizado sem login ou informações pesso
 - [x] 2026-12-19 09:13 UTC · P2/P3 [50468937463](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50468937463) em d7e69ce, [quadros por navegador](evidencias/P3/50468937463.log). Chrome, Edge, Brave e Firefox reproduziram o exemplo MDN antes, com lista ativa permitida e depois. Após incluir o domínio, tanto o vídeo já carregado quanto nova URL avançaram nos quatro. Diagnóstico reprovado. O usuário forneceu PDF e pasta públicos. Próximo passo testar anonimamente no Drive, sem guardar nomes, link de pasta ou conteúdo.
 - [x] 2026-12-19 09:14 UTC · 4.2 [50469194072](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50469194072) em 52c50ad, artefato 17302870624. [Dois ciclos concluídos e comparação limpa](evidencias/P4/50469194072.log). P2 preparado W02_DrivePublico, selecionável separadamente por exigir URL pública de pasta como entrada do Actions. Exige PDF renderizado e vídeo avançando nas três fases. Só publicar métricas anônimas. Próximo passo executar com os dois controles fornecidos pelo usuário.
 - [x] 2026-12-19 09:16 UTC · 3.1 Preparado controle paralelo de perfil novo sem visita anterior ao servidor de vídeo, na mesma sessão dos quatro perfis antigos. Exigir reprodução após expiração nos oito perfis. Próximo passo rodar W02_VideoNosQuatro e confrontar com 50468937463. Drive sem chave em 50469627607.
+- [x] 2026-12-19 09:19 UTC · 2.1 [50469627607](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50469627607) em bb166b4, artefato 17302318146. [Métricas](evidencias/P2/50469627607.log). Sem chave e sem login, vídeo do Drive avançou 3017/3009/3009 ms e 91/90/90 quadros antes/durante/depois. PDF com erro antes e durante, renderizado depois. Run global reprovado. Próximo passo registrar falhas de navegação e esperar estabilidade do visualizador, sem aceitar só resposta 200.
