@@ -262,6 +262,46 @@ public class EndurecimentoSistemaTestes : IClassFixture<ServicoFixture>
         return bytes;
     }
 
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool SetKernelObjectSecurity(SafeProcessHandle processo, uint info, byte[] dados);
+
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public async Task W08_PermissoesPersonalizadas()
+    {
+        Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
+        await _s.UsarListaDeProducao();
+        var pid = _s.Pid();
+        using var processo = OpenProcess(0x60000, false, pid); // ler e restaurar a DACL no mesmo objeto DEV
+        Assert.False(processo.IsInvalid);
+        var inicial = Dacl(processo);
+        var descritor = new RawSecurityDescriptor(inicial, 0);
+        var acl = descritor.DiscretionaryAcl!;
+        // Entrada redundante de leitura para o próprio SYSTEM. Não restringe nenhum usuário.
+        acl.InsertAce(acl.Count, new CommonAce(AceFlags.None, AceQualifier.AccessAllowed, 0x20000,
+            new System.Security.Principal.SecurityIdentifier("S-1-5-18"), false, null));
+        var bytes = new byte[descritor.BinaryLength];
+        descritor.GetBinaryForm(bytes, 0);
+        try
+        {
+            Assert.True(SetKernelObjectSecurity(processo, 4, bytes));
+            var personalizada = Dacl(processo);
+            Assert.False(inicial.AsSpan().SequenceEqual(personalizada));
+            await _s.GarantirSessao();
+            Assert.True(EsperarAte(() => !Dacl(processo).AsSpan().SequenceEqual(personalizada), TimeSpan.FromSeconds(15)));
+            await _s.EsperarSemBloqueioAsync();
+            Assert.True(EsperarAte(() => !File.Exists(CaminhoManifesto), TimeSpan.FromSeconds(20)));
+            Assert.Equal(pid, _s.Pid());
+            Assert.Equal(personalizada, Dacl(processo));
+        }
+        finally
+        {
+            Assert.True(SetKernelObjectSecurity(processo, 4, inicial));
+            Assert.Equal(inicial, Dacl(processo));
+        }
+        File.WriteAllText(Path.Combine(PastaEvidencias!, "permissoes.log"),
+            "Mesmo processo DEV. Permissões personalizadas alteradas na sessão e idênticas após expirar. Referência inicial reposta e conferida.");
+    }
+
     [FatoSistema, Trait("Categoria", "Sistema")]
     public async Task Fim_RemoveTodasAsProtecoes()
     {
