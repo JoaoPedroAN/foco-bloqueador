@@ -2,11 +2,12 @@
 
 ## Execução 01 — estabilidade e liberação (base 455aadb)
 
-**Regra atual:** pedir autorização antes de publicar; a autorização geral anterior não vale como consentimento para novos pushes. Usar commits por etapa e branch separada para mudanças grandes. Não integrar sem revisão. Somente Actions descartável. A05, PROD e A07 continuam suspensas.
+**Regra atual:** pushes de trabalho anonimizados autorizados nas branches de desenvolvimento, sem force push. Mudanças grandes em branch própria. Não atualizar a principal sem nova autorização após validação e revisão. Somente Actions descartável. A05, PROD e A07 continuam suspensas.
 
 - [x] Criar `android-estabilidade-01` com código e suíte idênticos aos de 6b2b5c2. Apenas incluir a branch no filtro da CI para obter a linha de base.
-- [ ] Executar toda a suíte antes da implementação, registrar falhas, ignorados e evidências.
-- [ ] Definir cenário ideal, exemplo de sucesso e critérios de falha para expiração, relógio, reboot e retorno de rede.
+- [ ] [Suíte inicial 315c80a](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50479408668) disparada antes das alterações. Registrar falhas, ignorados e evidências.
+- [x] Cenário ideal R4: às 10:00 confirmar quatro minutos sem internet. Voltar à rede às 10:02: o fim continua 10:04. Se às 10:04 a expiração for constatada pelo contador ou pela rede, nem relógio local atrasado, perda de internet ou nova leitura do arquivo podem devolver minutos. Sem agenda ativa, DNS e alvo livres; falha se surgir novo bloqueio ou se o prazo for estendido. Não inferir desligamento de túnel que nunca voltou. Separar telemetria de boot do cálculo de prazo.
+- [ ] Capturar relatório Gradle real vermelho e verde, painel de confirmação, contagem e app-alvo livre. Guardar artefatos no Actions; não publicar capturas brutas no Git.
 - [ ] Escrever regressão, comprovar RED pela causa esperada, corrigir e rodar a suíte integral sem afrouxar testes.
 - [ ] Registrar SHA, runs e riscos para outra IA. Rodadas independentes de revisão e correção dos problemas graves/maiores ainda pendentes.
 - [ ] Reportar etapa 1 antes de avançar: 2 VPN, 3 agenda, 4 painel, 5 navegadores, 6 manutenção.
