@@ -29,6 +29,11 @@ function Get-FocoResumo {
 # Um inventário externo pode demorar vários segundos.
 function Test-FocoInventarioEstavel {
     param($StatusInicial, [scriptblock]$ConsultarNovamente)
-    return ($StatusInicial.ativa -is [bool] -and !$StatusInicial.ativa -and
-        !$StatusInicial.corrompida -and !$StatusInicial.soAgenda -and !$StatusInicial.dnsIncompleto)
+    foreach ($momento in 'antes','depois') {
+        $estadoAtual = if ($momento -eq 'antes') { $StatusInicial } else { & $ConsultarNovamente }
+        foreach ($campo in 'ativa','corrompida','soAgenda','dnsIncompleto') {
+            if ($estadoAtual.$campo -isnot [bool] -or $estadoAtual.$campo) { return $false }
+        }
+    }
+    return $true
 }

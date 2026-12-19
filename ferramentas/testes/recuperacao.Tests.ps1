@@ -59,5 +59,5 @@ foreach ($campo in 'ativa','corrompida','soAgenda','dnsIncompleto') {
     }
 }
 if (!(Test-FocoInventarioEstavel (New-FocoStatusSimulado) { New-FocoStatusSimulado })) { throw 'Estado normal recusado' }
-if ($falhas.Count) { throw "Inventários indevidamente aceitos ($($falhas.Count)): $($falhas -join ', ')" }
-'25 casos de consistência do inventário passaram'
+if ($falhas.Count) { throw "Inventarios indevidamente aceitos ($($falhas.Count)): $($falhas -join ', ')" }
+'25 casos de consistencia do inventario passaram'

@@ -103,7 +103,8 @@ function Invoke-RecuperacaoDev {
             throw 'Instalação incompleta'
         }
         $estado.Residuos = @($estado.Residuos | Where-Object { $_ -notin 'Servico','Instalador' })
-        if (!$r.status.dnsIncompleto -and (Compare-FocoEstado $baseLimpa $estado) -eq 0) { break }
+        if ((Compare-FocoEstado $baseLimpa $estado) -eq 0 -and
+            (Test-FocoInventarioEstavel $r.status { (Invoke-FocoDev @{cmd='status'}).status })) { break }
         if ([DateTime]::UtcNow -gt $limite) { throw 'Limpeza pendente' }
         Start-Sleep -Seconds 2
     } while ($true)
