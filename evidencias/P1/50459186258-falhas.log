@@ -1,0 +1,22 @@
+  Failed Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ReiniciadoComSessaoAtiva_ReaplicaBloqueio [10 s]
+  Error Message:
+   System.IO.IOException : The process cannot access the file 'C:\Windows\system32\drivers\etc\hosts' because it is being used by another process.
+  Stack Trace:
+     at System.IO.Strategies.OSFileStreamStrategy..ctor(String path, FileMode mode, FileAccess access, FileShare share, FileOptions options, Int64 preallocationSize, Nullable`1 unixCreateMode)
+   at System.IO.Strategies.FileStreamHelpers.ChooseStrategyCore(String path, FileMode mode, FileAccess access, FileShare share, FileOptions options, Int64 preallocationSize, Nullable`1 unixCreateMode)
+   at System.IO.StreamReader.ValidateArgsAndOpenPath(String path, Int32 bufferSize)
+   at System.IO.File.ReadAllText(String path, Encoding encoding)
+   at Foco.Sistema.Testes.ServicoSistemaTestes.<>c__DisplayClass28_0.<Servico_ReiniciadoComSessaoAtiva_ReaplicaBloqueio>b__1() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoSistemaTestes.cs:line 299
+   at Foco.Sistema.Testes.ProvasDoRunner.EsperarAte(Func`1 condicao, TimeSpan limite, Int32 passoMs) in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ProvasDoRunner.cs:line 70
+   at Foco.Sistema.Testes.ServicoSistemaTestes.Servico_ReiniciadoComSessaoAtiva_ReaplicaBloqueio() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\ServicoSistemaTestes.cs:line 297
+  Failed Foco.Sistema.Testes.EndurecimentoSistemaTestes.Fim_RemoveTodasAsProtecoes [1 m 5 s]
+  Error Message:
+   Assert.Equal() Failure: Collections differ
+                      ↓ (pos 3)
+Expected: [···, 0, 4, 128, 0, 0, ···]
+Actual:   [···, 0, 4, 144, 0, 0, ···]
+                      ↑ (pos 3)
+  Stack Trace:
+     at Foco.Sistema.Testes.EndurecimentoSistemaTestes.Fim_RemoveTodasAsProtecoes() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\EndurecimentoSistemaTestes.cs:line 301
+   at Foco.Sistema.Testes.EndurecimentoSistemaTestes.Fim_RemoveTodasAsProtecoes() in D:\a\foco-bloqueador\foco-bloqueador\windows\Foco.Sistema.Testes\EndurecimentoSistemaTestes.cs:line 318
+--- End of stack trace from previous location ---

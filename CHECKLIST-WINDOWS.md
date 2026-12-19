@@ -16,7 +16,7 @@
 - [x] 1.2 Testar registros danificados ou ausentes, sem substituir escolhas posteriores.
 - [ ] 1.3 Comparar originais de rede e arquivo de endereços antes/depois, inclusive edição legítima.
 - [x] 1.4 Simular interrupções durante gravação e recuperação e repetir após reinício do aplicador.
-- [x] 1.5 Conferir permissões personalizadas, inclusive do processo, antes e depois.
+- [ ] 1.5 Conferir permissões personalizadas, inclusive do processo, antes e depois.
 
 ## P2 · Preservar os estudos
 - [ ] 2.1 Provar reprodução de vídeo autorizado do Drive com avanço real do tempo.
@@ -59,3 +59,4 @@
 - [x] 2026-12-19 07:37 · 1.2 e 1.4 fechados no escopo simulado dos 66 testes. 3.2 medição concluída com desvio de DoH confirmado, sem liberação. 3.3 preparado W09_GoogleNaMesmaAba, exigindo seleção editável antes, filtro obrigatório durante e mesma seleção depois. Aguardar 50460562280 do Brave e disparar o caso Google.
 - [x] 2026-12-19 07:42 · 3.1 [50460562280](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50460562280) em 52db13b, artefato 17297934461. [Repetição](evidencias/P3/50460562280/). Brave 11,708 s, Chrome 11,525 s e Edge 11,581 s. Atraso do Brave não reproduzido agora, sem comprovação de correção. Firefox continuou acessível durante bloqueio. Remoção confirmada em 1060 ms.
 - [x] 2026-12-19 07:42 · 3.3 [50460848818](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50460848818) em 464d8d2, artefato 17299225362. [Capturas e log](evidencias/P3/50460848818/) do Google na mesma aba confirmam Blur → filtragem obrigatória → Blur editável. Bing completou Moderate → Strict → Moderate em 50459802707 mas variou historicamente. Medição feita, estabilidade não comprovada. Próximo passo conferir Windows 50459186258, inclusive instalações disponíveis da loja e remocao-dev.log.
+- [x] 2026-12-19 07:51 · P1 reaberta. [50459186258](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50459186258) em 889f036, 603 unidades, 30/32 sistema. [Falhas](evidencias/P1/50459186258-falhas.log) na leitura concorrente do hosts e DACL ainda diferente após sumirem os arquivos. Cinco remoções com ausência confirmada, conferência final limpa. Nenhum app alvo da loja disponível. Exigir que a leitura ocupada nunca valide o marcador e que a espera de limpeza só termine com permissões originais idênticas no mesmo processo. Próximo passo corrigir sincronização dos testes e repetir Windows integral.
