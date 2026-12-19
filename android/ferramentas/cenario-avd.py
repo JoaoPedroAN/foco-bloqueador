@@ -277,7 +277,40 @@ def worker_time():
     return float(matches[-1]) if matches else None
 
 
-def alarm():
+def saver_active():
+    power = sh("dumpsys power")
+    (out / "energia.txt").write_text(power)
+    return bool(re.search(r"(?:mFullEnabled(?:Raw)?|full_enabled|mLowPowerModeEnabled|mBatterySaverEnabled)[:= ]+true\b", power))
+
+
+def retry_after_boot(original, end):
+    # O processo novo não pode usar o cache anterior. Não disparar o Worker por shell.
+    wait(lambda: "Agenda ilegível" in logs(), 60)
+    assert not vpn()
+    for attempt, limit in [(0, 1200), (1, 180)]:
+        until = time.monotonic() + limit
+        while f"Worker tentativa={attempt} resultado=REPETIR" not in logs():
+            assert not vpn() and time.monotonic() < until, f"tentativa {attempt} ausente ou VPN indevida"
+            time.sleep(5)
+        log(f"falha de leitura: tentativa={attempt} resultado=REPETIR")
+    assert int(sh("date +%s")) >= end and not vpn()
+    assert sh(f"run-as {pkg} cat files/agenda.json") == "{"
+    adb("shell", f"run-as {pkg} mv files/agenda.teste files/agenda.json")
+    assert json.loads(sh(f"run-as {pkg} cat files/agenda.json")) == original
+    wait(lambda: "Worker tentativa=2 resultado=OCIOSA" in logs(), 240)
+    assert "resultado=SOLICITADA" not in logs()
+    for _ in range(3):
+        time.sleep(5)
+        assert not vpn()
+    assert resolves("example.com") and resolves("instagram.com")
+    log("tentativa=2 OCIOSA após restauração fora da janela; DNS livre")
+    sh("am start -W -n br.foco.alvo/.AlvoActivity")
+    time.sleep(3)
+    assert "br.foco.alvo/" in sh("dumpsys activity activities | grep topResumedActivity")
+    photo("releitura-livre")
+
+
+def alarm(economy=False, retry=False):
     prepare()
     sh("appops set " + pkg + " SCHEDULE_EXACT_ALARM allow")
     prepare_list()
@@ -304,10 +337,23 @@ def alarm():
     log(f"Worker inicial epoch={first}")
     (out / "antes-boot.txt").write_text(logs())
     assert not vpn()
+    if retry:
+        original = json.loads(sh(f"run-as {pkg} cat files/agenda.json"))
+        assert original["regras"]
+        adb("shell", f"run-as {pkg} mv files/agenda.json files/agenda.teste")
+        adb("shell", f"echo '{{' | run-as {pkg} tee files/agenda.json")
     boot()
     wait(lambda: "evento=android.intent.action.BOOT_COMPLETED" in logs(), 45)
     assert not vpn()
     log("reboot antes da janela")
+    if retry:
+        return retry_after_boot(original, end)
+    if economy:
+        adb("shell", "dumpsys battery unplug")
+        adb("shell", "cmd power set-mode 1")
+        wait(saver_active)
+        log("economia de bateria confirmada antes da janela")
+        photo("economia")
     wait(vpn, 210)
     assert start - 5 <= int(sh("date +%s")) <= start + 30
     assert "evento=alarme" in logs()
@@ -321,6 +367,10 @@ def alarm():
         blocked = False
         log("bloqueio ausente, prosseguindo até expiração")
     photo("agenda-bloqueio")
+    selective = resolves("example.com") and not resolves("instagram.com")
+    log(f"DNS seletivo durante janela={selective}")
+    if economy:
+        assert saver_active()
     wait(lambda: not vpn(), 330)
     assert end - 5 <= int(sh("date +%s")) <= end + 30
     wait(lambda: logs().count("evento=alarme") >= 2)
@@ -330,6 +380,9 @@ def alarm():
     time.sleep(3)
     assert "br.foco.alvo/" in sh("dumpsys activity activities | grep topResumedActivity")
     photo("agenda-livre")
+    if economy:
+        assert saver_active()
+        log("economia confirmada após liberação; observar Worker sem forçar execução")
     # Não disparar o trabalho por comando. Aguardar o agendamento real após o boot.
     due = first + 900
     try:
@@ -346,6 +399,9 @@ def alarm():
         (out / "worker.txt").write_text(sh("dumpsys jobscheduler | grep -i -C 3 br.foco.bloqueador.dev"))
     time.sleep(5)
     assert not vpn() and resolves("instagram.com")
+    if economy:
+        assert saver_active()
+    assert selective
     assert blocked
 
 
@@ -419,6 +475,8 @@ def exchange():
 
 
 scenario = {"troca": exchange, "offline": offline, "rede": lambda: offline(False), "agenda": alarm,
+            "economia": lambda: alarm(True),
+            "releitura": lambda: alarm(retry=True),
             "painel": lambda: offline(False, panel=True)}[sys.argv[2]]
 try:
     scenario()
@@ -430,5 +488,7 @@ except Exception:
     photo("erro")
     raise
 finally:
+    if sys.argv[2] == "economia":
+        sh("cmd power set-mode 0; dumpsys battery reset")
     (out / "eventos.txt").write_text(logs())
     (out / "rotas.txt").write_text(sh("ip route show table all"))

@@ -5,7 +5,8 @@
 - [x] Branch `android-agenda-03` isolada; só filtro da CI e checklist. Preservar A05, PROD e A07 suspensas, sem merge, somente Actions.
 - [ ] [Base integral 31d6203](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50511464979) em execução.
 - [x] Caso ideal: agenda de domingo 23:58 a segunda 00:05. Se a leitura falhar às 23:59, não apagar horários, cancelar verificações nem pedir VPN com dados incertos. Recuperar a leitura no mesmo processo; se a nova tentativa chegar às 00:05, ficar ocioso mesmo com hora local atrasada e rede correta. Após duas repetições, a terceira falha encerra a tentativa. Redução pendente e sessão manual não devem alterar o fim uma da outra. No AVD, provar separadamente a janela real de cinco minutos após Home e reboot, DNS, alvo livre e ciclo ocioso; comparar com economia de bateria.
-- [ ] Regressão RED, correção, suíte final, capturas e entrega independente. Ver §3 A08. Não confundir Worker ocioso com recuperação.
+- [x] [RED 7c34735](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50511940957) JVM DEV 259 passaram, 2 falharam, 0 ignorados. Controle não relê arquivo recuperado e permite sobrescrever JSON inválido. Virada com redução e repetição na expiração passaram, compartilhados 31/31. PNG e XML `agenda-Dev`. PROD e AVD não executados. Base JVM 513 passaram, 0 falharam, 1 ignorado.
+- [ ] Provas adicionais em AVDs separados: economia de bateria e releitura após falha injetada no arquivo DEV de teste antes do reboot. Não forçar Worker. Corrigir, repetir suíte integral, conferir capturas e entregar para revisão.
 
 ## Execução 02 — VPN e internet (base f6f23bf)
 
