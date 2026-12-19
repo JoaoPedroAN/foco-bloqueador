@@ -137,3 +137,4 @@ Ordem solicitada pelo usuário, sem pausas intermediárias. Retomar pelo diário
 
 - 16:34 UTC · 1 · Teste de permissões: 6 verdes e 1 vermelho (falta gerar o manifesto a partir da lista). Gerar as permissões só para os domínios explícitos e os dois controles, sem pedir acesso geral aos sites.
 - 16:35 UTC · 1 · 7/7 JS após 987bcba. `node ferramentas/extensao.cjs firefox` gera pacote com os 32 domínios da lista, subdomínios e dois controles. A ponte decide quais estão ativos. Sites personalizados fora das permissões e listas externas seguem a cargo do Windows. Provar navegação em quatro destinos reais no Actions.
+- 16:37 UTC · 2 · Provas separadas `P3_ExtensaoFirefox` (duas sessões, troca da lista, agenda DEV atravessando a meia-noite, sobreposição, liberação e nova janela) e `P3_YouTubeFirefox` (controle público com quadros reais, sem login). Conferir também 50511884394 (queda), 50511884358 (transportes) e 50511884369 (busca) em 9fa3190.

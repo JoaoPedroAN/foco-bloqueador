@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Foco.Nucleo;
 using Foco.Servico;
 using static Foco.Sistema.Testes.ProvasDoRunner;
 
@@ -11,6 +12,51 @@ public partial class ServicoSistemaTestes
 
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
     public Task P3_QuedaFirefox() => VerificarExtensaoAsync(true);
+
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public async Task P3_YouTubeFirefox()
+    {
+        Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
+        var pasta = Directory.CreateTempSubdirectory("foco-yt-");
+        try
+        {
+            await _s.UsarListaDeProducao();
+            var exe = Path.Combine(Assert.Single(AplicadorPoliticas.LocalizarDiretoriosFirefoxInstalados()), "firefox.exe");
+            await using var ff = await FirefoxBidi.IniciarAsync(exe, pasta.FullName);
+            await ff.InstalarPilotoAsync(Path.Combine(RaizDoRepositorio(), "extensao-firefox"));
+            await ff.NavegarAsync("https://www.youtube.com/watch?v=M7lc1UVf-VE");
+            Task<string?> Js(string js) => ff.AvaliarTextoAsync(js, default);
+            async Task<int> Medir(string fase)
+            {
+                await Js("document.querySelector('video')?.play().catch(()=>{}); 'ok'");
+                await Task.Delay(1500);
+                var antes = int.Parse((await Js("String(window.quadros)"))!);
+                await Task.Delay(3500);
+                var depois = int.Parse((await Js("String(window.quadros)"))!);
+                File.AppendAllText(Path.Combine(PastaEvidencias!, "youtube.log"), $"{fase}: {antes} → {depois}\n");
+                Assert.Equal("true", await Js("String(!!window.v && v === document.querySelector('video') && v.isConnected)"));
+                return depois - antes;
+            }
+            await Task.Delay(5000);
+            await Js("""
+                window.quadros=0; window.v=document.querySelector('video');
+                function contar(){window.quadros++; v.requestVideoFrameCallback(contar);}
+                if(v){v.muted=true; v.requestVideoFrameCallback(contar);} 'ok'
+                """);
+            Assert.True(await Medir("antes") >= 5, "Sem reprodução pública de controle");
+            await _s.GarantirSessao();
+            await Task.Delay(2500);
+            Assert.Equal(0, await Medir("durante"));
+            Assert.Equal("true", await Js("String(v.paused)"));
+            await _s.EsperarSemBloqueioAsync();
+            Assert.True(await Medir("depois") >= 5);
+        }
+        finally
+        {
+            await _s.EsperarSemBloqueioAsync();
+            await ExcluirPerfisAsync(pasta);
+        }
+    }
 
     // Somente o auxiliar descartável deste ensaio. O serviço DEV e o Firefox continuam rodando.
     private static FileStream InterromperPonteDoEnsaio()
@@ -172,6 +218,71 @@ public partial class ServicoSistemaTestes
             Assert.False((await _s.Status()).GetProperty("ativa").GetBoolean());
             await Video("depois");
             await Drive("depois");
+            if (!interromper)
+            {
+                // Segunda sessão, agora sem os dois domínios incluídos na anterior.
+                await _s.UsarListaDeProducao();
+                var arquivo = Path.Combine(ConfigServico.Dev.PastaDados, "hora-agenda-dev.txt");
+                var noite = new DateTimeOffset(new DateTime(2026, 12, 20, 22, 0, 0, DateTimeKind.Local));
+                void Hora(int minutos)
+                {
+                    File.WriteAllText(arquivo + ".tmp", noite.AddMinutes(minutos).ToString("o"));
+                    File.Move(arquivo + ".tmp", arquivo, true);
+                }
+                async Task Conferir(string fase)
+                {
+                    var aviso = new Uri(await ff.EmNovaAbaAsync("https://www.instagram.com/"));
+                    Assert.Equal("moz-extension", aviso.Scheme);
+                    Assert.Equal("/bloqueado.html", aviso.AbsolutePath);
+                    var antes = int.Parse((await Js("String(window.quadros)"))!);
+                    await Task.Delay(1200);
+                    Assert.True(int.Parse((await Js("String(window.quadros)"))!) >= antes + 5);
+                    Log($"{fase}: Instagram interceptado, vídeo permitido avançou");
+                }
+                try
+                {
+                    Hora(-1);
+                    var agenda = await _s.Enviar(new { cmd = "salvar-agenda", horarios = new[] { new Horario([7], "22:00", "06:00", true) } });
+                    Assert.True(agenda.GetProperty("ok").GetBoolean());
+                    await _s.GarantirSessao();
+                    await Task.Delay(2500);
+                    await Conferir("segunda sessão manual");
+                    Hora(0);
+                    await Task.Delay(6000);
+                    Assert.True((await _s.Status()).GetProperty("restanteSegundos").GetDouble() > 60);
+                    await Conferir("sobreposição");
+                    Assert.True(EsperarAte(() => _s.Status().GetAwaiter().GetResult().GetProperty("soAgenda").GetBoolean(),
+                        TimeSpan.FromSeconds(75)));
+                    await Conferir("só agenda");
+                    await Adicionar("example.org");
+                    await Task.Delay(2500);
+                    Assert.Equal("moz-extension", new Uri(await ff.EmNovaAbaAsync(NovaUrl(alvo))).Scheme);
+                    var relogio = Stopwatch.StartNew();
+                    Hora(480);
+                    await _s.EsperarSemBloqueioAsync(TimeSpan.FromSeconds(15));
+                    await ConferirLiberacao(navegador, alvo, relogio, TimeSpan.Zero, TimeSpan.FromSeconds(15), "agenda");
+                    await Drive("fim da agenda");
+                    // Repetir a janela isoladamente para provar o início automático.
+                    Hora(7 * 1440);
+                    Assert.True(EsperarAte(() => _s.Status().GetAwaiter().GetResult().GetProperty("soAgenda").GetBoolean(),
+                        TimeSpan.FromSeconds(15)));
+                    await Task.Delay(3000);
+                    Assert.Equal("moz-extension", new Uri(await ff.EmNovaAbaAsync(NovaUrl(alvo))).Scheme);
+                    Log("nova agenda: alvo interceptado");
+                }
+                finally
+                {
+                    Hora(7 * 1440 + 480);
+                    try
+                    {
+                        await _s.EsperarSemBloqueioAsync();
+                        Assert.True((await _s.Enviar(new { cmd = "salvar-agenda", horarios = Array.Empty<Horario>() })).GetProperty("ok").GetBoolean());
+                        Hora(8 * 1440 + 480);
+                        Assert.Empty((await _s.Enviar(new { cmd = "ler-agenda" })).GetProperty("agenda").GetProperty("Horarios").EnumerateArray());
+                    }
+                    finally { File.Delete(arquivo); }
+                }
+            }
         }
         finally
         {
