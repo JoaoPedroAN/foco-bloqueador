@@ -749,6 +749,56 @@ def browsers():
             server.shutdown()
 
 
+def brave_control(browser):
+    # Prova adicional, nunca substitui o erro da página externa.
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from threading import Thread
+
+    class Page(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(b'<meta name="viewport" content="width=device-width"><h1>Foco A04</h1>')
+
+    def visit(url):
+        adb("shell", f"am start -W -a android.intent.action.VIEW -d {url} -p {browser}")
+
+    def livre():
+        return any(n.get("package") == browser and n.get("text") == "Foco A04" for n in nodes())
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        adb("reverse", "tcp:8765", f"tcp:{server.server_port}")
+        try:
+            visit("http://127.0.0.1:8765/antes")
+            wait(livre)
+            assert not vpn()
+            photo("controle-01")
+            adb("shell", f"am start -W -n {main} --ei sessao_min 1")
+            wait(vpn)
+            visit("http://127.0.0.1:8765/durante")
+            wait(livre)
+            assert vpn() and resolves("example.com")
+            photo("controle-02")
+            visit("https://instagram.com/")
+            wait(lambda: any(n.get("package") == pkg and n.get("text", "").startswith("Bloqueado até") for n in nodes()))
+            assert vpn()
+            photo("controle-03")
+            wait(lambda: not vpn(), 85)
+            assert resolves("instagram.com") and resolves("example.com")
+            visit("https://instagram.com/")
+            wait(lambda: any(n.get("resource-id") == browser + ":id/url_bar" and "instagram.com" in n.get("text", "") for n in nodes()))
+            time.sleep(4)
+            photo("controle-04")
+            assert browser + "/" in sh("dumpsys activity activities | grep topResumedActivity") and not vpn()
+            log("Brave: controle local, tela Foco e retorno confirmados; falha externa mantida")
+        finally:
+            adb("reverse", "--remove", "tcp:8765")
+            server.shutdown()
+
+
 def external_browser():
     browser = {"samsung": "com.sec.android.app.sbrowser", "firefox": "org.mozilla.firefox",
                "edge": "com.microsoft.emmx", "brave": "com.brave.browser"}[sys.argv[2]]
@@ -777,7 +827,13 @@ def external_browser():
             tap(option)
         elif i in (3, 7):
             visit("example.com")
-    wait(rendered)
+    try:
+        wait(rendered)
+    except TimeoutError:
+        if browser == "com.brave.browser":
+            photo("falha-externa")
+            brave_control(browser)
+        raise
     photo("01-livre")
     adb("shell", f"am start -W -n {main} --ei sessao_min 1")
     wait(vpn)

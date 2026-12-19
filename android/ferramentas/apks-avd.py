@@ -59,14 +59,26 @@ def install(tmp, url):
     with file.open('rb') as stream:
         sha = hashlib.file_digest(stream, 'sha256').hexdigest()
     print('SHA256', sha, flush=True)
-    if name == 'edge' and url == urls[name][0] and sha != '146576a69fdfaefdcef7e3b7df37c7329549093774df2e782aac4fdeda794c2a':
-        raise ValueError('digest divergente do Edge')
-    if name == 'samsung' and url == urls[name][0] and sha != '7e0a2d9b02f6fc4f0d86aab894d6741a644cb17027415a2f94d4e8e6fba4e396':
-        raise ValueError('digest divergente do Samsung')
-    if name == 'firefox' and sha != '2a7e00a2707a011310eb1ceca8b8557b72d423ddeace27fc0f98b3086081d33a':
-        raise ValueError('digest divergente do arquivo Mozilla observado na CI')
-    if name == 'brave' and sha != '5fa7aaea5dbd53a69ae97e4dadc3af57d7772deac3fec933a7d7d93c218a7bec':
-        raise ValueError('digest divergente do release')
+    hashes = {
+        "edge": [
+            "146576a69fdfaefdcef7e3b7df37c7329549093774df2e782aac4fdeda794c2a",
+            "e785486a7d2675352f1a631b73219ecb20d01ff113969b8d2bad3f0623dfe0de",
+            "9f95df8705c12bfdfc5a119512d7086477205c8a0c71550155b1ed09305776b7",
+        ],
+        "samsung": [
+            "7e0a2d9b02f6fc4f0d86aab894d6741a644cb17027415a2f94d4e8e6fba4e396",
+            "b0196949a20e4e323995a2026bfaeb0ca29264517ab249bc84818bd491eb46c6",
+            "7bae4fa2df93dd7631f5e80d38f62643f2d35b83ba525eab773645e0ba8a1a1f",
+        ],
+        "firefox": [
+            "2a7e00a2707a011310eb1ceca8b8557b72d423ddeace27fc0f98b3086081d33a",
+        ],
+        "brave": [
+            "5fa7aaea5dbd53a69ae97e4dadc3af57d7772deac3fec933a7d7d93c218a7bec",
+        ],
+    }
+    if sha != hashes[name][urls[name].index(url)]:
+        raise ValueError('digest divergente do APK registrado na CI')
     files = [file]
     with zipfile.ZipFile(file) as z:
         if 'AndroidManifest.xml' not in z.namelist():

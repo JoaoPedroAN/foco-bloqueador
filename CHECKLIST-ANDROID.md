@@ -2,6 +2,8 @@
 
 ## Complemento 05 — APKs antes de 06
 
+- [x] 2471548 (50547817165): Samsung 31/30/28 rejeitados por ABI, Edge 159/157 sem split e 144 instalado mas parado na abertura. Firefox expõe `ADDRESSBAR_URL_BOX` sem prefixo, via descrição. Não ampliar leitura. Brave abriu example.com sem o título exigido; acrescentar controle local sem suprimir a falha externa. Fixar SHA das alternativas observadas.
+
 - [x] 3161d08 (50546506090): Edge 159 sem split, Samsung 31 ABI incompatível. Firefox 162.0.1: Example Domain antes/durante, erro de DNS em vez da tela Foco e barra não confirmada após expirar. Brave 1.101.67: diálogo de padrão impede navegação. Tentar versões alternativas assinadas, cancelar diálogo, capturar retorno antes da asserção. Sem alterar os critérios.
 
 - [x] 50545216008: quatro downloads verificados por apksigner, nenhuma instalação. Saída real `V2 Signer:` / `V3.0 Signer:`; diferenciar Source Stamp da loja, fixar os quatro arquivos por SHA-256. Base 50543452548: 21/21 instrumentados, offline passou, única falha externa `Trava_AbrirInfoDoApp_Fechada` (suspensa).
