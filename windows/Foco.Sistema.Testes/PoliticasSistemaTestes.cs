@@ -44,6 +44,7 @@ public class PoliticasSistemaTestes
         private readonly ClientWebSocket _ws = new();
         private readonly string _perfil;
         private int _seq;
+        internal Action<JsonElement>? MedirResposta { get; set; }
         public List<string> FalhasRede { get; } = [];
         public HashSet<string> DocumentosHttpOk { get; } = [];
         public Dictionary<string, int> DocumentosHttpStatus { get; } = [];
@@ -139,6 +140,8 @@ public class PoliticasSistemaTestes
                             DocumentosFalhas[fUrl] = textoErro;
                         }
                     }
+                    if (m == "Network.responseReceived" && MedirResposta != null)
+                        MedirResposta(doc.GetProperty("params").GetProperty("response"));
                     if (m == "Network.responseReceived" && doc.TryGetProperty("params", out var resposta)
                         && resposta.GetProperty("type").GetString() == "Document")
                     {

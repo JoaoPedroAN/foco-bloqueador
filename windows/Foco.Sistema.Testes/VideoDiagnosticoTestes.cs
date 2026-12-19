@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Foco.Servico;
 using static Foco.Sistema.Testes.PoliticasSistemaTestes;
 using static Foco.Sistema.Testes.ProvasDoRunner;
@@ -34,6 +35,20 @@ public partial class ServicoSistemaTestes
             };
         var leitores = Leitores(chrome, edge, brave, firefox);
         var falhas = new List<string>();
+        var pedidos = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+        void Observar(JsonElement resposta)
+        {
+            if (!resposta.TryGetProperty("url", out var u) || u.GetString() is not { } url
+                || !pedidos.TryGetValue(url, out var pedido)) return;
+            string Campo(string nome) => resposta.TryGetProperty(nome, out var v) &&
+                v.ValueKind is JsonValueKind.True or JsonValueKind.False or JsonValueKind.Number ? v.ToString() : "?";
+            lock (falhas)
+                File.AppendAllText(Path.Combine(PastaEvidencias!, "rede-video.log"),
+                    $"{pedido} http={Campo("status")} cache={Campo("fromCache")} disco={Campo("fromDiskCache")} " +
+                    $"reutilizada={Campo("connectionReused")} conexao={Campo("connectionId")}\n");
+        }
+        chrome.MedirResposta = edge.MedirResposta = brave.MedirResposta = Observar;
+        await firefox.ObservarRespostasAsync(Observar);
         async Task Medir(string fase, bool novo, bool deveTocar, Dictionary<string, Func<string, Task<string?>>>? outros = null)
         {
             var provas = await Task.WhenAll((outros ?? leitores).Select(async item =>
@@ -42,6 +57,7 @@ public partial class ServicoSistemaTestes
                 if (novo)
                 {
                     var url = $"{video}?teste={Guid.NewGuid():N}";
+                    pedidos[url] = $"{fase} {item.Key}";
                     await ler($$"""
                         (() => {
                           const v = document.createElement('video');
@@ -87,6 +103,8 @@ public partial class ServicoSistemaTestes
         await using var novoEdge = await CdpSessao.IniciarAsync(Edge());
         await using var novoBrave = await CdpSessao.IniciarAsync(br);
         await using var novoFirefox = await FirefoxBidi.IniciarAsync(ff, dir.FullName);
+        novoChrome.MedirResposta = novoEdge.MedirResposta = novoBrave.MedirResposta = Observar;
+        await novoFirefox.ObservarRespostasAsync(Observar);
         var novos = Leitores(novoChrome, novoEdge, novoBrave, novoFirefox);
         Assert.True(EstaBloqueado(host));
         await Task.WhenAll(Medir("nova-carga", true, false), Medir("perfil-novo", true, false, novos));

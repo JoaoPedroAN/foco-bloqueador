@@ -59,6 +59,15 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
         }
     }
 
+    private Action<JsonElement>? _medirResposta;
+
+    internal async Task ObservarRespostasAsync(Action<JsonElement> medir)
+    {
+        const string metodo = "session.subscribe";
+        ExigirSucesso(metodo, await EnviarAsync(metodo, new { events = new[] { "network.responseStarted" } }));
+        _medirResposta = medir;
+    }
+
     public Task<JsonElement> NavegarAsync(string url, CancellationToken ct = default) =>
         EnviarAsync("browsingContext.navigate", new { context = _contexto, url, wait = "complete" }, ct);
 
@@ -130,6 +139,9 @@ internal sealed class FirefoxBidi(Process processo) : IAsyncDisposable
 
             using var doc = JsonDocument.Parse(mensagem.ToArray());
             var resposta = doc.RootElement;
+            if (_medirResposta != null && resposta.TryGetProperty("method", out var evento)
+                && evento.GetString() == "network.responseStarted")
+                _medirResposta(resposta.GetProperty("params").GetProperty("response"));
             if (resposta.TryGetProperty("id", out var atual) && atual.GetInt32() == id)
                 return resposta.Clone();
         }
