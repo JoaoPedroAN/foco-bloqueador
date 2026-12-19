@@ -32,6 +32,8 @@ urls = {'edge': ['https://pool.apk.aptoide.com/appupdater/com-microsoft-emmx-440
         'samsung': ['https://pool.apk.aptoide.com/appupdater/com-sec-android-app-sbrowser-1310081502-77605750-bd05f275ccfe00d2a57db08195793541.apk'],
         'brave': ['https://github.com/brave/brave-browser/releases/download/v1.101.67/BraveMonox64.apk'],
         'firefox': ['https://archive.mozilla.org/pub/fenix/releases/162.0.1/android/fenix-162.0.1-android-x86_64/fenix-162.0.1.multi.android-x86_64.apk']}
+urls['edge'] += ['https://pool.apk.aptoide.com/appupdater/com-microsoft-emmx-434105323-77606320-f3528377693499b3bd5c412ad824d489.apk', 'https://pool.apk.aptoide.com/appupdater/com-microsoft-emmx-371911505-77904998-085661a3bceb47933125e80d80de3f4f.apk']
+urls['samsung'] += ['https://pool.apk.aptoide.com/appupdater/com-sec-android-app-sbrowser-1300527502-77939645-61f2c75ff8f76760a3bab0d090a99ff8.apk', 'https://pool.apk.aptoide.com/appupdater/com-sec-android-app-sbrowser-1280509502-73055332-a55bf9b25537b71364f2950b9a151775.apk']
 tools = Path(run('bash', '-c', 'find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1')).parent
 print(pkg, run('adb', 'shell', 'getprop', 'ro.product.cpu.abilist'), flush=True)
 
@@ -57,9 +59,9 @@ def install(tmp, url):
     with file.open('rb') as stream:
         sha = hashlib.file_digest(stream, 'sha256').hexdigest()
     print('SHA256', sha, flush=True)
-    if name == 'edge' and sha != '146576a69fdfaefdcef7e3b7df37c7329549093774df2e782aac4fdeda794c2a':
+    if name == 'edge' and url == urls[name][0] and sha != '146576a69fdfaefdcef7e3b7df37c7329549093774df2e782aac4fdeda794c2a':
         raise ValueError('digest divergente do Edge')
-    if name == 'samsung' and sha != '7e0a2d9b02f6fc4f0d86aab894d6741a644cb17027415a2f94d4e8e6fba4e396':
+    if name == 'samsung' and url == urls[name][0] and sha != '7e0a2d9b02f6fc4f0d86aab894d6741a644cb17027415a2f94d4e8e6fba4e396':
         raise ValueError('digest divergente do Samsung')
     if name == 'firefox' and sha != '2a7e00a2707a011310eb1ceca8b8557b72d423ddeace27fc0f98b3086081d33a':
         raise ValueError('digest divergente do arquivo Mozilla observado na CI')

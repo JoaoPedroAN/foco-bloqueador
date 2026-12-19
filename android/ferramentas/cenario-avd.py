@@ -770,7 +770,7 @@ def external_browser():
         view = nodes()
         photo(f"config-{i}")
         log(str([n.get("text") for n in view if n.get("text")])[:500])
-        options = ["Skip", "Skip intro", "Not now", "No thanks", "Maybe later", "Continue without an account",
+        options = ["Cancel", "Skip", "Skip intro", "Not now", "No thanks", "Maybe later", "Continue without an account",
                    "Stay signed out", "Don't allow", "Start browsing", "Got it", "Continue", "Next"]
         option = next((n for label in options for n in view if n.get("text") == label), None)
         if option is not None:
@@ -793,11 +793,16 @@ def external_browser():
     except TimeoutError:
         blocked = False
         log(str([(n.get("resource-id"), n.get("class")) for n in nodes() if 'instagram.com' in n.get('text', '')]))
+        log(str([(n.get('resource-id'), n.get('class'), n.get('bounds')) for n in nodes()
+                 if n.get('package') == browser and 'instagram.com' in n.get('content-desc', '')]))
     photo("03-durante")
     log(f"tela de bloqueio durante sessão={blocked}")
     wait(lambda: not vpn(), 85)
     assert resolves("example.com") and resolves("instagram.com")
     visit("instagram.com")
+    time.sleep(3)
+    photo("04-retorno")
+    log(f"retorno: primeiro plano={foreground()} VPN={vpn()}")
     wait(lambda: foreground() and any("instagram.com" in n.get("text", "") and n.get("resource-id", "").startswith(browser + ":id/") for n in nodes()))
     time.sleep(4)
     photo("04-apos")

@@ -2,6 +2,8 @@
 
 ## Complemento 05 — APKs antes de 06
 
+- [x] 3161d08 (50546506090): Edge 159 sem split, Samsung 31 ABI incompatível. Firefox 162.0.1: Example Domain antes/durante, erro de DNS em vez da tela Foco e barra não confirmada após expirar. Brave 1.101.67: diálogo de padrão impede navegação. Tentar versões alternativas assinadas, cancelar diálogo, capturar retorno antes da asserção. Sem alterar os critérios.
+
 - [x] 50545216008: quatro downloads verificados por apksigner, nenhuma instalação. Saída real `V2 Signer:` / `V3.0 Signer:`; diferenciar Source Stamp da loja, fixar os quatro arquivos por SHA-256. Base 50543452548: 21/21 instrumentados, offline passou, única falha externa `Trava_AbrirInfoDoApp_Fechada` (suspensa).
 
 - [x] Base 874c101 (50543452548) e primeira matriz fa7772e (50543710632): JVM 533 passaram e 1 ignorado em ambas. APKPure 403 em APK e XAPK para Edge/Samsung; tentar arquivos ARM64 identificados no catálogo Aptoide com os mesmos certificados exigidos. Mozilla: apksigner terminou com sucesso mas sem correspondência no parser; registrar saída de diagnóstico, exigir digest do arquivo oficial e certificado.
