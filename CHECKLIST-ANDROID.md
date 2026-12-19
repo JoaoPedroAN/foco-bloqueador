@@ -1,5 +1,10 @@
 # Checklist de conclusão do Foco Bloqueador para Android
 
+## Complemento 05 — APKs antes de 06
+
+- [x] Base `9170ea0`, branches isoladas autorizadas para push. Somente runners Actions descartáveis, sem contas, sem publicar navegadores. Manter suspensões e sem merge.
+- [ ] Suíte original. Baixar Samsung, Firefox, Edge e Brave em AVDs separados. Verificar origem, assinatura e pacote. Exigir página livre, bloqueio na sessão e retorno após expiração. Distinguir download, instalação, execução e compatibilidade. Depois, etapa 6.
+
 ## Execução 05 — compatibilidade com navegadores (A04)
 
 - [x] `android-navegadores-05` sobre `c6d2e24`, só filtro da CI e checklist. A05, PROD e A07 suspensas. Sem merge. Testes só em Actions.
