@@ -143,10 +143,21 @@ public partial class ServicoSistemaTestes
         }
     }
 
-    internal static Task ExcluirPerfisAsync(DirectoryInfo pasta)
+    internal static async Task ExcluirPerfisAsync(DirectoryInfo pasta)
     {
-        pasta.Delete(recursive: true);
-        return Task.CompletedTask;
+        // O Firefox pode liberar o arquivo SQLite pouco depois de fechar a janela.
+        for (var tentativa = 0; ; tentativa++)
+        {
+            try
+            {
+                pasta.Delete(recursive: true);
+                return;
+            }
+            catch (IOException ex) when (ex.HResult == unchecked((int)0x80070020) && tentativa < 20)
+            {
+                await Task.Delay(100);
+            }
+        }
     }
 
     private static string NovaUrl(string endereco) => $"{endereco}?foco={Guid.NewGuid():N}";
