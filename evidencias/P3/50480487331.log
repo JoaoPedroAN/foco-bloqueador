@@ -1,0 +1,8 @@
+drive antes documento=True
+vídeo antes quadros=88
+pausa e tentativa de retomada: 185 → 185
+destino=moz-extension aviso=True alvoHTTP200=False
+drive durante documento=True
+mesmo vídeo após liberação: 185 → 225
+vídeo depois quadros=96
+drive depois documento=True

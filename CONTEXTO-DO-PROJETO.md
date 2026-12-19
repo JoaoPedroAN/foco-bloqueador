@@ -1,5 +1,11 @@
 # Contexto do projeto - Foco Bloqueador
 
+## Windows · 19/12/2026 · piloto Firefox da prioridade 3
+
+O usuário priorizou P3 e autorizou o teste de extensão no Firefox descartável. `windows/ExtensaoFirefox` só funciona no ensaio: `sessao.js` é criado temporariamente para dois domínios e uma sessão. O piloto 50480487331 comprovou bloqueio de nova navegação ao alvo visitado e interrupção e retomada de um WebM direto na mesma aba. O diagnóstico original sem extensão continua reprovado. Próxima etapa no fim de [CHECKLIST-WINDOWS.md](CHECKLIST-WINDOWS.md). Sem instalação local.
+
+Regras locais: `node --test ferramentas/testes/extensao-firefox.test.cjs`. Ensaio remoto: `gh workflow run diagnostico-r4.yml -R JoaoPedroAN/foco-bloqueador --ref master -f caso=P3_ExtensaoFirefox`.
+
 ## Windows · 19/12/2026 · prioridade 1.5
 
 Consulte o fim de [CHECKLIST-WINDOWS.md](CHECKLIST-WINDOWS.md) no master público antes das notas históricas. P1.5 concluída nos testes: duas regressões em 608b1b6 e correção em 0d69858 para descartar permissões antigas em memória após limpeza concluída por outro processo. As execuções 50473583207 e 50475062296 confirmaram a devolução exata após recriação do serviço. Em b6473b0, a limpeza dos perfis temporários do teste tolera arquivos brevemente em uso. O diagnóstico separado 50475068865 continua reprovado no Firefox com visita anterior. Próximo passo: revisão independente de P1.1, P1.5 e P4.2. Sem instalação pessoal ou liberação de produção.
