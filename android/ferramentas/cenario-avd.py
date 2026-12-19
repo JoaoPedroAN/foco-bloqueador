@@ -277,10 +277,21 @@ def worker_time():
     return float(matches[-1]) if matches else None
 
 
+def battery_ready():
+    power = sh("dumpsys power")
+    (out / "energia-inicial.txt").write_text(power)
+    return all(field in power for field in ("mIsPowered=false", "mBatteryLevel=15",
+                                             "mBootCompleted=true", "mSettingsLoaded=true"))
+
+
 def saver_active():
     power = sh("dumpsys power")
     (out / "energia.txt").write_text(power)
-    return bool(re.search(r"(?:mFullEnabled(?:Raw)?|full_enabled|mLowPowerModeEnabled|mBatterySaverEnabled)[:= ]+true\b", power))
+    active = ("Battery Saver is currently: ON" in power and
+              re.search(r"Battery saver state machine:\s+Enabled=true\s+full=true\b", power))
+    if active:
+        log("dumpsys power: Battery Saver ON, Enabled=true, full=true")
+    return bool(active)
 
 
 def retry_after_boot(original, end):
@@ -350,7 +361,9 @@ def alarm(economy=False, retry=False):
         return retry_after_boot(original, end)
     if economy:
         adb("shell", "dumpsys battery unplug")
-        adb("shell", "cmd power set-mode 1")
+        adb("shell", "dumpsys battery set level 15")
+        wait(battery_ready)
+        log("cmd power set-mode 1: " + adb("shell", "cmd power set-mode 1").decode().strip())
         wait(saver_active)
         log("economia de bateria confirmada antes da janela")
         photo("economia")
