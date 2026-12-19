@@ -66,6 +66,8 @@ public class PoliticasSistemaTestes
                 Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
                 var pasta = Path.Combine(ProvasDoRunner.RaizDoRepositorio(), "extensao-chromium");
                 args = $"--headless=new --no-first-run --no-default-browser-check --remote-debugging-port={porta} --user-data-dir=\"{perfil}\" --load-extension=\"{pasta}\" about:blank";
+                // Chrome for Testing só expõe PWA.install ao ensaio com a opção explícita.
+                if (aplicativoWeb) args = "--enable-devtools-pwa-handler " + args;
             }
             var proc = Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true })!;
             var s = new CdpSessao(proc, perfil);
