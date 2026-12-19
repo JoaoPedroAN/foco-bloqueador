@@ -65,6 +65,83 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             throw;
         }
     }
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public async Task W02_EstudoDuranteRecuperacao()
+    {
+        var log = Path.Combine(PastaEvidencias!, "estudo.log");
+        await _s.UsarListaDeProducao();
+        await using var chrome = await CdpSessao.IniciarAsync(Chrome());
+        await chrome.EnviarAsync("Network.setCacheDisabled", new { cacheDisabled = true });
+        var falhas = new List<string>();
+
+        async Task Paginas(string fase)
+        {
+            foreach (var host in new[] { "drive.google.com", "pubmed.ncbi.nlm.nih.gov" })
+            {
+                await chrome.NavegarAsync($"https://{host}/", 3500);
+                var pagina = await chrome.LerPaginaAsync();
+                var url = new Uri(pagina.Url);
+                var acesso = url.Scheme == "https" && chrome.DocumentosHttpOk.Contains(pagina.Url);
+                var conteudo = host == "drive.google.com"
+                    ? (url.Host is "drive.google.com" or "accounts.google.com" or "workspace.google.com")
+                        && pagina.Texto.Contains("Drive", StringComparison.OrdinalIgnoreCase)
+                    : url.Host == host && pagina.Texto.Contains("PubMed") && pagina.Texto.Contains("Search");
+                File.AppendAllText(log, $"{fase} {host} documento={acesso} conteúdo={conteudo} login={url.Host == "accounts.google.com"}\n");
+                if (!acesso || !conteudo) falhas.Add($"{fase} {host}");
+            }
+        }
+
+        await Paginas("antes");
+        await _s.GarantirSessao();
+        Assert.True(EsperarAte(() => EstaBloqueado("instagram.com"), TimeSpan.FromSeconds(12)));
+        await Paginas("durante");
+        var restante = (await _s.Status()).GetProperty("restanteSegundos").GetDouble();
+        Assert.True(restante > 5);
+        await Task.Delay(TimeSpan.FromSeconds(restante - 4));
+        var caminho = Path.Combine(Directory.GetParent(ConfigServico.Dev.PastaDados)!.FullName,
+            "FocoCompartilhado", "dns-coordenacao.json.lock");
+        var tempo = System.Diagnostics.Stopwatch.StartNew();
+        async Task Sondar()
+        {
+            while (tempo.Elapsed.TotalSeconds < 30)
+            {
+                var inicio = tempo.ElapsedMilliseconds;
+                var dns = false;
+                var ok = false;
+                using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                try
+                {
+                    const string host = "example.com";
+                    var ips = await System.Net.Dns.GetHostAddressesAsync(host, prazo.Token);
+                    dns = ips.Length > 0 && ips.All(ip => !ip.Equals(System.Net.IPAddress.Any)
+                        && !ip.Equals(System.Net.IPAddress.IPv6Any) && !System.Net.IPAddress.IsLoopback(ip));
+                    using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+                    var html = await http.GetStringAsync("https://example.com/", prazo.Token);
+                    ok = html.Contains("Example Domain");
+                }
+                catch (Exception e) when (e is HttpRequestException or OperationCanceledException or System.Net.Sockets.SocketException)
+                {
+                    File.AppendAllText(log, e.GetType().Name + Environment.NewLine);
+                }
+                File.AppendAllText(log, $"{inicio}-{tempo.ElapsedMilliseconds}ms dns={dns} https={ok}\n");
+                if (!dns || !ok) falhas.Add($"sonda {inicio}");
+                await Task.Delay(2000);
+            }
+        }
+
+        Task sondas;
+        using (File.Open(caminho, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            sondas = Sondar();
+            await Task.Delay(14000);
+        }
+        await sondas;
+        await _s.EsperarSemBloqueioAsync();
+        Assert.True(EsperarAte(() => !File.Exists(CaminhoManifestoDns) && HashHosts() == _s.HashOriginal, TimeSpan.FromSeconds(15)));
+        await Paginas("depois");
+        Assert.True(falhas.Count == 0, string.Join(", ", falhas));
+    }
+
     internal static string EstadoBing(string texto, string marcado)
     {
         var imposto = texto.Contains("requires a strict Bing SafeSearch setting", StringComparison.OrdinalIgnoreCase);

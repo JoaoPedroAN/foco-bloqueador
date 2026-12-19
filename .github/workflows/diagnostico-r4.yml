@@ -6,7 +6,7 @@ on:
         description: Executar somente este caso ou todos
         type: choice
         default: todos
-        options: [todos, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W09_TransportesEContencao]
+        options: [todos, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W09_TransportesEContencao]
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        caso: ${{ fromJSON(inputs.caso == 'todos' && '["W08_PermissoesPersonalizadas","W04_AlvoVisitadoNosQuatro","W09_TransportesEContencao"]' || format('["{0}"]', inputs.caso)) }}
+        caso: ${{ fromJSON(inputs.caso == 'todos' && '["W02_EstudoDuranteRecuperacao","W08_PermissoesPersonalizadas","W04_AlvoVisitadoNosQuatro","W09_TransportesEContencao"]' || format('["{0}"]', inputs.caso)) }}
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
