@@ -86,7 +86,11 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
                     ? (url.Host is "drive.google.com" or "accounts.google.com" or "workspace.google.com")
                         && pagina.Texto.Contains("Drive", StringComparison.OrdinalIgnoreCase)
                     : url.Host == host && pagina.Texto.Contains("PubMed") && pagina.Texto.Contains("Search");
-                File.AppendAllText(log, $"{fase} {host} documento={acesso} conteúdo={conteudo} login={url.Host == "accounts.google.com"}\n");
+                var codigo = chrome.DocumentosHttpStatus.GetValueOrDefault(pagina.Url);
+                var solicitado = chrome.DocumentosHttpStatus.GetValueOrDefault($"https://{host}/");
+                var erroRede = chrome.DocumentosFalhas.ContainsKey($"https://{host}/");
+                File.AppendAllText(log, $"{fase} {host} documento={acesso} conteúdo={conteudo} login={url.Host == "accounts.google.com"} " +
+                    $"httpInicial={solicitado} httpFinal={codigo} erroRede={erroRede} mesmoHost={url.Host == host}\n");
                 if (!acesso || !conteudo) falhas.Add($"{fase} {host}");
             }
         }

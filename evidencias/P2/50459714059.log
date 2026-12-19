@@ -1,0 +1,21 @@
+antes drive.google.com documento=True conteúdo=True login=True
+antes pubmed.ncbi.nlm.nih.gov documento=False conteúdo=False login=False
+durante drive.google.com documento=True conteúdo=True login=True
+durante pubmed.ncbi.nlm.nih.gov documento=False conteúdo=False login=False
+1-120ms dns=True https=True
+2121-2158ms dns=True https=True
+4171-4207ms dns=True https=True
+6207-6255ms dns=True https=True
+8255-8299ms dns=True https=True
+10310-10351ms dns=True https=True
+12354-12390ms dns=True https=True
+14393-14434ms dns=True https=True
+16434-16477ms dns=True https=True
+18477-18520ms dns=True https=True
+20520-20570ms dns=True https=True
+22571-22621ms dns=True https=True
+24620-24659ms dns=True https=True
+26664-26701ms dns=True https=True
+28701-28743ms dns=True https=True
+depois drive.google.com documento=True conteúdo=True login=True
+depois pubmed.ncbi.nlm.nih.gov documento=False conteúdo=False login=False

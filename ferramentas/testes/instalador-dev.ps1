@@ -69,4 +69,20 @@ foreach ($dir in $dados,$compartilhado) {
         throw 'Restaram dados da instalação DEV'
     }
 }
+# Só reinstalar se a primeira remoção já passou na comparação externa.
+& "$PSScriptRoot\..\recuperar.ps1" -Dev -SoConferir -Referencia "$env:RUNNER_TEMP\antes.json"
+if ($LASTEXITCODE -ne 0) { throw 'Divergência antes da segunda instalação' }
+Registrar-Etapa 'Primeira comparação externa limpa antes da reinstalação'
+$p = Start-Process -WindowStyle Hidden -FilePath '.\pacote-dev\FocoInstalar.exe' -ArgumentList '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES' -Wait -PassThru
+if ($p.ExitCode -ne 0 -or !(Test-Path $atalho) -or !(Test-Path $chave)) { throw 'Falha de reinstalação' }
+Confirmar-Estado { (Get-Service FocoServicoDev).Status -eq 'Running' }
+$estado = (Invoke-FocoDev @{cmd='status'}).status
+if ($estado.ativa -ne $false -or $estado.dnsIncompleto -ne $false) { throw 'Estado inesperado após reinstalar' }
+$p = Start-Process -WindowStyle Hidden -FilePath "$destino\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+if ($p.ExitCode -ne 0) { throw 'Erro na remoção direta após reinstalar' }
+Confirmar-Estado {
+    !(Test-Path $atalho) -and !(Test-Path $chave) -and !(Test-Path $destino) -and
+    !(Test-Path $dados) -and !(Test-Path $compartilhado) -and !(Get-Service FocoServicoDev -ErrorAction SilentlyContinue)
+}
+Registrar-Etapa 'Segunda instalação inativa e remoção direta confirmadas sem serviço, cadastro, pastas ou atalho'
 & "$PSScriptRoot\..\print-teste.ps1" -Comando "Get-Content '$provas\etapas.log'" -Saida "$provas\depois.png"
