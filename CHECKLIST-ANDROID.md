@@ -5,11 +5,12 @@
 **Regra atual:** pushes de trabalho anonimizados autorizados nas branches de desenvolvimento, sem force push. Mudanças grandes em branch própria. Não atualizar a principal sem nova autorização após validação e revisão. Somente Actions descartável. A05, PROD e A07 continuam suspensas.
 
 - [x] Criar `android-estabilidade-01` com código e suíte idênticos aos de 6b2b5c2. Apenas incluir a branch no filtro da CI para obter a linha de base.
-- [ ] [Suíte inicial 315c80a](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50479408668) disparada antes das alterações. Registrar falhas, ignorados e evidências.
+- [x] [Suíte inicial 315c80a](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50479408668): JVM 491 passaram, 0 falhas, 1 ignorado. DEV 21/21 instrumentados. Rede, painel e agenda passaram. Offline sem sinais de boot e túnel; A05 falhou em Informações. Resultado global vermelho antes da correção.
 - [x] Cenário ideal R4: às 10:00 confirmar quatro minutos sem internet. Voltar à rede às 10:02: o fim continua 10:04. Se às 10:04 a expiração for constatada pelo contador ou pela rede, nem relógio local atrasado, perda de internet ou nova leitura do arquivo podem devolver minutos. Sem agenda ativa, DNS e alvo livres; falha se surgir novo bloqueio ou se o prazo for estendido. Não inferir desligamento de túnel que nunca voltou. Separar telemetria de boot do cálculo de prazo.
 - [ ] Capturar relatório Gradle real vermelho e verde, painel de confirmação, contagem e app-alvo livre. Guardar artefatos no Actions; não publicar capturas brutas no Git.
 - [x] [RED 6effd2a](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50479693704): 247 passaram, três falhas DEV no arquivo real (expiração ao carregar, expiração no tick e devolução de dois minutos). Captura `evidencias-unitarios/liberacao-Dev.png`. PROD e AVDs não executados nesse vermelho.
-- [ ] Exercitar também a guarda do serviço antes do tick e a falha de gravação. Corrigir e repetir a suíte integral mantendo todas as asserções.
+- [x] [RED adbe0fc](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50480226479): 247 passaram, 5 falharam, nenhum ignorado (DEV). As duas regressões adicionais reproduziram reativação pelo arquivo após guarda anterior ao tick e falha transitória de disco. O controle de reconexão no limite passou. `evidencias-unitarios/liberacao-Dev.png` e XML confirmam os seis casos.
+- [ ] [Suíte pós-correção c1cdc49](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50481775529): validar resultados, capturas e arquivos `pacote-*.txt`. Apenas ControleSessao.kt mudou desde o segundo RED.
 - [ ] Registrar SHA, runs e riscos para outra IA. Rodadas independentes de revisão e correção dos problemas graves/maiores ainda pendentes.
 - [ ] Reportar etapa 1 antes de avançar: 2 VPN, 3 agenda, 4 painel, 5 navegadores, 6 manutenção.
 
