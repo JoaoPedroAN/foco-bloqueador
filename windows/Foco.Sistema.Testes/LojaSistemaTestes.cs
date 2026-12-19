@@ -18,7 +18,10 @@ public partial class ServicoSistemaTestes
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
     public Task P3_TikTokEdge() => MedirLoja(true, "TikTok");
 
-    private async Task MedirLoja(bool extensao, string? alvo = null)
+    [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
+    public Task P3_LadoALadoEdge() => MedirLoja(true, ladoALado: true);
+
+    private async Task MedirLoja(bool extensao, string? alvo = null, bool ladoALado = false)
     {
         Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
         var nomes = alvo == null ? new[] { "Instagram", "TikTok", "Telegram" } : new[] { alvo };
@@ -32,6 +35,25 @@ public partial class ServicoSistemaTestes
             using var processo = Process.Start("explorer.exe", @"shell:AppsFolder\" + id);
         }
         var anteriores = new HashSet<int>();
+        void Organizar()
+        {
+            if (!ladoALado) return;
+            var tela = AutomationElement.RootElement.Current.BoundingRectangle;
+            foreach (var nome in nomes.Take(2))
+            {
+                int i = 0;
+                foreach (AutomationElement janela in AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition))
+                {
+                    if (!janela.Current.Name.Contains(nome, StringComparison.OrdinalIgnoreCase)) continue;
+                    using var p = Process.GetProcessById(janela.Current.ProcessId);
+                    if (p.ProcessName != "msedge") continue;
+                    var mover = (TransformPattern)janela.GetCurrentPattern(TransformPattern.Pattern);
+                    mover.Resize(tela.Width / 2, tela.Height * 0.65);
+                    mover.Move(nome == "Instagram" ? 0 : tela.Width / 2, i++ * 80);
+                }
+                File.AppendAllText(log, $"{nome} reposicionadas={i}\n");
+            }
+        }
         bool Medir(string nome, string fase)
         {
             int recargas = 0, controles = 0, novasComDocumento = 0, protegidas = 0, modais = 0, erros = 0, documentos = 0;
@@ -97,6 +119,7 @@ public partial class ServicoSistemaTestes
         if (extensao)
             File.AppendAllText(log, $"pontes={Process.GetProcessesByName("Foco.PonteFirefox").Length}\n");
         foreach (var nome in nomes) { Abrir(nome); await Task.Delay(3000); }
+        Organizar();
         await Task.Delay(18000);
         foreach (var nome in nomes) if (!Medir(nome,"antes")) falhas.Add(nome + " sem controle");
         await _s.GarantirSessao();
@@ -107,6 +130,7 @@ public partial class ServicoSistemaTestes
             Abrir(nome);
         }
         await Task.Delay(3000);
+        Organizar();
         foreach (var nome in nomes) if (Medir(nome,"nova abertura")) falhas.Add(nome + " reabertura");
         Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
         await _s.EsperarSemBloqueioAsync();
@@ -114,7 +138,9 @@ public partial class ServicoSistemaTestes
         await Task.Delay(700);
         foreach (var nome in nomes) Medir(nome, "expiração");
         foreach (var nome in nomes) Abrir(nome);
-        await Task.Delay(5500);
+        await Task.Delay(4000);
+        Organizar();
+        await Task.Delay(1500);
         foreach (var nome in nomes) if (!Medir(nome,"depois")) falhas.Add(nome + " sem retorno");
         File.AppendAllText(log, $"retornoMs={liberacao.ElapsedMilliseconds}\n");
         Assert.True(liberacao.Elapsed < TimeSpan.FromSeconds(15));

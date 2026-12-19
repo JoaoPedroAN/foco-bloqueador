@@ -14,7 +14,7 @@ on:
         description: Executar somente este caso ou todos
         type: choice
         default: todos
-        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_YouTubeEdge, P3_Chrome, P3_Edge, P3_Brave, W07_Telegram, W07_Loja, P3_LojaEdge, P3_InstagramEdge, P3_TikTokEdge, P3_AplicativoWeb, P3_FontesFirefox, P3_FluxosEdge, P3_DriveEdge]
+        options: [todos, W02_DrivePublico, W02_VideoNosQuatro, W02_EstudoDuranteRecuperacao, W08_PermissoesPersonalizadas, W04_AlvoVisitadoNosQuatro, W04_FirefoxTresPerfis, W09_GoogleNaMesmaAba, W09_TransportesEContencao, P3_ExtensaoFirefox, P3_QuedaFirefox, P3_YouTubeFirefox, P3_YouTubeEdge, P3_Chrome, P3_Edge, P3_Brave, W07_Telegram, W07_Loja, P3_LojaEdge, P3_InstagramEdge, P3_TikTokEdge, P3_LadoALadoEdge, P3_AplicativoWeb, P3_FontesFirefox, P3_FluxosEdge, P3_DriveEdge]
 permissions:
   contents: read
 jobs:
@@ -85,7 +85,7 @@ jobs:
         run: choco install brave --yes --no-progress
         continue-on-error: true
       - name: Aplicativos oficiais apenas em runner descartável
-        if: matrix.caso == 'W07_Loja' || matrix.caso == 'P3_LojaEdge' || matrix.caso == 'P3_InstagramEdge' || matrix.caso == 'P3_TikTokEdge'
+        if: matrix.caso == 'W07_Loja' || matrix.caso == 'P3_LojaEdge' || matrix.caso == 'P3_InstagramEdge' || matrix.caso == 'P3_TikTokEdge' || matrix.caso == 'P3_LadoALadoEdge'
         env:
           CASO_LOJA: ${{ matrix.caso }}
           AUTORIZAR_LOJA: ${{ inputs.loja }}
