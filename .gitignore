@@ -1,6 +1,7 @@
 # Build e IDE
 bin/
 obj/
+dist/
 .vs/
 *.user
 .gradle/

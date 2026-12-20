@@ -1,5 +1,9 @@
 # Contexto do projeto - Foco Bloqueador
 
+## Windows · 20/12/2026 · W10 aprovado para W11 (tag `W10-aprovado`)
+
+Avaliação independente aprovou o commit `f6056fc707b7a7bf93a02941de4b2f89493e8d76` para validação manual supervisionada no notebook (W11). Parecer completo em [revisoes/W10-avaliacao-independente.md](revisoes/W10-avaliacao-independente.md). Workflows verdes no mesmo SHA: [windows 50662446872](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50662446872) (692 núcleo + 24 app + 28 sistema isolados + 1 DEV + 33/33 sistema, zero resíduos DEV) e [instalador-candidato 50662450152](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50662450152) (`pacote`, `pessoal`, `perfil (chrome)` e `perfil (edge)` verdes, zero resíduos). Pacote aprovado: `FocoPessoal.exe` v`1.0.0.6`, SHA-256 `D41EE8F2B74FE993222549222A8AAA45EB91FDF071F581BA10D973B6E17BFBE0`. W04 e W08 seguem desativadas em produção por R4. Roteiro de instalação e teste real: [ROTEIRO-TESTE-NOTEBOOK.md](ROTEIRO-TESTE-NOTEBOOK.md).
+
 ## Windows · 19/12/2026 · piloto Firefox da prioridade 3
 
 O usuário priorizou P3 e autorizou o teste no Firefox descartável. `windows/ExtensaoFirefox` lê estado e domínios explícitos do serviço DEV via `windows/Foco.PonteFirefox` (Native Messaging, sem `sessao.js`). A conexão só funciona no runner hospedado; a extensão só tem permissão sobre dois domínios de teste. As execuções 50483061872 e 50483061811 em fb687a9 comprovaram início, adição durante sessão, reconexão e liberação sem a ponte. A aba conserva o último prazo conhecido quando desconectada. O diagnóstico sem extensão continua reprovado. Próxima etapa no fim de [CHECKLIST-WINDOWS.md](CHECKLIST-WINDOWS.md). Sem instalação local.

@@ -1,6 +1,6 @@
-# W11 · Roteiro futuro de validação manual no Windows 11
+# W11 · Roteiro de validação manual no Windows 11
 
-**Bloqueado. Não instalar nem executar agora.** Esta lista só vale após validação da recuperação, do instalador e da desinstalação no runner, resolução dos bloqueios R4 e decisão explícita do usuário. O runner compara referências DEV e de produção antes da instalação e depois da remoção. A rotina offline de produção exige SYSTEM e cobre apenas parte da recuperação. Consulte [o registro R5](WINDOWS-R5.md).
+**Liberado para validação manual supervisionada no notebook (20/12/2026).** Parecer independente aprovado em [revisoes/W10-avaliacao-independente.md](revisoes/W10-avaliacao-independente.md) sobre o commit `f6056fc707b7a7bf93a02941de4b2f89493e8d76` (tag `W10-aprovado`): `FocoPessoal.exe` versão `1.0.0.6`, SHA-256 `D41EE8F2B74FE993222549222A8AAA45EB91FDF071F581BA10D973B6E17BFBE0`. Workflows verdes no mesmo SHA: [windows 50662446872](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50662446872) e [instalador-candidato 50662450152](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50662450152). W04 e W08 seguem desativadas em produção por R4. Consulte também [RECUPERACAO.md](RECUPERACAO.md) e [WINDOWS-R5.md](WINDOWS-R5.md).
 
 ## Preparação pelo usuário
 

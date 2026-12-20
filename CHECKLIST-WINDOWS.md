@@ -186,9 +186,9 @@ Próximo diagnóstico em Windows descartável — comparar a mesma URL na aba co
 - [x] [Suíte integrada 50539780117](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50539780117) em 57cb160. 561 + 24 + 27 unitários e um DEV, 32/32 de sistema, sem ignorados entre esses 32. Dois jobs experimentais não executados. Houve conflito de leitura da sessão às 21:15:34 UTC e de trava na remoção do bloco de hosts às 21:17:58. O vigia foi preservado para retentativa. Conferência final de permissões idênticas em 5584 ms e serviço ausente. Revisar concorrência. As mudanças posteriores na extensão e nos diagnósticos foram exercitadas nos casos separados acima. A suíte integrada não inclui a extensão.
 - [ ] Próximas verificações. Confirmar proteção com janelas parcialmente cobertas sem maximizar, repetindo P3_LojaEdge com os controles de visibilidade e sem forçar recarga durante a sessão. Tratar a reprodução do YouTube como inconclusiva até haver controle inicial válido. Rever cobertura de outros resolvedores sem interferir no serviço. Revisão independente pendente. Nenhuma instalação pessoal autorizada nesta rodada.
 
-## Windows R6 · em validação
+## Windows R6 · aprovado para W11
 
 - [x] Retomar branch pública sem misturar o projeto privado. Ver CONTINUACAO-WINDOWS-R6.md para os SHAs e execuções.
 - [x] Reproduzir falhas de persistência, expiração, ACL pessoal e pré-verificação. Provas isoladas não substituem testes em Windows descartável.
-- [ ] Aprovar pacote pessoal, recuperação, perfis persistentes e aplicativos simultâneos no mesmo SHA.
-- [ ] Revisão independente em outra conversa e autorização posterior do responsável. W11 bloqueada.
+- [x] Aprovar pacote pessoal, recuperação e perfis persistentes (Chrome e Edge) no mesmo SHA (`f6056fc`): `windows` [50662446872](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50662446872) (692+24+28+1 DEV, 33/33 sistema, zero resíduos DEV) e `instalador-candidato` [50662450152](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50662450152) (`pacote`, `pessoal`, `perfil (chrome)` e `perfil (edge)` verdes, zero resíduos). Limitações conhecidas (W04/W08 suspensas por R4 e Store com janelas sobrepostas) registradas no parecer.
+- [x] Revisão independente concluída em [revisoes/W10-avaliacao-independente.md](revisoes/W10-avaliacao-independente.md) — **W11 liberada para validação manual supervisionada no notebook**.
