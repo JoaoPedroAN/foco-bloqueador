@@ -60,7 +60,8 @@ public sealed class ServicoFixture : IDisposable
         while (true)
         {
             var st = await Status();
-            if (!st.GetProperty("ativa").GetBoolean()) return;
+            if (!st.GetProperty("ativa").GetBoolean() && !st.GetProperty("dnsIncompleto").GetBoolean()
+                && st.GetProperty("pendencias").GetString() == "") return;
             if (sw.Elapsed >= max)
                 throw new TimeoutException($"Bloqueio não encerrou em {max.TotalSeconds:F0} s (status={st}).");
             await Task.Delay(1000);

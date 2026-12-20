@@ -120,4 +120,19 @@ public class PipeClienteSegurancaTestes : IDisposable
             Assert.True(r.PipeAccessRights.HasFlag(PipeAccessRights.FullControl));
         }
     }
+
+    [Fact]
+    public void DistribuicaoPessoalLimitaCanoAoDonoESystem()
+    {
+        var dono = new SecurityIdentifier("S-1-5-21-101-202-303-1001");
+        var seg = ServidorPipe.CriarSeguranca(dono);
+        var regras = seg.GetAccessRules(true, false, typeof(SecurityIdentifier)).Cast<PipeAccessRule>().ToList();
+        Assert.Equal(AccessControlType.Deny, regras[0].AccessControlType);
+        Assert.True(((SecurityIdentifier)regras[0].IdentityReference).IsWellKnown(WellKnownSidType.NetworkSid));
+        var acesso = Assert.Single(regras.Where(r => r.IdentityReference.Equals(dono)));
+        Assert.True(acesso.PipeAccessRights.HasFlag(PipeAccessRights.ReadWrite));
+        Assert.False(acesso.PipeAccessRights.HasFlag(PipeAccessRights.CreateNewInstance));
+        Assert.DoesNotContain(regras, r => ((SecurityIdentifier)r.IdentityReference).IsWellKnown(WellKnownSidType.AuthenticatedUserSid)
+            || ((SecurityIdentifier)r.IdentityReference).IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid));
+    }
 }

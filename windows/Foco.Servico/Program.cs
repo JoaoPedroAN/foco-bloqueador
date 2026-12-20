@@ -70,7 +70,19 @@ builder.Services.AddSingleton(sp =>
         servidorDns, dnsRede, atualizadorListas, podeUsarDnsLocal);
 });
 builder.Services.AddSingleton(sp => new ProcessadorComandos(sp.GetRequiredService<MotorServico>(), sp.GetRequiredService<LogArquivo>().Escrever));
-builder.Services.AddSingleton(sp => new ServidorPipe(cfg.NomePipe, sp.GetRequiredService<ProcessadorComandos>(), sp.GetRequiredService<LogArquivo>().Escrever));
+System.Security.Principal.SecurityIdentifier? dono = null;
+if (!cfg.EhDev)
+{
+    try
+    {
+        var marcador = File.ReadAllText(Path.Combine(cfg.PastaDados, "dono.txt")).Split(':');
+        if (marcador.Length != 2 || marcador[1].Length != 64 || !marcador[1].All(Uri.IsHexDigit))
+            throw new InvalidDataException("Identificação da instalação pessoal inválida.");
+        dono = new(marcador[0]);
+    }
+    catch (FileNotFoundException) { /* candidato de laboratório sem marcador */ }
+}
+builder.Services.AddSingleton(sp => new ServidorPipe(cfg.NomePipe, sp.GetRequiredService<ProcessadorComandos>(), sp.GetRequiredService<LogArquivo>().Escrever, dono));
 builder.Services.AddHostedService<Trabalhador>();
 await builder.Build().RunAsync();
 return 0;

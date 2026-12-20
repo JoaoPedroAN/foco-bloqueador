@@ -103,7 +103,7 @@ public class ProcessosSistemaTestes : IClassFixture<ServicoFixture>
                 class Editor {
                     [STAThread] static void Main() {
                         var f = new Form { Text = "Estudo" };
-                        var texto = new TextBox { Multiline = true, Dock = DockStyle.Fill };
+                        var texto = new TextBox { Name = "DocumentoC04", Dock = DockStyle.Fill };
                         f.Controls.Add(texto);
                         f.Shown += delegate { texto.AppendText("aula ainda nao salva"); texto.Modified = true; };
                         int pedidos = 0;
@@ -131,11 +131,15 @@ public class ProcessosSistemaTestes : IClassFixture<ServicoFixture>
                 var janela = Janela(p, titulo);
                 Assert.NotNull(janela);
                 var caixa = janela.FindFirst(TreeScope.Descendants,
-                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit));
+                    new PropertyCondition(AutomationElement.AutomationIdProperty, "DocumentoC04"));
                 Assert.NotNull(caixa);
                 Assert.Equal("aula ainda nao salva", ((ValuePattern)caixa.GetCurrentPattern(ValuePattern.Pattern)).Current.Value);
             }
-            Assert.True(EsperarAte(() => Janela(editor, "Estudo") != null && Janela(homonimo, "Estudo") != null, TimeSpan.FromSeconds(10)));
+            bool Pronto(Process p) => Janela(p, "Estudo")?.FindFirst(TreeScope.Descendants,
+                new PropertyCondition(AutomationElement.AutomationIdProperty, "DocumentoC04")) is { } caixa
+                && caixa.TryGetCurrentPattern(ValuePattern.Pattern, out var valor)
+                && ((ValuePattern)valor).Current.Value == "aula ainda nao salva";
+            Assert.True(EsperarAte(() => Pronto(editor) && Pronto(homonimo), TimeSpan.FromSeconds(10)));
             Conferir(editor, "Estudo");
             Conferir(homonimo, "Estudo");
             var add = await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "ProcessoWindows", valor = "EditorC04.exe" });
