@@ -109,6 +109,17 @@
           "para": "strict.bing.com"
         }
       ]
+    },
+    {
+      "id": "lojas-apps",
+      "nome": "Lojas de apps",
+      "ativo": true,
+      "dominios": [],
+      "processosWindows": [],
+      "pacotesAndroid": [
+        "com.android.vending",
+        "com.sec.android.app.samsungapps"
+      ]
     }
   ]
 }

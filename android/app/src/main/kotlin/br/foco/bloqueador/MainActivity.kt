@@ -2,39 +2,41 @@ package br.foco.bloqueador
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.net.Uri
+import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
-import android.view.accessibility.AccessibilityManager
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
 import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
+import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
-import br.foco.bloqueador.nucleo.ListaPadrao
-import java.time.ZoneId
-import android.content.Intent
-import android.net.VpnService
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import br.foco.bloqueador.nucleo.ItemLista
+import br.foco.bloqueador.nucleo.ListaBloqueio
+import br.foco.bloqueador.nucleo.ListaPadrao
 import br.foco.bloqueador.nucleo.RepositorioLista
 import br.foco.bloqueador.nucleo.TipoItem
 import java.io.File
+import java.time.ZoneId
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private var minutosPendentesDev = 0
     private var vpnConferida: Boolean? = null
     private var painel by mutableStateOf(EstadoPainel())
+    private var temaEscuro by mutableStateOf(true)
     private val controle by lazy { ControleGlobal.obter(this) }
     private var erroPermissao: String? = null
 
@@ -86,12 +88,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        temaEscuro = PreferenciaTema.carregar(this)
         atualizarPainel()
     }
 
     override fun onStop() {
         super.onStop()
         vpnConferida = null
+    }
+
+    private fun alternarTema() {
+        val novo = !temaEscuro
+        temaEscuro = novo
+        PreferenciaTema.salvar(this, novo)
     }
 
     private fun atualizarPainel() {
@@ -104,7 +113,7 @@ class MainActivity : ComponentActivity() {
             PermissaoPainel.ADMIN to FocoAdminReceiver.ativo(this),
             PermissaoPainel.BATERIA to IsencaoDeBateria.concedida(this),
         )
-        if (BuildConfig.EH_DEV && Build.VERSION.SDK_INT >= 31) {
+        if (Build.VERSION.SDK_INT >= 31) {
             permissoes[PermissaoPainel.ALARMES] = AgendaAndroid.permitido(this)
         }
         if (Build.VERSION.SDK_INT >= 33) {
@@ -125,7 +134,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun impedimentoInicio(acessibilidade: Boolean): String? {
-        if (BuildConfig.EH_DEV && controle.agendaDisponivel() == null) return AVISO_AGENDA
+        if (controle.agendaDisponivel() == null) return AVISO_AGENDA
         return impedimentoInicioPainel(
             dev = BuildConfig.EH_DEV,
             dnsEstrito = FocoVpnService.usaDnsParticularEstrito(this),
@@ -161,7 +170,7 @@ class MainActivity : ComponentActivity() {
 
     private fun confirmarSessao(minutos: Int, minutoConfirmado: Long) {
         atualizarPainel()
-        if (!BuildConfig.EH_DEV || !painel.inicioDisponivel || controle.manualAtiva) return
+        if (!painel.inicioDisponivel || controle.manualAtiva) return
         if (VpnService.prepare(this) != null) {
             vpnConferida = false
             erroPermissao = "A autorização mudou. Confira a VPN antes de confirmar uma nova sessão."
@@ -197,6 +206,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        temaEscuro = PreferenciaTema.carregar(this)
         if (savedInstanceState == null) {
             tratarPedidoDeDesenvolvimento(intent)
         } else {
@@ -204,8 +214,8 @@ class MainActivity : ComponentActivity() {
         }
         if (BuildConfig.EH_DEV && intent?.getBooleanExtra("orientar_vpn", false) == true) abrirOrientacao()
         setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
+            TemaFoco(escuro = temaEscuro) {
+                Surface(modifier = Modifier.fillMaxSize(), color = LocalPaletaFoco.current.fundo) {
                     LaunchedEffect(Unit) {
                         while (true) {
                             delay(1_000)
@@ -225,12 +235,17 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    var horarios by androidx.compose.runtime.remember { mutableStateOf(false) }
-                    if (horarios && BuildConfig.EH_DEV) TelaHorarios(controle, painel) {
+                    var horarios by remember { mutableStateOf(false) }
+                    if (horarios) TelaHorarios(
+                        controle = controle,
+                        painel = painel,
+                        escuro = temaEscuro,
+                        aoAlternarTema = ::alternarTema,
+                    ) {
                         horarios = false
                         atualizarPainel()
                     } else PainelFoco(
-                        abrirHorarios = if (BuildConfig.EH_DEV) ({ horarios = true }) else null,
+                        abrirHorarios = { horarios = true },
                         estado = painel,
                         agora = controle::horaParaConfirmar,
                         preverFim = controle::preverFim,
@@ -243,7 +258,7 @@ class MainActivity : ComponentActivity() {
                         },
                         aoRemover = { id, item ->
                             controle.editarLista { atual ->
-                                br.foco.bloqueador.nucleo.ListaBloqueio(atual.versao, atual.grupos.map { grupo ->
+                                ListaBloqueio(atual.versao, atual.grupos.map { grupo ->
                                     if (grupo.id != id) grupo
                                     else if (item.tipo == TipoItem.DOMINIO) grupo.copy(dominios = grupo.dominios - item.valor)
                                     else grupo.copy(pacotesAndroid = grupo.pacotesAndroid - item.valor)
@@ -252,6 +267,8 @@ class MainActivity : ComponentActivity() {
                         },
                         abrirOrientacaoVpn = ::abrirOrientacao,
                         aoExibirRevisao = { painel = painel.copy(minutosParaRevisar = null) },
+                        escuro = temaEscuro,
+                        aoAlternarTema = ::alternarTema,
                     )
                 }
             }

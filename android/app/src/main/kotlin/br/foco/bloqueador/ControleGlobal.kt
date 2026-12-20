@@ -30,7 +30,7 @@ object ControleGlobal {
         val c = ControleSessao(
             contexto.applicationContext.filesDir, Relogios(RelogioMonotonicoAndroid(), RelogioSistemaReal(), rede),
             Limites.atual, { ListaPadrao.atual }, { Log.i("FocoSessao", it) },
-            agendaHabilitada = BuildConfig.EH_DEV,
+            agendaHabilitada = true,
             atualizarRede = { Thread({ rede.atualizar() }, "foco-hora").start() },
         )
         c.carregar()
@@ -39,7 +39,7 @@ object ControleGlobal {
         val app = contexto.applicationContext
         Thread({
             rede.atualizar()
-            if (BuildConfig.EH_DEV && c.agenda().regras.isNotEmpty()) AgendaAndroid.verificar(app)
+            if (c.agenda().regras.isNotEmpty()) AgendaAndroid.verificar(app)
         }, "foco-hora-inicial").start() // não atrasa quem pediu
         return c
     }

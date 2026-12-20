@@ -22,7 +22,6 @@ object AgendaAndroid {
     }
 
     @Synchronized internal fun avaliar(context: Context, tentativa: Int): ResultadoAgenda {
-        if (!BuildConfig.EH_DEV) return ResultadoAgenda.OCIOSA
         val ctx = context.applicationContext
         val controle = ControleGlobal.obter(ctx)
         val agenda = controle.agendaDisponivel() ?: return falhaAgenda(tentativa)

@@ -1,21 +1,37 @@
 package br.foco.bloqueador
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,12 +43,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import br.foco.bloqueador.nucleo.ItemLista
 import br.foco.bloqueador.nucleo.Limites
 import br.foco.bloqueador.nucleo.ListaBloqueio
@@ -66,16 +89,37 @@ internal data class EstadoPainel(
 )
 
 internal fun impedimentoInicioPainel(
-    dev: Boolean,
+    @Suppress("UNUSED_PARAMETER") dev: Boolean,
     dnsEstrito: Boolean,
     acessibilidade: Boolean,
     vpnConferida: Boolean,
 ): String? = when {
-    !dev -> "Início indisponível enquanto a proteção Android aguarda validação."
     dnsEstrito -> "Altere o DNS particular para Automático ou Desativado antes da sessão."
     !acessibilidade -> "Ative a Acessibilidade do Foco antes da sessão."
     !vpnConferida -> "Confira e autorize a VPN antes de confirmar o início."
     else -> null
+}
+
+@Composable
+private fun CartaoFoco(
+    corFundo: Color,
+    corBorda: Color,
+    modifier: Modifier = Modifier,
+    espacamento: Int = 12,
+    conteudo: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = corFundo,
+        border = BorderStroke(1.dp, corBorda),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(espacamento.dp),
+            content = conteudo,
+        )
+    }
 }
 
 @Composable
@@ -92,7 +136,10 @@ internal fun PainelFoco(
     abrirHorarios: (() -> Unit)? = null,
     preverFim: (Instant, Int) -> Instant = { inicio, minutos -> inicio.plusSeconds(minutos * 60L) },
     aoExibirRevisao: () -> Unit = {},
+    escuro: Boolean = true,
+    aoAlternarTema: () -> Unit = {},
 ) {
+    val paleta = LocalPaletaFoco.current
     val ativa = estado.segundosRestantes != null
     val limites = Limites.atual
     val minima = limites.minima.toMinutes()
@@ -120,122 +167,438 @@ internal fun PainelFoco(
         }
     }
 
+    val coresChip = FilterChipDefaults.filterChipColors(
+        containerColor = paleta.card2,
+        labelColor = paleta.texto,
+        selectedContainerColor = paleta.destaque,
+        selectedLabelColor = paleta.textoDestaque,
+    )
+
     Column(
-        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier
+            .fillMaxSize()
+            .background(paleta.fundo)
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Foco", style = MaterialTheme.typography.headlineLarge)
+        CabecalhoFoco(
+            titulo = "Foco",
+            escuro = escuro,
+            aoAlternarTema = aoAlternarTema,
+        )
+
         estado.segundosRestantes?.let { restante ->
-            Text("Sessão em andamento", style = MaterialTheme.typography.titleLarge)
-            Text(
-                String.format(Locale.ROOT, "%02d:%02d:%02d", restante / 3600, restante / 60 % 60, restante % 60),
-                modifier = Modifier.testTag("contagem"),
-                style = MaterialTheme.typography.displayMedium,
-            )
-        }
-        abrirHorarios?.let { TextButton(onClick = it) { Text("Horários") } }
-        if (podeIniciar) {
-            Text("Sessão de foco", style = MaterialTheme.typography.titleLarge)
-            val atalhos = if (BuildConfig.EH_DEV) listOf(1, 3, 5) else listOf(25, 50, 90, 120)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                atalhos.forEach { tempo ->
-                    FilterChip(
-                        selected = minutos == tempo,
-                        onClick = { duracao = tempo.toString() },
-                        label = { Text("$tempo min") },
+            CartaoFoco(corFundo = paleta.card, corBorda = paleta.borda, espacamento = 12) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = paleta.okFundo,
+                        border = BorderStroke(1.dp, paleta.ok.copy(alpha = 0.4f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .background(paleta.ok, CircleShape),
+                            )
+                            Text(
+                                text = "Bloqueio ativo",
+                                color = paleta.ok,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                    Text(
+                        text = "Sessão em andamento",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = paleta.secundario,
+                    )
+                    Box(
+                        modifier = Modifier.size(204.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val progresso = (restante.toFloat() / (maxima * 60f)).coerceIn(0.08f, 1f)
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val traco = 10.dp.toPx()
+                            val diametro = size.minDimension - traco
+                            val topLeft = Offset((size.width - diametro) / 2f, (size.height - diametro) / 2f)
+                            val tamanhoArco = Size(diametro, diametro)
+                            drawArc(
+                                color = paleta.card2,
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = tamanhoArco,
+                                style = Stroke(width = traco),
+                            )
+                            drawArc(
+                                color = paleta.acento,
+                                startAngle = -90f,
+                                sweepAngle = 360f * progresso,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = tamanhoArco,
+                                style = Stroke(width = traco, cap = StrokeCap.Round),
+                            )
+                        }
+                        Text(
+                            String.format(Locale.ROOT, "%02d:%02d:%02d", restante / 3600, restante / 60 % 60, restante % 60),
+                            modifier = Modifier.testTag("contagem"),
+                            color = paleta.texto,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 28.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    Text(
+                        text = "O bloqueio permanece ativo até o término do prazo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = paleta.fraco,
                     )
                 }
             }
-            OutlinedTextField(
-                value = duracao,
-                onValueChange = { duracao = it.filter(Char::isDigit).take(3) },
-                label = { Text("Duração em minutos") },
-                supportingText = { Text("De $minima a $maxima minutos") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("duracao"),
+        }
+
+        abrirHorarios?.let { abrir ->
+            OutlinedButton(
+                onClick = abrir,
+                shape = CircleShape,
+                border = BorderStroke(1.dp, paleta.borda),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = paleta.card,
+                    contentColor = paleta.texto,
+                ),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+            ) {
+                Text("Horários", fontWeight = FontWeight.SemiBold)
+            }
+        }
+
+        if (podeIniciar) {
+            CartaoFoco(corFundo = paleta.card, corBorda = paleta.borda) {
+                Text(
+                    "Sessão de foco",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = paleta.texto,
+                )
+                val atalhos = if (BuildConfig.EH_DEV) listOf(1, 3, 5) else listOf(25, 50, 90, 120)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    atalhos.chunked(3).forEach { linha ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            linha.forEach { tempo ->
+                                FilterChip(
+                                    selected = minutos == tempo,
+                                    onClick = { duracao = tempo.toString() },
+                                    label = { Text("$tempo min") },
+                                    shape = CircleShape,
+                                    colors = coresChip,
+                                )
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = duracao,
+                    onValueChange = { duracao = it.filter(Char::isDigit).take(3) },
+                    label = { Text("Duração em minutos") },
+                    supportingText = { Text("De $minima a $maxima minutos") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("duracao"),
+                )
+                Button(
+                    enabled = minutos != null,
+                    onClick = {
+                        minutos?.let {
+                            fimConfirmar = calcularMinutoFim(it)
+                            minutosConfirmar = it
+                        }
+                    },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = paleta.destaque,
+                        contentColor = paleta.textoDestaque,
+                        disabledContainerColor = paleta.card2,
+                        disabledContentColor = paleta.fraco,
+                    ),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                ) {
+                    Text("Revisar sessão", fontWeight = FontWeight.SemiBold)
+                }
+                estado.inicioIndisponivelMotivo?.let { motivo ->
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = paleta.avisoFundo,
+                        border = BorderStroke(1.dp, paleta.bordaAviso),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = motivo,
+                            color = paleta.aviso,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        CartaoFoco(corFundo = paleta.card, corBorda = paleta.borda, espacamento = 8) {
+            Text(
+                "Permissões",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = paleta.texto,
             )
-            Button(enabled = minutos != null, onClick = {
-                minutos?.let {
-                    fimConfirmar = calcularMinutoFim(it)
-                    minutosConfirmar = it
+            estado.permissoes.forEach { (permissao, concedida) ->
+                val rotulo = when (concedida) {
+                    true -> "concluído"
+                    false -> "pendente"
+                    null -> "verificar se necessário"
                 }
-            }) { Text("Revisar sessão") }
-            estado.inicioIndisponivelMotivo?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        }
-        HorizontalDivider()
-        Text("Permissões", style = MaterialTheme.typography.titleLarge)
-        estado.permissoes.forEach { (permissao, concedida) ->
-            val rotulo = when (concedida) {
-                true -> "concluído"
-                false -> "pendente"
-                null -> "verificar se necessário"
-            }
-            TextButton(onClick = {
-                if (permissao == PermissaoPainel.VPN) orientarVpn = true else aoAbrirPermissao(permissao)
-            }, enabled = (!ativa || (estado.somenteAgenda && permissao == PermissaoPainel.VPN)) && (permissao == PermissaoPainel.VPN || concedida != true)) {
-                val cor = when (concedida) {
-                    true -> Color(0xFF166534)
-                    false -> MaterialTheme.colorScheme.error
-                    null -> MaterialTheme.colorScheme.onSurfaceVariant
+                val corTexto = when (concedida) {
+                    true -> paleta.ok
+                    false -> paleta.aviso
+                    null -> paleta.secundario
                 }
-                Text("${permissao.nome}: $rotulo", color = cor)
+                val corFundo = when (concedida) {
+                    true -> paleta.okFundo
+                    false -> paleta.avisoFundo
+                    null -> paleta.card2
+                }
+                val corBordaItem = when (concedida) {
+                    true -> paleta.ok.copy(alpha = 0.35f)
+                    false -> paleta.bordaAviso
+                    null -> paleta.borda
+                }
+                val habilitado = (!ativa || (estado.somenteAgenda && permissao == PermissaoPainel.VPN)) &&
+                    (permissao == PermissaoPainel.VPN || concedida != true)
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = corFundo,
+                    border = BorderStroke(1.dp, corBordaItem),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    TextButton(
+                        onClick = {
+                            if (permissao == PermissaoPainel.VPN) orientarVpn = true else aoAbrirPermissao(permissao)
+                        },
+                        enabled = habilitado,
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = corTexto,
+                            disabledContentColor = corTexto,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .background(corTexto, CircleShape),
+                            )
+                            Text(
+                                text = "${permissao.nome}: $rotulo",
+                                color = corTexto,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
             }
-        }
-        if (estado.permissoes[PermissaoPainel.ADMIN] == false) {
-            Text("O administrador adiciona proteção contra desinstalação no dispositivo.")
-        }
-        if (estado.permissoes[PermissaoPainel.BATERIA] == false) {
-            Text("A isenção de bateria ajuda o Android a manter o serviço em segundo plano.")
-        }
-        if (estado.permissoes.containsKey(PermissaoPainel.RESTRITAS) &&
-            estado.permissoes[PermissaoPainel.RESTRITAS] == null
-        ) {
-            Text("Se o Android impedir a ativação da Acessibilidade, permita configurações restritas no menu de Informações do app.")
-        }
-        abrirOrientacaoVpn?.let { abrir ->
-            TextButton(onClick = abrir) { Text("VPN sempre ativa") }
-        }
-        estado.detalhes?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        HorizontalDivider()
-        Text("Lista de bloqueio", style = MaterialTheme.typography.titleLarge)
-        if (ativa) Text("Durante a sessão, você pode adicionar itens à lista.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !pacote, onClick = { pacote = false }, label = { Text("Domínio") })
-            FilterChip(selected = pacote, onClick = { pacote = true }, label = { Text("Pacote Android") })
-        }
-        OutlinedTextField(
-            value = entrada,
-            onValueChange = { entrada = it },
-            label = { Text("Domínio ou pacote Android") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("item"),
-        )
-        Button(enabled = entrada.isNotBlank(), onClick = {
-            val item = ItemLista.criar(if (pacote) TipoItem.PACOTE_ANDROID else TipoItem.DOMINIO, entrada)
-            if (item == null) {
-                mensagem = "Digite um domínio ou pacote Android válido."
-            } else {
-                mensagem = aoAdicionar(item)
-                if (mensagem == null) entrada = ""
-            }
-        }) { Text("Adicionar") }
-        mensagem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        estado.lista.grupos.forEach { grupo ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(grupo.nome.ifBlank { grupo.id }, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Switch(
-                    checked = grupo.ativo,
-                    onCheckedChange = { mensagem = aoAlterarGrupo(grupo.id, it) },
-                    enabled = !ativa,
-                    modifier = Modifier.semantics { contentDescription = grupo.nome.ifBlank { grupo.id } },
+            if (estado.permissoes[PermissaoPainel.ADMIN] == false) {
+                Text(
+                    "O administrador adiciona proteção contra desinstalação no dispositivo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = paleta.secundario,
                 )
             }
-            val itens = grupo.dominios.map { ItemLista(TipoItem.DOMINIO, it) } +
-                grupo.pacotesAndroid.map { ItemLista(TipoItem.PACOTE_ANDROID, it) }
-            itens.forEach { item ->
-                TextButton(onClick = { mensagem = aoRemover(grupo.id, item) }, enabled = !ativa) {
-                    Text("Remover ${item.valor}")
+            if (estado.permissoes[PermissaoPainel.BATERIA] == false) {
+                Text(
+                    "A isenção de bateria ajuda o Android a manter o serviço em segundo plano.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = paleta.secundario,
+                )
+            }
+            if (estado.permissoes.containsKey(PermissaoPainel.RESTRITAS) &&
+                estado.permissoes[PermissaoPainel.RESTRITAS] == null
+            ) {
+                Text(
+                    "Se o Android impedir a ativação da Acessibilidade, permita configurações restritas no menu de Informações do app.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = paleta.secundario,
+                )
+            }
+            estado.detalhes?.let {
+                Text(it, color = paleta.alerta, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
+        abrirOrientacaoVpn?.let { abrir ->
+            CartaoFoco(corFundo = paleta.avisoFundo, corBorda = paleta.bordaAviso, espacamento = 8) {
+                Text(
+                    text = "VPN sempre ativa (recomendado)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = paleta.aviso,
+                )
+                Text(
+                    text = "Configurações → Conexões → Mais configurações de conexão → VPN → engrenagem do Foco → ative apenas \"VPN sempre ativa\", mantendo \"Bloquear conexões sem VPN\" desligado.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = paleta.texto,
+                )
+                Spacer(Modifier.height(2.dp))
+                OutlinedButton(
+                    onClick = abrir,
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, paleta.bordaAviso),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = paleta.card,
+                        contentColor = paleta.texto,
+                    ),
+                ) {
+                    Text("VPN sempre ativa", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        CartaoFoco(corFundo = paleta.card, corBorda = paleta.borda) {
+            Text(
+                "Lista de bloqueio",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = paleta.texto,
+            )
+            if (ativa) {
+                Text(
+                    "Durante a sessão, você pode adicionar itens à lista.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = paleta.secundario,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = !pacote,
+                    onClick = { pacote = false },
+                    label = { Text("Domínio") },
+                    shape = CircleShape,
+                    colors = coresChip,
+                )
+                FilterChip(
+                    selected = pacote,
+                    onClick = { pacote = true },
+                    label = { Text("Pacote Android") },
+                    shape = CircleShape,
+                    colors = coresChip,
+                )
+            }
+            OutlinedTextField(
+                value = entrada,
+                onValueChange = { entrada = it },
+                label = { Text("Domínio ou pacote Android") },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().testTag("item"),
+            )
+            Button(
+                enabled = entrada.isNotBlank(),
+                onClick = {
+                    val item = ItemLista.criar(if (pacote) TipoItem.PACOTE_ANDROID else TipoItem.DOMINIO, entrada)
+                    if (item == null) {
+                        mensagem = "Digite um domínio ou pacote Android válido."
+                    } else {
+                        mensagem = aoAdicionar(item)
+                        if (mensagem == null) entrada = ""
+                    }
+                },
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = paleta.destaque,
+                    contentColor = paleta.textoDestaque,
+                    disabledContainerColor = paleta.card2,
+                    disabledContentColor = paleta.fraco,
+                ),
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+            ) {
+                Text("Adicionar", fontWeight = FontWeight.SemiBold)
+            }
+            mensagem?.let {
+                Text(it, color = paleta.alerta, style = MaterialTheme.typography.bodySmall)
+            }
+            estado.lista.grupos.forEach { grupo ->
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = paleta.card2,
+                    border = BorderStroke(1.dp, paleta.borda),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                grupo.nome.ifBlank { grupo.id },
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = paleta.texto,
+                            )
+                            Switch(
+                                checked = grupo.ativo,
+                                onCheckedChange = { mensagem = aoAlterarGrupo(grupo.id, it) },
+                                enabled = !ativa,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = paleta.textoDestaque,
+                                    checkedTrackColor = paleta.destaque,
+                                    uncheckedThumbColor = paleta.secundario,
+                                    uncheckedTrackColor = paleta.card,
+                                    uncheckedBorderColor = paleta.borda,
+                                ),
+                                modifier = Modifier.semantics { contentDescription = grupo.nome.ifBlank { grupo.id } },
+                            )
+                        }
+                        val itens = grupo.dominios.map { ItemLista(TipoItem.DOMINIO, it) } +
+                            grupo.pacotesAndroid.map { ItemLista(TipoItem.PACOTE_ANDROID, it) }
+                        itens.forEach { item ->
+                            TextButton(
+                                onClick = { mensagem = aoRemover(grupo.id, item) },
+                                enabled = !ativa,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                colors = ButtonDefaults.textButtonColors(
+                                    contentColor = paleta.secundario,
+                                    disabledContentColor = paleta.fraco,
+                                ),
+                            ) {
+                                Text("Remover ${item.valor}")
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -244,15 +607,27 @@ internal fun PainelFoco(
     if (orientarVpn) {
         AlertDialog(
             onDismissRequest = { orientarVpn = false },
+            containerColor = paleta.card,
+            titleContentColor = paleta.texto,
+            textContentColor = paleta.secundario,
+            shape = RoundedCornerShape(22.dp),
             title = { Text("Configurar VPN") },
             text = { Text("Ao preparar a VPN do Foco, o Android pode substituir uma VPN que você já usa.") },
             confirmButton = {
-                TextButton(onClick = {
-                    orientarVpn = false
-                    aoAbrirPermissao(PermissaoPainel.VPN)
-                }) { Text("Continuar para VPN") }
+                TextButton(
+                    onClick = {
+                        orientarVpn = false
+                        aoAbrirPermissao(PermissaoPainel.VPN)
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = paleta.acento),
+                ) { Text("Continuar para VPN", fontWeight = FontWeight.SemiBold) }
             },
-            dismissButton = { TextButton(onClick = { orientarVpn = false }) { Text("Cancelar") } },
+            dismissButton = {
+                TextButton(
+                    onClick = { orientarVpn = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = paleta.secundario),
+                ) { Text("Cancelar") }
+            },
         )
     }
 
@@ -261,12 +636,16 @@ internal fun PainelFoco(
         val hora = formatoHora.format(Instant.ofEpochSecond(minutoApresentado!! * 60L))
         AlertDialog(
             onDismissRequest = { minutosConfirmar = null },
+            containerColor = paleta.card,
+            titleContentColor = paleta.texto,
+            textContentColor = paleta.secundario,
+            shape = RoundedCornerShape(22.dp),
             title = { Text("Confirmar sessão") },
             text = {
                 if (estado.inicioIndisponivelMotivo == AVISO_AGENDA) {
                     Text(AVISO_AGENDA)
                 } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Não será possível parar até $hora. Confirmar?")
+                    Text("Não será possível parar até $hora. Confirmar?", color = paleta.texto)
                     val fim = Instant.ofEpochSecond(minutoApresentado * 60L).atZone(fuso)
                     val inicio = agora()
                     if (fim.toLocalDate() != inicio.atZone(fuso).toLocalDate()) {
@@ -278,21 +657,33 @@ internal fun PainelFoco(
                     if (estado.horaLocal) Text("Horário estimado pelo relógio do aparelho. A duração usa o relógio interno e não muda ao acertar a hora.")
                     if (estado.permissoes[PermissaoPainel.ADMIN] == false) Text("Sem proteção adicional contra desinstalação.")
                     if (estado.permissoes[PermissaoPainel.BATERIA] == false) Text("O Android pode limitar o serviço em segundo plano.")
-                    estado.inicioIndisponivelMotivo?.let { Text(it) }
+                    estado.inicioIndisponivelMotivo?.let { Text(it, color = paleta.aviso) }
                 }
             },
             confirmButton = {
-                TextButton(enabled = estado.inicioDisponivel, onClick = {
-                    val atualizado = calcularMinutoFim(confirmar)
-                    if (atualizado != minutoApresentado) {
-                        fimConfirmar = atualizado
-                    } else {
-                        minutosConfirmar = null
-                        aoConfirmar(confirmar, atualizado)
-                    }
-                }) { Text("Confirmar") }
+                TextButton(
+                    enabled = estado.inicioDisponivel,
+                    onClick = {
+                        val atualizado = calcularMinutoFim(confirmar)
+                        if (atualizado != minutoApresentado) {
+                            fimConfirmar = atualizado
+                        } else {
+                            minutosConfirmar = null
+                            aoConfirmar(confirmar, atualizado)
+                        }
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = paleta.acento,
+                        disabledContentColor = paleta.fraco,
+                    ),
+                ) { Text("Confirmar", fontWeight = FontWeight.SemiBold) }
             },
-            dismissButton = { TextButton(onClick = { minutosConfirmar = null }) { Text("Cancelar") } },
+            dismissButton = {
+                TextButton(
+                    onClick = { minutosConfirmar = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = paleta.secundario),
+                ) { Text("Cancelar") }
+            },
         )
     }
 }

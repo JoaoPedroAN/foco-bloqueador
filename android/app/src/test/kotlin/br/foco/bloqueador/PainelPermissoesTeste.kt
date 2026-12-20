@@ -12,7 +12,10 @@ class PainelPermissoesTeste {
         assertNull(impedimentoInicioPainel(true, false, true, true))
     }
 
-    @Test fun producaoPermaneceBloqueadaMesmoComTodasAsPrecondicoes() {
-        assertTrue(impedimentoInicioPainel(false, false, true, true)!!.contains("proteção Android"))
+    @Test fun producaoExigeDnsCompativelAcessibilidadeEVpn() {
+        assertTrue(impedimentoInicioPainel(false, true, true, true)!!.contains("DNS particular"))
+        assertTrue(impedimentoInicioPainel(false, false, false, true)!!.contains("Acessibilidade"))
+        assertTrue(impedimentoInicioPainel(false, false, true, false)!!.contains("VPN"))
+        assertNull(impedimentoInicioPainel(false, false, true, true))
     }
 }

@@ -13,9 +13,37 @@ android {
         applicationId = "br.foco.bloqueador"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    val ksPath = System.getenv("FOCO_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+    val ksPass = System.getenv("FOCO_KEYSTORE_PASS")?.takeIf { it.isNotBlank() }
+    val ksAlias = System.getenv("FOCO_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+    val ksKeyPass = System.getenv("FOCO_KEY_PASS")?.takeIf { it.isNotBlank() }
+    val ksFile = ksPath?.let { file(it) }?.takeIf { it.exists() }
+    val temKeystore = ksFile != null && ksPass != null && ksAlias != null && ksKeyPass != null
+    if (ksFile != null && ksPass != null && ksAlias != null && ksKeyPass != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = ksFile
+                storePassword = ksPass
+                keyAlias = ksAlias
+                keyPassword = ksKeyPass
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = if (temKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+        }
     }
 
     flavorDimensions += "ambiente"

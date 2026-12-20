@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="fundo_bloqueio">#1B2A41</color>
+    <color name="fundo_bloqueio">#15171A</color>
     <style name="TemaBloqueio" parent="@android:style/Theme.NoTitleBar">
         <item name="android:windowBackground">@color/fundo_bloqueio</item>
         <item name="android:windowDisablePreview">true</item>

@@ -81,7 +81,7 @@ class FocoVpnService : VpnService() {
         val resposta = intent?.getParcelableExtra<ResultReceiver>(EXTRA_RESPOSTA_INICIO)
         if (rodando) {
             val minutos = intent?.getIntExtra(EXTRA_MINUTOS, 0) ?: 0
-            if (minutos > 0 && BuildConfig.EH_DEV && ControleGlobal.obter(this).janelaAtiva &&
+            if (minutos > 0 && ControleGlobal.obter(this).janelaAtiva &&
                 !ControleGlobal.obter(this).manualAtiva && !usaDnsParticularEstrito(this)
             ) {
                 val confirmado = intent?.getLongExtra(EXTRA_MINUTO_CONFIRMADO, Long.MIN_VALUE)
