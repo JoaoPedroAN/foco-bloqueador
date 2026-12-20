@@ -24,8 +24,8 @@ function Esperar($fase,[scriptblock]$obter,$seg=25) {
         Write-Host "Mesma janela=$($proc.MainWindowHandle -eq $janela.Current.NativeWindowHandle)"
         foreach ($e in $janela.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition)) {
             $nome = $e.Current.Name
-            if ($nome -match '^(Developer mode|Load unpacked|Extensions|Select Folder|Folder|Search extensions|Foco pessoal|Not now|Got it|No thanks|Skip|Continue without signing in|Manage extensions|Close)$' -or $e.Current.AutomationId -in 'devMode','devModeToggle','loadUnpacked','1148') {
-                Write-Host "UIA tipo=$($e.Current.ControlType.ProgrammaticName) dev=$($nome -match 'Developer') carregar=$($nome -match 'Load unpacked') oculto=$($e.Current.IsOffscreen) ativo=$($e.Current.IsEnabled)"
+            if ($nome -match '^(Address and search bar|Developer mode|Load unpacked|Extensions|Select Folder|Folder|Search extensions|Foco pessoal|Not now|Got it|No thanks|Skip|Continue without signing in|Manage extensions|Close)$') {
+                Write-Host "UIA tipo=$($e.Current.ControlType.ProgrammaticName) controle=$($Matches[0]) oculto=$($e.Current.IsOffscreen) ativo=$($e.Current.IsEnabled)"
             }
         }
     }
@@ -43,7 +43,7 @@ function Ponte($op) {
     if ($LASTEXITCODE) { throw "Ponte $op" }
 }
 function Abrir {
-    $script:proc = Start-Process $browser -ArgumentList "--user-data-dir=`"$perfil`" --lang=en-US --no-first-run --no-default-browser-check --disable-background-mode --force-renderer-accessibility $($Navegador)://extensions/" -PassThru
+    $script:proc = Start-Process $browser -ArgumentList "--user-data-dir=`"$perfil`" --lang=en-US --no-first-run --no-default-browser-check --disable-background-mode --force-renderer-accessibility about:blank" -PassThru
     $script:janela = Esperar 'janela do perfil' {
         $proc.Refresh()
         if ($proc.MainWindowHandle -ne 0) { [Windows.Automation.AutomationElement]::FromHandle($proc.MainWindowHandle) }
@@ -71,6 +71,18 @@ function ClicarBotao($nome) {
     Acionar (Esperar $nome { Buscar $janela ([Windows.Automation.ControlType]::Button) $nome })
 }
 function InstalarExtensao {
+    # O navegador pode descartar enderecos internos passados na linha de comando.
+    Add-Type -AssemblyName System.Windows.Forms
+    $barra = Esperar 'barra do perfil' {
+        Buscar $janela ([Windows.Automation.ControlType]::Edit) '^Address and search bar|^Search or enter web address'
+    }
+    $barra.SetFocus()
+    [void](Esperar 'foco na barra' { $barra.Current.HasKeyboardFocus -and $barra.Current.ProcessId -eq $proc.Id })
+    $destino = "$($Navegador)://extensions/"
+    [Windows.Forms.SendKeys]::SendWait('^a' + $destino)
+    $valor = $barra.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+    if (!$barra.Current.HasKeyboardFocus -or $valor.Current.Value -ne $destino) { throw 'Endereco interno nao confirmado' }
+    [Windows.Forms.SendKeys]::SendWait('{ENTER}')
     $dev = Esperar 'Developer mode' {
         $proc.Refresh()
         if (!$proc.MainWindowHandle) { return }
