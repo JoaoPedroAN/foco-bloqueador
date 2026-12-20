@@ -49,7 +49,11 @@ function Assert-Ambiente {
     $rotas = @(Get-NetRoute | Where-Object DestinationPrefix -in '0.0.0.0/0','::/0')
     $dns = @(Get-DnsClientServerAddress | ForEach-Object { $_.ServerAddresses } | Where-Object { $_ })
     $ips = @(Get-NetIPAddress | ForEach-Object IPAddress)
-    if (!$ips.Count -or !(Test-FocoRede $dns $portas $ips ($rotas.Count -gt 0))) { throw 'DNS ou porta 53 incompatível' }
+    if (!$ips.Count) { throw 'Sem endereço local' }
+    if (!$rotas.Count) { throw 'Sem rota padrão' }
+    if (!$dns.Count) { throw 'Sem servidores' }
+    if ($portas -contains 53) { throw 'Porta DNS já em uso' }
+    if (!(Test-FocoRede $dns $portas $ips ($rotas.Count -gt 0))) { throw 'DNS incompatível' }
 }
 
 function Get-ServicoProprio {

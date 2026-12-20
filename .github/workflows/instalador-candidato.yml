@@ -19,6 +19,15 @@ jobs:
       - name: Pré-verificação do mesmo auxiliar com diagnóstico sem dados de rede
         shell: powershell
         run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Runner não autorizado' }
+          $ativos = @(Get-NetAdapter | Where-Object Status -eq Up | ForEach-Object InterfaceIndex)
+          foreach ($item in Get-DnsClientServerAddress) {
+            foreach ($dns in $item.ServerAddresses) {
+              $ip = $null
+              $valido = [Net.IPAddress]::TryParse($dns,[ref]$ip)
+              Write-Output "DNS válido=$valido loopback=$($valido -and [Net.IPAddress]::IsLoopback($ip)) adaptadorAtivo=$($item.InterfaceIndex -in $ativos)"
+            }
+          }
           ./ferramentas/pessoal.ps1 -Acao Verificar
           if ($LASTEXITCODE) { throw "Pré-verificação: $LASTEXITCODE" }
       - name: Compilar distribuição pessoal x64 de produção
