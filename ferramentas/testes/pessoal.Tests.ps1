@@ -8,6 +8,12 @@ function Exigir($condicao, $nome) { if (!$condicao) { throw "Falhou: $nome" } }
 try {
     [void][IO.Directory]::CreateDirectory("$dados\listas-externas")
     [void][IO.Directory]::CreateDirectory($comum)
+    foreach ($endereco in '0.0.0.0','::','127.0.0.1','::1','::ffff:127.0.0.1') {
+        $ponto = [Net.IPEndPoint]::new([Net.IPAddress]::Parse($endereco),53)
+        Exigir (Test-FocoConflitoDns $ponto) "conflito de bind $endereco"
+    }
+    Exigir (!(Test-FocoConflitoDns ([Net.IPEndPoint]::new([Net.IPAddress]::Parse('192.0.2.3'),53)))) 'DNS em endereço distinto'
+    Exigir (!(Test-FocoConflitoDns ([Net.IPEndPoint]::new([Net.IPAddress]::Loopback,5353)))) 'outra porta'
     $rede = @{Servidores=@('192.0.2.53','2001:db8::53'); Portas=@(80,443); Locais=@('192.0.2.1'); Conectada=$true}
     Exigir (Test-FocoRede @rede) 'DNS externo IPv4 e IPv6'
     foreach ($dns in '127.0.0.1','::1','::ffff:127.0.0.2','0.0.0.0','::','192.0.2.1','invalido') {

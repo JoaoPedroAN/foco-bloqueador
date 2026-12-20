@@ -45,7 +45,12 @@ function Assert-Ambiente {
         (Get-NetFirewallRule | Where-Object Group -in 'FocoBloqueador','FocoBloqueadorDev')) { throw 'Regras ou tarefas existentes' }
     if (!(Test-FocoHosts $arquivoHosts)) { throw 'hosts incompatível' }
     $rede = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties()
-    $portas = @($rede.GetActiveTcpListeners() | ForEach-Object Port) + @($rede.GetActiveUdpListeners() | ForEach-Object Port)
+    $pontos = @($rede.GetActiveTcpListeners()) + @($rede.GetActiveUdpListeners())
+    $portas = @($pontos | Where-Object { Test-FocoConflitoDns $_ } | ForEach-Object Port)
+    if ($runner) {
+        $total = @($pontos | Where-Object Port -eq 53).Count
+        Write-Output "Porta DNS: ouvintes=$total conflitos=$($portas.Count)"
+    }
     $rotas = @(Get-NetRoute | Where-Object DestinationPrefix -in '0.0.0.0/0','::/0')
     $dns = @(Get-DnsClientServerAddress | ForEach-Object { $_.ServerAddresses } | Where-Object { $_ })
     $ips = @(Get-NetIPAddress | ForEach-Object IPAddress)
@@ -53,6 +58,19 @@ function Assert-Ambiente {
     if (!$rotas.Count) { throw 'Sem rota padrão' }
     if (!$dns.Count) { throw 'Sem servidores' }
     if ($portas -contains 53) { throw 'Porta DNS já em uso' }
+    # A lista não mostra reservas. Provar os quatro binds exclusivos sem responder consultas.
+    $testes = [Collections.Generic.List[Net.Sockets.Socket]]::new()
+    try {
+        foreach ($ip in [Net.IPAddress]::Loopback,[Net.IPAddress]::IPv6Loopback) {
+            foreach ($tipo in 'Tcp','Udp') {
+                $modo = if ($tipo -eq 'Tcp') { 'Stream' } else { 'Dgram' }
+                $socket = [Net.Sockets.Socket]::new($ip.AddressFamily,$modo,$tipo)
+                $testes.Add($socket)
+                $socket.ExclusiveAddressUse = $true
+                $socket.Bind([Net.IPEndPoint]::new($ip,53))
+            }
+        }
+    } finally { foreach ($socket in $testes) { $socket.Dispose() } }
     if (!(Test-FocoRede $dns $portas $ips ($rotas.Count -gt 0))) { throw 'DNS incompatível' }
 }
 

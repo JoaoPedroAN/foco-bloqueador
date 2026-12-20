@@ -16,6 +16,9 @@ jobs:
       - name: Simular pré-verificação e falhas sem instalar
         shell: powershell
         run: ./ferramentas/testes/pessoal.Tests.ps1
+      - name: Guardar referência independente antes de qualquer instalação
+        shell: powershell
+        run: ./ferramentas/conferir-producao.ps1 -RegistrarReferencia -Referencia "$env:RUNNER_TEMP/pessoal.json"
       - name: Pré-verificação do mesmo auxiliar com diagnóstico sem dados de rede
         shell: powershell
         run: |
@@ -47,9 +50,6 @@ jobs:
             versao=$exe.VersionInfo.FileVersion.Trim(); commit=$env:GITHUB_SHA; sha256=(Get-FileHash $exe.FullName).Hash
             arquivo=$exe.Name; artefato="pessoal-$env:GITHUB_SHA"; run=$env:GITHUB_RUN_ID; tentativa=$env:GITHUB_RUN_ATTEMPT
           } | ConvertTo-Json | Tee-Object provas-pessoal/pacote.json
-      - name: Guardar referência independente antes de qualquer instalação
-        shell: powershell
-        run: ./ferramentas/conferir-producao.ps1 -RegistrarReferencia -Referencia "$env:RUNNER_TEMP/pessoal.json"
       - name: Testar o mesmo executável, reversão, sessão e reinstalação
         shell: powershell
         run: ./ferramentas/testes/pessoal.runner.ps1

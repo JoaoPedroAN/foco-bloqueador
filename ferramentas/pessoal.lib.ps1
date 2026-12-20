@@ -47,6 +47,13 @@ function Test-FocoDados([string]$Dados,[string]$Comum,[switch]$Reversao) {
     return $true
 }
 
+function Test-FocoConflitoDns([Net.IPEndPoint]$Ponto) {
+    if ($Ponto.Port -ne 53) { return $false }
+    $ip = $Ponto.Address
+    if ($ip.IsIPv4MappedToIPv6) { $ip = $ip.MapToIPv4() }
+    return [Net.IPAddress]::IsLoopback($ip) -or $ip.Equals([Net.IPAddress]::Any) -or $ip.Equals([Net.IPAddress]::IPv6Any)
+}
+
 function Test-FocoRede([string[]]$Servidores,[int[]]$Portas,[string[]]$Locais,[bool]$Conectada) {
     if (!$Conectada -or !$Servidores.Count -or $Portas -contains 53) { return $false }
     foreach ($servidor in $Servidores) {
