@@ -10,7 +10,42 @@ internal static class RecuperacaoOffline
 {
     internal static int Executar(ConfigServico cfg, string modo)
     {
-        if (cfg.EhDev || !OperatingSystem.IsWindows() || !WindowsIdentity.GetCurrent().IsSystem) return 2;
+        if (cfg != ConfigServico.Producao || !OperatingSystem.IsWindows()) return 2;
+        try
+        {
+            using var identidade = WindowsIdentity.GetCurrent();
+            if (!identidade.IsSystem)
+                return ContextoExecucao.ComAutorizacaoPessoal(cfg, () => Operar(cfg, modo, true));
+            var resultado = Operar(cfg, modo, false);
+            // Apenas no pacote pessoal. Não manter a trava durante a espera nem reiniciar o serviço.
+            if (modo == "--recuperar-rede" && File.Exists(Path.Combine(cfg.PastaDados, "dono.txt")))
+            {
+                var relogio = System.Diagnostics.Stopwatch.StartNew();
+                var repo = new RepositorioSessao(cfg.ArquivoSessao);
+                while (relogio.Elapsed < TimeSpan.FromHours(13) && AssistenteRecuperacao.ParadoOuAusente(cfg.NomeServico))
+                {
+                    if (resultado == 1) resultado = Operar(cfg, modo, false);
+                    var estado = repo.Carregar();
+                    if (estado == null || estado.Marca?.Decorrido(MarcaDeTempo.Capturar()) is not { } tempo) break;
+                    var falta = estado.FimUtc - estado.UltimoHorarioUtc - tempo;
+                    if (falta <= TimeSpan.Zero)
+                    {
+                        resultado = Operar(cfg, "--recuperar", false);
+                        if (resultado == 0) return 0;
+                    }
+                    Thread.Sleep(falta > TimeSpan.Zero && falta < TimeSpan.FromSeconds(5) ? falta : TimeSpan.FromSeconds(5));
+                }
+            }
+            return resultado;
+        }
+        catch (Exception) { return 2; }
+    }
+
+    internal static FileStream Travar(string pasta) => new(Path.Combine(pasta, "servico.lock"),
+        FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+
+    private static int Operar(ConfigServico cfg, string modo, bool pessoal)
+    {
         var log = new LogArquivo(cfg.ArquivoLog);
         try
         {
@@ -18,7 +53,7 @@ internal static class RecuperacaoOffline
                 "FocoBloqueador", "servico", "Foco.Servico.exe");
             if (!string.Equals(Environment.ProcessPath, exe, StringComparison.OrdinalIgnoreCase)) return 2;
             var acoes = new AcoesVigiaWindows();
-            bool Parado() => acoes.ParadaConfirmada(cfg.NomeServico);
+            bool Parado() => pessoal ? AssistenteRecuperacao.ParadoOuAusente(cfg.NomeServico) : acoes.ParadaConfirmada(cfg.NomeServico);
             var dns = new AplicadorDnsRede(Path.Combine(cfg.PastaDados, "dns-manifesto.json"), cfg,
                 exe, new SistemaDnsRedeWindows(), log.Escrever);
             var hosts = new AplicadorHosts(AplicadorHosts.CaminhoHostsDoWindows,
@@ -27,6 +62,8 @@ internal static class RecuperacaoOffline
             if (!Parado()) return 2;
             if (modo == "--recuperar-rede")
             {
+                using var trava = Travar(cfg.PastaDados);
+                if (!Parado()) return 2;
                 if (dns.Reverter().Erros != 0 || dns.TemPendenciasDeLimpeza()) return 1;
                 return 0;
             }
@@ -62,6 +99,7 @@ internal static class RecuperacaoOffline
         }
         try
         {
+            using var trava = reparar ? Travar(pasta) : null;
             if (!Seguro(out var estado)) return 2;
             if (reparar)
             {
@@ -80,7 +118,7 @@ internal static class RecuperacaoOffline
             return fim?.UltimoHorarioUtc < fim?.FimUtc || hosts.EstaAplicado() || dns.TemPendenciasDeLimpeza() ||
                 Directory.EnumerateFiles(pasta).Select(Path.GetFileName).Any(n => n != null &&
                     (n.Contains(".corrompid", StringComparison.OrdinalIgnoreCase) || n.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) ||
-                     n.EndsWith("manifesto.json", StringComparison.OrdinalIgnoreCase))) ? 1 : 0;
+                     n.Contains("manifesto", StringComparison.OrdinalIgnoreCase) && n.EndsWith(".json", StringComparison.OrdinalIgnoreCase))) ? 1 : 0;
         }
         catch (Exception) { return 2; }
     }

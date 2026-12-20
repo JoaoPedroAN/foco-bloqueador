@@ -9,7 +9,16 @@ namespace Foco.Servico;
 /// </summary>
 internal static class ContextoExecucao
 {
-    public static bool EhAutorizadoSistemaReal() =>
+    [ThreadStatic] private static bool recuperando;
+
+    internal static int ComAutorizacaoPessoal(Foco.Nucleo.ConfigServico cfg, Func<int> operacao)
+    {
+        if (!AssistenteRecuperacao.Autorizado(cfg)) return 2;
+        try { recuperando = true; return operacao(); }
+        finally { recuperando = false; }
+    }
+
+    public static bool EhAutorizadoSistemaReal() => recuperando ||
         (OperatingSystem.IsWindows() && (WindowsServiceHelpers.IsWindowsService() || EhSystemAtual()))
         || string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.Ordinal);
 

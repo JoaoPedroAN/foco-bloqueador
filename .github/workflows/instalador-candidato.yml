@@ -3,6 +3,64 @@ on: workflow_dispatch
 permissions:
   contents: read
 jobs:
+  pessoal:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Simular pré-verificação e falhas sem instalar
+        shell: powershell
+        run: ./ferramentas/testes/pessoal.Tests.ps1
+      - name: Compilar distribuição pessoal x64 de produção
+        run: |
+          if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Exige runner descartável' }
+          foreach ($item in @{servico='windows/Foco.Servico'; app='windows/Foco.App'; local='ferramentas/local/Foco.PonteLocal.csproj'}.GetEnumerator()) {
+            dotnet publish $item.Value -c Release -r win-x64 --self-contained true -p:Dev=false -o "pessoal/$($item.Key)"
+            if ($LASTEXITCODE) { throw 'Falha de publicação' }
+          }
+          node ferramentas/local/gerar.cjs pessoal/local
+          if ($LASTEXITCODE) { throw 'Falha ao gerar extensão pessoal' }
+          & (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe') ferramentas/pessoal.iss
+          if ($LASTEXITCODE) { throw 'Falha no Inno Setup' }
+          New-Item -ItemType Directory provas-pessoal | Out-Null
+          $exe = Get-Item pacote/FocoPessoal.exe
+          [ordered]@{
+            versao=$exe.VersionInfo.FileVersion; commit=$env:GITHUB_SHA; sha256=(Get-FileHash $exe.FullName).Hash
+            arquivo=$exe.Name; artefato="pessoal-$env:GITHUB_SHA"; run=$env:GITHUB_RUN_ID; tentativa=$env:GITHUB_RUN_ATTEMPT
+          } | ConvertTo-Json | Tee-Object provas-pessoal/pacote.json
+      - name: Guardar referência independente antes de qualquer instalação
+        shell: powershell
+        run: ./ferramentas/conferir-producao.ps1 -RegistrarReferencia -Referencia "$env:RUNNER_TEMP/pessoal.json"
+      - name: Testar o mesmo executável, reversão, sessão e reinstalação
+        shell: powershell
+        run: ./ferramentas/testes/pessoal.runner.ps1
+      - name: Comparar antes de qualquer limpeza de emergência
+        if: always()
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force provas-pessoal | Out-Null
+          ./ferramentas/conferir-producao.ps1 -SoConferir -Referencia "$env:RUNNER_TEMP/pessoal.json" | Tee-Object provas-pessoal/conferencia.log
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: provas-pessoal-${{ github.sha }}
+          path: provas-pessoal/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v5
+        with:
+          name: pessoal-${{ github.sha }}
+          path: |
+            pacote/FocoPessoal.exe
+            provas-pessoal/pacote.json
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
   pacote:
     runs-on: windows-latest
     timeout-minutes: 20

@@ -12,6 +12,7 @@ if (args.Length == 1 && args[0] == "--vigia")
     return VigiaServico.Executar(ConfigServico.Atual).CodigoSaida;
 
 var cfg = ConfigServico.Atual;
+if (args is ["--assistente"]) return AssistenteRecuperacao.Abrir(cfg);
 if (args.Length == 1 && args[0] is "--recuperar-rede" or "--conferir" or "--recuperar")
     return RecuperacaoOffline.Executar(cfg, args[0]);
 
@@ -22,6 +23,8 @@ if (!WindowsServiceHelpers.IsWindowsService() && Environment.GetEnvironmentVaria
     return 2;
 }
 
+using var travaServico = !cfg.EhDev && File.Exists(Path.Combine(cfg.PastaDados, "dono.txt"))
+    ? RecuperacaoOffline.Travar(cfg.PastaDados) : null;
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddWindowsService(o => o.ServiceName = cfg.NomeServico);
 builder.Services.AddSingleton(new LogArquivo(cfg.ArquivoLog));

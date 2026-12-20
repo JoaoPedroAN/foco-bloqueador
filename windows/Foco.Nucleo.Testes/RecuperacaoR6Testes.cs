@@ -44,6 +44,15 @@ public class RecuperacaoR6Testes : IDisposable
     }
 
     [Fact]
+    public void RecusaDuranteArranqueMesmoSeConsultaDoServicoAindaDizParado()
+    {
+        sessao.Salvar(new(inicio, inicio.AddMinutes(5), 300, inicio.AddMinutes(5)));
+        using var ocupado = File.Open(Path.Combine(pasta, "servico.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+        Assert.Equal(2, RecuperacaoOffline.ConferirOuReparar(pasta, true, () => true, hosts, dns));
+        Assert.True(hosts.EstaAplicado());
+    }
+
+    [Fact]
     public void SemRegistroDePrazoNaoApagaBlocoDeOrigemIncerta()
     {
         Assert.Equal(2, RecuperacaoOffline.ConferirOuReparar(pasta, true, () => true, hosts, dns));
