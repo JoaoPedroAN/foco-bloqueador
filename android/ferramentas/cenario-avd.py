@@ -879,7 +879,18 @@ def external_browser():
         log("destino confirmado na tag após expiração=" + str(any(
             n.get("package") == browser and n.get("resource-id") == "ADDRESSBAR_URL_BOX"
             and "instagram.com" in n.get("content-desc", "") for n in nodes())))
-    wait(lambda: foreground() and any("instagram.com" in n.get("text", "") and n.get("resource-id", "").startswith(browser + ":id/") for n in nodes()))
+    try:
+        wait(lambda: foreground() and any("instagram.com" in n.get("text", "") and n.get("resource-id", "").startswith(browser + ":id/") for n in nodes()))
+    except TimeoutError:
+        if browser == "org.mozilla.firefox" and foreground() and not vpn():
+            view = nodes()
+            retry = next((n for n in view if n.get("package") == browser and n.get("text") == "Try Again"), None)
+            if retry is not None and any(n.get("text") == "Address Not Found" for n in view):
+                tap(retry)
+                time.sleep(8)
+                photo("05-repetir")
+                log(f"Firefox após Try Again: primeiro plano={foreground()} VPN={vpn()}")
+        raise
     time.sleep(4)
     photo("04-apos")
     assert foreground() and not vpn()

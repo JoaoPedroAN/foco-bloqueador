@@ -2,6 +2,8 @@
 
 ## Continuação 07–10 — sem integração
 
+- [x] 07 41bea94 (50574160793): 537 passaram, 1 ignorado, 21/21 instrumentados. Firefox 162: bloqueio confirmado, DNS do sistema livre no fim, porém aba com Address Not Found e teste XML vermelho. Tentar recarga explícita depois da falha sem apagá-la.
+
 - [x] 07 RED c579045 (50573705470): 268 aprovados, falha única ao bloquear domínio com instrução. Remover apenas o sufixo medido em inglês; demais idiomas não comprovados. Manter a prova genérica de retorno e separar o resultado por tag.
 
 - [x] 07 57498cd (50572521520): teste de tag passou, tela Foco ausente. A descrição medida traz domínio seguido de `. Search or enter address`. Segunda regressão com busca e domínio livre na consulta; preservar parser geral.
