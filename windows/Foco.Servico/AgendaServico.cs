@@ -64,7 +64,8 @@ internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> l
         var agora = rede ?? estimada;
         var a = registro.Agenda;
         // Uma solicitação feita sem hora confiável nunca ganha horas na reconexão.
-        var reancorar = registro.PrazoSemRede && rede != null && a.ValeEm != null;
+        var reancorar = rede != null && a.ValeEm != null &&
+            (registro.PrazoSemRede || agora < registro.UltimaHora);
         if (reancorar) a = a with { ValeEm = agora + (a.ValeEm - estimada) };
         var vigente = a.Avancar(agora);
         var novo = new RegistroAgenda(vigente, agora, registro.PrazoSemRede && rede == null && vigente.Pendente != null);

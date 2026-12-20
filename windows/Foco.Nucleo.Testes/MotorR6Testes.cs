@@ -225,6 +225,20 @@ public sealed class MotorR6Testes : IDisposable
         Assert.Equal(JsonSerializer.Serialize(ruim), File.ReadAllText(caminho + ".corrompida"));
     }
 
+    [Theory, InlineData(-1), InlineData(0), InlineData(1441)]
+    public void PrazoForaDaFaixaDeUmDiaNaoRemoveHorarioVigente(int minutos)
+    {
+        var arquivo = Arquivo("agenda.json");
+        var invalido = new RegistroAgenda(new([Janela], [], Inicio.AddMinutes(minutos)), Inicio, false);
+        var original = JsonSerializer.Serialize(invalido);
+        File.WriteAllText(arquivo, original);
+        var motor = Novo();
+        motor.Tick();
+        Assert.True(motor.Status().SoAgenda);
+        Assert.Null(motor.LerAgenda().Pendente);
+        Assert.Equal(original, File.ReadAllText(arquivo + ".corrompida"));
+    }
+
     [Fact]
     public void UltimaHoraExtremaNaoChegaAoCalculoDeJanela()
     {

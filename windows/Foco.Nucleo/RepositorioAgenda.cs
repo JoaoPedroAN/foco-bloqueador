@@ -20,6 +20,7 @@ public sealed class RepositorioAgenda(string caminho, Action? antesDaTroca = nul
         if (r?.Agenda is not { } a || !Agenda.Valida(a.Horarios))
             throw new JsonException("Registro de agenda inválido.");
         if (r.UltimaHora.Year is 1 or 9999 || a.ValeEm?.Year is 1 or 9999 ||
+            a.ValeEm is { } prazo && (prazo <= r.UltimaHora || prazo - r.UltimaHora > TimeSpan.FromDays(1)) ||
             (a.Pendente is null) != (a.ValeEm is null) || a.Pendente != null && !Agenda.Valida(a.Pendente))
         {
             if (leitura) throw new PendenciaInvalidaException(r with { Agenda = a.Cancelar(), PrazoSemRede = false });
