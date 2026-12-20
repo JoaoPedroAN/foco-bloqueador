@@ -816,7 +816,12 @@ def external_browser():
     def foreground():
         return browser + "/" in sh("dumpsys activity activities | grep topResumedActivity")
 
+    controle_brave = sys.argv[3:4] == ["brave-corpo"]
+
     def rendered():
+        if controle_brave:
+            from brave_pagina import pagina_brave
+            return foreground() and pagina_brave(nodes())
         return foreground() and any(n.get("text") == "Example Domain" for n in nodes())
 
     prepare()
@@ -838,7 +843,7 @@ def external_browser():
     try:
         wait(rendered)
     except TimeoutError:
-        if browser == "com.brave.browser":
+        if browser == "com.brave.browser" and not controle_brave:
             photo("falha-externa")
             brave_control(browser)
         raise

@@ -184,6 +184,8 @@ jobs:
       matrix:
         prova: [samsung, firefox, edge, brave, emulador, offline, offline30, rede, agenda, economia, releitura, painel, troca, avisos, reabrir, prazo, navegadores]
         include:
+          - prova: brave-corpo
+            browser: brave
           - prova: samsung35
             browser: samsung
             api: '35'
@@ -263,7 +265,7 @@ jobs:
             adb shell wm density 300
             case "${{ matrix.browser || matrix.prova }}" in samsung|firefox|edge|brave) python3 ferramentas/apks-avd.py ${{ matrix.browser || matrix.prova }} > ../evidencias-runner/apk.txt 2>&1 ;; esac
             gradle --console=plain :app-alvo-teste:installDebug
-            if [ "${{ matrix.prova }}" = emulador ]; then bash ferramentas/prova-app.sh ../evidencias-runner; else gradle --console=plain installDevDebug && python3 ferramentas/cenario-avd.py ../evidencias-runner ${{ matrix.browser || matrix.prova }}; fi
+            if [ "${{ matrix.prova }}" = emulador ]; then bash ferramentas/prova-app.sh ../evidencias-runner; else gradle --console=plain installDevDebug && python3 ferramentas/cenario-avd.py ../evidencias-runner ${{ matrix.browser || matrix.prova }} ${{ matrix.prova }}; fi
             if [ "${{ matrix.prova }}" = emulador ] && [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then gradle --console=plain installDevDebug && bash ferramentas/prova-chrome.sh ../evidencias-runner/chrome; fi
             printf '\n=== Espaço após testes e Gradle ===\n' >> ../evidencias-runner/espaco-disco.txt && df -BM / /home/runner | tee -a ../evidencias-runner/espaco-disco.txt
       - name: Resumo dos testes instrumentados (falha se houver teste vermelho ou zero testes)
