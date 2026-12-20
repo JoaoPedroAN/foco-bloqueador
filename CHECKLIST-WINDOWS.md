@@ -4,7 +4,7 @@
 
 ## Como retomar após interrupção ou troca de conta
 
-1. Use o repositório público JoaoPedroAN/foco-bloqueador, ramo master. Confira `git remote -v`, `git status -sb`, `git log -5 --oneline` e `git ls-remote origin refs/heads/master`. Se a pasta for antiga, use uma cópia independente. Preserve arquivos locais, inclusive revisoes/W09-resposta-rodada1.md se presente. Nunca publique dados pessoais, caminhos locais, segredos ou cópias de configurações reais.
+1. Use o repositório público JoaoPedroAN/foco-bloqueador, ramo `codex/windows-recuperacao-r5` para a R6. Confira `git remote -v`, `git status -sb`, `git log -5 --oneline` e `git ls-remote origin refs/heads/codex/windows-recuperacao-r5`. Se a pasta for antiga, use uma cópia independente. Preserve arquivos locais, inclusive revisoes/W09-resposta-rodada1.md se presente. Nunca publique dados pessoais, caminhos locais, segredos ou cópias de configurações reais.
 2. Leia [plano](PLANO.md) §9.1, [parecer respondido](revisoes/Windows-resposta-R4.md), [recuperação](RECUPERACAO.md), [pendências](PENDENCIAS.md) e decisões. Mantenha o plano intacto. A publicação neste repositório público foi autorizada expressamente pelo usuário. Sem push forçado.
 3. Confira `gh run list -b master -L 12` e `gh run view ID` antes de repetir trabalhos. Verifique SHA, logs, capturas e artefatos. Um job ignorado não prova aprovação. Se houver trabalho local posterior ao diário, inspecione antes de editar.
 4. Antes da correção, escreva o caso ideal e registre o teste falhando. Depois corrija, valide e registre também o verde. **A cada etapa** acrescente data UTC, item, ação, evidência, resultado, limites e próximo passo. Faça commit junto com o carimbo e envie ao GitHub. Para achar o SHA do próprio carimbo use `git log --oneline -- CHECKLIST-WINDOWS.md`. Use [skip ci] em documentação e vermelhos, valide mudanças funcionais no Actions.
@@ -185,3 +185,10 @@ Próximo diagnóstico em Windows descartável — comparar a mesma URL na aba co
 - [x] [Retomar e maximizar cada janela](evidencias/P3/50541968136.log) em 46658ee. Avisos nos dois aplicativos, novas tentativas interceptadas, Telegram encerrado nas duas tentativas. Após o fim, recarga de uma página de erro por aplicativo, novos documentos e retorno do Telegram em 9909 ms no conjunto. O teste sem maximização segue reprovado. Não há comprovação de que toda janela em segundo plano está protegida.
 - [x] [Suíte integrada 50539780117](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50539780117) em 57cb160. 561 + 24 + 27 unitários e um DEV, 32/32 de sistema, sem ignorados entre esses 32. Dois jobs experimentais não executados. Houve conflito de leitura da sessão às 21:15:34 UTC e de trava na remoção do bloco de hosts às 21:17:58. O vigia foi preservado para retentativa. Conferência final de permissões idênticas em 5584 ms e serviço ausente. Revisar concorrência. As mudanças posteriores na extensão e nos diagnósticos foram exercitadas nos casos separados acima. A suíte integrada não inclui a extensão.
 - [ ] Próximas verificações. Confirmar proteção com janelas parcialmente cobertas sem maximizar, repetindo P3_LojaEdge com os controles de visibilidade e sem forçar recarga durante a sessão. Tratar a reprodução do YouTube como inconclusiva até haver controle inicial válido. Rever cobertura de outros resolvedores sem interferir no serviço. Revisão independente pendente. Nenhuma instalação pessoal autorizada nesta rodada.
+
+## Windows R6 · em validação
+
+- [x] Retomar branch pública sem misturar o projeto privado. Ver CONTINUACAO-WINDOWS-R6.md para os SHAs e execuções.
+- [x] Reproduzir falhas de persistência, expiração, ACL pessoal e pré-verificação. Provas isoladas não substituem testes em Windows descartável.
+- [ ] Aprovar pacote pessoal, recuperação, perfis persistentes e aplicativos simultâneos no mesmo SHA.
+- [ ] Revisão independente em outra conversa e autorização posterior do responsável. W11 bloqueada.

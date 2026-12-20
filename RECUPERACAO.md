@@ -4,9 +4,18 @@
 
 **Instalação bloqueada.** Este roteiro cobre diagnóstico e conservação de originais. O instalador, a remoção automática e o uso real dependem de R4. Usar somente em runner descartável.
 
+## Distribuição pessoal R6 em validação — não instalar no notebook
+
+Estes passos descrevem apenas o pacote pessoal. Não use scripts do laboratório no computador pessoal. O atalho de ajuda abre uma cópia local; a consulta não exige internet.
+
+1. Se o tempo zerou, aguarde a confirmação de limpeza. Se houver agenda sobreposta, o bloqueio continua. Salve os trabalhos; não encerre processos do navegador.
+2. Se o serviço parou ou está ausente, abra **Iniciar → Foco pessoal → Recuperar conexão e bloqueios**, na conta que instalou o programa. Confirme a elevação somente se reconhecer a instalação. **Sim** pede a devolução da rede; isso não encerra a sessão nem garante internet do provedor. **Não** pede a limpeza de hosts e DNS após o prazo. **Cancelar** não modifica nada.
+3. O assistente deve recusar identidade divergente, serviço em atividade ou prazo incerto. A estimativa monotônica vale na mesma inicialização. Não force a limpeza após reinício, com agenda pendente ou dados ilegíveis. Reconecte adaptadores ausentes e repita a conferência. Preserve o diretório do Foco e procure assistência se houver divergência. Não apague originais nem substitua o DNS por valores genéricos.
+4. Resultado 0 confirma somente o escopo solicitado, 1 indica pendência e 2 indica recusa ou resultado inconclusivo. São códigos do reparo, não os do instalador. Depois da liberação, atualize manualmente apenas páginas de erro. A recuperação não desinstala o programa.
+
 ## Se o tempo terminou e algo continua bloqueado
 
-Este guia serve para reconhecer um problema e preservar o que será necessário para resolvê-lo. Ainda não há ferramenta aprovada para reparar um computador pessoal. O procedimento automático desta versão só funciona no laboratório.
+Este guia serve para reconhecer um problema e preservar o que será necessário para resolvê-lo. Ainda não há ferramenta aprovada para reparar um computador pessoal. Os procedimentos experimentais abaixo são exclusivos do laboratório.
 
 1. Confira o horário de fim e veja se existe outro período de estudos agendado em andamento. Se não conseguir ver o estado da sessão, anote isso.
 2. Se o horário já passou, tente abrir uma página de estudo e outra página comum. Anote se o problema atinge um site, um navegador ou toda a internet. Evite iniciar outra sessão enquanto houver dúvida.
