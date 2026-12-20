@@ -63,14 +63,15 @@ internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> l
         var novo = new RegistroAgenda(vigente, agora, registro.PrazoSemRede && rede == null && vigente.Pendente != null);
         // Avaliar o prazo mesmo quando o checkpoint falhar. Alterar continua
         // exigindo gravação síncrona antes de publicar uma edição do usuário.
-        GravacaoPendente |= reancorar || vigente != a ||
+        var vencida = GravacaoPendente ||
             vigente.Horarios.Length > 0 && (agora - ultimaGravacao).Duration() >= TimeSpan.FromMinutes(1);
         registro = novo;
-        if (ciclo && GravacaoPendente)
+        if (reancorar || vigente != a || ciclo && vencida)
         {
             try { Gravar(novo); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
+                GravacaoPendente = true;
                 log($"Gravação da agenda pendente ({e.GetType().Name}). Nova tentativa no próximo ciclo.");
             }
         }

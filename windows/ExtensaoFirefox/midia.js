@@ -66,6 +66,13 @@ function sincronizar(estado) {
   document.querySelectorAll('video,audio').forEach(verificar);
 }
 
+// Um documento já aberto pode perder a conexão ao suspender a janela.
+// A mensagem do worker só contém prazo e lista. A aba nunca envia sua URL.
+(globalThis.browser ?? chrome).runtime.onMessage?.addListener((mensagem, remetente, responder) => {
+  if (remetente.id !== (globalThis.browser ?? chrome).runtime.id || !mensagem?.foco) return;
+  sincronizar(mensagem.foco);
+  responder(true);
+});
 let canal;
 function aoRetomar() {
   if (ativa()) protegerJanela();

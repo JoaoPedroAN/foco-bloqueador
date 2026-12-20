@@ -1,11 +1,41 @@
 // Regras de sessão: o navegador as descarta ao fechar. Nenhum URL de navegação é consultado.
 const permitidos = new Set(chrome.runtime.getManifest().host_permissions.map(p => p.slice(6, -2)));
+let extras = new Set();
+function definirExtras(origens) {
+  extras = new Set(origens.filter(p => /^\*:\/\/\*\.[a-z0-9-]+(?:\.[a-z0-9-]+)+\/\*$/.test(p))
+    .map(p => p.slice(6, -2)).filter(d => !permitidos.has(d)));
+}
 function regrasAtivas(lista) {
-  const requestDomains = lista.filter(d => permitidos.has(d));
+  const requestDomains = lista.filter(d => permitidos.has(d) || extras.has(d));
   return requestDomains.length ? [{
     id: 1, action: { type: 'block' },
     condition: { requestDomains, resourceTypes: ['main_frame', 'sub_frame', 'media', 'xmlhttprequest'] }
   }] : [];
+}
+
+// Entregar também às janelas pré-existentes, inclusive aplicativos Edge.
+// Consultar só origens permitidas e ativas. Não registrar URLs ou títulos.
+async function avisarAbertas() {
+  const regras = regrasAtivas(ativa() ? estado.dominios : []);
+  if (!regras.length) return;
+  const url = regras[0].condition.requestDomains.map(d => '*://*.' + d + '/*');
+  for (const {id} of await chrome.tabs.query({url})) {
+    if (id == null) continue;
+    try {
+      await chrome.tabs.sendMessage(id, {foco:estado}, {frameId:0});
+    } catch {
+      // Documento anterior à concessão. O navegador confere a permissão
+      // novamente. Não reinjetar se já há um receptor no mundo isolado.
+      try {
+        const target = {tabId:id};
+        const [presente] = await chrome.scripting.executeScript({
+          target, func: () => typeof sincronizar === 'function'
+        });
+        if (!presente?.result && ativa())
+          await chrome.scripting.executeScript({target, files:['regras.js','midia.js']});
+      } catch { /* página de erro, aba fechada ou permissão revogada */ }
+    }
+  }
 }
 
 let ultimaLista;
@@ -21,8 +51,32 @@ function aplicarChromium() {
   const chave = JSON.stringify(regras);
   if (chave === ultimaLista) return;
   ultimaLista = chave;
+  if (regras.length) avisarAbertas().catch(() => {});
   chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [1], addRules: regras })
     .catch(() => { ultimaLista = undefined; setTimeout(aplicarChromium, 1000); });
 }
 
 importScripts('regras.js', 'rede.js');
+
+let fila = Promise.resolve();
+function sincronizarPermissoes() {
+  fila = fila.then(async () => {
+    definirExtras((await chrome.permissions.getAll()).origins ?? []);
+    aplicarChromium();
+    const id = 'foco-opcionais';
+    const matches = [...extras].map(d => '*://*.' + d + '/*');
+    const [anterior] = await chrome.scripting.getRegisteredContentScripts({ids:[id]});
+    if (!matches.length) {
+      if (anterior) await chrome.scripting.unregisterContentScripts({ids:[id]});
+      return;
+    }
+    const script = {id, matches, js:['regras.js','midia.js'], allFrames:true, runAt:'document_start'};
+    if (anterior) await chrome.scripting.updateContentScripts([script]);
+    else await chrome.scripting.registerContentScripts([script]);
+  }).catch(() => console.warn('Foco: acesso opcional incompleto.'));
+}
+if (chrome.permissions) {
+  chrome.permissions.onAdded.addListener(sincronizarPermissoes);
+  chrome.permissions.onRemoved.addListener(sincronizarPermissoes);
+  sincronizarPermissoes();
+}

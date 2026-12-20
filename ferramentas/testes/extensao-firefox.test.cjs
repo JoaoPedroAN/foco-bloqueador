@@ -17,6 +17,12 @@ test('Chromium: regras temporárias só para domínios permitidos e ativos', () 
   assert.deepEqual([...regras[0].condition.requestDomains], ['youtube.com','example.org']);
   assert.equal(regras[0].action.type, 'block');
   assert.equal(contexto.regrasAtivas([]).length, 0);
+  assert.equal(contexto.regrasAtivas(['novo.example.org']).length, 0);
+  contexto.definirExtras(['*://*.novo.example.org/*', '*://*/*']);
+  const extras = contexto.regrasAtivas(['novo.example.org', 'outro.example.org']);
+  assert.deepEqual([...extras[0].condition.requestDomains], ['novo.example.org']);
+  contexto.definirExtras([]);
+  assert.equal(contexto.regrasAtivas(['novo.example.org']).length, 0);
 });
 
 test('permissões de mídia e navegação limitadas à lista padrão e aos dois controles', () => {
@@ -137,6 +143,7 @@ test('retira a fonte direta até o fim e não sobrescreve troca feita pela pági
 });
 
 test('Chromium: aplicativo aberto fica inacessível até o prazo mesmo sem nova mensagem', () => {
+  let observar;
   let receber, prazo, aberto = false, removido = false;
   const eventos = {};
   const tela = { style: { setProperty() {} }, addEventListener() {},
@@ -148,6 +155,7 @@ test('Chromium: aplicativo aberto fica inacessível até o prazo mesmo sem nova 
     chrome: {runtime: {getManifest: () => ({manifest_version:3}), connect: () => ({
       onMessage:{addListener(f){receber=f;}}, onDisconnect:{addListener(){}}
     })}}, clearTimeout() {}, setTimeout(f, ms) { prazo = [f, ms]; } };
+  c.MutationObserver = class { constructor(f) { observar = f; } observe() {} };
   c.top = c.self = c;
   for (const nome of ['regras','midia'])
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../windows/ExtensaoFirefox/', nome+'.js'),'utf8'), c);
@@ -156,6 +164,9 @@ test('Chromium: aplicativo aberto fica inacessível até o prazo mesmo sem nova 
   receber({fim:100, dominios:['mdn.github.io']});
   assert.equal(aberto, true);
   assert.equal(tela.closedby,'none');
+  aberto = false;
+  observar();
+  assert.equal(aberto, true);
   aberto = false;
   eventos.focus();
   assert.equal(aberto, true);

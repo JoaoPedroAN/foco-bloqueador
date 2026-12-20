@@ -75,7 +75,7 @@ public sealed class MotorServico
         if (_carregada) return;
         try
         {
-            var estado = _repoSessao.Carregar();
+            var estado = ComRetentativa("ler sessão", _repoSessao.Carregar);
             if (estado is not null)
             {
                 _sessao = Sessao.Restaurar(estado, _rel);
@@ -303,11 +303,25 @@ public sealed class MotorServico
         }
     }
     // ---- ciclo ----
+    private T ComRetentativa<T>(string etapa, Func<T> operar)
+    {
+        var tempo = System.Diagnostics.Stopwatch.StartNew();
+        for (int tentativa = 0; ; tentativa++)
+        {
+            try { return operar(); }
+            catch (IOException e) when (tentativa < 3 && (e.HResult & 0xffff) is 32 or 33)
+            {
+                _log($"{etapa} em uso após {tempo.ElapsedMilliseconds} ms. Retentativa {tentativa + 1}/3.");
+                Thread.Sleep(50 << tentativa);
+            }
+        }
+    }
+
     private void AplicarBloqueiosRede()
     {
         var lista = LerLista();
         var dominios = lista.ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray();
-        try { _hosts.Aplicar(dominios); if (_pendencias == "hosts") _pendencias = ""; }
+        try { ComRetentativa("aplicar hosts", () => _hosts.Aplicar(dominios)); if (_pendencias == "hosts") _pendencias = ""; }
         catch (Exception e) { _pendencias = "hosts"; _log($"falha ao aplicar hosts: {e.Message}"); }
 
         if (_servidorDns is not null && _podeUsarDnsLocal?.Invoke() == false)
@@ -485,7 +499,7 @@ public sealed class MotorServico
             else
             {
                 var hostsRestaurado = false;
-                try { _hosts.Remover(); hostsRestaurado = true; }
+                try { ComRetentativa("remover hosts", _hosts.Remover); hostsRestaurado = true; }
                 catch (Exception e) { _log($"falha ao remover bloco do hosts: {e.Message}"); }
                 var dnsRestaurado = RestaurarDnsDepoisDaSessao();
                 _dnsIncompleto = !dnsRestaurado;

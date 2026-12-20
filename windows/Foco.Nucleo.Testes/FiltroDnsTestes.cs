@@ -760,6 +760,47 @@ public sealed class FiltroDnsTestes : IDisposable
             SistemaDnsRedeWindows.SelecionarParaRemocao(grupo, new object[] { regra }, marca));
     }
 
+    [Fact]
+    public void R5_OfflineRecusaEstadoIncertoEPreservaOriginais()
+    {
+        var arq = Path.Combine(_pasta, "hosts");
+        var cfg = ConfigServico.Producao with { PastaDados = _pasta };
+        File.WriteAllText(arq, "# local\n");
+        var h = new AplicadorHosts(arq, Path.Combine(_pasta, "backup"), new MontadorHosts(MarcadoresHosts.Producao), () => { });
+        var rede = new SistemaDnsRedeFalso([new(10, "{A}", "A", true, false, ["192.0.2.55"], true, true, [])]);
+        var dns = new AplicadorDnsRede(Path.Combine(_pasta, "dns-manifesto.json"), cfg, @"C:\Foco\Foco.Servico.exe", rede,
+            caminhoCoordenacao: Path.Combine(_pasta, "coord", "dns-coordenacao.json"));
+        int Operar(bool reparar = true, bool parado = true) =>
+            RecuperacaoOffline.ConferirOuReparar(_pasta, reparar, () => parado, h, dns);
+        Assert.Equal(0, Operar(false));
+        h.Aplicar(["example.org"]);
+        Assert.Equal(0, dns.Aplicar().Erros);
+        Assert.Equal(1, Operar(false));
+        Assert.Equal(2, Operar(parado: false));
+        var sessao = new RepositorioSessao(cfg.ArquivoSessao);
+        File.WriteAllText(cfg.ArquivoSessao, "{");
+        Assert.Equal(2, Operar());
+        sessao.Salvar(new(T0, T0.AddMinutes(5), 300, T0));
+        Assert.Equal(2, Operar());
+        sessao.Salvar(new(T0, T0.AddMinutes(5), 300, T0.AddMinutes(5)));
+        var agenda = new RepositorioAgenda(Path.Combine(_pasta, "agenda.json"));
+        agenda.Salvar(new(new([new([1], "08:00", "09:00", true)]), T0, false));
+        Assert.Equal(2, Operar());
+        Assert.True(h.EstaAplicado());
+        Assert.True(rede.FirewallAtivo(cfg.NomeGrupoFirewall));
+        agenda.Salvar(new(new([]), T0, false));
+        rede.IgnorarRemocao = true;
+        Assert.Equal(1, Operar());
+        Assert.True(h.EstaAplicado());
+        rede.IgnorarRemocao = false;
+        Assert.Equal(0, Operar());
+        Assert.Equal(["192.0.2.55"], rede.ObterInterface(10).ServidoresIpv4);
+        Assert.Equal("# local\n", File.ReadAllText(arq));
+        var data = File.GetLastWriteTimeUtc(arq);
+        Assert.Equal(0, Operar());
+        Assert.Equal(data, File.GetLastWriteTimeUtc(arq));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

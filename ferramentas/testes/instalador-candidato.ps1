@@ -90,16 +90,36 @@ Testar-Queda
 Testar-Edge durante
 if (!(Invoke-FocoDev @{cmd='status'} -Candidato).status.ativa) { throw 'Medição fora da sessão' }
 do {
-    if (!$segunda -and $s -and $s.restanteSegundos -lt 35 -and $s.ativa) {
+    if (!$segunda -and $s -and $s.restanteSegundos -lt 95 -and $s.ativa) {
         $segunda = $true
         Testar-Queda
+    }
+    if ($segunda -and !$terceira -and $s.restanteSegundos -lt 60 -and $s.ativa) {
+        $terceira = $true
+        $svc = Get-CimInstance Win32_Service -Filter "Name='FocoServico'"
+        $processo = Get-Process -Id $svc.ProcessId
+        if ($processo.Path -ne "$pasta\servico\Foco.Servico.exe") { throw 'Identidade divergente' }
+        if (!(Test-Path "$dados\dns-manifesto.json")) { throw 'Sem manifesto antes da terceira queda' }
+        $processo.Kill()
+        $tempo = [Diagnostics.Stopwatch]::StartNew()
+        do {
+            Start-Sleep -Milliseconds 300
+            if ($tempo.Elapsed.TotalSeconds -gt 25) { throw 'Recuperacao independente expirou' }
+        } while ((Get-ChildItem $dados -Filter 'dns-manifesto*.json') -or (Get-Service FocoServico).Status -ne 'Stopped')
+        if (Get-NetFirewallRule | Where-Object Group -eq FocoBloqueador) { throw 'Firewall residual' }
+        if (!(Resolve-DnsName drive.google.com -DnsOnly -Type A | Where-Object IPAddress)) { throw 'Sem DNS independente' }
+        if ([IO.File]::ReadAllText($hostsWindows) -notmatch '# FOCO-INICIO') { throw 'Hosts liberado antes do fim' }
+        Registrar "Rede devolvida com servico parado em $($tempo.ElapsedMilliseconds) ms"
+        Start-Service FocoServico
+        $reinicio = (Invoke-FocoDev @{cmd='status'} -Candidato).status
+        if (!$reinicio.ativa -or $reinicio.fimUtc -ne $s.fimUtc) { throw 'Prazo alterado na terceira queda' }
     }
     if ([datetime]::UtcNow -gt $fim) { throw 'Recuperação fora do prazo' }
     Start-Sleep -Seconds 1
     $s = (Invoke-FocoDev @{cmd='status'} -Candidato).status
 } while ($s.ativa -or $s.dnsIncompleto -or (Get-FileHash $hostsWindows).Hash -ne $original -or
     (Get-ChildItem $dados -Filter '*manifesto*.json'))
-if (!$segunda) { throw 'Segunda queda nao exercitada' }
+if (!$terceira) { throw 'Terceira queda nao exercitada' }
 if ((Ler-Ponte).restanteMs -ne 0) { throw 'Ponte não liberou' }
 Registrar 'Sessão encerrada, hosts original e ponte inativa'
 Testar-Edge depois

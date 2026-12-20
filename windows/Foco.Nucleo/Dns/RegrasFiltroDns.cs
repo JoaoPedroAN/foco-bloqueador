@@ -44,6 +44,13 @@ public static class DominiosEssenciais
         RaizesSubdominioProtegidas.Concat(DominiosExatosProtegidos)
             .Any(d => d.EndsWith("." + dominio, StringComparison.OrdinalIgnoreCase));
 
+    public static bool DesviaEssencial(string origem, string destino)
+    {
+        var host = Dominios.NormalizarSemRemoverWww(origem);
+        return EhEssencial(host) && !(host == "www.google.com" &&
+            Dominios.NormalizarSemRemoverWww(destino) == "forcesafesearch.google.com");
+    }
+
     public static bool EhEssencial(string? host)
     {
         var h = Dominios.NormalizarSemRemoverWww(host);
@@ -123,7 +130,7 @@ public sealed class RegrasFiltroDns
             {
                 var de = NormalizarOrigem(r.De);
                 var para = NormalizarDestinoSeguro(r.Para);
-                if (de is null || para is null) continue;
+                if (de is null || para is null || DominiosEssenciais.DesviaEssencial(de, para)) continue;
 
                 // Se a lista padrão define um destino para este 'de' e ele também está ativo na lista atual,
                 // ou se já há um registro mais antigo, mantém o da lista padrão / mais antigo.

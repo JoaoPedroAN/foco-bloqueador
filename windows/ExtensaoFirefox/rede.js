@@ -5,6 +5,7 @@ let estado = { fim: 0, dominios: [] };
 if (chromium) {
   chrome.alarms.onAlarm.addListener(aplicarChromium);
   chrome.runtime.onStartup.addListener(() => {});
+  chrome.windows.onFocusChanged.addListener(() => avisarAbertas().catch(() => {}));
   aplicarChromium();
 } else {
   const origens = api.runtime.getManifest().content_scripts[0].matches;

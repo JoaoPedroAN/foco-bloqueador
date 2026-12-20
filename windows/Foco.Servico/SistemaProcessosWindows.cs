@@ -133,7 +133,8 @@ public sealed class SistemaProcessosWindows : IProcessosSistema
     {
         if (!OperatingSystem.IsWindows() || processo.Pid <= 4) return false;
         // Guarda dupla: nunca encerrar à força um editor conhecido.
-        if (processo.EhEditor || ProcessosProtegidos.EhEditor(processo.NomeExe)) return false;
+        if (!string.Equals(processo.NomeExe, "telegram.exe", StringComparison.OrdinalIgnoreCase) ||
+            processo.EhEditor || ProcessosProtegidos.EhEditor(processo.NomeExe)) return false;
 
         var h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE | SYNCHRONIZE, false, processo.Pid);
         if (h == IntPtr.Zero) return false;

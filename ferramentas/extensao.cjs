@@ -17,6 +17,11 @@ function manifesto(tipo) {
     m.manifest_version = 3;
     m.permissions = ['nativeMessaging', 'declarativeNetRequestWithHostAccess', 'alarms'];
     m.host_permissions = permissoes;
+    m.permissions.push('scripting');
+    // O navegador exige uma declaração para origens futuras. Cada pedido
+    // real é individual, disparado pelo botão do próprio domínio.
+    m.optional_host_permissions = ['*://*/*'];
+    m.action = { default_popup: 'acesso.html' };
     m.background = { service_worker: 'chromium.js' };
     delete m.browser_specific_settings;
     delete m.web_accessible_resources;
@@ -30,7 +35,8 @@ if (require.main === module) {
   const m = manifesto(tipo);
   const pasta = path.resolve(__dirname, `../extensao-${tipo}`);
   fs.mkdirSync(pasta);
-  if (tipo === 'chromium') fs.copyFileSync(path.join(origem, 'chromium.js'), path.join(pasta, 'chromium.js'));
+  if (tipo === 'chromium') for (const arquivo of ['chromium.js', 'acesso.html', 'acesso.js'])
+    fs.copyFileSync(path.join(origem, arquivo), path.join(pasta, arquivo));
   for (const arquivo of ['bloqueado.html', 'regras.js', 'midia.js', 'rede.js'])
     fs.copyFileSync(path.join(origem, arquivo), path.join(pasta, arquivo));
   fs.writeFileSync(path.join(pasta, 'manifest.json'), JSON.stringify(m, null, 2));

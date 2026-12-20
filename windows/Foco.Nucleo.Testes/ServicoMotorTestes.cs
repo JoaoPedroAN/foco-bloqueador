@@ -68,6 +68,7 @@ public class ServicoMotorTestes : IDisposable
         m.Tick();
         Assert.Equal(HostsOriginal, Hosts());
         Assert.False(m.Status().Ativa);
+        Assert.Contains("agenda", m.Status().Pendencias);
     }
 
     [Fact]
@@ -101,6 +102,59 @@ public class ServicoMotorTestes : IDisposable
         var antes = Hosts();
         NovoMotor().IniciarSessao(TimeSpan.FromMinutes(10));
         Assert.Equal(antes, Hosts());
+    }
+
+    [Fact]
+    public void R5_CompartilhamentoTransitorioDuranteLimpeza()
+    {
+        var m = NovoMotor();
+        m.IniciarSessao(TimeSpan.FromMinutes(10));
+        _mono.Avancar(TimeSpan.FromMinutes(11));
+        using var trava = File.Open(_hosts, FileMode.Open, FileAccess.Read, FileShare.None);
+        var liberar = new Thread(() => { Thread.Sleep(40); trava.Dispose(); });
+        liberar.Start();
+        m.Tick();
+        liberar.Join();
+        Assert.Equal(HostsOriginal, Hosts());
+    }
+
+    [Fact]
+    public void R5_RecuperacaoPendenteImpedeNovaSessao()
+    {
+        var m = NovoMotor();
+        m.IniciarSessao(TimeSpan.FromMinutes(10));
+        _mono.Avancar(TimeSpan.FromMinutes(11));
+        using (var trava = File.Open(_hosts, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            m.Tick();
+            Assert.Contains("hosts", m.Status().Pendencias);
+            Assert.False(m.IniciarSessao(TimeSpan.FromMinutes(10)).Aceita);
+        }
+        m.Tick();
+        Assert.Empty(m.Status().Pendencias);
+        Assert.True(m.IniciarSessao(TimeSpan.FromMinutes(10)).Aceita);
+    }
+
+    [Fact]
+    public void R5_DriveNaoAceitaRedirecionamento()
+    {
+        var m = NovoMotor();
+        var r = new ItemLista(TipoItem.Redirecionamento, "drive.google.com=>strict.bing.com");
+        var lista = new ListaBloqueio().ComItem(r);
+        Assert.False(m.AdicionarALista(r).Aceita);
+        Assert.False(m.SalvarLista(lista).Aceita);
+        Assert.Equal(Dns.AcaoFiltroDns.RepassarUpstream, new Dns.RegrasFiltroDns(lista, null).Decidir("drive.google.com").Acao);
+    }
+
+    [Fact]
+    public void R5_CheckpointVencidoNaoEquivaleAFalha()
+    {
+        var m = NovoMotor();
+        var h = T0.ToLocalTime().AddHours(2);
+        Assert.Null(m.AlterarAgenda([new([1,2,3,4,5,6,7], h.ToString("HH:mm"), h.AddHours(1).ToString("HH:mm"), true)]));
+        _rede.Hora = T0.AddMinutes(2);
+        Assert.Empty(m.Status().Pendencias);
+        Assert.True(m.IniciarSessao(TimeSpan.FromMinutes(10)).Aceita);
     }
 
     private string Hosts() => System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(_hosts));

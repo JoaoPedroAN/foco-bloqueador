@@ -13,6 +13,9 @@ public sealed class ServicoLista
     private readonly TimeZoneInfo _fuso;
     public ServicoLista(TimeZoneInfo? fuso = null) => _fuso = fuso ?? TimeZoneInfo.Local;
 
+    private static bool DesviaEssencial(ListaBloqueio lista) => lista.Grupos.SelectMany(g => g.Redirecionamentos)
+        .Any(r => Dns.DominiosEssenciais.DesviaEssencial(r.De, r.Para));
+
     /// <summary>Adiciona um item válido, com ou sem sessão. Repetido não duplica.</summary>
     public ResultadoLista Adicionar(ListaBloqueio atual, ItemLista item, Sessao? sessao)
     {
@@ -24,6 +27,8 @@ public sealed class ServicoLista
         if (item.Tipo == TipoItem.Dominio && Dns.DominiosEssenciais.Conflita(item.Valor))
             return new(false, atual, "Esse domínio inclui um serviço essencial de estudo ou comunicação.", [item]);
         var proxima = atual.ComItem(item);
+        if (item.Tipo == TipoItem.Redirecionamento && DesviaEssencial(proxima))
+            return new(false, atual, "Redirecionamento de serviço essencial recusado.", [item]);
         if (item.Tipo == TipoItem.Redirecionamento && proxima.Validar().Count > 0)
             return new(false, atual, "Já existe redirecionamento ativo para esse domínio.", []);
         return new(true, proxima, null, []);
@@ -36,7 +41,7 @@ public sealed class ServicoLista
     public ResultadoLista Salvar(ListaBloqueio atual, ListaBloqueio nova, Sessao? sessao)
     {
         var erros = nova.Validar();
-        if (nova.Grupos.SelectMany(g => g.Dominios).Any(Dns.DominiosEssenciais.Conflita))
+        if (DesviaEssencial(nova) || nova.Grupos.SelectMany(g => g.Dominios).Any(Dns.DominiosEssenciais.Conflita))
             return new(false, atual, "A lista bloquearia um serviço essencial de estudo ou comunicação.", []);
         if (erros.Count > 0) return new(false, atual, "Lista inválida: " + string.Join(" ", erros), []);
         // Validar na edição, sem considerar arquivos legados corrompidos durante a leitura.
