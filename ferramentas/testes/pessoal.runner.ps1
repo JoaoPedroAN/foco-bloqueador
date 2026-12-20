@@ -14,6 +14,7 @@ function Pacote($binario,$nome,$retorno='') {
     Registrar "$nome Inno=$($p.ExitCode)"
     $eventos = @(Select-String -LiteralPath $log -Pattern 'Foco pessoal (Verificar|Instalar|ConferirRemocao|Remover) retorno -?\d+' -AllMatches | ForEach-Object { $_.Matches.Value })
     foreach ($evento in $eventos) { Registrar $evento }
+    if ($retorno -eq 'Instalar retorno 10' -and $p.ExitCode -ne 10) { throw "Reversão não confirmada: $nome" }
     if (!$retorno) {
         if ($p.ExitCode -ne 0 -or $eventos[-1] -notmatch '(Instalar|Remover) retorno 0$') { throw "Falha: $nome" }
     } elseif ($retorno -eq 'anterior') {

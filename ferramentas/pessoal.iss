@@ -37,20 +37,30 @@ Name: "{commonprograms}\Foco pessoal\Conectar Edge"; Filename: "{app}\local\Foco
 Name: "{commonprograms}\Foco pessoal\Desconectar Chrome"; Filename: "{app}\local\Foco.PonteLocal.exe"; Parameters: "--retirar chrome"
 Name: "{commonprograms}\Foco pessoal\Desconectar Edge"; Filename: "{app}\local\Foco.PonteLocal.exe"; Parameters: "--retirar edge"
 Name: "{commonprograms}\Foco pessoal\Recuperar conexão e bloqueios"; Filename: "{app}\servico\Foco.Servico.exe"; Parameters: "--assistente"
-Name: "{commonprograms}\Foco pessoal\Ajuda e recuperação offline"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\pessoal.txt"""; AfterInstall: InstalarServico
+Name: "{commonprograms}\Foco pessoal\Ajuda e recuperação offline"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\pessoal.txt"""
 
 [Code]
-var Incompleto: Boolean;
+var Incompleto, Revertido, Revertendo: Boolean;
+
+function SemInstalacao(): Boolean;
+begin
+  Result := not RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\FocoServico')
+    and not DirExists(ExpandConstant('{commonappdata}\Foco'))
+    and not DirExists(ExpandConstant('{commonappdata}\FocoCompartilhado'));
+end;
 
 function GetCustomSetupExitCode(): Integer;
 begin
   Result := 0;
-  if Incompleto then Result := 11;
+  if Incompleto then Result := 11 else if Revertido then Result := 10;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
-  if Incompleto and (CurPageID = wpFinished) then begin
+  if Revertido and (CurPageID = wpFinished) then begin
+    WizardForm.FinishedHeadingLabel.Caption := 'Instalação desfeita';
+    WizardForm.FinishedLabel.Caption := 'O serviço não iniciou corretamente. Não foi possível concluir a instalação.';
+  end else if Incompleto and (CurPageID = wpFinished) then begin
     WizardForm.FinishedHeadingLabel.Caption := 'Instalação incompleta';
     WizardForm.FinishedLabel.Caption := 'Não inicie uma sessão. Consulte Ajuda e recuperação offline no menu Iniciar.';
   end;
@@ -87,15 +97,28 @@ begin
   if Auxiliar(ExpandConstant('{tmp}'), 'Verificar') = 0 then Result := '';
 end;
 
-procedure InstalarServico();
-var Codigo: Integer;
+{ AfterInstall captura exceções. Só iniciar o serviço quando o Inno já tiver
+  confirmado os arquivos e gerado o inventário de desinstalação. }
+procedure CurStepChanged(CurStep: TSetupStep);
+var Codigo, Saida: Integer;
 begin
+  if CurStep <> ssPostInstall then Exit;
+  Incompleto := True;
   Codigo := Auxiliar(ExpandConstant('{app}'), 'Instalar');
-  if (Codigo <> 0) and (Codigo <> 10) and (Codigo <> 4) and (Codigo <> 2) then begin
-    { Não desfazer binários enquanto o serviço ou uma sessão puder existir. }
-    SuppressibleMsgBox('Instalação incompleta. Preserve a pasta e consulte Ajuda e recuperação offline. Não inicie uma sessão.', mbCriticalError, MB_OK, IDOK);
-    Incompleto := True;
-  end else if Codigo <> 0 then RaiseException(Format('Instalação interrompida (código %d). Consulte a ajuda antes de tentar novamente.', [Codigo]));
+  if Codigo = 0 then begin
+    Incompleto := False;
+    Exit;
+  end;
+  if ((Codigo = 10) or (Codigo = 4) or (Codigo = 2)) and SemInstalacao() then begin
+    if SaveStringToFile(ExpandConstant('{app}\reversao.pendente'), 'R6', False) and
+       Exec(ExpandConstant('{uninstallexe}'), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /REVERSAO=R6',
+         ExpandConstant('{sys}'), SW_HIDE, ewWaitUntilTerminated, Saida) then begin
+      Log(Format('Reversão Inno retorno %d', [Saida]));
+      Revertido := (Saida = 0) and SemInstalacao() and not DirExists(ExpandConstant('{app}'));
+      Incompleto := not Revertido;
+    end;
+  end;
+  if Incompleto then SuppressibleMsgBox('Instalação incompleta. Preserve a pasta e consulte a ajuda offline. Não inicie uma sessão.', mbCriticalError, MB_OK, IDOK);
 end;
 
 function Remocao(Acao: String): Boolean;
@@ -109,6 +132,12 @@ end;
 function InitializeUninstall(): Boolean;
 begin
   Result := False;
+  Revertendo := (ExpandConstant('{param:REVERSAO|}') = 'R6') and
+    FileExists(ExpandConstant('{app}\reversao.pendente')) and SemInstalacao();
+  if Revertendo then begin
+    Result := True;
+    Exit;
+  end;
   if UninstallSilent() then begin
     if not Ensaio() then Exit;
   end else if MsgBox('Aguarde o fim da sessão, desative agendas futuras, retire as extensões e desconecte as pontes pelo menu Iniciar. Feche o aplicativo. A remoção apaga a lista personalizada, agendas, registros e listas baixadas. Deseja continuar?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES then Exit;
@@ -118,5 +147,8 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep <> usUninstall then Exit;
-  if not Remocao('Remover') then Abort;
+  if Revertendo then begin
+    if not SemInstalacao() then Abort;
+    if not DeleteFile(ExpandConstant('{app}\reversao.pendente')) then Abort;
+  end else if not Remocao('Remover') then Abort;
 end;
