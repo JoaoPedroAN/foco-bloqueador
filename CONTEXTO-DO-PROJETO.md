@@ -1,5 +1,9 @@
 # Contexto do projeto - Foco Bloqueador
 
+## Windows · 20/12/2026 · W10 v1.0.0.7 (correção CP850/PT-BR no `schtasks.exe`)
+
+Primeiro teste real em Windows 11 PT-BR revelou corrupção de acento OEM (`CP850`) em `ExecutarSchtasks` (`AplicadorEndurecimento.cs`). Corrigido em `9e3c6140b050240360396d748437e4ea9f43caea` com `MultiByteToWideChar` + 5 testes de regressão. Workflows verdes no mesmo SHA: [windows 50669083980](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50669083980) (697 + 24 + 28 + 1 DEV + 33/33 sistema, zero resíduos DEV) e [instalador-candidato 50669083458](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50669083458) (`pacote`, `pessoal`, `perfil (chrome)` e `perfil (edge)` verdes, zero resíduos). Pacote aprovado: `FocoPessoal.exe` v`1.0.0.7`, SHA-256 `4EBD2E1125542E4F6468BC01C967FE54ED8DF9B1552A91AA32564604DA7DF047`. Parecer atualizado em [revisoes/W10-avaliacao-independente.md](revisoes/W10-avaliacao-independente.md).
+
 ## Windows · 20/12/2026 · W10 aprovado para W11 (tag `W10-aprovado`)
 
 Avaliação independente aprovou o commit `f6056fc707b7a7bf93a02941de4b2f89493e8d76` para validação manual supervisionada no notebook (W11). Parecer completo em [revisoes/W10-avaliacao-independente.md](revisoes/W10-avaliacao-independente.md). Workflows verdes no mesmo SHA: [windows 50662446872](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50662446872) (692 núcleo + 24 app + 28 sistema isolados + 1 DEV + 33/33 sistema, zero resíduos DEV) e [instalador-candidato 50662450152](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50662450152) (`pacote`, `pessoal`, `perfil (chrome)` e `perfil (edge)` verdes, zero resíduos). Pacote aprovado: `FocoPessoal.exe` v`1.0.0.6`, SHA-256 `D41EE8F2B74FE993222549222A8AAA45EB91FDF071F581BA10D973B6E17BFBE0`. W04 e W08 seguem desativadas em produção por R4. Roteiro de instalação e teste real: [ROTEIRO-TESTE-NOTEBOOK.md](ROTEIRO-TESTE-NOTEBOOK.md).

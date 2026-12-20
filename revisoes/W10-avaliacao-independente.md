@@ -42,4 +42,16 @@ Revisão do diff confirmou ausência de bypasses, ausência de afrouxamento de a
 
 ## 4. Recomendação
 
-Aprovar o pacote `FocoPessoal.exe` v`1.0.0.6` (`f6056fc`, SHA-256 `D41EE8F2B74FE993222549222A8AAA45EB91FDF071F581BA10D973B6E17BFBE0`) para o roteiro manual **W11** no notebook, seguindo `ROTEIRO-TESTE-NOTEBOOK.md` com uma sessão inicial curta de 10 minutos e verificação de resíduos ao término.
+Aprovar inicialmente `FocoPessoal.exe` v`1.0.0.6` (`f6056fc`, SHA-256 `D41EE8F2B74FE993222549222A8AAA45EB91FDF071F581BA10D973B6E17BFBE0`) para o roteiro manual **W11** no notebook. *(Atualizado na seção 5 abaixo para v`1.0.0.7` após teste real PT-BR.)*
+
+## 5. Atualização pós-ensaio W11 — correção CP850 em Windows PT-BR (`9e3c614`)
+
+No primeiro teste real em Windows 11 PT-BR, o pacote `1.0.0.6` (`f6056fc`) instalou `FocoServico` (`Running`, `Automatic`, `ativa: false`), mas `ExecutarSchtasks` em `windows/Foco.Servico/AplicadorEndurecimento.cs` lia `stdout`/`stderr` do `schtasks.exe` sem decodificação OEM. Em PT-BR (`CP850`), `"não"` (`0xC6`) era corrompido para `"n\uFFFDo"`, fazendo `EhSaidaTarefaInexistente` retornar `false` e marcando `pendencias: "permissões"`.
+
+- **Commit corretivo:** `9e3c6140b050240360396d748437e4ea9f43caea` (branch `master` e `codex/windows-recuperacao-r5`)
+- **Mudanças:** leitura de bytes brutos em paralelo em `ExecutarSchtasks`, decodificação OEM via `MultiByteToWideChar` (sem dependências NuGet novas), defesa extra em `EhSaidaTarefaInexistente` sem mascarar erros operacionais, 5 testes determinísticos de regressão (`EndurecimentoTestes.cs`) e incremento para `1.0.0.7` (`1.0.0-rc7`).
+- **Novo artefato aprovado:** `FocoPessoal.exe` v`1.0.0.7`, SHA-256 `4EBD2E1125542E4F6468BC01C967FE54ED8DF9B1552A91AA32564604DA7DF047`.
+- **Actions verdes no mesmo SHA (`9e3c614`):**
+  - `windows` [50669083980](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50669083980): `unitarios` **697 + 24 + 28 + 1 DEV**, `sistema` **33/33** (`Nenhum resíduo nos itens medidos.`).
+  - `instalador-candidato` [50669083458](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50669083458): `pacote`, `pessoal`, `perfil (chrome)` e `perfil (edge)` todos verdes e sem resíduos.
+- **Veredito atualizado:** usar **`FocoPessoal.exe` v`1.0.0.7`** para prosseguir com W11 após remover a instalação incompleta `1.0.0.6`. (A tag `W10-aprovado` original em `f6056fc` é mantida intacta conforme convenção.)
