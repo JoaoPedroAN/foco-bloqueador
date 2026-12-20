@@ -110,25 +110,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 public static class PastaFoco {
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, out uint p);
-    [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr w, int id);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr w, StringBuilder s, int n);
-    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr w, IntPtr last, string c, string name);
-    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr w, uint msg, IntPtr a, string s);
-    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr w, uint msg, IntPtr a, StringBuilder s);
-    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr w, uint msg, IntPtr a, IntPtr b);
-    delegate bool Visitar(IntPtr w, IntPtr parametro);
-    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr w, Visitar v, IntPtr arg);
-    [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr w);
-    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr w);
-    static IntPtr Filho(IntPtr w, uint dono, int id, string classe) {
-        var encontrado=IntPtr.Zero;
-        EnumChildWindows(w,delegate(IntPtr item,IntPtr arg) {
-            if (!IsWindowVisible(item) || GetDlgCtrlID(item)!=id || !Confere(item,dono,classe)) return true;
-            encontrado=item;
-            return false;
-        },IntPtr.Zero);
-        return encontrado;
-    }
     static bool Confere(IntPtr w, uint dono, string classe) {
         uint p;
         var c = new StringBuilder(64);
@@ -143,22 +125,6 @@ public static class PastaFoco {
         return GetAncestor(w,3)==janela ? dono : 0;
     }
     public static IntPtr Seletor() { return GetForegroundWindow(); }
-    public static string Escolher(IntPtr w,uint dono,string pasta) {
-        if (!Confere(w,dono,"#32770")) return "dialogo";
-        var ok = Filho(w,dono,1,"Button");
-        if (!Confere(ok,dono,"Button")) return "botao";
-        var caixa = GetDlgItem(w,1148);
-        var edit = Confere(caixa,dono,"Edit") ? caixa : IntPtr.Zero;
-        if (caixa!=IntPtr.Zero && edit==IntPtr.Zero) edit=FindWindowEx(caixa,IntPtr.Zero,"Edit",null);
-        if (!Confere(edit,dono,"Edit")) edit=Filho(w,dono,1001,"Edit");
-        if (!Confere(edit,dono,"Edit")) edit=Filho(w,dono,1148,"Edit");
-        if (!Confere(edit,dono,"Edit")) return "campo";
-        if (SendMessage(edit,12,IntPtr.Zero,pasta)==IntPtr.Zero) return "preenchimento";
-        var valor=new StringBuilder(512);
-        SendMessage(edit,13,(IntPtr)512,valor);
-        if (valor.ToString()!=pasta || !Confere(ok,dono,"Button")) return "conferencia";
-        return PostMessage(ok,245,IntPtr.Zero,IntPtr.Zero) ? "confirmado" : "selecao";
-    }
 }
 '@
     $pasta = "$base\local\extensao"
@@ -176,8 +142,22 @@ public static class PastaFoco {
     }
     $seletor = [PastaFoco]::Seletor()
     if ([PastaFoco]::ProcessoSeletor([IntPtr]$janela.Current.NativeWindowHandle) -ne $dono) { throw 'Seletor mudou' }
-    $resultado = [PastaFoco]::Escolher($seletor, $dono, $pasta)
-    if ($resultado -ne 'confirmado') { throw "Seletor nativo: $resultado" }
+    # A janela aparece antes dos controles do shell. Usar o provedor UIA do
+    # processo correto em vez da representacao parcial exposta pelo navegador.
+    $dialogo = [Windows.Automation.AutomationElement]::FromHandle($seletor)
+    $campoPasta = Esperar 'campo nativo de pasta' {
+        foreach ($e in $dialogo.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition)) {
+            if ($e.Current.ProcessId -eq $dono -and $e.Current.IsEnabled -and $e.Current.ControlType -eq [Windows.Automation.ControlType]::Edit -and
+                ($e.Current.AutomationId -in '1001','1148' -or $e.Current.Name -match '^(Folder|File name)')) { return $e }
+        }
+    }
+    $campoPasta.SetFocus()
+    $padrao = $campoPasta.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+    $padrao.SetValue($pasta)
+    [void](Esperar 'caminho conferido' { $padrao.Current.Value -eq $pasta } 5)
+    $botao = Esperar 'botao de selecao' { Buscar $dialogo ([Windows.Automation.ControlType]::Button) '^Select Folder$|^Select$|^OK$' }
+    if ($botao.Current.ProcessId -ne $dono -or [PastaFoco]::ProcessoSeletor([IntPtr]$janela.Current.NativeWindowHandle) -ne $dono) { throw 'Seletor mudou' }
+    Acionar $botao
     Write-Host 'Pasta confirmada pelo seletor'
 }
 function ExecutarPacote($exe) {
