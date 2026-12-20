@@ -160,6 +160,14 @@ def offline(reboot=True, panel=False):
         check("contagem no painel", lambda: any(re.fullmatch(r"00:0[012]:[0-5]\d", n.get("text", "")) for n in nodes()), 12)
         photo("painel-contagem")
     if reboot:
+        if sys.argv[2] == "offline30":
+            # Controle em outro AVD, sem alterar o reboot imediato ou os prazos.
+            boot_snapshot("inicio-controle")
+            log("controle: aguardar 30 s na primeira sessão offline")
+            time.sleep(30)
+            assert vpn() and not resolves("example.com")
+            assert state()["fimUtc"] == initial["fimUtc"]
+            photo("controle-antes-boot")
         observe_boot(initial, check)
     sh("cmd connectivity airplane-mode disable; svc wifi disable; svc data enable")
     def mobile():
@@ -899,6 +907,7 @@ def external_browser():
 
 
 scenario = {**dict.fromkeys(("samsung", "firefox", "edge", "brave"), external_browser),
+            "offline30": offline,
             "navegadores": browsers, "troca": exchange, "offline": offline, "rede": lambda: offline(False), "agenda": alarm,
             "avisos": panel_notices, "reabrir": reopen_panel,
             "prazo": unreadable_schedule,

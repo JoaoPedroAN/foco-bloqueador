@@ -2,6 +2,8 @@
 
 ## Continuação 07–10 — sem integração
 
+- [ ] 08 Base ba9cb09 (50576436167), falha também em 41bea94: antes stopped=false/notLaunched=false, depois ambos true. Caso ideal: sem rede, túnel até 45 s após boot, prazo original, DNS seletivo após reconexão e liberação no fim. Comparar reboot imediato e após 30 s em AVDs separados. Não forçar inicialização nem alterar persistência.
+
 - [x] 07 41bea94 (50574160793): 537 passaram, 1 ignorado, 21/21 instrumentados. Firefox 162: bloqueio confirmado, DNS do sistema livre no fim, porém aba com Address Not Found e teste XML vermelho. Tentar recarga explícita depois da falha sem apagá-la.
 
 - [x] 07 RED c579045 (50573705470): 268 aprovados, falha única ao bloquear domínio com instrução. Remover apenas o sufixo medido em inglês; demais idiomas não comprovados. Manter a prova genérica de retorno e separar o resultado por tag.

@@ -166,7 +166,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prova: [samsung, firefox, edge, brave, emulador, offline, rede, agenda, economia, releitura, painel, troca, avisos, reabrir, prazo, navegadores]
+        prova: [samsung, firefox, edge, brave, emulador, offline, offline30, rede, agenda, economia, releitura, painel, troca, avisos, reabrir, prazo, navegadores]
     defaults:
       run:
         working-directory: android
