@@ -183,8 +183,8 @@ public static class MontadorEndurecimento
         var atual = LerOriginal(sddlAtual);
         var esperado = LerOriginal(sddlEsperado);
         if (atual is null || esperado is null) return false;
-        if (esperado.Owner is not null && !esperado.Owner.Equals(atual.Owner)) return false;
-        if (esperado.Group is not null && !esperado.Group.Equals(atual.Group)) return false;
+        if (esperado.Owner is not null && !Equals(esperado.Owner, atual.Owner)) return false;
+        if (esperado.Group is not null && !Equals(esperado.Group, atual.Group)) return false;
         const ControlFlags flags = ControlFlags.DiscretionaryAclProtected
             | ControlFlags.DiscretionaryAclAutoInherited | ControlFlags.DiscretionaryAclAutoInheritRequired;
         if ((atual.ControlFlags & flags) != (esperado.ControlFlags & flags)) return false;

@@ -3,8 +3,19 @@ $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$env:RUNNER_TEMP) { throw 'Exige runner descartavel' }
 . "$PSScriptRoot\..\pipe-dev.ps1"
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+$metaPath = 'provas-pessoal\pacote.json'
+if (!(Test-Path -LiteralPath $metaPath -PathType Leaf)) { throw 'Metadado provas-pessoal\pacote.json ausente' }
+$meta = Get-Content -LiteralPath $metaPath -Raw | ConvertFrom-Json
+if ($meta.sha256 -isnot [string] -or [string]::IsNullOrWhiteSpace($meta.sha256) -or $meta.commit -isnot [string] -or [string]::IsNullOrWhiteSpace($meta.commit)) {
+    throw 'Metadado pacote.json sem sha256 ou commit'
+}
+if ([string]::IsNullOrWhiteSpace($env:GITHUB_SHA) -or $meta.commit -ne $env:GITHUB_SHA) {
+    throw 'Commit do pacote diferente de GITHUB_SHA'
+}
 $instalador = (Resolve-Path 'pacote\FocoPessoal.exe').Path
-if ((Get-FileHash $instalador).Hash -ne 'A2665E3439D631232515B008A440C3668FA6E62B8A596E373B849F0B096A7378') { throw 'Pacote diferente do marco R6' }
+if ((Get-FileHash -LiteralPath $instalador -Algorithm SHA256).Hash -ine $meta.sha256) {
+    throw 'Hash do pacote diferente de provas-pessoal\pacote.json'
+}
 $base = "$env:ProgramFiles\FocoBloqueador"
 $ponte = "$base\local\Foco.PonteLocal.exe"
 $perfil = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N'))
@@ -159,6 +170,40 @@ public static class PastaFoco {
     [Windows.Forms.Clipboard]::SetText($pasta)
     try { TeclaSeletor '^v' } finally { [Windows.Forms.Clipboard]::Clear() }
     TeclaSeletor '{ENTER}'
+    Start-Sleep -Milliseconds 1500
+    if ([PastaFoco]::Seletor() -eq $seletor) {
+        if ([PastaFoco]::ProcessoSeletor([IntPtr]$janela.Current.NativeWindowHandle) -ne $dono) { throw 'Seletor mudou' }
+        Write-Host 'Seletor ainda aberto apos Enter; acionando botao Select Folder'
+        $acionou = $false
+        $condBtn = [Windows.Automation.AndCondition]::new(
+            [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button),
+            [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, 'Select Folder')
+        )
+        try {
+            foreach ($c in $dialogo.FindAll('Descendants', $condBtn)) {
+                if ($c.Current.IsEnabled -and !$c.Current.IsOffscreen) {
+                    $inv = $null
+                    if ($c.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$inv)) {
+                        $inv.Invoke()
+                        $acionou = $true
+                        break
+                    }
+                }
+            }
+        } catch [Windows.Automation.ElementNotAvailableException] {
+            Write-Host 'Seletor fechou durante busca ou acionamento de Select Folder'
+        }
+        if ($acionou) {
+            Start-Sleep -Milliseconds 1000
+        } else {
+            Write-Host 'Botao Select Folder nao encontrado ou sem InvokePattern'
+        }
+        if ([PastaFoco]::Seletor() -eq $seletor) {
+            if ([PastaFoco]::ProcessoSeletor([IntPtr]$janela.Current.NativeWindowHandle) -ne $dono) { throw 'Seletor mudou' }
+            Write-Host 'Seletor ainda aberto apos tentativa com Select Folder; reenviando Enter'
+            TeclaSeletor '{ENTER}'
+        }
+    }
     [void](Esperar 'seletor fechado' { [PastaFoco]::Seletor() -ne $seletor })
 }
 function ExecutarPacote($exe) {

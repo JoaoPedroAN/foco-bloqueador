@@ -204,7 +204,7 @@ public sealed class MotorServico
                 GravarSessao(r.Sessao!);
                 _sessao = r.Sessao;
                 _fimRegistrado = false;
-                _log($"sessão iniciada: {duracao:hh\\:mm\\:ss}{(_sessao.IniciadaSemRede ? " (sem hora da rede)" : "")}.");
+                _log($"sessão iniciada: {duracao:hh\\:mm\\:ss}{(r.Sessao!.IniciadaSemRede ? " (sem hora da rede)" : "")}.");
             }
             AplicarBloqueiosRede();
             lock (_trava) return new(true, null, MontarStatus());
