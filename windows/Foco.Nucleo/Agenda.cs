@@ -92,7 +92,8 @@ public sealed record Agenda([property: JsonRequired] Horario[] Horarios, Horario
         var ate = agora + manual;
         var ativa = Em(agora) || manual > TimeSpan.Zero;
         DateTimeOffset? fim = null, proxima = null;
-        var limite = (ValeEm > ate ? ValeEm.Value : ate).AddDays(8);
+        // A transição de verão pode eliminar a única lacuna da primeira semana.
+        var limite = (ValeEm > ate ? ValeEm.Value : ate).AddDays(15);
         var anterior = Em(agora);
         for (var t = agora; t < limite;)
         {

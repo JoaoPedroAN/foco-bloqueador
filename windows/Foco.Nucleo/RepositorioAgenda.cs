@@ -2,7 +2,10 @@ using System.Text.Json;
 
 namespace Foco.Nucleo;
 
-public sealed record RegistroAgenda(Agenda Agenda, DateTimeOffset UltimaHora, bool PrazoSemRede);
+public sealed record RegistroAgenda(Agenda Agenda, DateTimeOffset UltimaHora, bool PrazoSemRede)
+{
+    public MarcaDeTempo? Marca { get; init; }
+}
 
 public sealed class PendenciaInvalidaException(RegistroAgenda vigente)
     : JsonException("Pendência inválida na agenda.")
@@ -14,9 +17,10 @@ public sealed class RepositorioAgenda(string caminho, Action? antesDaTroca = nul
 {
     static void Validar(RegistroAgenda? r, bool leitura)
     {
-        if (r?.Agenda is not { } a || r.UltimaHora == default || !Agenda.Valida(a.Horarios))
+        if (r?.Agenda is not { } a || !Agenda.Valida(a.Horarios))
             throw new JsonException("Registro de agenda inválido.");
-        if ((a.Pendente is null) != (a.ValeEm is null) || a.Pendente != null && !Agenda.Valida(a.Pendente))
+        if (r.UltimaHora.Year is 1 or 9999 || a.ValeEm?.Year is 1 or 9999 ||
+            (a.Pendente is null) != (a.ValeEm is null) || a.Pendente != null && !Agenda.Valida(a.Pendente))
         {
             if (leitura) throw new PendenciaInvalidaException(r with { Agenda = a.Cancelar(), PrazoSemRede = false });
             throw new JsonException("Pendência inválida na agenda.");
@@ -38,14 +42,6 @@ public sealed class RepositorioAgenda(string caminho, Action? antesDaTroca = nul
     public void Salvar(RegistroAgenda registro)
     {
         Validar(registro, leitura: false);
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(caminho))!);
-        var temp = caminho + ".tmp";
-        using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
-        {
-            JsonSerializer.Serialize(stream, registro);
-            stream.Flush(true);
-        }
-        antesDaTroca?.Invoke();
-        File.Move(temp, caminho, true);
+        GravacaoAtomica.Salvar(caminho, JsonSerializer.SerializeToUtf8Bytes(registro), antesDaTroca);
     }
 }

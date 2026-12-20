@@ -1,6 +1,21 @@
 const lista = document.getElementById('lista');
 const fixos = new Set(chrome.runtime.getManifest().host_permissions);
-const canal = chrome.runtime.connect();
+const canal = chrome.runtime.connect({name:'acesso'});
+const conexao = document.getElementById('conexao');
+if (conexao) {
+  const cobertura = document.getElementById('cobertura');
+  let ultimo;
+  function exibir() {
+    const recente = ultimo?.respostaEm > 0 && agora() - ultimo.respostaEm < 10000;
+    conexao.textContent = recente ? 'Ponte conectada ao serviço.' : 'Sem resposta recente do serviço.';
+    cobertura.textContent = !ultimo?.regrasConfirmadas ? 'Regras não confirmadas.' :
+      ultimo.fim <= agora() ? 'Sem bloqueio de sites confirmado.' :
+      ultimo.faltam ? `Sites ativos sem permissão: ${ultimo.faltam}.` : 'Regras de navegação aplicadas.';
+  }
+  canal.onMessage.addListener(msg => { ultimo = msg; exibir(); });
+  canal.onDisconnect.addListener(() => { ultimo = null; exibir(); });
+  setInterval(exibir, 1000);
+}
 let anterior;
 canal.onMessage.addListener(({dominios, fim}) => {
   const ativos = fim > performance.timeOrigin + performance.now() ? dominios : [];

@@ -3,9 +3,23 @@ const agora = () => performance.timeOrigin + performance.now();
 let limite = 0;
 let dominios = new Set();
 
+// Mesmas exceções de DominiosEssenciais.Conflita, inclusive para listas antigas
+// e para autorizações extras mantidas pelo navegador.
+const estudo = ['drive.google.com','docs.google.com','googleusercontent.com','gmail.com',
+  'drive.usercontent.google.com','drive.googleapis.com','docs.googleapis.com',
+  'accounts.google.com','mail.google.com','whatsapp.com','pubmed.ncbi.nlm.nih.gov'];
+const protegidos = [...estudo, 'google.com','www.google.com','workspace.google.com',
+  'www.googleapis.com','forcesafesearch.google.com','strict.bing.com'];
+function dominioPermitido(d) {
+  return typeof d === 'string' && d.length <= 253 &&
+    /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/.test(d) &&
+    !protegidos.some(h => h === d || h.endsWith('.' + d)) &&
+    !estudo.some(h => d.endsWith('.' + h));
+}
+
 function atualizar(estado) {
-  limite = Number.isFinite(estado.fim) ? estado.fim : 0;
-  dominios = new Set(ativa() ? estado.dominios : []);
+  limite = Number.isFinite(estado?.fim) && Array.isArray(estado.dominios) ? estado.fim : 0;
+  dominios = new Set(ativa() ? estado.dominios.filter(dominioPermitido) : []);
 }
 
 function ativa() {

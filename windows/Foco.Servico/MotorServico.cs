@@ -44,6 +44,9 @@ public sealed class MotorServico
     private ListaBloqueio? _lista;
     private IReadOnlySet<string>? _dominiosPorno;
     private bool _fimRegistrado;
+    private bool _saldoPendente;
+    private volatile bool _limpeza;
+    private TimeSpan _limiteMono;
     private AvisoBloqueioApp? _ultimoBloqueioApp;
     private long _seqBloqueioApp;
     private readonly HashSet<(int Pid, DateTimeOffset InicioUtc)> _editoresLogados = [];
@@ -57,7 +60,7 @@ public sealed class MotorServico
         (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede, _monitorProcessos, _politicas, _endurecimento, _servidorDns, _dnsRede, _atualizadorListas) =
             (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede, monitorProcessos, politicas, endurecimento, servidorDns, dnsRede, atualizadorListas);
         _podeUsarDnsLocal = podeUsarDnsLocal;
-        _agenda = new(pastaDados, relogios, log);
+        _agenda = new(pastaDados, relogios, log, () => !SessaoAtiva() && _hosts.EstaAplicado() || _dnsRede?.TemPendenciasDeLimpeza() == true);
         _repoSessao = new RepositorioSessao(CaminhoSessao);
         _repoLista = new RepositorioLista(Path.Combine(pastaDados, "lista.json"));
     }
@@ -78,6 +81,8 @@ public sealed class MotorServico
             var estado = ComRetentativa("ler sessão", _repoSessao.Carregar);
             if (estado is not null)
             {
+                _fimRegistrado = estado.UltimoHorarioUtc == estado.FimUtc;
+                _limpeza = !_fimRegistrado || _hosts.EstaAplicado();
                 _sessao = Sessao.Restaurar(estado, _rel);
                 _log($"sessao.json restaurado: faltam {_sessao.TempoRestante:hh\\:mm\\:ss}{(_sessao.Provisoria ? " (provisória, sem hora da rede)" : "")}.");
             }
@@ -88,6 +93,7 @@ public sealed class MotorServico
             var ultima = new DateTimeOffset(File.GetLastWriteTimeUtc(CaminhoSessao), TimeSpan.Zero);
             var agora = Agora();
             _corrompidaAte = (ultima > agora ? agora : ultima) + LimiteSessaoCorrompida;
+            _limiteMono = _rel.Monotonico.Agora + (_corrompidaAte.Value - agora);
             _carregada = true;
             _log($"sessao.json ilegível ({e.Message}); mantendo o bloqueio até {_corrompidaAte:u} (limite de 12 h).");
         }
@@ -101,9 +107,11 @@ public sealed class MotorServico
     private bool CorrompidaAtiva()
     {
         if (_corrompidaAte is null) return false;
-        if (Agora() < _corrompidaAte) return true;
-        return false;
+        return SaldoCorrompido() > TimeSpan.Zero;
     }
+
+    private TimeSpan SaldoCorrompido() => TimeSpan.FromTicks(Math.Min(
+        (_corrompidaAte!.Value - Agora()).Ticks, (_limiteMono - _rel.Monotonico.Agora).Ticks));
 
     private bool SessaoAtiva() => _sessao is { Ativa: true };
     private bool BloqueioAtivo() => SessaoAtiva() || CorrompidaAtiva() || JanelaAtiva();
@@ -126,6 +134,8 @@ public sealed class MotorServico
             lock (_trava)
             {
                 Carregar();
+                if ((_limpeza && !BloqueioAtivo()) || _saldoPendente || _agenda.GravacaoPendente)
+                    return "Aguarde a limpeza antes de alterar os horários.";
                 erro = _agenda.Alterar(horarios);
                 aplicar = erro == null && BloqueioAtivo();
             }
@@ -142,9 +152,11 @@ public sealed class MotorServico
         if (incompleto) avisos.Add("DNS/firewall");
         if (_pendencias.Length > 0) avisos.Add(_pendencias);
         if (_agenda.GravacaoPendente) avisos.Add("gravação da agenda");
+        if (_limpeza && !BloqueioAtivo()) avisos.Add("limpeza em andamento");
+        if (_saldoPendente) avisos.Add("gravação da sessão");
         var pendencias = string.Join(", ", avisos);
         if (_avisoApp.Length > 0 && BloqueioAtivo()) pendencias += " " + _avisoApp;
-        var manual = SessaoAtiva() ? _sessao!.TempoRestante : CorrompidaAtiva() ? _corrompidaAte!.Value - Agora() : TimeSpan.Zero;
+        var manual = SessaoAtiva() ? _sessao!.TempoRestante : CorrompidaAtiva() ? SaldoCorrompido() : TimeSpan.Zero;
         var situacao = r.Agenda.Consultar(r.UltimaHora, TimeZoneInfo.Local, manual);
         if (situacao.Ativa && r.Agenda.Horarios.Length > 0)
             return new(true, (situacao.Fim - r.UltimaHora)?.TotalSeconds ?? 0, situacao.Fim?.ToUniversalTime(),
@@ -152,11 +164,22 @@ public sealed class MotorServico
         if (SessaoAtiva())
             return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false, false, null, _ultimoBloqueioApp, incompleto, pendencias);
         if (CorrompidaAtiva())
-            return new(true, (_corrompidaAte!.Value - Agora()).TotalSeconds, _corrompidaAte, false, true, false, null, _ultimoBloqueioApp, incompleto, pendencias);
+            return new(true, SaldoCorrompido().TotalSeconds, _corrompidaAte, false, true, false, null, _ultimoBloqueioApp, incompleto, pendencias);
         return new(false, 0, _sessao?.FimUtc, false, false, false, situacao.Proxima, _ultimoBloqueioApp, incompleto, pendencias);
     }
 
-    public StatusServico Status() { lock (_trava) { Carregar(); return MontarStatus(); } }
+    public StatusServico Status()
+    {
+        lock (_trava)
+        {
+            try { Carregar(); return MontarStatus(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return new(false, 0, null, true, false, DnsIncompleto: _dnsIncompleto,
+                    Pendencias: _carregada ? "leitura da agenda" : "leitura da sessão");
+            }
+        }
+    }
 
     public RespostaIniciar IniciarSessao(TimeSpan duracao)
     {
@@ -178,7 +201,7 @@ public sealed class MotorServico
                     File.Move(CaminhoSessao, CaminhoSessao + ".corrompido", overwrite: true); // guarda o arquivo ruim, não apaga
                     _corrompidaAte = null;
                 }
-                _repoSessao.Salvar(r.Sessao!.GerarEstado());
+                GravarSessao(r.Sessao!);
                 _sessao = r.Sessao;
                 _fimRegistrado = false;
                 _log($"sessão iniciada: {duracao:hh\\:mm\\:ss}{(_sessao.IniciadaSemRede ? " (sem hora da rede)" : "")}.");
@@ -226,7 +249,7 @@ public sealed class MotorServico
                 Carregar();
                 r = _servicoLista.Adicionar(ListaAtual(), item, _sessao);
                 if (!r.Aceita) return r;
-                _repoLista.Salvar(r.Lista);
+                ComRetentativa("gravar lista", () => { _repoLista.Salvar(r.Lista); return true; });
                 _lista = r.Lista;
                 aplicar = BloqueioAtivo();
             }
@@ -245,6 +268,7 @@ public sealed class MotorServico
             {
                 Carregar();
                 var atual = ListaAtual();
+                if (nova.Grupos.Count == 0) return new(false, atual, "Inclua pelo menos um grupo.", []);
                 r = _servicoLista.Salvar(atual, nova, _sessao);
                 if (r.Aceita && (CorrompidaAtiva() || JanelaAtiva()) && !SessaoAtiva())
                 {
@@ -252,7 +276,7 @@ public sealed class MotorServico
                     if (perdidos.Count > 0) r = new(false, atual, "Remoção travada durante o bloqueio.", perdidos);
                 }
                 if (!r.Aceita) return r;
-                _repoLista.Salvar(r.Lista);
+                ComRetentativa("gravar lista", () => { _repoLista.Salvar(r.Lista); return true; });
                 _lista = r.Lista;
                 aplicar = BloqueioAtivo();
             }
@@ -303,7 +327,15 @@ public sealed class MotorServico
         }
     }
     // ---- ciclo ----
-    private T ComRetentativa<T>(string etapa, Func<T> operar)
+    private void GravarSessao(Sessao sessao) => ComRetentativa("gravar sessão", () =>
+    {
+        _repoSessao.Salvar(sessao.GerarEstado());
+        return true;
+    });
+
+    private T ComRetentativa<T>(string etapa, Func<T> operar) => ComRetentativa(etapa, operar, _log);
+
+    internal static T ComRetentativa<T>(string etapa, Func<T> operar, Action<string> log)
     {
         var tempo = System.Diagnostics.Stopwatch.StartNew();
         for (int tentativa = 0; ; tentativa++)
@@ -311,7 +343,7 @@ public sealed class MotorServico
             try { return operar(); }
             catch (IOException e) when (tentativa < 3 && (e.HResult & 0xffff) is 32 or 33)
             {
-                _log($"{etapa} em uso após {tempo.ElapsedMilliseconds} ms. Retentativa {tentativa + 1}/3.");
+                log($"{etapa} em uso após {tempo.ElapsedMilliseconds} ms. Retentativa {tentativa + 1}/3.");
                 Thread.Sleep(50 << tentativa);
             }
         }
@@ -319,6 +351,7 @@ public sealed class MotorServico
 
     private void AplicarBloqueiosRede()
     {
+        _limpeza = true;
         var lista = LerLista();
         var dominios = lista.ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray();
         try { ComRetentativa("aplicar hosts", () => _hosts.Aplicar(dominios)); if (_pendencias == "hosts") _pendencias = ""; }
@@ -437,6 +470,7 @@ public sealed class MotorServico
         }
         catch (Exception e)
         {
+            restaurado = false;
             _log($"falha no ciclo de restauração DNS/firewall: {e.Message}");
         }
         return restaurado;
@@ -490,7 +524,8 @@ public sealed class MotorServico
                 if (_corrompidaAte is not null && !CorrompidaAtiva() && !SessaoAtiva())
                 {
                     _log("prazo de 12 h do sessao.json ilegível acabou: bloqueio liberado.");
-                    _corrompidaAte = null; // o arquivo ruim fica no disco até a próxima sessão guardá-lo como .corrompido
+                    File.Move(CaminhoSessao, CaminhoSessao + ".corrompido", true);
+                    _corrompidaAte = null;
                 }
                 aplicar = BloqueioAtivo();
             }
@@ -520,14 +555,15 @@ public sealed class MotorServico
             // Mesmo que a gravação falhe, a rede já recebeu a tentativa de limpeza.
             lock (_trava)
             {
-                if (SessaoAtiva()) _repoSessao.Salvar(_sessao!.GerarEstado());
-                // Uma janela pode continuar depois do fim manual. Persistir o zero
-                // também nesse caso para que um boot offline não restaure a sessão.
-                if (_sessao is { Ativa: false } && !_fimRegistrado)
+                if (_sessao != null && !_fimRegistrado)
                 {
-                    _repoSessao.Salvar(_sessao.GerarEstado());
-                    RegistrarFimSePreciso();
+                    _saldoPendente = true;
+                    var estado = _sessao.GerarEstado();
+                    ComRetentativa("gravar sessão", () => { _repoSessao.Salvar(estado); return true; });
+                    _saldoPendente = false;
+                    if (estado.UltimoHorarioUtc == estado.FimUtc) RegistrarFimSePreciso();
                 }
+                if (!aplicar) _limpeza = false;
             }
         }
     }

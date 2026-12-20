@@ -23,17 +23,7 @@ public sealed class RepositorioLista
 
     public void Salvar(ListaBloqueio lista)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_caminho))!);
-        var temporario = _caminho + ".tmp";
-        using (var fluxo = new FileStream(temporario, FileMode.Create, FileAccess.Write, FileShare.None))
-        {
-            using var w = new StreamWriter(fluxo, new System.Text.UTF8Encoding(false));
-            w.Write(lista.ParaJson());
-            w.Flush();
-            fluxo.Flush(flushToDisk: true);
-        }
-        _aoMeioDaGravacao?.Invoke();
-        File.Move(temporario, _caminho, overwrite: true);
+        GravacaoAtomica.Salvar(_caminho, System.Text.Encoding.UTF8.GetBytes(lista.ParaJson()), _aoMeioDaGravacao);
     }
 
     /// <summary>Lista salva, ou null se nunca houve. Arquivo ilegível ou inválido lança <see cref="ListaCorrompidaException"/>.</summary>

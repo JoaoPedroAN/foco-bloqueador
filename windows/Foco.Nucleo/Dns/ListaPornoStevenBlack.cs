@@ -97,7 +97,7 @@ public static class ListaPornoStevenBlack
             }
 
             validas++;
-            if (!DominiosEssenciais.EhEssencial(normalizado))
+            if (!DominiosEssenciais.ConflitaNormalizado(normalizado))
                 dominios.Add(normalizado);
         }
 

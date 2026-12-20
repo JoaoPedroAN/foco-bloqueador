@@ -122,9 +122,25 @@ public sealed class AplicadorDnsRede
             var novasOriginais = false;
             foreach (var iface in ativas)
             {
-                if (!originaisPorGuid.ContainsKey(iface.IdInterface))
+                if (!PlanejadorRedeDns.EhConfiguracaoValida(iface))
+                    throw new InvalidDataException("Configuração DNS da placa inválida.");
+                if (!originaisPorGuid.TryGetValue(iface.IdInterface, out var anterior))
                 {
                     originaisPorGuid[iface.IdInterface] = iface;
+                    novasOriginais = true;
+                    continue;
+                }
+                if (!PlanejadorRedeDns.EhConfiguracaoValida(anterior))
+                    throw new InvalidDataException("Original DNS inválido.");
+                var escolha = PlanejadorRedeDns.SemFiltro(iface, anterior);
+                // Uma família temporariamente desativada ainda pode voltar com o filtro.
+                if (!iface.Ipv4Suportado && anterior.Ipv4Suportado)
+                    escolha = escolha with { Ipv4Suportado = true, Ipv4Dhcp = anterior.Ipv4Dhcp, ServidoresIpv4 = anterior.ServidoresIpv4 };
+                if (!iface.Ipv6Suportado && anterior.Ipv6Suportado)
+                    escolha = escolha with { Ipv6Suportado = true, Ipv6Dhcp = anterior.Ipv6Dhcp, ServidoresIpv6 = anterior.ServidoresIpv6 };
+                if (!PlanejadorRedeDns.ConfiguracaoEquivalente(escolha, anterior))
+                {
+                    originaisPorGuid[iface.IdInterface] = escolha;
                     novasOriginais = true;
                 }
             }
@@ -138,7 +154,8 @@ public sealed class AplicadorDnsRede
                 coord = coord with
                 {
                     Interfaces = listaOriginais,
-                    AmbientesAtivos = [.. coord.AmbientesAtivos, AmbienteAtual]
+                    AmbientesAtivos = [.. coord.AmbientesAtivos, AmbienteAtual],
+                    Parciais = []
                 };
                 SalvarCoordenacao(coord);
             }
@@ -253,7 +270,11 @@ public sealed class AplicadorDnsRede
             }
             var alvos = Originais(coord, backup, manifesto);
             ConferirReplicas(coord, backup, manifesto, alvos);
-            coord = new CoordenacaoDnsData { AmbientesAtivos = [AmbienteAtual], Interfaces = [.. alvos.Values] };
+            coord = new CoordenacaoDnsData
+            {
+                AmbientesAtivos = [AmbienteAtual], Interfaces = [.. alvos.Values],
+                Parciais = coord?.Parciais ?? []
+            };
             SalvarCoordenacao(coord);
             var placas = _sistema.ObterInterfacesDisponiveis()
                 .ToDictionary(i => i.IdInterface, StringComparer.OrdinalIgnoreCase);
@@ -269,15 +290,31 @@ public sealed class AplicadorDnsRede
                         throw new InvalidDataException("configuração DNS original inválida");
                     if (!PlanejadorRedeDns.ConfiguracaoEquivalente(atual, original))
                     {
-                        if (!MudancaCompativel(atual, original))
-                            throw new InvalidDataException("DNS atual divergente. Preservada possível escolha posterior.");
-                        _sistema.RestaurarDnsInterface(original with { Indice = atual.Indice });
-                        mudouPlaca = true;
-                        alterou = true;
-                        var lida = _sistema.ObterInterfacesDisponiveis().FirstOrDefault(i =>
-                            string.Equals(i.IdInterface, id, StringComparison.OrdinalIgnoreCase));
-                        if (lida is null || !PlanejadorRedeDns.ConfiguracaoEquivalente(lida, original))
-                            throw new InvalidOperationException("o Windows não confirmou a configuração DNS original");
+                        // Um prefixo da lista original também pode ser escolha de terceiros.
+                        // Só completar uma escrita parcial observada logo após nossa própria tentativa.
+                        var destino = PlanejadorRedeDns.SemFiltro(atual, original);
+                        if (coord.Parciais.Any(i => PlanejadorRedeDns.ConfiguracaoEquivalente(atual, i))
+                            && MudancaCompativel(atual, original)
+                            && atual.Ipv4Suportado == original.Ipv4Suportado && atual.Ipv6Suportado == original.Ipv6Suportado)
+                            destino = original with { Indice = atual.Indice };
+                        coord.Parciais.RemoveAll(i => string.Equals(i.IdInterface, id, StringComparison.OrdinalIgnoreCase));
+                        if (!PlanejadorRedeDns.ConfiguracaoEquivalente(atual, destino))
+                        {
+                            _sistema.RestaurarAlteradas(atual, destino);
+                            mudouPlaca = true;
+                            alterou = true;
+                            var lida = _sistema.ObterInterfacesDisponiveis().FirstOrDefault(i =>
+                                string.Equals(i.IdInterface, id, StringComparison.OrdinalIgnoreCase));
+                            if (lida is null || !PlanejadorRedeDns.ConfiguracaoEquivalente(lida, destino))
+                            {
+                                if (lida != null && PlanejadorRedeDns.ConfiguracaoEquivalente(destino, original)
+                                    && PlanejadorRedeDns.EstaApontandoParaFiltroLocal(atual) && MudancaCompativel(lida, original))
+                                    coord.Parciais.Add(lida);
+                                throw new InvalidOperationException("o Windows não confirmou a configuração DNS original");
+                            }
+                        }
+                        if (!PlanejadorRedeDns.ConfiguracaoEquivalente(destino, original))
+                            throw new InvalidDataException("Família ausente ou DNS divergente. Preservada possível escolha posterior.");
                     }
                 }
                 catch (Exception e)
@@ -398,7 +435,7 @@ public sealed class AplicadorDnsRede
         if (!File.Exists(_caminhoManifesto)) return null;
         try
         {
-            var m = JsonSerializer.Deserialize<ManifestoDnsData>(File.ReadAllText(_caminhoManifesto, Encoding.UTF8))
+            var m = JsonSerializer.Deserialize<ManifestoDnsData>(LerJson(_caminhoManifesto))
                 ?? throw new JsonException("manifesto DNS nulo");
             if (m.Versao != VersaoSchema || m.Ambiente != AmbienteAtual || m.GrupoFirewall != _config.NomeGrupoFirewall)
                 throw new InvalidDataException("manifesto DNS incompatível com ambiente.");
@@ -417,7 +454,7 @@ public sealed class AplicadorDnsRede
         if (!File.Exists(_caminhoBackup)) return null;
         try
         {
-            var b = JsonSerializer.Deserialize<BackupDnsData>(File.ReadAllText(_caminhoBackup, Encoding.UTF8))
+            var b = JsonSerializer.Deserialize<BackupDnsData>(LerJson(_caminhoBackup))
                 ?? throw new JsonException("backup DNS nulo");
             if (b.Versao != VersaoSchema || b.Ambiente != AmbienteAtual || b.GrupoFirewall != _config.NomeGrupoFirewall)
                 throw new InvalidDataException("backup DNS incompatível com ambiente.");
@@ -449,7 +486,7 @@ public sealed class AplicadorDnsRede
         // Uma coordenação ilegível não equivale a uma instalação antiga sem arquivo.
         // Movê-la para quarentena faria a próxima tentativa confiar em réplicas obsoletas.
         string json;
-        try { json = File.ReadAllText(_caminhoCoordenacao, Encoding.UTF8); }
+        try { json = LerJson(_caminhoCoordenacao); }
         catch (FileNotFoundException) { return null; }
 
         var c = JsonSerializer.Deserialize<CoordenacaoDnsData>(json)
@@ -479,6 +516,20 @@ public sealed class AplicadorDnsRede
     {
         try { File.Move(caminho, caminho + ".corrompido", overwrite: true); }
         catch (IOException ex) { _log($"falha ao quarentenar {caminho}: {ex.Message}"); }
+    }
+
+    private string LerJson(string caminho)
+    {
+        var tempo = Stopwatch.StartNew();
+        while (true)
+        {
+            try { return File.ReadAllText(caminho, Encoding.UTF8); }
+            catch (IOException e) when ((e.HResult & 0xffff) is 32 or 33 && tempo.ElapsedMilliseconds < 500)
+            {
+                _log($"dns-rede: {Path.GetFileName(caminho)} ocupado após {tempo.ElapsedMilliseconds} ms; repetindo leitura.");
+                Thread.Sleep(25);
+            }
+        }
     }
 
     private static void GravarJsonAtomico<T>(string caminho, T dados)
@@ -554,5 +605,6 @@ public sealed class AplicadorDnsRede
         public List<ConfiguracaoDnsInterface> Interfaces { get; init; } = [];
         [System.Text.Json.Serialization.JsonRequired]
         public HashSet<string> AmbientesAtivos { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+        public List<ConfiguracaoDnsInterface> Parciais { get; init; } = [];
     }
 }

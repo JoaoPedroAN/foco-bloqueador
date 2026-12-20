@@ -8,7 +8,7 @@ namespace Foco.Servico;
 /// <summary>
 /// Implementação Windows de inspeção, revalidação por handle e encerramento seguro de processos.
 /// </summary>
-public sealed class SistemaProcessosWindows : IProcessosSistema
+public sealed partial class SistemaProcessosWindows : IProcessosSistema
 {
     private const uint PROCESS_TERMINATE = 0x0001;
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
@@ -26,6 +26,14 @@ public sealed class SistemaProcessosWindows : IProcessosSistema
     private const uint CREATE_NO_WINDOW = 0x08000000;
     private const uint CREATE_UNICODE_ENVIRONMENT = 0x00000400;
     private const uint WAIT_OBJECT_0 = 0x00000000;
+
+    internal static bool PublicadorTelegram(string nome) =>
+        nome is "Telegram FZ-LLC" or "Telegram Messenger Inc.";
+
+    internal static bool DentroDoPrazo(StatusRemoto status, long inicio, long consulta, long agora) =>
+        status.Ativa && double.IsFinite(status.RestanteSegundos)
+        && inicio >= 0 && inicio <= consulta && consulta <= agora && agora - inicio < 3000
+        && status.RestanteSegundos * 1000 > agora - consulta;
 
     public int PidAtual => Environment.ProcessId;
     public string? PastaAplicacaoAtual => AppContext.BaseDirectory;
@@ -108,124 +116,109 @@ public sealed class SistemaProcessosWindows : IProcessosSistema
         catch { return null; }
     }
 
-    public ResultadoFechamentoSuave TentarFecharSuave(IdentidadeProcesso processo, bool verificarEditorSemDocumento)
+    public ResultadoFechamentoSuave TentarFecharSuave(IdentidadeProcesso processo, bool verificarEditorSemDocumento) =>
+        Solicitar(processo, verificarEditorSemDocumento, false);
+
+    public bool TentarEncerrarForcado(IdentidadeProcesso processo) =>
+        ProcessosProtegidos.CandidatoTelegram(processo)
+        && Solicitar(processo, false, true) == ResultadoFechamentoSuave.Fechou;
+
+    // Mesmo a última etapa roda no desktop do usuário, sem TerminateProcess como SYSTEM.
+    private ResultadoFechamentoSuave Solicitar(IdentidadeProcesso processo, bool editor, bool confirmarTelegram)
     {
-        if (!OperatingSystem.IsWindows()) return ResultadoFechamentoSuave.Indisponivel;
-
-        var mesmaSessao = processo.SessaoId == Process.GetCurrentProcess().SessionId;
-        var ftEsperado = processo.InicioUtc.ToFileTime();
-        if (mesmaSessao)
-            return FecharNaMesmaSessao(processo.Pid, ftEsperado, verificarEditorSemDocumento);
-
+        var inicio = Environment.TickCount64;
+        var (sessao, sid) = ObterSessaoInterativaAtiva();
+        if (!OperatingSystem.IsWindows() || processo.Pid <= 4 || Revalidar(processo.Pid) != processo
+            || ProcessosProtegidos.VerificarProtecao(processo, PidAtual, PastaAplicacaoAtual, sessao, sid) != MotivoProtecaoProcesso.Nenhum)
+            return ResultadoFechamentoSuave.Indisponivel;
         var exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) return ResultadoFechamentoSuave.Indisponivel;
-        var modo = verificarEditorSemDocumento ? "--fechar-editor-seguro" : "--fechar-janela-suave";
-        var codigo = ExecutarAuxiliarNaSessao(processo.SessaoId, exe, $"{modo} {processo.Pid} {ftEsperado}");
+        var modo = editor ? "--fechar-editor-seguro" : "--fechar-janela-suave";
+        var pedido = $"{processo.InicioUtc.ToFileTime()}:{inicio}:{(confirmarTelegram ? 1 : 0)}";
+        using var atual = Process.GetCurrentProcess();
+        var codigo = processo.SessaoId == atual.SessionId
+            ? ExecutarAuxiliarJanela([modo, processo.Pid.ToString(), pedido])
+            : ExecutarAuxiliarNaSessao(processo.SessaoId, exe, $"{modo} {processo.Pid} {pedido}");
         return codigo switch
         {
-            0 => ResultadoFechamentoSuave.Fechou,
-            1 => verificarEditorSemDocumento ? ResultadoFechamentoSuave.TemDocumentoAberto : ResultadoFechamentoSuave.AindaAberto,
-            _ => ResultadoFechamentoSuave.Indisponivel,
+            0 when Revalidar(processo.Pid) != processo => ResultadoFechamentoSuave.Fechou,
+            1 => ResultadoFechamentoSuave.AindaAberto,
+            3 => ResultadoFechamentoSuave.TemDocumentoAberto,
+            4 when !confirmarTelegram => ResultadoFechamentoSuave.TelegramAutenticadoOculto,
+            _ => ResultadoFechamentoSuave.Indisponivel
         };
     }
 
-    public bool TentarEncerrarForcado(IdentidadeProcesso processo)
-    {
-        if (!OperatingSystem.IsWindows() || processo.Pid <= 4) return false;
-        // Guarda dupla: nunca encerrar à força um editor conhecido.
-        if (!string.Equals(processo.NomeExe, "telegram.exe", StringComparison.OrdinalIgnoreCase) ||
-            processo.EhEditor || ProcessosProtegidos.EhEditor(processo.NomeExe)) return false;
+    internal static bool JanelaSegura(string classe, string titulo) =>
+        !string.IsNullOrWhiteSpace(classe) && classe != "#32770" && !AnalisadorEditor.TemMarcadorDeAlteracao(titulo);
 
-        var h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE | SYNCHRONIZE, false, processo.Pid);
-        if (h == IntPtr.Zero) return false;
-        try
-        {
-            if (!LerDadosHandle(h, out var inicioUtc, out var caminho, out var nomeExe, out var pfn, out var sid, out _))
-                return false;
-            if (inicioUtc != processo.InicioUtc
-                || !string.Equals(nomeExe, processo.NomeExe, StringComparison.OrdinalIgnoreCase)
-                || !string.Equals(pfn, processo.PacoteStore, StringComparison.OrdinalIgnoreCase)
-                || !string.Equals(sid, processo.UsuarioSid, StringComparison.OrdinalIgnoreCase))
-                return false;
-
-            var atual = new IdentidadeProcesso(processo.Pid, inicioUtc, nomeExe, caminho, pfn, processo.SessaoId, sid, ProcessosProtegidos.EhEditor(nomeExe));
-            var (sessaoAlvo, sidAlvo) = ObterSessaoInterativaAtiva();
-            if (ProcessosProtegidos.VerificarProtecao(atual, PidAtual, PastaAplicacaoAtual, sessaoAlvo, sidAlvo) != MotivoProtecaoProcesso.Nenhum)
-                return false;
-            if (atual.EhEditor) return false;
-
-            if (!TerminateProcess(h, 1)) return false;
-            WaitForSingleObject(h, 1000);
-            return true;
-        }
-        finally { CloseHandle(h); }
-    }
-
-    /// <summary>Subcomando auxiliar executado na sessão interativa do usuário para checar janela e enviar WM_CLOSE sem atravessar Session 0.</summary>
     public static int ExecutarAuxiliarJanela(string[] args)
     {
-        if (args.Length != 3 || !OperatingSystem.IsWindows()) return 2;
-        var editorSeguro = args[0] == "--fechar-editor-seguro";
-        var suave = args[0] == "--fechar-janela-suave";
-        if (!editorSeguro && !suave) return 2;
-        if (!int.TryParse(args[1], out var pid) || !long.TryParse(args[2], out var ftEsperado)) return 2;
-
-        return FecharNaMesmaSessao(pid, ftEsperado, editorSeguro) switch
-        {
-            ResultadoFechamentoSuave.Fechou => 0,
-            ResultadoFechamentoSuave.TemDocumentoAberto or ResultadoFechamentoSuave.AindaAberto => 1,
-            _ => 2,
-        };
-    }
-
-    private static ResultadoFechamentoSuave FecharNaMesmaSessao(int pid, long ftEsperado, bool editorSeguro)
-    {
-        var h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, false, pid);
-        if (h == IntPtr.Zero) return ResultadoFechamentoSuave.Indisponivel;
+        if (args.Length != 3 || !OperatingSystem.IsWindows()
+            || args[0] is not ("--fechar-editor-seguro" or "--fechar-janela-suave")
+            || !int.TryParse(args[1], out var pid) || pid <= 4) return 2;
+        var dados = args[2].Split(':');
+        if (dados.Length != 3 || !long.TryParse(dados[0], out var ft) || !long.TryParse(dados[1], out var inicio)
+            || dados[2] is not ("0" or "1") || inicio < 0 || Environment.TickCount64 - inicio is < 0 or >= 3000) return 2;
+        var confirmar = dados[2] == "1";
+        using var atual = Process.GetCurrentProcess();
+        using var usuario = System.Security.Principal.WindowsIdentity.GetCurrent();
+        var sistema = new SistemaProcessosWindows();
+        var id = sistema.Revalidar(pid);
+        if (id is null || id.InicioUtc.ToFileTime() != ft || atual.SessionId <= 0
+            || ProcessosProtegidos.VerificarProtecao(id, atual.Id, AppContext.BaseDirectory, atual.SessionId, usuario.User?.Value)
+                != MotivoProtecaoProcesso.Nenhum) return 2;
+        var editor = id.EhEditor || args[0] == "--fechar-editor-seguro";
+        var telegram = !editor && ProcessosProtegidos.CandidatoTelegram(id);
+        if (confirmar && !telegram) return 2;
+        var h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE | (confirmar ? PROCESS_TERMINATE : 0u), false, pid);
+        if (h == IntPtr.Zero) return 2;
         try
         {
-            if (!LerDadosHandle(h, out var inicioUtc, out _, out var nomeExe, out _, out _, out var cmdLine))
-                return ResultadoFechamentoSuave.Indisponivel;
-            if (inicioUtc.ToFileTime() != ftEsperado) return ResultadoFechamentoSuave.Indisponivel;
-
-            if (editorSeguro && AnalisadorEditor.TemArgumentoDeArquivo(cmdLine))
-                return ResultadoFechamentoSuave.TemDocumentoAberto;
-
-            // Aguarda brevemente janela visível se o app acabou de iniciar.
-            List<(IntPtr Hwnd, string Titulo, string Classe)> janelas = [];
-            for (var i = 0; i < 10; i++)
+            if (!LerDadosHandle(h, out var criado, out var caminho, out var nome, out var pacote, out var sid, out var linha)
+                || caminho is null || new IdentidadeProcesso(pid, criado, nome, caminho, pacote, atual.SessionId, sid,
+                    ProcessosProtegidos.EhEditor(nome)) != id) return 2;
+            if (telegram && !TelegramAssinado(caminho)) return 2;
+            if (editor && AnalisadorEditor.TemArgumentoDeArquivo(linha)) return 3;
+            var cliente = ClienteServico.Para(ConfigServico.Atual);
+            if (MonitorProcessos.IdentificarAlvo(id, cliente.LerListaAsync().GetAwaiter().GetResult()) is null) return 2;
+            if (!confirmar)
             {
-                janelas = JanelasDoProcesso(pid);
-                if (janelas.Count > 0 || WaitForSingleObject(h, 0) == WAIT_OBJECT_0) break;
-                Thread.Sleep(50);
+                for (var i = 0; i < 10 && JanelasDoProcesso(pid) is { Count: 0 }; i++)
+                    if (WaitForSingleObject(h, 50) == WAIT_OBJECT_0) return 2;
             }
-            if (WaitForSingleObject(h, 0) == WAIT_OBJECT_0) return ResultadoFechamentoSuave.Fechou;
-
-            if (editorSeguro)
+            var consulta = Environment.TickCount64;
+            var status = cliente.StatusAsync().GetAwaiter().GetResult();
+            var janelas = JanelasDoProcesso(pid);
+            if (janelas is null || sistema.Revalidar(pid) != id) return 2;
+            if (confirmar)
             {
-                if (janelas.Count == 0) return ResultadoFechamentoSuave.Indisponivel;
-                var temDialogo = janelas.Any(j => j.Classe == "#32770");
-                if (temDialogo || janelas.Any(j => AnalisadorEditor.TemDocumentoAberto(nomeExe, cmdLine, j.Titulo, temDialogo)))
-                    return ResultadoFechamentoSuave.TemDocumentoAberto;
+                if (janelas.Count != 0 || !DentroDoPrazo(status, inicio, consulta, Environment.TickCount64)) return 2;
+                return TerminateProcess(h, 1) && WaitForSingleObject(h, 1000) == WAIT_OBJECT_0 ? 0 : 2;
             }
-            else if (janelas.Count == 0)
-            {
-                return ResultadoFechamentoSuave.AindaAberto;
-            }
-
-            foreach (var j in janelas) PostMessageW(j.Hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
-
-            var esperaMs = editorSeguro ? 800u : 350u;
-            if (WaitForSingleObject(h, esperaMs) == WAIT_OBJECT_0) return ResultadoFechamentoSuave.Fechou;
-            return editorSeguro ? ResultadoFechamentoSuave.TemDocumentoAberto : ResultadoFechamentoSuave.AindaAberto;
+            if (janelas.Count == 0) return 2;
+            if (janelas.Count != 1) return 3;
+            var janela = janelas[0];
+            if (!JanelaSegura(janela.Classe, janela.Titulo)
+                || (editor && (string.IsNullOrWhiteSpace(janela.Titulo)
+                    || AnalisadorEditor.TemDocumentoAberto(nome, linha, janela.Titulo, false)))) return 3;
+            if (!DentroDoPrazo(status, inicio, consulta, Environment.TickCount64)
+                || GetWindowThreadProcessId(janela.Hwnd, out var dono) == 0 || dono != pid
+                || !PostMessageW(janela.Hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero)) return 2;
+            if (WaitForSingleObject(h, editor ? 800u : 350u) == WAIT_OBJECT_0) return 0;
+            return telegram && JanelasDoProcesso(pid) is { Count: 0 } ? 4 : 1;
+        }
+        catch (Exception e) when (e is ServicoIndisponivelException or IOException or TimeoutException or InvalidOperationException)
+        {
+            return 2;
         }
         finally { CloseHandle(h); }
     }
 
-    private static List<(IntPtr Hwnd, string Titulo, string Classe)> JanelasDoProcesso(int pid)
+    private static List<(IntPtr Hwnd, string Titulo, string Classe)>? JanelasDoProcesso(int pid)
     {
         var lista = new List<(IntPtr, string, string)>();
-        EnumWindows((hwnd, _) =>
+        var ok = EnumWindows((hwnd, _) =>
         {
             if (!IsWindowVisible(hwnd)) return true;
             GetWindowThreadProcessId(hwnd, out var winPid);
@@ -237,7 +230,7 @@ public sealed class SistemaProcessosWindows : IProcessosSistema
             lista.Add((hwnd, tituloSb.ToString(), classeSb.ToString()));
             return true;
         }, IntPtr.Zero);
-        return lista;
+        return ok ? lista : null;
     }
 
     private static int ExecutarAuxiliarNaSessao(int sessaoId, string exe, string argumentos)

@@ -111,6 +111,14 @@ public static class ProcessosProtegidos
     public static bool EhEditor(string? nomeExe) =>
         !string.IsNullOrWhiteSpace(nomeExe) && ExecutaveisEditores.Contains(NormalizarExe(nomeExe));
 
+    // Filtro preliminar. O nome e o pacote, isoladamente, nunca autenticam o executável.
+    public static bool CandidatoTelegram(IdentidadeProcesso id) =>
+        !id.EhEditor && !id.EhFoco && id.Pid > 4
+        && string.Equals(id.NomeExe, "telegram.exe", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(Path.GetFileName(id.CaminhoExe), id.NomeExe, StringComparison.OrdinalIgnoreCase)
+        && (id.PacoteStore is null || string.Equals(id.PacoteStore,
+            "TelegramMessengerLLP.TelegramDesktop_t4vj0pshhgkwm", StringComparison.OrdinalIgnoreCase));
+
     public static MotivoProtecaoProcesso ClassificarNomeOuPacote(string? nomeExe, string? pacoteStore)
     {
         if (!string.IsNullOrWhiteSpace(nomeExe))
@@ -154,7 +162,7 @@ public static class ProcessosProtegidos
 
         if (string.IsNullOrWhiteSpace(usuarioAlvoSid)
             || !string.Equals(processo.UsuarioSid, usuarioAlvoSid, StringComparison.OrdinalIgnoreCase)
-            || (sessaoAlvoId is int s && processo.SessaoId != s))
+            || processo.SessaoId != sessaoAlvoId)
             return MotivoProtecaoProcesso.OutroUsuario;
 
         return MotivoProtecaoProcesso.Nenhum;
@@ -260,20 +268,22 @@ public static class AnalisadorEditor
         return false;
     }
 
-    public static bool TemDocumentoAberto(string? nomeExe, string? linhaComando, string? tituloJanela, bool temDialogoSalvar)
+    public static bool TemMarcadorDeAlteracao(string? tituloJanela)
     {
-        if (temDialogoSalvar) return true;
-        if (TemArgumentoDeArquivo(linhaComando)) return true;
         if (string.IsNullOrWhiteSpace(tituloJanela)) return false;
-
         var t = tituloJanela.Trim();
-        if (t.StartsWith('*') || t.StartsWith('●') || t.StartsWith('•')
+        return t.StartsWith('*') || t.StartsWith('●') || t.StartsWith('•')
             || t.Contains("* - ", StringComparison.Ordinal)
             || t.Contains("[Modified]", StringComparison.OrdinalIgnoreCase)
             || t.Contains("(Modificado)", StringComparison.OrdinalIgnoreCase)
-            || t.Contains("(Unsaved)", StringComparison.OrdinalIgnoreCase))
-            return true;
+            || t.Contains("(Unsaved)", StringComparison.OrdinalIgnoreCase);
+    }
 
+    public static bool TemDocumentoAberto(string? nomeExe, string? linhaComando, string? tituloJanela, bool temDialogoSalvar)
+    {
+        if (temDialogoSalvar || TemArgumentoDeArquivo(linhaComando) || TemMarcadorDeAlteracao(tituloJanela)) return true;
+        if (string.IsNullOrWhiteSpace(tituloJanela)) return false;
+        var t = tituloJanela.Trim();
         var exe = (nomeExe ?? "").Trim().ToLowerInvariant();
         if (exe == "notepad.exe")
             return !TitulosBlocoDeNotasVazio.Contains(t);

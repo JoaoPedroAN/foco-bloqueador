@@ -54,10 +54,15 @@ public sealed class ClienteServico : IClienteServico, IClienteAgenda, IClienteLi
             o["proxima"]?.GetValue<string>() is { } p ? DateTimeOffset.Parse(p) : null,
             aviso,
             o["dnsIncompleto"]?.GetValue<bool>() ?? false,
-            o["pendencias"]?.GetValue<string>() ?? "");
+            o["pendencias"]?.GetValue<string>() ?? "",
+            o["chromeRecente"]?.GetValue<bool>() ?? false,
+            o["edgeRecente"]?.GetValue<bool>() ?? false);
     }
 
     public async Task<StatusRemoto> StatusAsync() => LerStatus((await EnviarAsync(new { cmd = "status" }))["status"]);
+
+    public async Task<StatusRemoto> EstadoExtensaoAsync(string navegador) =>
+        LerStatus((await EnviarAsync(new { cmd = "estado-extensao", navegador }))["status"]);
 
     public async Task<RespostaIniciarRemota> IniciarSessaoAsync(int segundos)
     {

@@ -165,7 +165,7 @@ public sealed class AplicadorHosts
     {
         try
         {
-            using var p = Process.Start(new ProcessStartInfo("ipconfig", "/flushdns") { CreateNoWindow = true, RedirectStandardOutput = true, UseShellExecute = false });
+            using var p = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "ipconfig.exe"), "/flushdns") { CreateNoWindow = true, RedirectStandardOutput = true, UseShellExecute = false });
             p?.StandardOutput.ReadToEnd();
             p?.WaitForExit(10_000);
         }

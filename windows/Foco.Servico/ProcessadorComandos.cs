@@ -12,7 +12,12 @@ public sealed class ProcessadorComandos
 {
     private readonly MotorServico _motor;
     private readonly Action<string>? _log;
-    public ProcessadorComandos(MotorServico motor, Action<string>? log = null) => (_motor, _log) = (motor, log);
+    private readonly IRelogioMonotonico _tempo;
+    private long _chrome = -1, _edge = -1;
+    public ProcessadorComandos(MotorServico motor, Action<string>? log = null, IRelogioMonotonico? tempo = null) =>
+        (_motor, _log, _tempo) = (motor, log, tempo ?? new RelogioMonotonicoReal());
+
+    private bool Recente(long ticks) => ticks >= 0 && _tempo.Agora - TimeSpan.FromTicks(ticks) < TimeSpan.FromSeconds(15);
 
     private static string Ok(JsonObject? extra = null)
     {
@@ -27,7 +32,7 @@ public sealed class ProcessadorComandos
         return o.ToJsonString();
     }
 
-    private static JsonObject ParaJson(StatusServico s) => new()
+    private JsonObject ParaJson(StatusServico s) => new()
     {
         ["ativa"] = s.Ativa,
         ["soAgenda"] = s.SoAgenda,
@@ -38,6 +43,8 @@ public sealed class ProcessadorComandos
         ["corrompida"] = s.Corrompida,
         ["dnsIncompleto"] = s.DnsIncompleto,
         ["pendencias"] = s.Pendencias,
+        ["chromeRecente"] = Recente(Interlocked.Read(ref _chrome)),
+        ["edgeRecente"] = Recente(Interlocked.Read(ref _edge)),
         ["ultimoBloqueioApp"] = s.UltimoBloqueioApp is { } u ? new JsonObject
         {
             ["sequencia"] = u.Sequencia,
@@ -59,6 +66,13 @@ public sealed class ProcessadorComandos
 
             switch (cmd)
             {
+                case "estado-extensao":
+                    if (pedido.Count != 2 || pedido["navegador"] is not JsonValue n ||
+                        !n.TryGetValue<string>(out var navegador) || navegador is not ("chrome" or "edge"))
+                        return Erro("entrada_invalida");
+                    if (navegador == "chrome") Interlocked.Exchange(ref _chrome, _tempo.Agora.Ticks);
+                    else Interlocked.Exchange(ref _edge, _tempo.Agora.Ticks);
+                    goto case "status";
                 case "status":
                     return Ok(new JsonObject { ["status"] = ParaJson(_motor.Status()) });
                 case "iniciar-sessao":

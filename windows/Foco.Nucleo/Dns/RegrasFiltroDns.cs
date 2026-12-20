@@ -13,7 +13,7 @@ public sealed record DecisaoFiltroDns(
     bool ModoFamilia = true);
 
 /// <summary>
-/// Domínios essenciais que nunca podem ser bloqueados pelo filtro DNS (PLANO §5, Q2, Q3),
+/// Domínios essenciais protegidos na edição, nas pontes, no hosts e no DNS (PLANO §5, Q2, Q3),
 /// mesmo que apareçam em listas externas ou adições acidentais.
 /// Apenas "www.google.com" pode sofrer redirecionamento SafeSearch para "forcesafesearch.google.com".
 /// </summary>
@@ -23,7 +23,12 @@ public static class DominiosEssenciais
     [
         "drive.google.com",
         "docs.google.com",
+        "drive.usercontent.google.com",
+        "drive.googleapis.com",
+        "docs.googleapis.com",
         "googleusercontent.com",
+        "accounts.google.com",
+        "mail.google.com",
         "gmail.com",
         "whatsapp.com",
         "pubmed.ncbi.nlm.nih.gov",
@@ -33,28 +38,36 @@ public static class DominiosEssenciais
     {
         "google.com",
         "www.google.com",
-        "accounts.google.com",
-        "mail.google.com",
+        "workspace.google.com",
+        "www.googleapis.com",
         "forcesafesearch.google.com",
         "strict.bing.com",
     };
 
-    // Uma regra por sufixo também alcança os serviços filhos.
-    public static bool Conflita(string dominio) => EhEssencial(dominio) ||
-        RaizesSubdominioProtegidas.Concat(DominiosExatosProtegidos)
-            .Any(d => d.EndsWith("." + dominio, StringComparison.OrdinalIgnoreCase));
+    // Uma regra por sufixo também alcança os serviços filhos. Calcular uma vez
+    // (a lista externa contém centenas de milhares de nomes).
+    private static readonly HashSet<string> Ancestrais = RaizesSubdominioProtegidas.Concat(DominiosExatosProtegidos)
+        .SelectMany(d => d.Select((c, i) => c == '.' ? d[(i + 1)..] : null).OfType<string>())
+        .ToHashSet(StringComparer.Ordinal);
+
+    public static bool Conflita(string dominio) =>
+        Dominios.NormalizarSemRemoverWww(dominio) is { } h && ConflitaNormalizado(h);
+
+    internal static bool ConflitaNormalizado(string host) =>
+        Ancestrais.Contains(host) || EssencialNormalizado(host);
 
     public static bool DesviaEssencial(string origem, string destino)
     {
         var host = Dominios.NormalizarSemRemoverWww(origem);
-        return EhEssencial(host) && !(host == "www.google.com" &&
+        return host != null && ConflitaNormalizado(host) && !(host == "www.google.com" &&
             Dominios.NormalizarSemRemoverWww(destino) == "forcesafesearch.google.com");
     }
 
-    public static bool EhEssencial(string? host)
+    public static bool EhEssencial(string? host) =>
+        Dominios.NormalizarSemRemoverWww(host) is { } h && EssencialNormalizado(h);
+
+    private static bool EssencialNormalizado(string h)
     {
-        var h = Dominios.NormalizarSemRemoverWww(host);
-        if (h is null) return false;
         if (DominiosExatosProtegidos.Contains(h)) return true;
         foreach (var raiz in RaizesSubdominioProtegidas)
         {
@@ -164,7 +177,7 @@ public sealed class RegrasFiltroDns
         if (_redirecionamentos.TryGetValue(hostExato, out var destino))
             return new DecisaoFiltroDns(AcaoFiltroDns.RedirecionarBuscaSegura, destino, UsarCategoriaPornografia);
 
-        if (DominiosEssenciais.EhEssencial(hostExato))
+        if (DominiosEssenciais.ConflitaNormalizado(hostExato))
             return new DecisaoFiltroDns(AcaoFiltroDns.RepassarUpstream, null, UsarCategoriaPornografia);
 
         if (_lista.Bloqueia(hostExato))
@@ -182,7 +195,7 @@ public sealed class RegrasFiltroDns
         var h = host;
         while (true)
         {
-            if (conjunto.Contains(h)) return true;
+            if (conjunto.Contains(h) && !DominiosEssenciais.ConflitaNormalizado(h)) return true;
             var ponto = h.IndexOf('.');
             if (ponto < 0) return false;
             h = h[(ponto + 1)..];

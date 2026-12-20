@@ -14,6 +14,8 @@ public interface ISistemaDnsRede
     IReadOnlyList<ConfiguracaoDnsInterface> ObterInterfacesDisponiveis() => ObterInterfacesAtivas();
     void AplicarDnsLoopback(ConfiguracaoDnsInterface iface);
     void RestaurarDnsInterface(ConfiguracaoDnsInterface iface);
+    void RestaurarAlteradas(ConfiguracaoDnsInterface atual, ConfiguracaoDnsInterface destino) =>
+        RestaurarDnsInterface(destino);
     void LimparCacheDns();
     bool RegrasFirewallAtivas(string nomeGrupo, string exeServico);
     void GarantirRegrasFirewall(string nomeGrupo, string exeServico);
@@ -112,6 +114,15 @@ public sealed class SistemaDnsRedeWindows : ISistemaDnsRede
         ContextoExecucao.ExigirAutorizacaoSistemaReal("restauração de DNS original da placa de rede");
         ConfigurarDnsInterface(iface);
     }
+
+    public void RestaurarAlteradas(ConfiguracaoDnsInterface atual, ConfiguracaoDnsInterface destino) =>
+        RestaurarDnsInterface(destino with
+        {
+            Ipv4Suportado = destino.Ipv4Suportado && (atual.Ipv4Dhcp != destino.Ipv4Dhcp ||
+                !PlanejadorRedeDns.MesmosServidores(atual.ServidoresIpv4, destino.ServidoresIpv4)),
+            Ipv6Suportado = destino.Ipv6Suportado && (atual.Ipv6Dhcp != destino.Ipv6Dhcp ||
+                !PlanejadorRedeDns.MesmosServidores(atual.ServidoresIpv6, destino.ServidoresIpv6))
+        });
 
     private static void ConfigurarDnsInterface(ConfiguracaoDnsInterface iface)
     {

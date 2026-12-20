@@ -74,20 +74,43 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
         const TipoRegistroDns tipo = TipoRegistroDns.A;
         var id = (ushort)Interlocked.Increment(ref _seqId);
         var regras = _regras;
+        var tempo = System.Diagnostics.Stopwatch.StartNew();
+        var util = false;
         using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(3));
         try
         {
             var resposta = _upstream.ConsultarAsync(PacoteDns.CriarConsulta(id, nome, tipo),
                 regras.Decidir(nome).ModoFamilia, limite.Token).WaitAsync(limite.Token).GetAwaiter().GetResult();
-            return resposta != null && PacoteDns.TentarLer(resposta, out var p) && p != null &&
-                p.EhRespostaValidaPara(id, nome, tipo) && p.CodigoResposta == 0 &&
-                p.Respostas.Any(r => r.Endereco is { } ip && !IPAddress.IsLoopback(ip) &&
-                    !ip.Equals(IPAddress.Any) && !ip.Equals(IPAddress.IPv6Any));
+            util = resposta != null && PacoteDns.TentarLer(resposta, out var p) && p != null &&
+                p.EhRespostaValidaPara(id, nome, tipo) && p.CodigoResposta == 0 && !p.Truncado &&
+                TemEnderecoUtil(p, nome);
         }
         catch (Exception e) when (e is OperationCanceledException or IOException or SocketException or HttpRequestException)
         {
-            return false;
+            util = false;
         }
+        lock (_trava)
+        {
+            if (!ReferenceEquals(regras, _regras)) return false;
+            _falhaEncaminhamento = !util;
+        }
+        if (!util || tempo.ElapsedMilliseconds >= 500)
+            _log($"dns: sonda sem cache útil={util} em {tempo.ElapsedMilliseconds} ms.");
+        return util;
+    }
+
+    private static bool TemEnderecoUtil(PacoteDns resposta, string nome)
+    {
+        // Um endereço de outro nome na seção de respostas não prova que o Drive resolveu.
+        for (var i = 0; i <= 16; i++)
+        {
+            if (resposta.Respostas.Any(r => r.Classe == 1 && r.Nome == nome && r.Tipo == TipoRegistroDns.A
+                && r.Endereco is { } ip && !IPAddress.IsLoopback(ip) && !ip.Equals(IPAddress.Any))) return true;
+            var alias = resposta.Respostas.FirstOrDefault(r => r.Classe == 1 && r.Nome == nome && r.Tipo == TipoRegistroDns.CNAME);
+            if (alias?.AlvoDominio is not { } destino) return false;
+            nome = destino;
+        }
+        return false;
     }
 
     public void AtualizarRegras(RegrasFiltroDns regras)
@@ -355,8 +378,10 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
         {
             lock (_trava)
             {
-                if (!ct.IsCancellationRequested && ReferenceEquals(regras, _regras))
-                    _falhaEncaminhamento = !disponivel;
+                // Um NXDOMAIN legítimo ou uma resposta de outro site não confirma
+                // que o Drive voltou. Apenas a sonda sem cache confirma a recuperação.
+                if (!disponivel && !ct.IsCancellationRequested && ReferenceEquals(regras, _regras))
+                    _falhaEncaminhamento = true;
             }
         }
     }

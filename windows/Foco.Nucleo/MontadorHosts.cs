@@ -77,7 +77,8 @@ public sealed class MontadorHosts
             {
                 while (i + 1 < linhas.Count && (LinhaDeEntrada.IsMatch(linhas[i + 1].Texto) || linhas[i + 1].Texto == Cabecalho)) i++;
             }
-            if (acrescentou && saida.Count > 0) // desfaz a quebra de linha que o Aplicar pôs no fim do arquivo original
+            // Uma linha posterior, acrescentada por outro programa, precisa desse separador.
+            if (acrescentou && saida.Count > 0 && i == linhas.Count - 1)
                 saida[^1] = saida[^1] with { Eol = "" };
         }
         return Juntar(saida);
@@ -90,9 +91,14 @@ public sealed class MontadorHosts
         foreach (var bruto in dominios)
         {
             var d = Dominios.Normalizar(bruto);
-            if (d is null || Dns.DominiosEssenciais.Conflita(d)) continue;
+            if (d is null || Dns.DominiosEssenciais.ConflitaNormalizado(d)) continue;
             todos.Add(d);
-            if (d.Count(c => c == '.') == 1) foreach (var s in SubdominiosComuns) todos.Add($"{s}.{d}");
+            if (d.Count(c => c == '.') != 1) continue;
+            foreach (var s in SubdominiosComuns)
+            {
+                var filho = $"{s}.{d}";
+                if (!Dns.DominiosEssenciais.ConflitaNormalizado(filho)) todos.Add(filho);
+            }
         }
         return [.. todos];
     }

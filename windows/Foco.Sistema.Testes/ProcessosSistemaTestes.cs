@@ -84,6 +84,87 @@ public class ProcessosSistemaTestes : IClassFixture<ServicoFixture>
     }
 
     [FatoSistema, Trait("Categoria", "Sistema")]
+    public async Task C04_EditorDesconhecidoMantemDocumentoEDialogo_HomonimoIntacto()
+    {
+        Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
+        await _s.UsarListaDeProducao();
+        var pasta = Directory.CreateTempSubdirectory("foco-c04-").FullName;
+        Process? editor = null, homonimo = null;
+        try
+        {
+            // Programa descartável: o texto alterado só existe em memória. Não automatizar
+            // um editor já instalado nem procurar diálogos fora destes dois PIDs.
+            var fonte = Path.Combine(pasta, "Editor.cs");
+            var exe = Path.Combine(pasta, "EditorC04.exe");
+            var falso = Path.Combine(pasta, "Telegram.exe");
+            File.WriteAllText(fonte, """
+                using System;
+                using System.Windows.Forms;
+                class Editor {
+                    [STAThread] static void Main() {
+                        var f = new Form { Text = "Estudo" };
+                        var texto = new TextBox { Multiline = true, Dock = DockStyle.Fill };
+                        f.Controls.Add(texto);
+                        f.Shown += delegate { texto.AppendText("aula ainda nao salva"); texto.Modified = true; };
+                        int pedidos = 0;
+                        f.FormClosing += delegate(object sender, FormClosingEventArgs e) {
+                            e.Cancel = true;
+                            f.Text = "Pedido " + (++pedidos);
+                            MessageBox.Show(f, "Salvar aula?", "C04 salvar", MessageBoxButtons.OKCancel);
+                            f.Text = "Recusado " + pedidos;
+                        };
+                        Application.Run(f);
+                    }
+                }
+                """);
+            var compilacao = Executar("powershell.exe", $"-NoProfile -NonInteractive -Command \"Add-Type -Path '{fonte}' -ReferencedAssemblies System.Windows.Forms,System.Drawing -OutputAssembly '{exe}' -OutputType WindowsApplication -ErrorAction Stop\"");
+            Assert.Equal(0, compilacao.Codigo);
+            File.Copy(exe, falso);
+            editor = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false })!;
+            homonimo = Process.Start(new ProcessStartInfo(falso) { UseShellExecute = false })!;
+            AutomationElement? Janela(Process p, string titulo) => AutomationElement.RootElement.FindFirst(
+                TreeScope.Children, new AndCondition(new PropertyCondition(AutomationElement.ProcessIdProperty, p.Id),
+                    new PropertyCondition(AutomationElement.NameProperty, titulo)));
+            void Conferir(Process p, string titulo)
+            {
+                Assert.False(p.HasExited);
+                var janela = Janela(p, titulo);
+                Assert.NotNull(janela);
+                var caixa = janela.FindFirst(TreeScope.Descendants,
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit));
+                Assert.NotNull(caixa);
+                Assert.Equal("aula ainda nao salva", ((ValuePattern)caixa.GetCurrentPattern(ValuePattern.Pattern)).Current.Value);
+            }
+            Assert.True(EsperarAte(() => Janela(editor, "Estudo") != null && Janela(homonimo, "Estudo") != null, TimeSpan.FromSeconds(10)));
+            Conferir(editor, "Estudo");
+            Conferir(homonimo, "Estudo");
+            var add = await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "ProcessoWindows", valor = "EditorC04.exe" });
+            Assert.True(add.GetProperty("ok").GetBoolean(), add.ToString());
+            await _s.GarantirSessao();
+            Assert.True(EsperarAte(() => Janela(editor, "C04 salvar") != null, TimeSpan.FromSeconds(8)));
+            await Task.Delay(4000);
+            var dialogo = Janela(editor, "C04 salvar");
+            Assert.NotNull(dialogo);
+            var cancelar = dialogo.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "2"));
+            Assert.NotNull(cancelar);
+            ((InvokePattern)cancelar.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+            await Task.Delay(3500);
+            Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
+            Conferir(editor, "Recusado 1");
+            Conferir(homonimo, "Estudo");
+        }
+        finally
+        {
+            EncerrarSeVivo(editor);
+            EncerrarSeVivo(homonimo);
+            editor?.Dispose();
+            homonimo?.Dispose();
+            await _s.UsarListaDeProducao();
+            Directory.Delete(pasta, true);
+        }
+    }
+
+    [FatoSistema, Trait("Categoria", "Sistema")]
     public async Task Processos_ForaDaSessao_NaoEncerra()
     {
         await _s.UsarListaDeProducao();

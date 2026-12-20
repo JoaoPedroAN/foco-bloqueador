@@ -7,23 +7,40 @@ function aoTocar(evento) {
   if (evento.target instanceof HTMLMediaElement) verificar(evento.target);
 }
 document.addEventListener('play', aoTocar, true);
+// A retomada após buffering pode emitir playing sem um novo play.
+document.addEventListener('playing', aoTocar, true);
 let temporizador;
 // Uma janela instalada pode servir o documento localmente, sem passar pela rede.
 // showModal torna o restante do documento inerte e conserva o estado da página.
-let aviso;
+let aviso, corpoPausado;
+function soltarCorpo() {
+  // Não retirar inert se já pertencia ao site ou se o site o substituiu.
+  if (corpoPausado?.getAttribute('inert') === 'foco-pausa') corpoPausado.removeAttribute('inert');
+  corpoPausado = undefined;
+}
 function fecharAviso() {
   aviso?.remove();
   aviso = undefined;
+  soltarCorpo();
 }
 function protegerJanela() {
   if (self !== top || (globalThis.browser ?? chrome).runtime.getManifest().manifest_version !== 3) return;
   if (!bloqueia(location.href)) return fecharAviso();
-  if (aviso?.isConnected && aviso.open) return;
   if (!document.documentElement) return;
-  fecharAviso();
+  // A janela coberta pode ainda não aceitar showModal. Suspender os controles
+  // independentemente do foco, sem navegar, recarregar ou fechar o Edge.
+  if (corpoPausado !== document.body) soltarCorpo();
+  if (document.body && !document.body.inert) {
+    corpoPausado = document.body;
+    corpoPausado.setAttribute('inert', 'foco-pausa');
+  }
+  if (aviso?.isConnected && aviso.open && aviso.matches(':modal')) return;
+  if (aviso?.isConnected && !aviso.open) return abrirModal();
+  aviso?.remove();
   aviso = document.createElement('dialog');
   aviso.setAttribute('data-foco', 'pausa');
   aviso.setAttribute('closedby', 'none');
+  aviso.setAttribute('aria-modal', 'true');
   aviso.setAttribute('aria-label', 'Foco — acesso pausado até o fim da sessão.');
   aviso.addEventListener('keydown', evento => {
     if (evento.key === 'Escape') evento.preventDefault();
@@ -37,15 +54,23 @@ function protegerJanela() {
     font:'20px system-ui', opacity:'1', visibility:'visible', 'pointer-events':'auto'
   })) aviso.style.setProperty(nome, valor, 'important');
   document.documentElement.append(aviso);
-  aviso.showModal();
+  abrirModal();
+}
+function abrirModal() {
+  try { aviso.showModal(); }
+  catch (erro) {
+    // Reutilizar o nó na próxima sincronização, sem realimentar o observador.
+    if (erro.name !== 'InvalidStateError') throw erro;
+  }
 }
 // Uma navegação interna pode substituir a raiz ou remover o diálogo
 // sem gerar foco na janela que ficou atrás de outro aplicativo.
 if (typeof MutationObserver !== "undefined" && self === top) {
   const observar = new MutationObserver(() => {
-    if (ativa() && (!aviso?.isConnected || !aviso.open)) protegerJanela();
+    if (ativa() && (!aviso?.isConnected || !aviso.open || !aviso.matches(':modal') ||
+        (document.body && !document.body.inert))) protegerJanela();
   });
-  observar.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+  observar.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "inert"] });
 }
 function liberar() {
   fecharAviso();

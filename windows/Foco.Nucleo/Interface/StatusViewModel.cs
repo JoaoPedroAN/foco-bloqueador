@@ -25,6 +25,8 @@ public sealed class StatusViewModel : Observavel
     public EstadoServico Estado { get => _estado; private set { if (Definir(ref _estado, value)) { Notificar(nameof(SessaoAtiva)); Notificar(nameof(ServicoDisponivel)); } } }
     public bool SoAgenda { get; private set; }
     public string Aviso { get; private set; } = "";
+    public string Extensoes { get; private set; } = "Extensões: aguardando resposta do serviço.";
+    public bool AguardandoLimpeza => SessaoAtiva && _fimUtc != null && Restante == TimeSpan.Zero;
     public bool PodeIniciar => Aviso.Length == 0 && (Estado == EstadoServico.SemSessao || SessaoAtiva && SoAgenda);
     public string Proxima { get; private set; } = "";
     public DateTimeOffset? Fim => _fimUtc;
@@ -50,6 +52,9 @@ public sealed class StatusViewModel : Observavel
             Notificar(nameof(Proxima)); Notificar(nameof(SoAgenda));
             Notificar(nameof(BloqueioAteTexto)); Notificar(nameof(UltimoBloqueioApp));
             Provisoria = s.Provisoria;
+            static string Ponte(bool recente) => recente ? "contato recente" : "sem contato";
+            Extensoes = $"Ponte (últimos 15 s): Chrome · {Ponte(s.ChromeRecente)}   |   Edge · {Ponte(s.EdgeRecente)}";
+            Notificar(nameof(Extensoes));
             DnsIncompleto = s.DnsIncompleto;
             var detalhes = s.Pendencias.Length > 0 ? s.Pendencias : s.DnsIncompleto ? "DNS/firewall" : "";
             Aviso = detalhes.Length == 0 ? "" : (s.Ativa ? "Proteção incompleta — " : "Recuperação pendente — ") + detalhes;
@@ -66,16 +71,16 @@ public sealed class StatusViewModel : Observavel
                 Restante = TimeSpan.Zero;
                 Estado = EstadoServico.SemSessao;
             }
-            Notificar(nameof(PodeIniciar));
+            AtualizarFim();
             MensagemIndisponivel = "";
         }
         catch (ServidorDoPipeInvalidoException)
         {
-            Indisponivel("O programa que respondeu não é o serviço do Foco. Por segurança, nada foi enviado. Reinicie o computador ou reinstale o Foco.");
+            Indisponivel("O programa que respondeu não é o serviço do Foco. Por segurança, nada foi enviado. Preserve os arquivos e consulte a recuperação do Foco.");
         }
         catch (ServicoIndisponivelException)
         {
-            Indisponivel("O serviço do Foco não está instalado ou não está rodando. Reinicie o computador ou reinstale o Foco para poder iniciar sessões.");
+            Indisponivel("O serviço do Foco não respondeu. Confira se está instalado. Se faltar internet, abra a assistência do Foco no menu Iniciar. Preserve os arquivos.");
         }
     }
 
@@ -83,7 +88,24 @@ public sealed class StatusViewModel : Observavel
     {
         // Uma perda de conexão não confirma o fim da recuperação.
         MensagemIndisponivel = mensagem;
+        Extensoes = "Extensões: serviço indisponível para confirmar a conexão.";
+        SoAgenda = false;
+        Proxima = "";
+        Provisoria = false;
+        Notificar(nameof(Extensoes)); Notificar(nameof(SoAgenda)); Notificar(nameof(Proxima));
         Estado = EstadoServico.Indisponivel;
+        Notificar(nameof(PodeIniciar));
+    }
+
+    private void AtualizarFim()
+    {
+        if (AguardandoLimpeza && Aviso.Length == 0)
+        {
+            Aviso = "Tempo esgotado. Aguardando confirmação da liberação pelo serviço.";
+            Notificar(nameof(Aviso));
+        }
+        Notificar(nameof(AguardandoLimpeza));
+        Notificar(nameof(PodeIniciar));
     }
 
     /// <summary>Chamado uma vez por segundo pela tela: recalcula o que falta pelo contador monotônico.</summary>
@@ -92,5 +114,6 @@ public sealed class StatusViewModel : Observavel
         if (!SessaoAtiva) return;
         var r = _restanteNaConsulta - (_mono.Agora - _momentoDaConsulta);
         Restante = r < TimeSpan.Zero ? TimeSpan.Zero : r;
+        if (AguardandoLimpeza) AtualizarFim();
     }
 }

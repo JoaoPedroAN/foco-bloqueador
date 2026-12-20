@@ -50,8 +50,11 @@
                         </StackPanel>
                     </Border>
                     <TextBlock Text="{Binding Status.Aviso}" Foreground="#A24716" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    <TextBlock Text="Horário provisório. O Foco ainda não confirmou a hora pela internet."
+                               Visibility="{Binding Status.Provisoria, Converter={StaticResource Bool}}" TextWrapping="Wrap" FontSize="15"/>
+                    <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="#1F4E79" Text="{Binding Status.Extensoes}"/>
                     <TextBlock FontSize="14" TextWrapping="Wrap" Margin="0,4,0,12" Foreground="#555"
-                               Text="Extensões sem conexão confirmada. Proteção avançada do serviço suspensa. Após a liberação, atualize apenas as páginas de erro."/>
+                               Text="Proteção avançada do serviço suspensa. Após a liberação, atualize apenas as páginas de erro."/>
                     <!-- serviço fora do ar -->
                     <Border VerticalAlignment="Top" Visibility="{Binding MostrarIndisponivel, Converter={StaticResource Bool}}" Background="#FDECEA" BorderBrush="#B00020" BorderThickness="2" Padding="18">
                         <StackPanel>

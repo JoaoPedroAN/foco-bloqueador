@@ -14,15 +14,13 @@ public interface IUpstreamDns
 
 /// <summary>
 /// Resolve consultas upstream no Cloudflare for Families (1.1.1.3 / 1.0.0.3 para categoria pornografia;
-/// 1.1.1.1 / 1.0.0.1 se a categoria for desligada fora da sessão) usando DoH direto por IP (porta 443, sem depender de DNS)
-/// e fallback opcional UDP/TCP 53 quando não bloqueado pelo firewall.
+/// 1.1.1.1 / 1.0.0.1 se a categoria for desligada fora da sessão) usando DoH direto por IP.
+/// UDP/TCP só com destinos explícitos de teste: a porta 53 externa é bloqueada durante a sessão.
 /// </summary>
 public sealed class UpstreamDnsCloudflare : IUpstreamDns, IDisposable
 {
     private static readonly string[] EndpointsFamilia = ["https://1.1.1.3/dns-query", "https://1.0.0.3/dns-query"];
     private static readonly string[] EndpointsPadrao = ["https://1.1.1.1/dns-query", "https://1.0.0.1/dns-query"];
-    private static readonly IPAddress[] IpsFamilia = [IPAddress.Parse("1.1.1.3"), IPAddress.Parse("1.0.0.3")];
-    private static readonly IPAddress[] IpsPadrao = [IPAddress.Parse("1.1.1.1"), IPAddress.Parse("1.0.0.1")];
 
     private readonly HttpClient _http;
     private readonly bool _possuiHttp;
@@ -37,14 +35,15 @@ public sealed class UpstreamDnsCloudflare : IUpstreamDns, IDisposable
         _possuiHttp = http is null;
         _http = http ?? new HttpClient(new SocketsHttpHandler
         {
+            AllowAutoRedirect = false,
+            UseProxy = false,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            ConnectTimeout = TimeSpan.FromSeconds(3),
         })
         {
-            Timeout = timeout ?? TimeSpan.FromSeconds(4),
+            MaxResponseContentBufferSize = ushort.MaxValue,
         };
         _upstreamsUdpTcp = upstreamsUdpTcp;
-        _timeout = timeout ?? TimeSpan.FromSeconds(3);
+        _timeout = timeout ?? TimeSpan.FromSeconds(2);
     }
 
     public async Task<byte[]?> ConsultarAsync(byte[] consultaDns, bool modoFamilia, CancellationToken ct)
@@ -68,15 +67,29 @@ public sealed class UpstreamDnsCloudflare : IUpstreamDns, IDisposable
         if (_upstreamsUdpTcp is null)
         {
             var urls = modoFamilia ? EndpointsFamilia : EndpointsPadrao;
-            foreach (var url in urls)
+            using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limite.CancelAfter(_timeout);
+            try
             {
-                var resp = await ConsultarDohAsync(url, externa, idExterno, q.Nome, q.Tipo, ct);
-                if (resp is not null) return ParaCliente(resp);
+                // A segunda rota da mesma categoria divide o prazo com a primeira.
+                // Evita duplicar as consultas que o primeiro IP resolve rapidamente.
+                Task<byte[]?> Consultar(string url) =>
+                    ConsultarDohAsync(url, externa, idExterno, q.Nome, q.Tipo, limite.Token);
+                var primeira = Consultar(urls[0]);
+                await Task.WhenAny(primeira, Task.Delay(150, limite.Token));
+                if (primeira.IsCompletedSuccessfully && await primeira is { } pronta)
+                    return ParaCliente(pronta);
+                limite.Token.ThrowIfCancellationRequested();
+                var segunda = Consultar(urls[1]);
+                var concluida = await Task.WhenAny(primeira, segunda).WaitAsync(limite.Token);
+                var resposta = await concluida ?? await (concluida == primeira ? segunda : primeira).WaitAsync(limite.Token);
+                return resposta is null ? null : ParaCliente(resposta);
             }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return null; }
+            finally { limite.Cancel(); }
         }
 
-        var endpoints = _upstreamsUdpTcp ?? (modoFamilia ? IpsFamilia : IpsPadrao).Select(ip => new IPEndPoint(ip, 53)).ToArray();
-        foreach (var ep in endpoints)
+        foreach (var ep in _upstreamsUdpTcp)
         {
             var resp = await ConsultarUdpOuTcpAsync(ep, externa, idExterno, q.Nome, q.Tipo, ct);
             if (resp is not null) return ParaCliente(resp);
@@ -95,8 +108,6 @@ public sealed class UpstreamDnsCloudflare : IUpstreamDns, IDisposable
     {
         try
         {
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts.CancelAfter(_timeout);
             using var req = new HttpRequestMessage(HttpMethod.Post, url)
             {
                 Content = new ByteArrayContent(consultaDns)
@@ -104,14 +115,15 @@ public sealed class UpstreamDnsCloudflare : IUpstreamDns, IDisposable
             req.Content.Headers.ContentType = new MediaTypeHeaderValue("application/dns-message");
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/dns-message"));
 
-            using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseContentRead, cts.Token);
+            using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseContentRead, ct);
             if (!resp.IsSuccessStatusCode) return null;
-            var bytes = await resp.Content.ReadAsByteArrayAsync(cts.Token);
+            var bytes = await resp.Content.ReadAsByteArrayAsync(ct);
             if (!PacoteDns.TentarLer(bytes, out var p) || p is null) return null;
-            if (!p.EhRespostaValidaPara(idEsperado, nomeEsperado, tipoEsperado)) return null;
+            if (!p.EhRespostaValidaPara(idEsperado, nomeEsperado, tipoEsperado)
+                || p.Truncado || p.CodigoResposta is not (0 or 3)) return null;
             return bytes;
         }
-        catch (Exception) when (!ct.IsCancellationRequested)
+        catch (Exception e) when (e is HttpRequestException or IOException or OperationCanceledException or SocketException)
         {
             return null;
         }

@@ -97,6 +97,266 @@ public sealed class FiltroDnsTestes : IDisposable
         return ms.ToArray();
     }
 
+    [Theory]
+    [InlineData("drive.usercontent.google.com")]
+    [InlineData("drive.googleapis.com")]
+    [InlineData("docs.googleapis.com")]
+    [InlineData("a.mail.google.com")]
+    [InlineData("a.accounts.google.com")]
+    [InlineData("workspace.google.com")]
+    [InlineData("lh3.googleusercontent.com")]
+    [InlineData("pubmed.ncbi.nlm.nih.gov")]
+    public void R6_EssenciaisEmTodasAsCamadas(string nome)
+    {
+        var lista = ListaPadrao.Carregar(false);
+        var item = ItemLista.Criar(TipoItem.Dominio, $"https://WWW.{nome.ToUpperInvariant()}.:443/aula")!;
+        var desvio = new ItemLista(TipoItem.Redirecionamento, $"{nome}=>strict.bing.com");
+        var antiga = lista.ComItem(item).ComItem(desvio);
+        var servico = new ServicoLista();
+        foreach (var entrada in new[] { item, desvio })
+        {
+            var recusa = servico.Adicionar(lista, entrada, null);
+            Assert.False(recusa.Aceita);
+            Assert.Contains("essencial", recusa.Mensagem);
+            Assert.False(servico.Salvar(lista, lista.ComItem(entrada), null).Aceita);
+        }
+        var repo = new RepositorioLista(Path.Combine(_pasta, "lista.json"));
+        repo.Salvar(antiga);
+        var lida = repo.Carregar()!;
+        Assert.DoesNotContain(item, lida.ItensAtivos());
+        Assert.DoesNotContain(desvio, lida.ItensAtivos());
+        Assert.False(lida.Bloqueia(nome));
+        Assert.Empty(MontadorHosts.Hospedeiros([nome, $"www.{nome}."]));
+        var dns = new RegrasFiltroDns(lida, new HashSet<string> { nome });
+        Assert.Equal(AcaoFiltroDns.RepassarUpstream, dns.Decidir(nome).Acao);
+        Assert.Equal(AcaoFiltroDns.Bloquear, dns.Decidir("r1.googlevideo.com").Acao);
+        Assert.Equal(AcaoFiltroDns.RedirecionarBuscaSegura, dns.Decidir("www.google.com").Acao);
+    }
+
+    [Fact]
+    public void R6_AncestralNormalizadoNaListaExternaENaPonte()
+    {
+        Assert.True(DominiosEssenciais.Conflita("https://NIH.GOV./"));
+        var externa = ListaPornoStevenBlack.Analisar("0.0.0.0 nih.gov\n:: googleapis.com\n:: distração.com\n"u8);
+        Assert.True(externa.Valida);
+        Assert.Equal(Dominios.Normalizar("distração.com"), Assert.Single(externa.Dominios));
+        var antiga = new ListaBloqueio { Grupos = [new() { Id = "antiga", Dominios = ["nih.gov.", "googleapis.com", "linkedin.com"] }] };
+        Assert.Equal("linkedin.com", Assert.Single(antiga.ItensAtivos()).Valor);
+        Assert.True(antiga.Bloqueia("www.linkedin.com"));
+        Assert.False(DominiosEssenciais.Conflita("naodrive.google.com"));
+        Assert.False(DominiosEssenciais.Conflita("drive.google.com.exemplo.org"));
+    }
+
+    private sealed class DohSimulado(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> responder)
+        : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage pedido, CancellationToken ct) =>
+            responder(pedido, ct);
+    }
+
+    [Theory]
+    [InlineData(true, "lento")]
+    [InlineData(false, "lento")]
+    [InlineData(true, "servfail")]
+    [InlineData(true, "truncado")]
+    public async Task R6_DoH_SegundoResolveDentroDoMesmoPrazo(bool familia, string falha)
+    {
+        var cancelado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var urls = new System.Collections.Concurrent.ConcurrentBag<string>();
+        using var http = new HttpClient(new DohSimulado(async (pedido, ct) =>
+        {
+            var host = pedido.RequestUri!.Host;
+            urls.Add(host);
+            var consulta = PacoteDns.Ler(await pedido.Content!.ReadAsByteArrayAsync(ct));
+            var q = consulta.Perguntas.Single();
+            var primeiro = host.StartsWith("1.1.");
+            if (primeiro && falha == "lento")
+            {
+                try { await Task.Delay(Timeout.Infinite, ct); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    cancelado.TrySetResult();
+                    throw;
+                }
+            }
+            var bytes = primeiro
+                ? MontarRespostaSimulada(consulta.Id, q.Nome, q.Tipo, rcode: (ushort)(falha == "servfail" ? 2 : 0), tc: falha == "truncado")
+                : MontarRespostaSimulada(consulta.Id, q.Nome, q.Tipo, respostas: [(q.Nome, q.Tipo, 30, [192, 0, 2, 55])]);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
+        }));
+        using var externo = new UpstreamDnsCloudflare(http);
+        using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(1.5));
+        var bytes = await externo.ConsultarAsync(PacoteDns.CriarConsulta(42, "drive.google.com", TipoRegistroDns.A), familia, prazo.Token);
+        var resposta = PacoteDns.Ler(Assert.IsType<byte[]>(bytes));
+        Assert.Equal(42, resposta.Id);
+        Assert.Equal(IPAddress.Parse("192.0.2.55"), Assert.Single(resposta.Respostas).Endereco);
+        Assert.Equal(familia ? new[] { "1.0.0.3", "1.1.1.3" } : ["1.0.0.1", "1.1.1.1"], urls.Order());
+        if (falha == "lento") await cancelado.Task.WaitAsync(prazo.Token);
+    }
+
+    [Fact]
+    public async Task R6_QuedaDosDoisEncaminhadoresExigeSondaUtilParaConfirmarRetorno()
+    {
+        var voltou = false;
+        var rotas = new System.Collections.Concurrent.ConcurrentBag<string>();
+        using var http = new HttpClient(new DohSimulado(async (pedido, ct) =>
+        {
+            rotas.Add(pedido.RequestUri!.Host);
+            var consulta = PacoteDns.Ler(await pedido.Content!.ReadAsByteArrayAsync(ct));
+            var q = consulta.Perguntas.Single();
+            if (!voltou && q.Nome == "drive.google.com")
+                return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            var bytes = q.Nome == "negativo.example"
+                ? MontarRespostaSimulada(consulta.Id, q.Nome, q.Tipo, rcode: 3)
+                : MontarRespostaSimulada(consulta.Id, q.Nome, q.Tipo, respostas: [(q.Nome, q.Tipo, 30, [192, 0, 2, 80])]);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
+        }));
+        using var externo = new UpstreamDnsCloudflare(http);
+        await using var servidor = new ServidorDnsLocal(0, new RegrasFiltroDns(ListaPadrao.Carregar(false), null),
+            externo, new CacheDns(new MonotonicoFalso(TimeSpan.Zero)));
+        servidor.GarantirIniciado();
+        Assert.False(servidor.VerificarResolucao());
+        Assert.Equal(new[] { "1.0.0.3", "1.1.1.3" }, rotas.Order());
+        Assert.Equal(3, (await ConsultarUdpAsync(servidor.PortaUdp, "negativo.example", TipoRegistroDns.A)).CodigoResposta);
+        Assert.True(servidor.FalhaEncaminhamento);
+        voltou = true;
+        Assert.True(servidor.VerificarResolucao());
+        Assert.False(servidor.FalhaEncaminhamento);
+    }
+
+    [Theory]
+    [InlineData("truncada")]
+    [InlineData("outra-pergunta")]
+    [InlineData("outra-familia")]
+    [InlineData("cname")]
+    public void R6_SondaExigeEnderecoDaPerguntaESinalizaRetorno(string caso)
+    {
+        var voltou = false;
+        var externo = new UpstreamFalso((nome, tipo, _) =>
+        {
+            const string alias = "alvo.example";
+            if (voltou || caso == "cname")
+                return MontarRespostaSimulada(1, nome, tipo, respostas:
+                    [(nome, TipoRegistroDns.CNAME, 30, NomeWire(alias)), (alias, tipo, 30, [192, 0, 2, 80])]);
+            return MontarRespostaSimulada(1, nome, tipo, tc: caso == "truncada", respostas:
+                [(caso == "outra-pergunta" ? alias : nome, caso == "outra-familia" ? TipoRegistroDns.AAAA : tipo, 30,
+                    caso == "outra-familia" ? IPAddress.Parse("2001:db8::1").GetAddressBytes() : [192, 0, 2, 80])]);
+        });
+        using var servidor = new ServidorDnsLocal(0, new RegrasFiltroDns(ListaPadrao.Carregar(false), null),
+            externo, new CacheDns(new MonotonicoFalso(TimeSpan.Zero)));
+        Assert.Equal(caso == "cname", servidor.VerificarResolucao());
+        Assert.Equal(caso != "cname", servidor.FalhaEncaminhamento);
+        voltou = true;
+        Assert.True(servidor.VerificarResolucao());
+        Assert.False(servidor.FalhaEncaminhamento);
+    }
+
+    private AplicadorDnsRede NovoDns(SistemaDnsRedeFalso rede, Action<string>? log = null) =>
+        new(Path.Combine(_pasta, "dns.json"), ConfigServico.Dev, "teste.exe", rede, log, Path.Combine(_pasta, "coord.json"));
+
+    private static readonly ConfiguracaoDnsInterface Dupla = new(10, "{A}", "Rede", true, false,
+        ["192.0.2.1", "192.0.2.2"], true, false, ["2001:db8::1", "2001:db8::2"]);
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void R6_ReaplicarSalvaEscolhaMaisRecenteDeCadaFamilia(bool ipv4, bool auto)
+    {
+        var rede = new SistemaDnsRedeFalso([Dupla]);
+        Assert.Equal(0, NovoDns(rede).Aplicar().Erros);
+        var filtrada = rede.RetirarInterface(10);
+        var escolha = ipv4
+            ? filtrada with { Ipv4Dhcp = auto, ServidoresIpv4 = auto ? [] : ["192.0.2.99", "192.0.2.98"] }
+            : filtrada with { Ipv6Dhcp = auto, ServidoresIpv6 = auto ? [] : ["2001:db8::99", "2001:db8::98"] };
+        rede.InserirInterface(escolha with { Indice = 12 });
+        Assert.Equal(0, NovoDns(rede).Aplicar().Erros);
+        Assert.True(PlanejadorRedeDns.EstaApontandoParaFiltroLocal(rede.ObterInterface(12)));
+        Assert.True(rede.FirewallAtivo(ConfigServico.Dev.NomeGrupoFirewall));
+        Assert.Equal(0, NovoDns(rede).Reverter().Erros);
+        var resultado = rede.ObterInterface(12);
+        Assert.Equal(ipv4 && auto, resultado.Ipv4Dhcp);
+        Assert.Equal(!ipv4 && auto, resultado.Ipv6Dhcp);
+        Assert.Equal(ipv4 ? escolha.ServidoresIpv4 : Dupla.ServidoresIpv4, resultado.ServidoresIpv4);
+        Assert.Equal(ipv4 ? Dupla.ServidoresIpv6 : escolha.ServidoresIpv6, resultado.ServidoresIpv6);
+        Assert.False(NovoDns(rede).TemPendenciasDeLimpeza());
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void R6_RetornoComTerceiroPreservaEscolhaEDevolveSomenteFamiliaPropria(bool ipv4, bool auto)
+    {
+        var rede = new SistemaDnsRedeFalso([Dupla]);
+        Assert.Equal(0, NovoDns(rede).Aplicar().Erros);
+        var fora = rede.RetirarInterface(10);
+        var outra = Dupla with { IdInterface = "{B}", ServidoresIpv4 = ["192.0.2.44"] };
+        rede.InserirInterface(outra);
+        Assert.True(NovoDns(rede).Reverter().Erros > 0);
+        Assert.True(NovoDns(rede).TemPendenciasDeLimpeza());
+        // A escolha estática contém só o primeiro dos dois servidores anteriores.
+        var escolha = ipv4
+            ? fora with { Ipv4Dhcp = auto, ServidoresIpv4 = auto ? [] : [Dupla.ServidoresIpv4[0]] }
+            : fora with { Ipv6Dhcp = auto, ServidoresIpv6 = auto ? [] : [Dupla.ServidoresIpv6[0]] };
+        rede.InserirInterface(escolha with { Indice = 12 });
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.True(NovoDns(rede).Reverter().Erros > 0);
+            Assert.True(NovoDns(rede).TemPendenciasDeLimpeza());
+            Assert.Same(outra, rede.ObterInterface(10));
+            var resultado = rede.ObterInterface(12);
+            Assert.Equal(ipv4 && auto, resultado.Ipv4Dhcp);
+            Assert.Equal(!ipv4 && auto, resultado.Ipv6Dhcp);
+            Assert.Equal(ipv4 ? escolha.ServidoresIpv4 : Dupla.ServidoresIpv4, resultado.ServidoresIpv4);
+            Assert.Equal(ipv4 ? Dupla.ServidoresIpv6 : escolha.ServidoresIpv6, resultado.ServidoresIpv6);
+        }
+    }
+
+    [Fact]
+    public void R6_FamiliaAusenteNaoPerdeOriginalAteVoltar()
+    {
+        var rede = new SistemaDnsRedeFalso([Dupla]);
+        Assert.Equal(0, NovoDns(rede).Aplicar().Erros);
+        var fora = rede.RetirarInterface(10);
+        rede.InserirInterface(fora with { Ipv6Suportado = false, Ipv6Dhcp = true, ServidoresIpv6 = [] });
+        Assert.True(NovoDns(rede).Reverter().Erros > 0);
+        var parcial = rede.RetirarInterface(10);
+        Assert.False(parcial.Ipv6Suportado);
+        Assert.Equal(Dupla.ServidoresIpv4, parcial.ServidoresIpv4);
+        rede.InserirInterface(parcial with { Ipv6Suportado = true, Ipv6Dhcp = false, ServidoresIpv6 = ["::1"] });
+        Assert.Equal(0, NovoDns(rede).Reverter().Erros);
+        Assert.True(PlanejadorRedeDns.ConfiguracaoEquivalente(Dupla, rede.ObterInterface(10)));
+    }
+
+    [Fact]
+    public void R6_RecusaOriginalDeFamiliaErradaAntesDeAlterarRede()
+    {
+        var invalida = Dupla with { ServidoresIpv6 = ["192.0.2.3"] };
+        var rede = new SistemaDnsRedeFalso([invalida]);
+        Assert.True(NovoDns(rede).Aplicar().Erros > 0);
+        Assert.Same(invalida, rede.ObterInterface(10));
+        Assert.False(rede.FirewallAtivo(ConfigServico.Dev.NomeGrupoFirewall));
+    }
+
+    [Fact]
+    public void R6_ConflitoTransitorioDeLeituraDoManifesto()
+    {
+        var rede = new SistemaDnsRedeFalso([Dupla]);
+        Assert.Equal(0, NovoDns(rede).Aplicar().Erros);
+        var log = new List<string>();
+        using var trava = File.Open(Path.Combine(_pasta, "dns.json"), FileMode.Open, FileAccess.Read, FileShare.None);
+        var liberar = new Thread(() => { Thread.Sleep(75); trava.Dispose(); });
+        liberar.Start();
+        var resultado = NovoDns(rede, log.Add).Reverter();
+        liberar.Join();
+        Assert.Equal(0, resultado.Erros);
+        Assert.Contains(log, l => l.Contains("dns.json") && l.Contains("ms"));
+        Assert.True(PlanejadorRedeDns.ConfiguracaoEquivalente(Dupla, rede.ObterInterface(10)));
+    }
+
     [Fact]
     public void W09_PacoteDns_LeEMontaConsultasERespostas_A_AAAA_CNAME_NXDOMAIN_CasoInsensivel()
     {

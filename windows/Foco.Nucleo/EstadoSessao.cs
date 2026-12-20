@@ -11,4 +11,7 @@ public sealed record EstadoSessao(
     DateTimeOffset FimUtc,
     long DuracaoSegundos,
     DateTimeOffset UltimoHorarioUtc,
-    bool IniciadaSemRede = false);
+    bool IniciadaSemRede = false)
+{
+    public MarcaDeTempo? Marca { get; init; }
+}

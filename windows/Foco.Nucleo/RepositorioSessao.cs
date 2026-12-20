@@ -24,16 +24,7 @@ public sealed class RepositorioSessao
 
     public void Salvar(EstadoSessao estado)
     {
-        var pasta = Path.GetDirectoryName(Path.GetFullPath(_caminho))!;
-        Directory.CreateDirectory(pasta);
-        var temporario = _caminho + ".tmp";
-        using (var fluxo = new FileStream(temporario, FileMode.Create, FileAccess.Write, FileShare.None))
-        {
-            JsonSerializer.Serialize(fluxo, estado, Opcoes);
-            fluxo.Flush(flushToDisk: true);
-        }
-        _aoMeioDaGravacao?.Invoke();
-        File.Move(temporario, _caminho, overwrite: true); // troca atômica no mesmo volume
+        GravacaoAtomica.Salvar(_caminho, JsonSerializer.SerializeToUtf8Bytes(estado, Opcoes), _aoMeioDaGravacao);
     }
 
     /// <summary>Devolve o estado salvo, ou null se nunca houve sessão. Arquivo ilegível lança <see cref="SessaoCorrompidaException"/>.</summary>

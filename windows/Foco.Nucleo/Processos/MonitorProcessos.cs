@@ -43,6 +43,7 @@ public enum ResultadoFechamentoSuave
     AindaAberto,
     TemDocumentoAberto,
     Indisponivel,
+    TelegramAutenticadoOculto,
 }
 
 public sealed record ContextoBloqueio(bool Ativo, DateTimeOffset? FimUtc, ListaBloqueio Lista);
@@ -65,6 +66,7 @@ public interface IProcessosSistema
 public sealed class MonitorProcessos
 {
     private readonly IProcessosSistema _sistema;
+    private readonly HashSet<IdentidadeProcesso> _recusas = [];
 
     public MonitorProcessos(IProcessosSistema sistema) => _sistema = sistema;
 
@@ -95,7 +97,22 @@ public sealed class MonitorProcessos
             && AnalisadorEditor.TemDocumentoAberto(proc.Id.NomeExe, proc.LinhaComando, proc.TituloJanela, proc.TemDialogoSalvar))
             return new(proc.Id, AcaoProcesso.IgnoradoEditorComDocumentoAberto, MotivoProtecaoProcesso.Nenhum, alvo, "Editor com documento aberto.");
 
+        if (proc.TemDialogoSalvar || AnalisadorEditor.TemMarcadorDeAlteracao(proc.TituloJanela))
+            return new(proc.Id, AcaoProcesso.FalhaAoEncerrar, MotivoProtecaoProcesso.Nenhum, alvo, "Salve o trabalho e feche a janela.");
+
         return new(proc.Id, AcaoProcesso.Nenhuma, MotivoProtecaoProcesso.Nenhum, alvo, "Elegível para encerramento.");
+    }
+
+    private DecisaoMonitorProcesso Revalidar(ProcessoObservado proc, Func<ContextoBloqueio> obterContexto)
+    {
+        // A igualdade do record inclui o caminho completo e as proteções, além do PID e do instante de criação.
+        var atual = _sistema.Revalidar(proc.Id.Pid);
+        var (sessao, sid) = _sistema.ObterSessaoInterativaAtiva();
+        var ctx = obterContexto();
+        if (ctx.Ativo && atual != proc.Id)
+            return new(proc.Id, AcaoProcesso.IgnoradoIdentidadeAlterada, MotivoProtecaoProcesso.Nenhum, null,
+                "O processo terminou ou mudou de identidade.");
+        return Avaliar(proc, ctx, sessao, sid);
     }
 
     /// <summary>
@@ -108,111 +125,83 @@ public sealed class MonitorProcessos
         Action<string, DateTimeOffset?>? aoEncerrar = null)
     {
         var ctx = obterContexto();
-        if (!ctx.Ativo) return [];
+        if (!ctx.Ativo)
+        {
+            _recusas.Clear();
+            return [];
+        }
 
         var (sessaoAlvo, sidAlvo) = _sistema.ObterSessaoInterativaAtiva();
         var processos = _sistema.Listar();
+        if (_recusas.Count > 0) _recusas.IntersectWith(processos.Select(p => p.Id));
         var resultados = new List<DecisaoMonitorProcesso>();
 
         foreach (var proc in processos)
         {
             var pre = Avaliar(proc, ctx, sessaoAlvo, sidAlvo);
+            if (pre.Acao == AcaoProcesso.IgnoradoNaoListado) continue;
+            if (pre.Acao == AcaoProcesso.Nenhuma) pre = Revalidar(proc, obterContexto);
             if (pre.Acao != AcaoProcesso.Nenhuma)
             {
-                if (pre.Acao is AcaoProcesso.IgnoradoProtegido or AcaoProcesso.IgnoradoEditorComDocumentoAberto)
-                    resultados.Add(pre);
+                resultados.Add(pre);
+                if (pre.Acao == AcaoProcesso.IgnoradoForaDoBloqueio) break;
                 continue;
             }
 
-            // Revalidar sessão e identidade do processo imediatamente antes da ação.
-            var ctxAtual = obterContexto();
-            if (!ctxAtual.Ativo)
+            // Uma recusa pode ser um diálogo ainda aberto ou o usuário tentando salvar.
+            // Não insistir com WM_CLOSE a cada segundo nessa mesma instância.
+            if (_recusas.Contains(proc.Id)) continue;
+            var ehEditor = proc.Id.EhEditor || ProcessosProtegidos.EhEditor(proc.Id.NomeExe);
+            var suave = _sistema.TentarFecharSuave(proc.Id, ehEditor);
+            var forcado = false;
+            if (suave != ResultadoFechamentoSuave.Fechou)
             {
-                resultados.Add(new(proc.Id, AcaoProcesso.IgnoradoForaDoBloqueio, MotivoProtecaoProcesso.Nenhum, pre.AlvoCorrespondente, "Bloqueio terminou antes da ação."));
+                var final = Revalidar(proc, obterContexto);
+                if (final.Acao != AcaoProcesso.Nenhuma)
+                {
+                    resultados.Add(final);
+                    if (final.Acao == AcaoProcesso.IgnoradoForaDoBloqueio) break;
+                    continue;
+                }
+
+                if (suave == ResultadoFechamentoSuave.TelegramAutenticadoOculto
+                    && ProcessosProtegidos.CandidatoTelegram(proc.Id))
+                    forcado = _sistema.TentarEncerrarForcado(proc.Id);
+                else
+                {
+                    // TemDocumentoAberto é uma inspeção sem envio. Só memorizar recusas efetivas.
+                    if (suave == ResultadoFechamentoSuave.AindaAberto)
+                        _recusas.Add(proc.Id);
+                    resultados.Add(pre with
+                    {
+                        Acao = ehEditor && suave != ResultadoFechamentoSuave.Indisponivel
+                            ? AcaoProcesso.IgnoradoEditorComDocumentoAberto : AcaoProcesso.FalhaAoEncerrar,
+                        Detalhe = "Aplicativo mantido aberto. Salve o trabalho e feche a janela."
+                    });
+                    continue;
+                }
+            }
+
+            var ctxFinal = obterContexto();
+            if (!ctxFinal.Ativo || IdentificarAlvo(proc.Id, ctxFinal.Lista) is null)
+            {
+                resultados.Add(pre with { Acao = AcaoProcesso.IgnoradoForaDoBloqueio, Detalhe = "Bloqueio terminou durante a ação." });
                 break;
             }
-            var alvoAtual = IdentificarAlvo(proc.Id, ctxAtual.Lista);
-            if (alvoAtual is null)
+            if (!forcado && suave != ResultadoFechamentoSuave.Fechou)
             {
-                resultados.Add(new(proc.Id, AcaoProcesso.IgnoradoNaoListado, MotivoProtecaoProcesso.Nenhum, null, "Removido da lista antes da ação."));
+                resultados.Add(pre with { Acao = AcaoProcesso.FalhaAoEncerrar, Detalhe = "Não foi possível confirmar o encerramento." });
                 continue;
             }
-
-            var revalidado = _sistema.Revalidar(proc.Id.Pid);
-            if (!MesmaIdentidade(proc.Id, revalidado))
+            resultados.Add(pre with
             {
-                resultados.Add(new(proc.Id, AcaoProcesso.IgnoradoIdentidadeAlterada, MotivoProtecaoProcesso.Nenhum, alvoAtual, "Identidade do processo mudou (PID reutilizado ou processo encerrado)."));
-                continue;
-            }
-
-            var protAtual = ProcessosProtegidos.VerificarProtecao(revalidado!, _sistema.PidAtual, _sistema.PastaAplicacaoAtual, sessaoAlvo, sidAlvo);
-            if (protAtual != MotivoProtecaoProcesso.Nenhum)
-            {
-                resultados.Add(new(revalidado!, AcaoProcesso.IgnoradoProtegido, protAtual, alvoAtual, $"Protegido na revalidação ({protAtual})."));
-                continue;
-            }
-
-            var ehEditor = revalidado!.EhEditor || ProcessosProtegidos.EhEditor(revalidado.NomeExe);
-            var suave = _sistema.TentarFecharSuave(revalidado, ehEditor);
-            if (suave == ResultadoFechamentoSuave.Fechou)
-            {
-                resultados.Add(new(revalidado, AcaoProcesso.EncerradoSuave, MotivoProtecaoProcesso.Nenhum, alvoAtual, "Encerrado suavemente."));
-                aoEncerrar?.Invoke(revalidado.NomeExe, ctxAtual.FimUtc);
-                continue;
-            }
-            if (suave == ResultadoFechamentoSuave.TemDocumentoAberto || ehEditor)
-            {
-                var acaoEditor = suave == ResultadoFechamentoSuave.Indisponivel
-                    ? AcaoProcesso.FalhaAoEncerrar
-                    : AcaoProcesso.IgnoradoEditorComDocumentoAberto;
-                var msgEditor = acaoEditor == AcaoProcesso.FalhaAoEncerrar
-                    ? "Editor não verificado na sessão do usuário; encerramento forçado bloqueado para evitar perda de dados."
-                    : "Editor mantido aberto para evitar perda de dados.";
-                resultados.Add(new(revalidado, acaoEditor, MotivoProtecaoProcesso.Nenhum, alvoAtual, msgEditor));
-                continue;
-            }
-
-            // App não-editor ignorou fechamento suave: revalidar contexto + identidade mais uma vez antes de encerrar à força.
-            var ctxFinal = obterContexto();
-            if (!ctxFinal.Ativo || IdentificarAlvo(revalidado, ctxFinal.Lista) is null)
-            {
-                resultados.Add(new(revalidado, AcaoProcesso.IgnoradoForaDoBloqueio, MotivoProtecaoProcesso.Nenhum, alvoAtual, "Sessão/lista mudou antes do encerramento forçado."));
-                continue;
-            }
-            var revalidadoFinal = _sistema.Revalidar(revalidado.Pid);
-            if (!MesmaIdentidade(revalidado, revalidadoFinal))
-            {
-                resultados.Add(new(revalidado, AcaoProcesso.IgnoradoIdentidadeAlterada, MotivoProtecaoProcesso.Nenhum, alvoAtual, "Identidade mudou antes do encerramento forçado."));
-                continue;
-            }
-
-            if (!string.Equals(revalidadoFinal!.NomeExe, "telegram.exe", StringComparison.OrdinalIgnoreCase)
-                || revalidadoFinal.EhEditor)
-            {
-                resultados.Add(new(revalidadoFinal, AcaoProcesso.FalhaAoEncerrar, MotivoProtecaoProcesso.Nenhum,
-                    alvoAtual, "Aplicativo mantido aberto. Salve o trabalho e feche a janela."));
-                continue;
-            }
-            if (_sistema.TentarEncerrarForcado(revalidadoFinal!))
-            {
-                resultados.Add(new(revalidadoFinal!, AcaoProcesso.EncerradoForcado, MotivoProtecaoProcesso.Nenhum, alvoAtual, "Encerrado após não responder ao fechamento suave."));
-                aoEncerrar?.Invoke(revalidadoFinal!.NomeExe, ctxFinal.FimUtc);
-            }
-            else
-            {
-                resultados.Add(new(revalidadoFinal!, AcaoProcesso.FalhaAoEncerrar, MotivoProtecaoProcesso.Nenhum, alvoAtual, "Não foi possível encerrar o processo."));
-            }
+                Acao = forcado ? AcaoProcesso.EncerradoForcado : AcaoProcesso.EncerradoSuave,
+                Detalhe = forcado ? "Telegram autenticado sem janela visível." : "Encerrado suavemente."
+            });
+            aoEncerrar?.Invoke(proc.Id.NomeExe, ctxFinal.FimUtc);
         }
 
         return resultados;
     }
 
-    private static bool MesmaIdentidade(IdentidadeProcesso esperado, IdentidadeProcesso? atual) =>
-        atual is not null
-        && atual.Pid == esperado.Pid
-        && atual.InicioUtc == esperado.InicioUtc
-        && string.Equals(atual.NomeExe, esperado.NomeExe, StringComparison.OrdinalIgnoreCase)
-        && string.Equals(atual.PacoteStore, esperado.PacoteStore, StringComparison.OrdinalIgnoreCase)
-        && string.Equals(atual.UsuarioSid, esperado.UsuarioSid, StringComparison.OrdinalIgnoreCase)
-        && atual.SessaoId == esperado.SessaoId;
 }

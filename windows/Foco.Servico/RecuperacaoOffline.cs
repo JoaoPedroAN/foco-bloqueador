@@ -30,7 +30,7 @@ internal static class RecuperacaoOffline
                 if (dns.Reverter().Erros != 0 || dns.TemPendenciasDeLimpeza()) return 1;
                 return 0;
             }
-            return ConferirOuReparar(cfg.PastaDados, modo == "--recuperar", Parado, hosts, dns);
+            return ConferirOuReparar(cfg.PastaDados, modo == "--recuperar", Parado, hosts, dns, MarcaDeTempo.Capturar());
         }
         catch (Exception e)
         {
@@ -40,32 +40,47 @@ internal static class RecuperacaoOffline
     }
 
     internal static int ConferirOuReparar(string pasta, bool reparar, Func<bool> parado,
-        AplicadorHosts hosts, AplicadorDnsRede dns)
+        AplicadorHosts hosts, AplicadorDnsRede dns, MarcaDeTempo? atual = null)
     {
-        bool Seguro()
+        var repo = new RepositorioSessao(Path.Combine(pasta, "sessao.json"));
+        var horarios = new RepositorioAgenda(Path.Combine(pasta, "agenda.json"));
+        bool Seguro(out EstadoSessao? sessao)
         {
-            if (!parado() || Directory.EnumerateFiles(pasta).Any(p =>
-                p.Contains(".corrompid", StringComparison.OrdinalIgnoreCase) ||
-                p.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase))) return false;
-            var sessao = new RepositorioSessao(Path.Combine(pasta, "sessao.json")).Carregar();
-            var agenda = new RepositorioAgenda(Path.Combine(pasta, "agenda.json")).Carregar()?.Agenda;
-            // Sem rede, só o saldo zero gravado prova o fim. Qualquer agenda
-            // ligada ou transição futura exige reconciliação pelo serviço.
-            return (sessao == null || sessao.UltimoHorarioUtc == sessao.FimUtc)
-                && agenda?.Pendente == null && agenda?.Horarios.Any(h => h.Ligado) != true;
+            sessao = repo.Carregar();
+            var r = horarios.Carregar();
+            if (!parado()) return false;
+            if (sessao != null && sessao.UltimoHorarioUtc < sessao.FimUtc &&
+                (sessao.Marca?.Decorrido(atual) is not { } tempo || tempo < sessao.FimUtc - sessao.UltimoHorarioUtc)) return false;
+            if (r?.Agenda.Pendente != null) return false;
+            if (r?.Agenda.Horarios.Any(h => h.Ligado) == true)
+            {
+                if (r.Marca?.Decorrido(atual) is not { } intervalo ||
+                    r.Agenda.Consultar(r.UltimaHora + intervalo, TimeZoneInfo.Local).Ativa) return false;
+            }
+            else if (reparar && sessao == null && (hosts.EstaAplicado() || dns.TemPendenciasDeLimpeza())) return false;
+            return true;
         }
         try
         {
-            if (!Seguro()) return 2;
+            if (!Seguro(out var estado)) return 2;
             if (reparar)
             {
+                if (!Seguro(out var confirmado) || confirmado != estado) return 2;
                 if (dns.TemPendenciasDeLimpeza() && dns.Reverter().Erros != 0) return 1;
-                if (!Seguro()) return 2;
+                if (!Seguro(out confirmado) || confirmado != estado) return 2;
                 if (hosts.EstaAplicado()) hosts.Remover();
+                if (estado != null && estado.UltimoHorarioUtc < estado.FimUtc && !File.Exists(Path.Combine(pasta, "sessao.json.tmp")))
+                {
+                    if (!Seguro(out confirmado) || confirmado != estado) return 2;
+                    try { repo.Salvar(estado with { UltimoHorarioUtc = estado.FimUtc }); }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 1; }
+                }
             }
-            if (!Seguro()) return 2;
-            return hosts.EstaAplicado() || dns.TemPendenciasDeLimpeza() ||
-                Directory.EnumerateFiles(pasta, "*manifesto*.json").Any() ? 1 : 0;
+            if (!Seguro(out var fim)) return 2;
+            return fim?.UltimoHorarioUtc < fim?.FimUtc || hosts.EstaAplicado() || dns.TemPendenciasDeLimpeza() ||
+                Directory.EnumerateFiles(pasta).Select(Path.GetFileName).Any(n => n != null &&
+                    (n.Contains(".corrompid", StringComparison.OrdinalIgnoreCase) || n.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) ||
+                     n.EndsWith("manifesto.json", StringComparison.OrdinalIgnoreCase))) ? 1 : 0;
         }
         catch (Exception) { return 2; }
     }

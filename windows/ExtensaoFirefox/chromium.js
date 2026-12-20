@@ -19,8 +19,10 @@ async function avisarAbertas() {
   const regras = regrasAtivas(ativa() ? estado.dominios : []);
   if (!regras.length) return;
   const url = regras[0].condition.requestDomains.map(d => '*://*.' + d + '/*');
-  for (const {id} of await chrome.tabs.query({url})) {
-    if (id == null) continue;
+  // Uma janela suspensa pode deixar sendMessage pendente até ser restaurada.
+  const janelas = await chrome.tabs.query({url});
+  await Promise.all(janelas.map(async ({id}) => {
+    if (id == null || !ativa()) return;
     try {
       await chrome.tabs.sendMessage(id, {foco:estado}, {frameId:0});
     } catch {
@@ -29,13 +31,13 @@ async function avisarAbertas() {
       try {
         const target = {tabId:id};
         const [presente] = await chrome.scripting.executeScript({
-          target, func: () => typeof sincronizar === 'function'
+          target, injectImmediately:true, func: () => typeof sincronizar === 'function'
         });
         if (!presente?.result && ativa())
-          await chrome.scripting.executeScript({target, files:['regras.js','midia.js']});
+          await chrome.scripting.executeScript({target, injectImmediately:true, files:['regras.js','midia.js']});
       } catch { /* página de erro, aba fechada ou permissão revogada */ }
     }
-  }
+  }));
 }
 
 let ultimaLista;

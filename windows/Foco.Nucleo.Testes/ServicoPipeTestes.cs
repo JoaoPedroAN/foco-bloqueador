@@ -28,6 +28,32 @@ public class ServicoPipeTestes : IDisposable
 
     private static JsonElement Ler(string json) => JsonDocument.Parse(json).RootElement.Clone();
 
+    [Fact]
+    public void R6_ContatoDaExtensaoExpiraSemDependerDoRelogioCivil()
+    {
+        var tempo = new MonotonicoFalso(TimeSpan.Zero);
+        var proc = new ProcessadorComandos(_motor, tempo: tempo);
+        bool Recente() => Ler(proc.Executar("""{"cmd":"status"}""")).GetProperty("status").GetProperty("chromeRecente").GetBoolean();
+        Assert.False(Recente());
+        proc.Executar("""{"cmd":"estado-extensao","navegador":"chrome"}""");
+        Assert.True(Recente());
+        tempo.Avancar(TimeSpan.FromSeconds(15));
+        Assert.False(Recente());
+    }
+
+    [Fact]
+    public void R6_PonteApenasEstadoSemHistoricoNemMutacao()
+    {
+        var leitura = Ler(_proc.Executar("""{"cmd":"estado-extensao","navegador":"edge"}"""));
+        Assert.True(leitura.GetProperty("ok").GetBoolean());
+        Assert.False(leitura.GetProperty("status").GetProperty("ativa").GetBoolean());
+        Assert.False(Ler(_proc.Executar("""{"cmd":"estado-extensao","navegador":"chrome","url":"https://example.org"}""")).GetProperty("ok").GetBoolean());
+        var estado = Ler(_proc.Executar("""{"cmd":"status"}""")).GetProperty("status");
+        Assert.True(estado.GetProperty("edgeRecente").GetBoolean());
+        Assert.False(estado.GetProperty("chromeRecente").GetBoolean());
+        Assert.False(_motor.Status().Ativa);
+    }
+
     [Theory]
     [InlineData("parar")]
     [InlineData("cancelar-sessao")]

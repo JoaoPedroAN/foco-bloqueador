@@ -22,7 +22,7 @@ public readonly record struct TextoBandeja(string Texto, string Dica, bool Sessa
         if (s.ServicoDisponivel && s.Aviso.Length > 0)
         {
             texto = "!";
-            dica = s.SessaoAtiva ? "Foco · proteção incompleta" : "Foco · recuperação pendente";
+            dica = s.SessaoAtiva && !s.AguardandoLimpeza ? "Foco · proteção incompleta" : "Foco · recuperação pendente";
         }
         if (dica.Length > 63) dica = dica[..63]; // limite do NotifyIcon.Text
         return new(texto, dica, s.SessaoAtiva);

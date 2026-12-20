@@ -56,12 +56,12 @@ public sealed class Sessao
 
     public static ResultadoIniciar Iniciar(TimeSpan duracao, Relogios relogios, Limites limites)
     {
-        if (duracao < limites.Minima) return new(null, MotivoRecusa.MuitoCurta);
+        if (duracao < limites.Minima || duracao.Ticks % TimeSpan.TicksPerSecond != 0) return new(null, MotivoRecusa.MuitoCurta);
         if (duracao > limites.Maxima) return new(null, MotivoRecusa.MuitoLonga);
         var horaRede = relogios.Rede.ObterHoraUtc();
         var inicio = horaRede ?? relogios.Sistema.AgoraUtc;
         var sessao = new Sessao(relogios.Monotonico, inicio, inicio + duracao,
-            (long)duracao.TotalSeconds, duracao, inicio, iniciadaSemRede: horaRede is null);
+            (long)duracao.TotalSeconds, duracao, inicio, provisoria: horaRede is null, iniciadaSemRede: horaRede is null);
         return new(sessao, null);
     }
 
@@ -77,7 +77,10 @@ public sealed class Sessao
         // Sessão nascida sem rede: o FimUtc veio do relógio do sistema e não é confiável nem com rede agora;
         // trata como provisória (vale o que faltava) até ReancorarFim refazer o fim com a hora da rede.
         var confiavel = horaRede is not null && !estado.IniciadaSemRede;
-        var agora = confiavel ? horaRede!.Value : estado.UltimoHorarioUtc;
+        var agora = estado.UltimoHorarioUtc;
+        if (relogios.Monotonico is RelogioMonotonicoReal && estado.Marca?.Decorrido(MarcaDeTempo.Capturar()) is { } tempo)
+            agora = tempo >= estado.FimUtc - agora ? estado.FimUtc : agora + tempo;
+        if (confiavel) agora = Max(agora, horaRede!.Value);
         return new Sessao(relogios.Monotonico, estado.InicioUtc, estado.FimUtc, estado.DuracaoSegundos,
             RestanteEntre(estado.FimUtc, agora, estado.DuracaoSegundos), estado.UltimoHorarioUtc, !confiavel, estado.IniciadaSemRede);
     }
@@ -148,7 +151,8 @@ public sealed class Sessao
     public EstadoSessao GerarEstado()
     {
         var estimado = FimUtc - TempoRestante;
-        return new EstadoSessao(InicioUtc, FimUtc, _duracaoSegundos, Max(_ultimoHorarioSalvo, estimado), IniciadaSemRede);
+        return new EstadoSessao(InicioUtc, FimUtc, _duracaoSegundos, Max(_ultimoHorarioSalvo, estimado), IniciadaSemRede)
+            { Marca = _monotonico is RelogioMonotonicoReal ? MarcaDeTempo.Capturar() : null };
     }
 
     private static DateTimeOffset Max(DateTimeOffset a, DateTimeOffset b) => a >= b ? a : b;

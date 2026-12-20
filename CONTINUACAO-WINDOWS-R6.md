@@ -14,3 +14,8 @@ Objetivo: manter sessão de 5–720 min e união com agenda, proteger estudos e 
 |---|---|
 |REPRODUZIDO|A08|
 |EM INVESTIGAÇÃO|C01, C02, C03, C04, A01, A02, A03, A04, A05, A06, A07, A09, A10, M01, M02, M03, M04, B01|
+## Marco de integração local (após a4c7691)
+
+- Recuperado o clone público com edições em andamento. 33 falhas comportamentais em 37 casos R6 antes das correções, após recompor as assinaturas. Corrigidos saldo monotônico, espera de limpeza, intervalo de verão, escrita/retentativas de lista, agenda e sessão, recusa de prazos extremos e devolução offline simulada. O log R5 não contém o HResult que permitiria atribuir a IOException a uma causa específica; R6 registra o código.
+- Build Release limpo em série: 687 núcleo + 28 isolados de sistema + 24 interface = 739 aprovados, zero ignorados nesse filtro. Antes houve falha de tempo da inicialização PowerShell em paralelo e resultado divergente da lista em build concorrente; não removidos os testes. Artefatos fora da árvore não servem para testes que procuram ferramentas pela raiz.
+- Aguardam runner: alterações DNS, processos, extensão e Store. Pacote pessoal em integração separada. Próximo: prova após terceira queda até expiração sem reiniciar e integração do ponto de entrada do administrador. Não instalar no notebook.

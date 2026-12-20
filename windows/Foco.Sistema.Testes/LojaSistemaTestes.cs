@@ -4,6 +4,22 @@ using static Foco.Sistema.Testes.ProvasDoRunner;
 
 namespace Foco.Sistema.Testes;
 
+public class MedicaoLojaTestes
+{
+    [Fact]
+    public void ModalNaoCompensaControleInterativoOuJanelaDesprotegidaAntesDoFoco()
+    {
+        Assert.True(Protegida(true, true, false, false));
+        Assert.False(Protegida(true, true, false, true));
+        Assert.False(Protegida(false, true, false, false));
+        Assert.False(Protegida(true, true, true, false));
+        Assert.False(Protegida(true, false, false, false));
+    }
+
+    internal static bool Protegida(bool antes, bool depois, bool acessivelAntes, bool acessivelDepois)
+        => antes && depois && !acessivelAntes && !acessivelDepois;
+}
+
 public partial class ServicoSistemaTestes
 {
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
@@ -72,23 +88,54 @@ public partial class ServicoSistemaTestes
                     {
                         var handle = janela.Current.NativeWindowHandle;
                         if (fase != "depois") anteriores.Add(handle);
-                        var antesFoco = janela.FindFirst(TreeScope.Descendants, new PropertyCondition(
-                            AutomationElement.NameProperty, "Foco — acesso pausado até o fim da sessão.")) != null;
-                        File.AppendAllText(log, $"{nome} {fase} janela={handle} modalAntesDoFoco={antesFoco}\n");
-                        if (retomar && fase is "durante" or "nova abertura" or "depois")
+                        var bloqueando = fase is "durante" or "nova abertura" or "parcial" or "total" or "restaurada";
+                        (bool Modal, bool Erro, AutomationElement? Controle) Observar(string etapa)
                         {
-                            var w = (WindowPattern)janela.GetCurrentPattern(WindowPattern.Pattern);
-                            w.SetWindowVisualState(WindowVisualState.Maximized);
+                            const string pausa = "Foco — acesso pausado até o fim da sessão.";
+                            string[] nomesUi = [pausa, "ERR_BLOCKED_BY_CLIENT", "Log in", "Sign up", "For You", "Log In"];
+                            var filtro = new OrCondition(nomesUi.Select(n => (Condition)new PropertyCondition(
+                                AutomationElement.NameProperty, n)).ToArray());
+                            bool modalVisivel = false, erroVisivel = false;
+                            AutomationElement? controle = null;
+                            foreach (AutomationElement e in janela.FindAll(TreeScope.Descendants, filtro))
+                            {
+                                if (e.Current.IsOffscreen) continue;
+                                switch (e.Current.Name)
+                                {
+                                    case pausa: modalVisivel = true; break;
+                                    case "ERR_BLOCKED_BY_CLIENT": erroVisivel = true; break;
+                                    default:
+                                        if (e.Current.IsEnabled && (e.Current.IsKeyboardFocusable ||
+                                            e.TryGetCurrentPattern(InvokePattern.Pattern, out _))) controle = e;
+                                        break;
+                                }
+                            }
+                            var rect = janela.Current.BoundingRectangle;
+                            File.AppendAllText(log, $"{nome} {fase} janela={handle} pid={processo.Id} etapa={etapa} " +
+                                $"retangulo={rect} modal={modalVisivel} erro={erroVisivel} acionavel={controle != null}\n");
+                            return (modalVisivel, erroVisivel, controle);
                         }
+                        var pre = Observar("antesFoco");
                         try { janela.SetFocus(); }
                         catch (InvalidOperationException) { }
-                        Thread.Sleep(fase == "expiração" || fase == "depois" ? 120 : 750);
-                        bool Tem(string texto) => janela.FindFirst(TreeScope.Descendants,
-                            new PropertyCondition(AutomationElement.NameProperty, texto)) is { } elemento &&
-                            !elemento.Current.IsOffscreen;
-                        var modal = Tem("Foco — acesso pausado até o fim da sessão.");
-                        var erro = Tem("ERR_BLOCKED_BY_CLIENT");
-                        if (Tem("Log in") || Tem("Sign up") || Tem("For You") || Tem("Log In")) controles++;
+                        Thread.Sleep(fase is "expiração" or "depois" or "sem recarga" ? 120 : 750);
+                        var pos = Observar("aposFoco");
+                        var modal = pos.Modal;
+                        var erro = pos.Erro;
+                        if (pos.Controle != null)
+                        {
+                            controles++;
+                            // Sem abrir login, enviar formulário ou acionar links externos.
+                            if (bloqueando || fase == "antes")
+                            {
+                                try { pos.Controle.SetFocus(); }
+                                catch (InvalidOperationException) { }
+                                File.AppendAllText(log, $"{nome} {fase} janela={handle} focoNoControle={pos.Controle.Current.HasKeyboardFocus}\n");
+                                Observar("aposTentativaControle");
+                            }
+                        }
+                        if (bloqueando && !MedicaoLojaTestes.Protegida(pre.Modal || pre.Erro, modal || erro,
+                            pre.Controle != null, pos.Controle != null)) falhas.Add($"{nome} {fase} janela={handle} proteção incompleta");
                         if (erro && fase == "expiração")
                         {
                             // Exercita a recarga normal do aplicativo apenas após o fim.
@@ -111,6 +158,8 @@ public partial class ServicoSistemaTestes
                         {
                             documentos++;
                             if (!anteriores.Contains(handle) && !modal && !erro) novasComDocumento++;
+                            else if (fase == "depois") File.AppendAllText(log,
+                                $"{nome} janela={handle} reutilizada={anteriores.Contains(handle)} documentoLiberado={!modal && !erro}\n");
                         }
                     }
                     hosts.Add(exe is "msedge" or "msedgewebview2" or "telegram" or "instagram" or "tiktok" or "applicationframehost" ? exe : "outro");
@@ -120,19 +169,77 @@ public partial class ServicoSistemaTestes
             }
             var qtd = Process.GetProcessesByName(nome).Length;
             File.AppendAllText(log, $"{nome} {fase} janelas={hosts.Count} hosts={string.Join(",",hosts)} processos={qtd} protegidas={protegidas} modais={modais} erros={erros} documentos={documentos} novasComDocumento={novasComDocumento} recargas={recargas} controles={controles}\n");
-            if (extensao && nome != "Telegram" && fase is "durante" or "nova abertura")
+            if (extensao && nome != "Telegram" && fase is "durante" or "nova abertura" or "parcial" or "total" or "restaurada")
                 return hosts.Count == 0 || protegidas != hosts.Count || qtd > 0;
             if (extensao && nome != "Telegram" && fase == "depois" && novasComDocumento == 0)
                 falhas.Add(nome + " sem documento novo confirmado");
             return (hosts.Count > 0 || qtd > 0) && protegidas == 0;
         }
+        // Somente P3_RetomarEdge. O primeiro ensaio conserva a geometria original.
+        void Posicionar(string fase)
+        {
+            var tela = AutomationElement.RootElement.Current.BoundingRectangle;
+            var vistos = new HashSet<string>();
+            foreach (AutomationElement janela in AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition))
+            {
+                var nome = nomes.Take(2).FirstOrDefault(n => janela.Current.Name.Contains(n, StringComparison.OrdinalIgnoreCase));
+                if (nome == null) continue;
+                using var p = Process.GetProcessById(janela.Current.ProcessId);
+                if (p.ProcessName != "msedge") continue;
+                var visual = (WindowPattern)janela.GetCurrentPattern(WindowPattern.Pattern);
+                if (fase == "restaurada")
+                {
+                    visual.SetWindowVisualState(WindowVisualState.Minimized);
+                    Thread.Sleep(200);
+                    Assert.Equal(WindowVisualState.Minimized, visual.Current.WindowVisualState);
+                }
+                visual.SetWindowVisualState(WindowVisualState.Normal);
+                var mover = (TransformPattern)janela.GetCurrentPattern(TransformPattern.Pattern);
+                mover.Resize(tela.Width * .65, tela.Height * .65);
+                mover.Move(fase == "parcial" && nome == "TikTok" ? tela.Width * .3 : 0, 0);
+                vistos.Add(nome);
+            }
+            if (vistos.Count != 2) falhas.Add(fase + " sem duas janelas Edge");
+        }
+        // Um documento independente por execução. O título muda se o Edge
+        // recarregar a página, mesmo com o mesmo HWND. Não ler outros títulos no log.
+        string? tituloEstudo = null;
+        int? janelaEstudo = null;
+        void ConferirEstudo(string fase)
+        {
+            if (!retomar) return;
+            foreach (AutomationElement j in AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition))
+            {
+                if (!j.Current.Name.StartsWith("Estudo-Foco-", StringComparison.Ordinal)) continue;
+                using var processo = Process.GetProcessById(j.Current.ProcessId);
+                if (processo.ProcessName != "msedge") continue;
+                tituloEstudo ??= j.Current.Name;
+                janelaEstudo ??= j.Current.NativeWindowHandle;
+                var campo = j.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Anotacao-Foco"));
+                var preservado = j.Current.Name == tituloEstudo && janelaEstudo == j.Current.NativeWindowHandle &&
+                    campo != null && campo.Current.IsEnabled && campo.Current.IsKeyboardFocusable &&
+                    campo.TryGetCurrentPattern(ValuePattern.Pattern, out var valor) && ((ValuePattern)valor).Current.Value == "rascunho";
+                File.AppendAllText(log, $"estudo {fase} preservado={preservado}\n");
+                if (!preservado) falhas.Add("estudo alterado: " + fase);
+                return;
+            }
+            falhas.Add("estudo ausente: " + fase);
+        }
         await _s.UsarListaDeProducao();
+        if (retomar)
+        {
+            var html = Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP")!, $"estudo-{Guid.NewGuid():N}.html");
+            File.WriteAllText(html, "<input aria-label='Anotacao-Foco'><script>document.title='Estudo-Foco-'+Math.random();document.querySelector('input').value='rascunho'</script>");
+            var edge = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe");
+            using var estudo = Process.Start(new ProcessStartInfo(edge) { ArgumentList = { "--new-window", new Uri(html).AbsoluteUri } });
+        }
         if (extensao)
             File.AppendAllText(log, $"pontes={Process.GetProcessesByName("Foco.PonteFirefox").Length}\n");
         foreach (var nome in nomes) { Abrir(nome); await Task.Delay(3000); }
         Organizar();
         await Task.Delay(18000);
         foreach (var nome in nomes) if (!Medir(nome,"antes")) falhas.Add(nome + " sem controle");
+        ConferirEstudo("antes");
         await _s.GarantirSessao();
         await Task.Delay(3000);
         foreach (var nome in nomes)
@@ -143,6 +250,16 @@ public partial class ServicoSistemaTestes
         await Task.Delay(3000);
         Organizar();
         foreach (var nome in nomes) if (Medir(nome,"nova abertura")) falhas.Add(nome + " reabertura");
+        if (retomar)
+        {
+            foreach (var fase in new[] { "parcial", "total", "restaurada" })
+            {
+                Posicionar(fase);
+                await Task.Delay(500);
+                foreach (var nome in nomes.Take(2)) if (Medir(nome, fase)) falhas.Add(nome + " " + fase);
+                ConferirEstudo(fase);
+            }
+        }
         Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
         await _s.EsperarSemBloqueioAsync();
         var liberacao = Stopwatch.StartNew();
@@ -157,6 +274,7 @@ public partial class ServicoSistemaTestes
         foreach (var nome in nomes) if (!Medir(nome,"depois")) falhas.Add(nome + " sem retorno");
         File.AppendAllText(log, $"retornoMs={liberacao.ElapsedMilliseconds}\n");
         Assert.True(liberacao.Elapsed < TimeSpan.FromSeconds(15));
+        ConferirEstudo("depois");
         Assert.True(falhas.Count == 0, string.Join(", ",falhas));
     }
 }

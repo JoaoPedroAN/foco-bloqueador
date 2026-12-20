@@ -142,13 +142,219 @@ public class ProcessosTestes : IDisposable
         Assert.Empty(sys.EncerramentosForcados);
     }
 
+    [Theory]
+    [InlineData(ResultadoFechamentoSuave.AindaAberto)]
+    [InlineData(ResultadoFechamentoSuave.Indisponivel)]
+    public void C04_HomonimoDoTelegram_NomeECaminhoNaoAutorizamForca(ResultadoFechamentoSuave resposta)
+    {
+        var sys = new ProcessosSistemaFalso { AoFecharSuave = (_, _) => resposta };
+        sys.Processos.Add(new(Id(103, "Telegram.exe", caminho: @"C:\Program Files\Telegram Desktop\Telegram.exe")));
+        var d = Assert.Single(new MonitorProcessos(sys).Verificar(
+            () => new(true, T0.AddMinutes(5), ListaCom("telegram.exe")), (_, _) => Assert.Fail("Aviso indevido.")));
+        Assert.Empty(sys.EncerramentosForcados);
+        Assert.Equal(AcaoProcesso.FalhaAoEncerrar, d.Acao);
+    }
+
+    [Theory]
+    [InlineData("telegram.exe")]
+    [InlineData("editorinedito.exe")]
+    public void C04_ConfirmacaoDeSalvarJaAberta_NaoRecebeNemFechamentoSuave(string nome)
+    {
+        var sys = new ProcessosSistemaFalso();
+        sys.Processos.Add(new(Id(104, nome), TemDialogoSalvar: true));
+        var d = Assert.Single(new MonitorProcessos(sys).Verificar(() => new(true, T0.AddMinutes(5), ListaCom(nome))));
+        Assert.Empty(sys.FechamentosSuaves);
+        Assert.Empty(sys.EncerramentosForcados);
+        Assert.Equal(AcaoProcesso.FalhaAoEncerrar, d.Acao);
+    }
+
+    [Fact]
+    public void C04_EditorDesconhecidoComMarcadorDeAlteracao_NaoRecebeFechamento()
+    {
+        var sys = new ProcessosSistemaFalso();
+        sys.Processos.Add(new(Id(104, "editorinedito.exe"), TituloJanela: "*aula.txt"));
+        var d = Assert.Single(new MonitorProcessos(sys).Verificar(() => new(true, T0.AddMinutes(5), ListaCom("editorinedito.exe"))));
+        Assert.Equal(AcaoProcesso.FalhaAoEncerrar, d.Acao);
+        Assert.Empty(sys.FechamentosSuaves);
+        Assert.Empty(sys.EncerramentosForcados);
+    }
+
+    [Fact]
+    public void C04_EditorDesconhecido_RecusaUmaVez_PreservaTrabalhoEAvisaSemAnunciarEncerramento()
+    {
+        var sys = new ProcessosSistemaFalso { AoFecharSuave = (_, _) => ResultadoFechamentoSuave.AindaAberto };
+        var motor = new MotorServico(_pasta,
+            new AplicadorHosts(_hosts, Path.Combine(_pasta, "bk"), new MontadorHosts(MarcadoresHosts.Producao), () => { }),
+            new Relogios(new MonotonicoFalso(TimeSpan.Zero), new SistemaFalso { AgoraUtc = T0 }, new RedeFalsa { Hora = T0 }),
+            Limites.Producao, () => ListaCom("editorinedito.exe", "msedge.exe"), _ => { }, null, new MonitorProcessos(sys));
+        var editor = Id(105, "editorinedito.exe");
+        sys.Processos.Add(new(editor));
+        sys.Processos.Add(new(Id(106, "msedge.exe"), TituloJanela: "Aula no Drive"));
+        Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(5)).Aceita);
+        motor.MonitorarProcessos();
+        motor.MonitorarProcessos();
+        Assert.Equal([(105, false)], sys.FechamentosSuaves);
+        Assert.Empty(sys.EncerramentosForcados);
+        Assert.Null(motor.Status().UltimoBloqueioApp);
+        Assert.Contains("Salve", motor.Status().Pendencias);
+
+        // Outra instância reutilizou o PID. A recusa anterior não é dela.
+        sys.Processos[0] = new(editor with { InicioUtc = T0 });
+        motor.MonitorarProcessos();
+        Assert.Equal([(105, false), (105, false)], sys.FechamentosSuaves);
+        Assert.Empty(sys.EncerramentosForcados);
+    }
+
+    [Theory]
+    [InlineData("caminho", 1)]
+    [InlineData("inicio", 1)]
+    [InlineData("caminho", 2)]
+    [InlineData("inicio", 2)]
+    [InlineData("foco", 2)]
+    [InlineData("editor", 2)]
+    [InlineData("sid", 2)]
+    [InlineData("sessao", 2)]
+    [InlineData("pacote", 2)]
+    public void C04_IdentidadeMudaDuranteRevalidacao_AcaoCancelada(string campo, int etapa)
+    {
+        var sys = new ProcessosSistemaFalso { AoFecharSuave = (_, _) => ResultadoFechamentoSuave.TelegramAutenticadoOculto };
+        var original = Id(107, "telegram.exe");
+        sys.Processos.Add(new(original));
+        var leituras = 0;
+        sys.AoRevalidar = _ => ++leituras < etapa ? original : campo switch
+        {
+            "caminho" => original with { CaminhoExe = @"C:\Aulas\Telegram.exe" },
+            "inicio" => original with { InicioUtc = original.InicioUtc.AddTicks(1) },
+            "foco" => original with { EhFoco = true },
+            "editor" => original with { EhEditor = true },
+            "sid" => original with { UsuarioSid = SidOutroUsuario },
+            "sessao" => original with { SessaoId = 2 },
+            "pacote" => original with { PacoteStore = "estudo.app_8xx8rvfyw5nnt" },
+            _ => throw new ArgumentException(campo)
+        };
+        var d = Assert.Single(new MonitorProcessos(sys).Verificar(() => new(true, T0.AddMinutes(5), ListaCom("telegram.exe"))));
+        Assert.Equal(AcaoProcesso.IgnoradoIdentidadeAlterada, d.Acao);
+        Assert.Equal(etapa - 1, sys.FechamentosSuaves.Count);
+        Assert.Empty(sys.EncerramentosForcados);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    public void C04_ExpiracaoOuTrocaDeUsuarioDuranteRevalidacao_NaoAge(int etapa, bool trocarUsuario)
+    {
+        var sys = new ProcessosSistemaFalso { AoFecharSuave = (_, _) => ResultadoFechamentoSuave.TelegramAutenticadoOculto };
+        var id = Id(108, "telegram.exe");
+        sys.Processos.Add(new(id));
+        var ativo = true;
+        var leituras = 0;
+        sys.AoRevalidar = _ =>
+        {
+            if (++leituras == etapa)
+            {
+                if (trocarUsuario) sys.UsuarioAtivoSid = SidOutroUsuario;
+                else ativo = false;
+            }
+            return id;
+        };
+        var d = Assert.Single(new MonitorProcessos(sys).Verificar(() => new(ativo, T0.AddMinutes(5), ListaCom("telegram.exe"))));
+        Assert.Equal(trocarUsuario ? AcaoProcesso.IgnoradoProtegido : AcaoProcesso.IgnoradoForaDoBloqueio, d.Acao);
+        Assert.Equal(etapa - 1, sys.FechamentosSuaves.Count);
+        Assert.Empty(sys.EncerramentosForcados);
+    }
+
+    [Theory]
+    [InlineData(ResultadoFechamentoSuave.Fechou)]
+    [InlineData(ResultadoFechamentoSuave.AindaAberto)]
+    [InlineData(ResultadoFechamentoSuave.TelegramAutenticadoOculto)]
+    public void C04_ExpiraDuranteFechamento_NaoForcaNaoNotificaNemPassaAoProximo(ResultadoFechamentoSuave resposta)
+    {
+        var sys = new ProcessosSistemaFalso();
+        sys.Processos.Add(new(Id(109, "telegram.exe")));
+        sys.Processos.Add(new(Id(110, "telegram.exe")));
+        var ativo = true;
+        sys.AoFecharSuave = (_, _) => { ativo = false; return resposta; };
+        var decisoes = new MonitorProcessos(sys).Verificar(
+            () => new(ativo, T0.AddMinutes(5), ListaCom("telegram.exe")), (_, _) => Assert.Fail("Aviso após o fim."));
+        Assert.Equal(AcaoProcesso.IgnoradoForaDoBloqueio, Assert.Single(decisoes).Acao);
+        Assert.Equal([(109, false)], sys.FechamentosSuaves);
+        Assert.Empty(sys.EncerramentosForcados);
+    }
+
+    [Theory]
+    [InlineData("editorinedito.exe", null)]
+    [InlineData("telegram.exe", "outro.app_8xx8rvfyw5nnt")]
+    public void C04_NaoAceitaAutorizacaoIncompativelComIdentidade(string nome, string? pacote)
+    {
+        var sys = new ProcessosSistemaFalso { AoFecharSuave = (_, _) => ResultadoFechamentoSuave.TelegramAutenticadoOculto };
+        sys.Processos.Add(new(Id(111, nome, pacote)));
+        new MonitorProcessos(sys).Verificar(() => new(true, T0.AddMinutes(5), ListaCom(nome)));
+        Assert.Empty(sys.EncerramentosForcados);
+    }
+
+    [Fact]
+    public void C04_SeBloqueioTerminarDuranteUltimaAcao_NaoPublicaAvisoAntigo()
+    {
+        var ativo = true;
+        var sys = new ProcessosSistemaFalso
+        {
+            AoFecharSuave = (_, _) => ResultadoFechamentoSuave.TelegramAutenticadoOculto,
+            AoEncerrarForcado = _ => { ativo = false; return true; }
+        };
+        sys.Processos.Add(new(Id(112, "telegram.exe")));
+        sys.Processos.Add(new(Id(113, "telegram.exe")));
+        new MonitorProcessos(sys).Verificar(() => new(ativo, T0.AddMinutes(5), ListaCom("telegram.exe")),
+            (_, _) => Assert.Fail("Aviso após o fim."));
+        Assert.Equal([112], sys.EncerramentosForcados);
+        Assert.Single(sys.FechamentosSuaves);
+    }
+
+    [Theory]
+    [InlineData("Telegram FZ-LLC", true)]
+    [InlineData("Telegram Messenger Inc.", true)]
+    [InlineData("Telegram Desktop - Estudo", false)]
+    [InlineData("Microsoft Windows", false)]
+    [InlineData("", false)]
+    public void C04_PublicadorDoCertificadoVerificado_ExigeCorrespondenciaExata(string nome, bool esperado) =>
+        Assert.Equal(esperado, SistemaProcessosWindows.PublicadorTelegram(nome));
+
+    [Theory]
+    [InlineData(true, 1, 10, true)]
+    [InlineData(false, 1, 10, false)]
+    [InlineData(true, 0, 10, false)]
+    [InlineData(true, 0.2, 200, false)]
+    [InlineData(true, 60, 3001, false)]
+    public void C04_Auxiliar_DescontaLatenciaDoStatusEDescartaAcaoAtrasada(bool ativa, double saldo, long latencia, bool esperado)
+    {
+        var status = new StatusRemoto(ativa, saldo, T0.AddMinutes(5), false, false);
+        Assert.Equal(esperado, SistemaProcessosWindows.DentroDoPrazo(status, 100, 100, 100 + latencia));
+    }
+
+    [Theory]
+    [InlineData("#32770", "Salvar como", false)]
+    [InlineData("Editor", "*Notas de aula", false)]
+    [InlineData("Editor", "Notas (Unsaved)", false)]
+    [InlineData("Editor", "Notas", true)]
+    public void C04_AuxiliarMesmoParaNaoEditor_RespeitaSalvar(string classe, string titulo, bool permitido) =>
+        Assert.Equal(permitido, SistemaProcessosWindows.JanelaSegura(classe, titulo));
+
+    [Fact]
+    public void C04_ArquivoSemAssinatura_NuncaAutenticaTelegram()
+    {
+        var arquivo = Path.Combine(_pasta, "Telegram.exe");
+        File.WriteAllText(arquivo, "Telegram FZ-LLC");
+        Assert.False(SistemaProcessosWindows.TelegramAssinado(arquivo));
+    }
+
     [Fact]
     public void Monitor_AppListado_FechamentoSuaveEFallbackForcado()
     {
         var sys = new ProcessosSistemaFalso();
         sys.Processos.Add(new(Id(101, "suave.exe")));
         sys.Processos.Add(new(Id(102, "telegram.exe")));
-        sys.AoFecharSuave = (p, _) => p.Pid == 101 ? ResultadoFechamentoSuave.Fechou : ResultadoFechamentoSuave.AindaAberto;
+        sys.AoFecharSuave = (p, _) => p.Pid == 101 ? ResultadoFechamentoSuave.Fechou : ResultadoFechamentoSuave.TelegramAutenticadoOculto;
         var monitor = new MonitorProcessos(sys);
         var encerrados = new List<string>();
 

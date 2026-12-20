@@ -11,7 +11,7 @@ public static class ServicoWindows
     {
         try
         {
-            var psi = new ProcessStartInfo("sc.exe", $"queryex {nome}") { RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, UseShellExecute = false };
+            var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "sc.exe"), $"queryex {nome}") { RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, UseShellExecute = false };
             using var p = Process.Start(psi);
             if (p is null) return null;
             var saida = p.StandardOutput.ReadToEnd();

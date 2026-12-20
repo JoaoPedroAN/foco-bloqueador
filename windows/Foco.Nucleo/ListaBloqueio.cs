@@ -61,7 +61,9 @@ public sealed class ListaBloqueio
             // também contam como "ativas" para a trava de remoção (revisão W02 r1).
             foreach (var c in g.Categorias) itens.Add(new(TipoItem.Categoria, c));
             foreach (var l in g.ListasExternas) itens.Add(new(TipoItem.ListaExterna, l));
-            foreach (var r in g.Redirecionamentos) itens.Add(new(TipoItem.Redirecionamento, ItemLista.ValorRedirecionamento(r.De, r.Para)));
+            foreach (var r in g.Redirecionamentos)
+                if (!Dns.DominiosEssenciais.DesviaEssencial(r.De, r.Para))
+                    itens.Add(new(TipoItem.Redirecionamento, ItemLista.ValorRedirecionamento(r.De, r.Para)));
         }
         return itens;
     }

@@ -12,18 +12,38 @@ fs.mkdirSync(ext, {recursive:false});
 const m = manifesto('chromium');
 m.name = 'Foco pessoal';
 m.key = key;
+m.version = '0.4';
+m.permissions.push('storage');
 m.host_permissions = m.host_permissions.filter(p => !['*://*.example.org/*','*://*.mdn.github.io/*'].includes(p));
 m.content_scripts[0].matches = m.host_permissions;
+m.content_scripts[0].js = ['aba.js'];
 const gravar = (arquivo, dados) => fs.writeFileSync(arquivo, JSON.stringify(dados,null,2), {flag:'wx'});
 gravar(path.join(ext,'manifest.json'),m);
-gravar(path.join(pasta,'foco.local.json'), {name:'foco.local',description:'Foco pessoal',type:'stdio',
-  path:'Foco.PonteLocal.exe',allowed_origins:['chrome-extension://'+id+'/']});
-for (const nome of ['regras.js','midia.js','rede.js','chromium.js','acesso.html','acesso.js']) {
-  const texto = fs.readFileSync(path.join(__dirname,'../../windows/ExtensaoFirefox',nome),'utf8');
-  let saida = texto.replace("'foco.piloto'","'foco.local'");
-  if (nome === 'rede.js') saida = saida.replace('estado = { fim: restanteMs', 'estado = { respostaEm: Date.now(), fim: restanteMs');
-  if (nome === 'acesso.html') saida = saida.replace('<h2>', '<p id="conexao" role="status">Aguardando o serviço…</p><h2>');
-  if (nome === 'acesso.js') saida += '\n' + fs.readFileSync(path.join(__dirname,'conexao.js'),'utf8');
-  fs.writeFileSync(path.join(ext,nome),saida);
+for (const navegador of ['chrome','edge']) {
+  const name = 'foco.local.' + navegador;
+  for (const acao of ['registrar','retirar','conferir']) {
+    const linhas = ['@echo off','setlocal DisableDelayedExpansion',
+      `"%~dp0Foco.PonteLocal.exe" --${acao} ${navegador} --silencioso`,
+      'set "codigo=%errorlevel%"','pause','exit /b %codigo%',''];
+    fs.writeFileSync(path.join(pasta, `${acao}-${navegador}.cmd`), linhas.join('\r\n'), {flag:'wx'});
+  }
+  gravar(path.join(pasta, name + '.json'), {name,description:'Foco pessoal',type:'stdio',
+    path:'Foco.PonteLocal.exe',allowed_origins:['chrome-extension://'+id+'/']});
 }
+const compartilhado = nome => fs.readFileSync(path.join(__dirname,'../../windows/ExtensaoFirefox',nome),'utf8');
+const escrever = (nome, texto) => fs.writeFileSync(path.join(ext, nome), texto, {flag:'wx'});
+escrever('regras.js', compartilhado('regras.js'));
+// Uma aba pode já ter o script estático, receber uma permissão opcional e
+// ainda ser encontrada na busca de abas abertas. Somente um receptor por frame.
+escrever('aba.js', `(() => {
+if (globalThis.focoInstalado) return;
+globalThis.focoInstalado = true;
+${compartilhado('regras.js')}
+${compartilhado('midia.js')}
+})();`);
+escrever('acesso.html', compartilhado('acesso.html')
+  .replace('<h2>', '<p id="conexao" role="status">Aguardando o serviço…</p><p id="cobertura"></p><h2>')
+  .replace('<script src="acesso.js">', '<script src="regras.js"></script><script src="acesso.js">'));
+escrever('acesso.js', compartilhado('acesso.js'));
+fs.copyFileSync(path.join(__dirname,'chromium.js'),path.join(ext,'chromium.js'));
 fs.copyFileSync(path.join(__dirname,'LEIA-ME.md'),path.join(pasta,'LEIA-ME.md'));

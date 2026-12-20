@@ -3,7 +3,7 @@ using Foco.Nucleo;
 namespace Foco.Servico;
 
 // Chamado sob a mesma trava de sessão e lista. Nunca aceita hora ou prazo do pipe.
-internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> log)
+internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> log, Func<bool>? haResiduos = null)
 {
     readonly RepositorioAgenda repo = new(Path.Combine(pasta, "agenda.json"));
     RegistroAgenda? registro;
@@ -22,7 +22,8 @@ internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> l
 
     void Gravar(RegistroAgenda novo)
     {
-        repo.Salvar(novo);
+        if (rel.Monotonico is RelogioMonotonicoReal) novo = novo with { Marca = MarcaDeTempo.Capturar() };
+        MotorServico.ComRetentativa("gravar agenda", () => { repo.Salvar(novo); return true; }, log);
         GravacaoPendente = false;
         registro = novo;
         ultimaGravacao = novo.UltimaHora;
@@ -41,16 +42,22 @@ internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> l
                 // Copiar antes da troca atômica mantém o original se a recuperação falhar.
                 var caminho = Path.Combine(pasta, "agenda.json");
                 File.Copy(caminho, caminho + ".corrompida", true);
-                Gravar(e.Vigente);
+                registro = e.Vigente;
+                if (registro.UltimaHora.Year is 1 or 9999)
+                    registro = registro with { UltimaHora = rede ?? rel.Sistema.AgoraUtc, Marca = null };
+                GravacaoPendente = true;
                 log("Pendência inválida preservada em agenda.json.corrompida. Mantidos os horários em vigor.");
             }
             catch (System.Text.Json.JsonException)
             {
                 var caminho = Path.Combine(pasta, "agenda.json");
-                File.Move(caminho, caminho + ".corrompida", true);
+                if (haResiduos?.Invoke() != false) throw new IOException("agenda ilegível com recuperação pendente");
+                File.Move(caminho, caminho + ".corrompida", false);
                 log("agenda.json inválida, preservada em agenda.json.corrompida. Sem horários recuperáveis.");
             }
             registro ??= new(new([]), rede ?? rel.Sistema.AgoraUtc, false);
+            if (rel.Monotonico is RelogioMonotonicoReal && registro.Marca?.Decorrido(MarcaDeTempo.Capturar()) is { } decorrido)
+                ancora -= decorrido;
             ultimaGravacao = registro.UltimaHora;
         }
         var estimada = registro.UltimaHora + (mono - ancora);
@@ -72,7 +79,7 @@ internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> l
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 GravacaoPendente = true;
-                log($"Gravação da agenda pendente ({e.GetType().Name}). Nova tentativa no próximo ciclo.");
+                log($"Gravação da agenda pendente ({e.GetType().Name}, código {e.HResult:X8}). Nova tentativa no próximo ciclo.");
             }
         }
         ancora = mono;
