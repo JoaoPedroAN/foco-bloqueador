@@ -3,9 +3,38 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Foco — Aviso" AutomationProperties.AutomationId="JanelaAvisoBloqueio"
         Width="390" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize"
-        AllowsTransparency="False" Background="#FFF4D6" Topmost="True"
-        ShowInTaskbar="False" ShowActivated="False">
-    <Border Background="#FFF4D6" BorderBrush="#1F4E79" BorderThickness="2" Padding="16">
+        AllowsTransparency="False" Background="#202327" Topmost="True"
+        ShowInTaskbar="False" ShowActivated="False" FontFamily="Segoe UI">
+    <Window.Resources>
+        <Style x:Key="BotaoOkPill" TargetType="Button">
+            <Setter Property="Background" Value="#D4EE5E"/>
+            <Setter Property="Foreground" Value="#1C1E24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="16,6"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Fundo" Background="{TemplateBinding Background}"
+                                CornerRadius="14" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fundo" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Fundo" Property="Opacity" Value="0.76"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Border Background="#202327" BorderBrush="#D4EE5E" BorderThickness="1.5" Padding="18,16">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -14,12 +43,15 @@
             <DockPanel Grid.Row="0">
                 <Button x:Name="BotaoFecharAviso" AutomationProperties.AutomationId="BotaoFecharAviso"
                         Content="OK" Click="AoFechar" DockPanel.Dock="Right"
-                        Padding="10,4" FontSize="13" Background="#1F4E79" Foreground="White" BorderThickness="0" VerticalAlignment="Top"/>
-                <TextBlock x:Name="TextoAvisoBloqueio" AutomationProperties.AutomationId="TextoAvisoBloqueio"
-                           Text="{Binding Titulo}" FontSize="20" FontWeight="Bold" Foreground="#1B2A38" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                        Style="{StaticResource BotaoOkPill}" VerticalAlignment="Top"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <Ellipse Width="8" Height="8" Fill="#D4EE5E" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="TextoAvisoBloqueio" AutomationProperties.AutomationId="TextoAvisoBloqueio"
+                               Text="{Binding Titulo}" FontSize="18" FontWeight="SemiBold" Foreground="#E9EAEE" TextWrapping="Wrap"/>
+                </StackPanel>
             </DockPanel>
             <TextBlock x:Name="TextoDetalheAviso" AutomationProperties.AutomationId="TextoDetalheAviso"
-                       Grid.Row="1" Text="{Binding Detalhe}" FontSize="14" Foreground="#333333" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                       Grid.Row="1" Text="{Binding Detalhe}" FontSize="13.5" Foreground="#ACB3BF" TextWrapping="Wrap" Margin="16,8,0,0"/>
         </Grid>
     </Border>
 </Window>

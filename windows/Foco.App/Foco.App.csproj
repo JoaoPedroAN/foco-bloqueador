@@ -13,8 +13,13 @@
     <Nullable>enable</Nullable>
     <RootNamespace>Foco.App</RootNamespace>
     <AssemblyName>Foco.App</AssemblyName>
+    <ApplicationIcon>foco.ico</ApplicationIcon>
     <DefineConstants Condition="'$(Dev)' == 'true'">$(DefineConstants);DEV</DefineConstants>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="foco.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <Using Include="System.IO" />

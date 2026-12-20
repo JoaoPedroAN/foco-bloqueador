@@ -49,11 +49,18 @@ public sealed class Bandeja : IDisposable
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
         g.Clear(Color.Transparent);
-        using var fundo = new SolidBrush(ativa ? Color.FromArgb(31, 78, 121) : Color.FromArgb(90, 90, 90));
-        g.FillEllipse(fundo, 0, 0, 31, 31);
-        using var fonte = new Font("Segoe UI", texto.Length > 2 ? 11 : 15, FontStyle.Bold, GraphicsUnit.Pixel);
-        var tam = g.MeasureString(texto, fonte);
-        g.DrawString(texto, fonte, Brushes.White, (32 - tam.Width) / 2, (32 - tam.Height) / 2);
+        var corFundo = ativa ? Color.FromArgb(0x20, 0x23, 0x27) : Color.FromArgb(0x29, 0x2D, 0x32);
+        var corAnel = ativa ? Color.FromArgb(0xD4, 0xEE, 0x5E) : Color.FromArgb(0x71, 0x76, 0x84);
+        var corTexto = ativa ? Color.FromArgb(0xD4, 0xEE, 0x5E) : Color.FromArgb(0xE9, 0xEA, 0xEE);
+        var espessura = ativa ? 2f : 1.5f;
+        using var fundo = new SolidBrush(corFundo);
+        using var anel = new Pen(corAnel, espessura);
+        using var pincelTexto = new SolidBrush(corTexto);
+        g.FillEllipse(fundo, 1f, 1f, 29f, 29f);
+        g.DrawEllipse(anel, 1f, 1f, 29f, 29f);
+        using var fonte = new Font("Segoe UI", texto.Length > 2 ? 11 : 14, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var formato = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        g.DrawString(texto, fonte, pincelTexto, new RectangleF(0f, 0.5f, 32f, 31f), formato);
         return bmp;
     }
 

@@ -7,7 +7,7 @@ namespace Foco.App;
 
 public partial class App : Application
 {
-    private Mutex? _instanciaUnica;
+    private InstanciaUnica? _instanciaUnica;
     private Bandeja? _bandeja;
     private JanelaPrincipal? _janela;
     private JanelaAviso? _aviso;
@@ -22,8 +22,8 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, args) => RegistrarErro("global", args.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, args) => { RegistrarErro("tarefa", args.Exception); args.SetObserved(); };
         var cfg = ConfigServico.Atual;
-        _instanciaUnica = new Mutex(true, "Local\\FocoApp-" + cfg.NomePipe, out var primeira);
-        if (!primeira) { Shutdown(); return; }
+        _instanciaUnica = new InstanciaUnica(cfg.NomePipe, () => Dispatcher.BeginInvoke(AbrirJanela));
+        if (!_instanciaUnica.EhPrimeira) { _instanciaUnica.Dispose(); Shutdown(); return; }
 
         _vm = new PrincipalViewModel(ClienteServico.Para(cfg), new RelogioMonotonicoReal(), Limites.Atual, () => DateTimeOffset.UtcNow);
         _janela = new JanelaPrincipal(_vm);
@@ -71,7 +71,11 @@ public partial class App : Application
         if (_janela is null) return;
         _janela.Show();
         if (_janela.WindowState == WindowState.Minimized) _janela.WindowState = WindowState.Normal;
+        var eraTopo = _janela.Topmost;
+        _janela.Topmost = true;
         _janela.Activate();
+        _janela.Topmost = eraTopo;
+        _janela.Focus();
     }
 
     private void Sair()
@@ -79,13 +83,14 @@ public partial class App : Application
         if (_janela is not null) _janela.SaindoDeVerdade = true;
         if (_aviso is not null) { _aviso.SaindoDeVerdade = true; _aviso.Close(); }
         _bandeja?.Dispose();
-        _instanciaUnica?.ReleaseMutex();
+        _instanciaUnica?.Dispose();
         Shutdown();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
         _bandeja?.Dispose();
+        _instanciaUnica?.Dispose();
         base.OnExit(e);
     }
 }

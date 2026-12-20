@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media.Imaging;
 using Foco.Nucleo;
 
 namespace Foco.App;
@@ -8,6 +9,7 @@ namespace Foco.App;
 public partial class JanelaPrincipal : Window
 {
     private readonly PrincipalViewModel _vm;
+    private string _temaAtual;
 
     public JanelaPrincipal(PrincipalViewModel vm)
     {
@@ -15,6 +17,35 @@ public partial class JanelaPrincipal : Window
         _vm = vm;
         DataContext = vm;
         Title = Limites.EhBuildDev ? "Foco (DEV)" : "Foco";
+        try
+        {
+            Icon = BitmapFrame.Create(new Uri("pack://application:,,,/foco.ico"));
+        }
+        catch (Exception)
+        {
+            // ícone da janela nunca pode impedir a abertura do app
+        }
+        _temaAtual = Temas.CarregarPreferencia();
+        Temas.Aplicar(Abas, this, _temaAtual);
+        Abas.ApplyTemplate();
+        AtualizarTextoBotaoTema();
+        Loaded += (_, _) => AtualizarTextoBotaoTema();
+    }
+
+    private void AtualizarTextoBotaoTema()
+    {
+        if (Abas.Template?.FindName("BotaoTema", Abas) is Button botao)
+        {
+            botao.Content = _temaAtual == Temas.Escuro ? "Claro" : "Escuro";
+        }
+    }
+
+    private void AoAlternarTema(object sender, RoutedEventArgs e)
+    {
+        _temaAtual = _temaAtual == Temas.Escuro ? Temas.Claro : Temas.Escuro;
+        Temas.Aplicar(Abas, this, _temaAtual);
+        AtualizarTextoBotaoTema();
+        Temas.SalvarPreferencia(_temaAtual);
     }
 
     private void Novo(object sender, RoutedEventArgs e) => _vm.Agenda.Indice = -1;
