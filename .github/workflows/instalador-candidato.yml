@@ -16,6 +16,11 @@ jobs:
       - name: Simular pré-verificação e falhas sem instalar
         shell: powershell
         run: ./ferramentas/testes/pessoal.Tests.ps1
+      - name: Pré-verificação do mesmo auxiliar com diagnóstico sem dados de rede
+        shell: powershell
+        run: |
+          ./ferramentas/pessoal.ps1 -Acao Verificar
+          if ($LASTEXITCODE) { throw "Pré-verificação: $LASTEXITCODE" }
       - name: Compilar distribuição pessoal x64 de produção
         run: |
           if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Exige runner descartável' }
@@ -30,7 +35,7 @@ jobs:
           New-Item -ItemType Directory provas-pessoal | Out-Null
           $exe = Get-Item pacote/FocoPessoal.exe
           [ordered]@{
-            versao=$exe.VersionInfo.FileVersion; commit=$env:GITHUB_SHA; sha256=(Get-FileHash $exe.FullName).Hash
+            versao=$exe.VersionInfo.FileVersion.Trim(); commit=$env:GITHUB_SHA; sha256=(Get-FileHash $exe.FullName).Hash
             arquivo=$exe.Name; artefato="pessoal-$env:GITHUB_SHA"; run=$env:GITHUB_RUN_ID; tentativa=$env:GITHUB_RUN_ATTEMPT
           } | ConvertTo-Json | Tee-Object provas-pessoal/pacote.json
       - name: Guardar referência independente antes de qualquer instalação

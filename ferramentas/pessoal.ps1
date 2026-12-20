@@ -1,6 +1,11 @@
 ﻿# Auxiliar interno do Inno, Windows PowerShell x64. Não recebe caminhos nem comandos externos.
 param([Parameter(Mandatory)][ValidateSet('Verificar','Instalar','ConferirRemocao','Remover')][string]$Acao)
 $ErrorActionPreference = 'Stop'
+trap {
+    $linha = $_.InvocationInfo.ScriptLineNumber
+    [Console]::Error.WriteLine("Etapa=$Acao linha=$linha tipo=$($_.Exception.GetType().Name)")
+    exit (1000 + $linha)
+}
 $runner = $env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted'
 $usuario = [Security.Principal.WindowsIdentity]::GetCurrent()
 if (![Environment]::Is64BitProcess -or
