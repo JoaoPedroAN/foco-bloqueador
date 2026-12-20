@@ -1,6 +1,6 @@
 # Pendências
 
-**Windows, 20/12/2026.** Consulte [R5](WINDOWS-R5.md) para os resultados mais recentes. W11 permanece bloqueada. As linhas abaixo preservam o histórico.
+**Windows, 20/12/2026 — W11 aprovada no Windows 11 real (`FocoPessoal.exe` `1.0.0.8`, `171e814`, tag `W11-aprovado`).** Sessão de 10 min, sites de estudo/Drive, bloqueios, extensões Chrome/Edge, liberação ao fim e sobrevivência a reinício real do Windows confirmados. **W04** via Registro permanece suspensa por R4 (cobertura de abas/DoH em Chrome/Edge atendida pela extensão local `Foco pessoal` + DNS/firewall/`hosts`; Firefox/Brave apenas camada de rede). **W08** (impedir parada/remoção como administrador com sessão ou horário ligado) fica registrada para retomada após a frente Android. As linhas abaixo preservam o histórico.
 
 > Itens aceitos com pendência ou bloqueados no modo autônomo (PLANO.md, seção 9.1).
 
