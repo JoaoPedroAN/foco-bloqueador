@@ -79,9 +79,9 @@ function InstalarExtensao {
     $barra.SetFocus()
     [void](Esperar 'foco na barra' { $barra.Current.HasKeyboardFocus -and $barra.Current.ProcessId -eq $proc.Id })
     $destino = "$($Navegador)://extensions/"
-    [Windows.Forms.SendKeys]::SendWait('^a' + $destino)
     $valor = $barra.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
-    if (!$barra.Current.HasKeyboardFocus -or $valor.Current.Value -ne $destino) { throw 'Endereco interno nao confirmado' }
+    $valor.SetValue($destino)
+    [void](Esperar 'endereco interno confirmado' { $barra.Current.HasKeyboardFocus -and $valor.Current.Value -eq $destino } 5)
     [Windows.Forms.SendKeys]::SendWait('{ENTER}')
     $dev = Esperar 'Developer mode' {
         $proc.Refresh()
