@@ -878,9 +878,8 @@ def external_browser():
     photo("04-retorno")
     log(f"retorno: primeiro plano={foreground()} VPN={vpn()}")
     if browser == "org.mozilla.firefox":
-        log("destino confirmado na tag após expiração=" + str(any(
-            n.get("package") == browser and n.get("resource-id") == "ADDRESSBAR_URL_BOX"
-            and "instagram.com" in n.get("content-desc", "") for n in nodes())))
+        from firefox_pagina import destino_firefox
+        log("destino confirmado na tag após expiração=" + str(destino_firefox(nodes())))
     try:
         wait(lambda: foreground() and any("instagram.com" in n.get("text", "") and n.get("resource-id", "").startswith(browser + ":id/") for n in nodes()))
     except TimeoutError:

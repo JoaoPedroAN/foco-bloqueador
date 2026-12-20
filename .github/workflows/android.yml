@@ -134,6 +134,19 @@ jobs:
             cp app/build/test-results/test${variante}DebugUnitTest/*VisitaNavegadorTeste.xml "$destino.xml"
           done
           test -s ../evidencias-runner/visita-Dev.png
+      - name: Conferir destino do Firefox no diagnóstico do AVD
+        if: always()
+        shell: bash
+        run: |
+          dir="$PWD/../evidencias-runner"
+          mkdir -p "$dir"
+          resultado=0
+          python3 ferramentas/teste-firefox.py > "$dir/regressao-firefox.txt" 2>&1 || resultado=$?
+          cat "$dir/regressao-firefox.txt"
+          google-chrome --headless --disable-gpu --window-size=1400,1150 \
+            --screenshot="$dir/regressao-firefox.png" "file://$dir/regressao-firefox.txt"
+          test -s "$dir/regressao-firefox.png"
+          exit "$resultado"
       - name: Contrato do resumo e capturas reais, inclusive no vermelho
         if: always()
         shell: bash
