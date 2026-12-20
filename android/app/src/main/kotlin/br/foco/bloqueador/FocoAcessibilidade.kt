@@ -118,6 +118,7 @@ class FocoAcessibilidade : AccessibilityService() {
             janela.idsDaBarra.any { id ->
                 if (!controle.bloqueioAtivo) return@any false
                 val nos = raiz.findAccessibilityNodeInfosByViewId(id).orEmpty()
+                if (BuildConfig.EH_DEV && id.endsWith(":id/composable_toolbar")) Log.d("A04Prova", "barras nativas=${nos.size}")
                 if (id == "org.mozilla.firefox:id/composable_toolbar") {
                     try {
                         nos.any { barraFirefox(janela, it, 0) }
@@ -135,7 +136,10 @@ class FocoAcessibilidade : AccessibilityService() {
     private fun barraFirefox(janela: JanelaNavegador, no: AccessibilityNodeInfo, nivel: Int): Boolean {
         if (no.windowId != janela.id || no.packageName?.toString() != janela.pacote ||
             !no.isVisibleToUser || no.isPassword || no.isEditable || !controle.bloqueioAtivo) return false
+        if (BuildConfig.EH_DEV) Log.d("A04Prova", "nível=$nivel filhos=${no.childCount}")
         if (Navegadores.barraCompose(janela.pacote, no.viewIdResourceName)) {
+            if (BuildConfig.EH_DEV) Log.d("A04Prova", "barra Compose identificada; sufixo=" +
+                (no.contentDescription?.toString()?.trim()?.endsWith(". Search or enter address") == true))
             return no.className?.toString() == "android.view.View" &&
                 decisorDeUrl.deveBloquear(janela.pacote, Navegadores.enderecoFirefox(no.contentDescription?.toString()))
         }

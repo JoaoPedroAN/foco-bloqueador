@@ -869,6 +869,8 @@ def external_browser():
                  if n.get('package') == browser and 'instagram.com' in n.get('content-desc', '')]))
     photo("03-durante")
     log(f"tela de bloqueio durante sessão={blocked}")
+    if browser == "org.mozilla.firefox":
+        (out / "barra.log").write_text(sh("logcat -d -s A04Prova:D | tail -100"))
     wait(lambda: not vpn(), 85)
     assert resolves("example.com") and resolves("instagram.com")
     visit("instagram.com")
