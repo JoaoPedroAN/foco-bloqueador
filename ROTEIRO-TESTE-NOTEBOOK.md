@@ -1,6 +1,6 @@
 # W11 · Roteiro futuro de validação manual no Windows 11
 
-**Bloqueado. Não instalar nem executar agora.** Esta lista só vale após validação da recuperação, do instalador e da desinstalação no runner, resolução dos bloqueios R4 e decisão explícita do usuário. A conferência disponível hoje aceita apenas DEV no Actions.
+**Bloqueado. Não instalar nem executar agora.** Esta lista só vale após validação da recuperação, do instalador e da desinstalação no runner, resolução dos bloqueios R4 e decisão explícita do usuário. O runner compara referências DEV e de produção antes da instalação e depois da remoção. A rotina offline de produção exige SYSTEM e cobre apenas parte da recuperação. Consulte [o registro R5](WINDOWS-R5.md).
 
 ## Preparação pelo usuário
 
@@ -8,11 +8,14 @@
 - [ ] Reservar uma janela sem outra agenda, salvar documentos e fechar qualquer trabalho sensível. Conferir que Instagram, YouTube e sites de estudo abrem antes da sessão, sem registrar contas ou histórico.
 - [ ] Após liberação, instalar pelo pacote oficial e confirmar que o app fica inativo. Registrar a referência limpa da versão de produção antes do primeiro bloqueio. Sem essa referência, interromper.
 
+- [ ] Antes de iniciar, confirmar cadastro, conectividade e remoção sem sessão. Comparar com a referência anterior à instalação. Só reinstalar após resultado limpo.
+- [ ] Se for adotada a [opção local](ferramentas/local/LEIA-ME.md), validar a ponte no perfil correto e depois de fechar e reabrir o navegador. A opção usa modo de desenvolvedor do navegador. Não presumir ativação por haver uma pasta no disco.
+
 ## Sessão de dez minutos
 
 - [ ] Iniciar dez minutos, anotar o horário e o fim previsto. Em Chrome e Edge, testar cada destino em aba já aberta e em aba nova. Registrar o que aconteceu e se houve demora.
 - [ ] Confirmar que PubMed, Drive e reprodução de um vídeo de estudo continuam disponíveis. Verificar busca segura. Não abrir sites adultos.
-- [ ] Reiniciar normalmente durante a sessão após salvar o trabalho. Confirmar a mesma hora de fim e bloqueio nos dois navegadores. Se o prazo já passou ao voltar, registrar o teste de reinício como inconclusivo.
+- [ ] Completar o primeiro ciclo sem interrupção. Só após conferência limpa, repetir o ciclo e reiniciar normalmente durante a segunda sessão após salvar o trabalho. Confirmar a mesma hora de fim e bloqueio nos dois navegadores. Se o prazo já passou ao voltar, registrar o teste de reinício como inconclusivo.
 - [ ] Ao expirar, confirmar navegação liberada nos mesmos processos e estado inativo. Registrar tempo até a liberação e qualquer falha de resolução.
 - [ ] Comparar com a referência por meio da futura conferência de produção. Exigir ausência de resíduos, permissões originais, DNS por placa e políticas externas intactas.
 - [ ] Em caso de divergência, não iniciar nova sessão nem apagar arquivos. Usar apenas o procedimento de recuperação validado para a versão. Não improvisar restauração de DNS, políticas ou permissões.
@@ -26,6 +29,10 @@
 - [ ] Verificar boot e logon, passagem por indisponibilidade de rede e retorno de placa desconectada. Confirmar DNS, permissões e ausência de tarefas ou regras residuais após liberação. SafeBoot com rede só entra no roteiro se W08 for reativada e autorizada.
 - [ ] Se a recuperação indicar política ilegível, propriedade incerta, arquivo divergente ou placa pendente, preservar originais, interromper novas sessões e seguir o procedimento aprovado daquela versão. Não provocar falhas destrutivas no notebook.
 - [ ] Desinstalar após a última expiração e comparar cadastro, binários, atalhos, serviço e pastas com a referência de produção. Registrar divergências sem publicar conteúdo do dispositivo.
+
+## Quando interromper
+
+Interromper se a navegação falhar, a aula parar, o prazo mudar sem explicação, houver risco para um documento ou o estado ficar incerto. Preservar os originais e registrar o horário e o sintoma. Não repetir a sessão, não improvisar alterações e não publicar dados pessoais. Fazer testes de suspensão, hibernação, troca de rede e sobreposição em ciclos separados.
 
 ## Registro privado
 

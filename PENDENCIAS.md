@@ -1,5 +1,7 @@
 # Pendências
 
+**Windows, 20/12/2026.** Consulte [R5](WINDOWS-R5.md) para os resultados mais recentes. W11 permanece bloqueada. As linhas abaixo preservam o histórico.
+
 > Itens aceitos com pendência ou bloqueados no modo autônomo (PLANO.md, seção 9.1).
 
 | Recurso | Pendência | Gravidade | Decisão tomada | Rodada |
