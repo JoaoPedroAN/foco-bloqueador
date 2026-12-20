@@ -2,6 +2,8 @@
 
 ## Continuação 07–10 — sem integração
 
+- [ ] 09 Base 1f6e2d2 (50576542657), Samsung multiArch e Edge na abertura. Adicionar controles API 35 em AVDs próprios, preservando os originais API 37, os APKs fixados e todas as verificações. Ideal: instalar e comprovar livre/bloqueado/expirado. Firefox 50576436167 e 50576542657 não repetiram a tela Foco; recarga explícita abriu Instagram em 50576436167. Não considerar resolvido.
+
 - [ ] 08 Base ba9cb09 (50576436167), falha também em 41bea94: antes stopped=false/notLaunched=false, depois ambos true. Caso ideal: sem rede, túnel até 45 s após boot, prazo original, DNS seletivo após reconexão e liberação no fim. Comparar reboot imediato e após 30 s em AVDs separados. Não forçar inicialização nem alterar persistência.
 
 - [x] 07 41bea94 (50574160793): 537 passaram, 1 ignorado, 21/21 instrumentados. Firefox 162: bloqueio confirmado, DNS do sistema livre no fim, porém aba com Address Not Found e teste XML vermelho. Tentar recarga explícita depois da falha sem apagá-la.
