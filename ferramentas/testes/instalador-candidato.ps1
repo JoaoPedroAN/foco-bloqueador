@@ -75,6 +75,9 @@ foreach ($alvo in $pontes) {
 $falhaEdge = $false
 Invoke-FocoDev @{cmd='adicionar-a-lista';tipo='Dominio';valor='teste.example.org'} -Candidato | Out-Null
 if (!(Test-Path "$dados\lista.json")) { throw 'Lista nao persistida' }
+$listaExterna = Invoke-FocoDev @{cmd='atualizar-listas'} -Candidato
+if ($listaExterna.dominios -le 0 -or !(Test-Path "$dados\listas-externas\stevenblack-porn.hosts")) { throw 'Lista externa ausente' }
+Registrar "Lista externa conferida com $($listaExterna.dominios) dominios"
 Testar-Edge antes
 Registrar 'Instalação, cadastro, atalho, app, serviço, extensões empacotadas e ponte inativa'
 & "$PSScriptRoot\..\print-teste.ps1" -Comando "Get-ItemProperty '$chave' | Format-List DisplayName,DisplayVersion; Get-Service FocoServico" -Saida "$provas\instalado.png"

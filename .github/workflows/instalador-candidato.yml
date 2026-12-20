@@ -35,6 +35,9 @@ jobs:
       - name: Registrar estado inicial do Windows
         shell: powershell
         run: ./ferramentas/recuperar.ps1 -Dev -RegistrarReferencia -Referencia "$env:RUNNER_TEMP\antes.json"
+      - name: Registrar referência independente de produção
+        shell: powershell
+        run: ./ferramentas/conferir-producao.ps1 -RegistrarReferencia -Referencia "$env:RUNNER_TEMP/antes-prod.json"
       - name: Instalar, conferir ponte, expirar sessão real e remover
         shell: powershell
         run: ./ferramentas/testes/instalador-candidato.ps1
@@ -44,6 +47,13 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force provas-w10 | Out-Null
           ./ferramentas/recuperar.ps1 -Dev -SoConferir -Referencia "$env:RUNNER_TEMP\antes.json" | Tee-Object -FilePath provas-w10/conferencia.log
+          exit $LASTEXITCODE
+      - name: Comparar produção após a segunda remoção
+        if: always()
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force provas-w10 | Out-Null
+          ./ferramentas/conferir-producao.ps1 -SoConferir -Referencia "$env:RUNNER_TEMP/antes-prod.json" | Tee-Object -FilePath provas-w10/producao.log
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@v5
         if: always()
