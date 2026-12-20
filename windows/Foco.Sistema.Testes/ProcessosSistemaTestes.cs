@@ -307,6 +307,7 @@ public class ProcessosSistemaTestes : IClassFixture<ServicoFixture>
             Hora(480);
             try
             {
+                await _s.EsperarSemBloqueioAsync();
                 var limpar = await _s.Enviar(new { cmd = "salvar-agenda", horarios = Array.Empty<Horario>() });
                 Assert.True(limpar.GetProperty("ok").GetBoolean(), limpar.ToString());
                 Hora(480 + 1440);

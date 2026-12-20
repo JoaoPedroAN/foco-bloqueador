@@ -224,6 +224,7 @@ public partial class ServicoSistemaTestes : IClassFixture<ServicoFixture>
             Hora(480);
             try
             {
+                await _s.EsperarSemBloqueioAsync();
                 var r = await _s.Enviar(new { cmd = "salvar-agenda", horarios = Array.Empty<Horario>() });
                 Assert.True(r.GetProperty("ok").GetBoolean());
                 Hora(480 + 1440);
