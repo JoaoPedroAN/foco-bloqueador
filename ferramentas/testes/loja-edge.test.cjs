@@ -144,3 +144,22 @@ test('um envio pendente no Instagram não impede a entrega ao TikTok', async () 
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(enviados, [1, 2]);
 });
+
+test('fluxo segmentado: imobiliza o relógio antes de play e só devolve a velocidade própria', () => {
+  for (const mudou of [false, true]) {
+    const a = janela('instagram.com');
+    const video = new a.c.HTMLMediaElement();
+    Object.assign(video, {isConnected:true, src:'blob:https://www.instagram.com/segmentos',
+      getAttribute:() => video.src, playbackRate:1.5, pause(){}});
+    a.document.querySelectorAll = () => [video];
+    a.receber(ativo);
+    assert.equal(video.playbackRate, 0);
+    a.receber(ativo);
+    a.eventos.play({target:video});
+    assert.equal(video.playbackRate, 0);
+    if (mudou) video.playbackRate = 0.75;
+    a.agora = 5000;
+    a.expirar();
+    assert.equal(video.playbackRate, mudou ? 0.75 : 1.5);
+  }
+});

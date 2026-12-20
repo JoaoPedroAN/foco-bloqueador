@@ -45,6 +45,18 @@ function pausar(midia, pagina) {
   midia.pause();
   const fonte = midia.getAttribute('src');
   if (midia.srcObject || fonte === '') return;
+  // MediaSource não pode ser desconectada e recolocada como um arquivo.
+  // play é assíncrono: até o evento chegar, o decodificador pode avançar.
+  if (fonte && /^blob:/i.test(midia.src)) {
+    const velocidade = midia.playbackRate;
+    if (!Number.isFinite(velocidade) || velocidade === 0) return;
+    try { midia.playbackRate = 0; }
+    catch { return; } // Sem suporte: manter a pausa, nunca descartar o fluxo.
+    return () => {
+      if (midia.playbackRate === 0 && !midia.srcObject && midia.getAttribute('src') === fonte)
+        midia.playbackRate = velocidade;
+    };
+  }
   const alternativas = midia.querySelector?.('source');
   if (fonte === null && !alternativas) return;
   if (fonte !== null && !/^https?:\/\//i.test(midia.src)) return;
