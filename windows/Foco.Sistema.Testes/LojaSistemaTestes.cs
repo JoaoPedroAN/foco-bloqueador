@@ -40,6 +40,11 @@ public partial class ServicoSistemaTestes
     [FatoSistema, Trait("Categoria", "DiagnosticoR4")]
     public Task P3_RetomarEdge() => MedirLoja(true, retomar: true);
 
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetForegroundWindow")]
+    private static extern IntPtr JanelaFrontal();
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetForegroundWindow")]
+    private static extern bool TrazerParaFrente(IntPtr janela);
+
     private async Task MedirLoja(bool extensao, string? alvo = null, bool ladoALado = false, bool retomar = false)
     {
         Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
@@ -95,11 +100,12 @@ public partial class ServicoSistemaTestes
                             string[] nomesUi = [pausa, "ERR_BLOCKED_BY_CLIENT", "Log in", "Sign up", "For You", "Log In"];
                             var filtro = new OrCondition(nomesUi.Select(n => (Condition)new PropertyCondition(
                                 AutomationElement.NameProperty, n)).ToArray());
+                            int ocultos = 0;
                             bool modalVisivel = false, erroVisivel = false;
                             AutomationElement? controle = null;
                             foreach (AutomationElement e in janela.FindAll(TreeScope.Descendants, filtro))
                             {
-                                if (e.Current.IsOffscreen) continue;
+                                if (e.Current.IsOffscreen) { ocultos++; continue; }
                                 switch (e.Current.Name)
                                 {
                                     case pausa: modalVisivel = true; break;
@@ -112,14 +118,19 @@ public partial class ServicoSistemaTestes
                             }
                             var rect = janela.Current.BoundingRectangle;
                             File.AppendAllText(log, $"{nome} {fase} janela={handle} pid={processo.Id} etapa={etapa} " +
-                                $"retangulo={rect} modal={modalVisivel} erro={erroVisivel} acionavel={controle != null}\n");
+                                $"retangulo={rect} frente={JanelaFrontal() == (IntPtr)handle} ocultos={ocultos} modal={modalVisivel} erro={erroVisivel} acionavel={controle != null}\n");
                             return (modalVisivel, erroVisivel, controle);
                         }
                         var pre = Observar("antesFoco");
+                        // O foco UIA de um controle não garante que o compositor exibiu a janela.
+                        // Só após a amostra original, sem mover, maximizar ou trocar o perfil.
+                        TrazerParaFrente((IntPtr)handle);
                         try { janela.SetFocus(); }
                         catch (InvalidOperationException) { }
                         Thread.Sleep(fase is "expiração" or "depois" or "sem recarga" ? 120 : 750);
                         var pos = Observar("aposFoco");
+                        if (bloqueando && JanelaFrontal() != (IntPtr)handle)
+                            falhas.Add($"{nome} {fase} janela={handle} sem primeiro plano confirmado");
                         var modal = pos.Modal;
                         var erro = pos.Erro;
                         if (pos.Controle != null)

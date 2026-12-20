@@ -23,7 +23,7 @@ if (!WindowsServiceHelpers.IsWindowsService() && Environment.GetEnvironmentVaria
     return 2;
 }
 
-using var travaServico = !cfg.EhDev && File.Exists(Path.Combine(cfg.PastaDados, "dono.txt"))
+using var travaServico = !cfg.EhDev && Directory.Exists(cfg.PastaDados)
     ? RecuperacaoOffline.Travar(cfg.PastaDados) : null;
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddWindowsService(o => o.ServiceName = cfg.NomeServico);
