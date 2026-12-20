@@ -2,6 +2,8 @@
 
 ## Continuação 07–10 — sem integração
 
+- [x] 07 57498cd (50572521520): teste de tag passou, tela Foco ausente. A descrição medida traz domínio seguido de `. Search or enter address`. Segunda regressão com busca e domínio livre na consulta; preservar parser geral.
+
 - [x] 07 e047932 (50571202586) JVM 535 aprovados, 1 ignorado. AVD Firefox confirmou `org.mozilla.firefox:id/composable_toolbar` → 0/0/0/0/1 → `ADDRESSBAR_URL_BOX`. Restringir busca ao caminho medido e ler apenas a descrição final. Verificar no AVD.
 
 - [x] 07 RED edea733 (50570750132): 267 passaram, 1 falhou na tag correta. PROD/AVDs não iniciaram. Ver visita-Dev.png/xml. Confirmar ancestral nativo antes de ligar o leitor; reconhecimento isolado não prova funcionamento.

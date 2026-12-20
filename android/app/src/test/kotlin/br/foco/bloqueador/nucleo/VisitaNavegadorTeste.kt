@@ -48,6 +48,16 @@ class VisitaNavegadorTeste {
         }
     }
 
+    @Test fun firefoxSeparaInstrucaoSemTransformarBuscaEmDominio() {
+        val pacote = "org.mozilla.firefox"
+        decisor.aoMudarJanela(pacote)
+        fun bloquear(valor: String) = decisor.deveBloquear(pacote, Navegadores.enderecoFirefox(valor))
+        assertFalse(bloquear(" example.com. Search or enter address"))
+        assertFalse(bloquear(" busca instagram.com. Search or enter address"))
+        assertFalse(bloquear(" https://example.com/?q=instagram.com. Search or enter address"))
+        assertTrue(bloquear(" instagram.com. Search or enter address"))
+    }
+
     @Test fun firefoxComposeSoAceitaDescricaoDaBarraConhecida() {
         val pacote = "org.mozilla.firefox"
         val tag = "ADDRESSBAR_URL_BOX"

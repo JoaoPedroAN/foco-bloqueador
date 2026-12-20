@@ -5,6 +5,8 @@ object Navegadores {
     internal fun barraCompose(pacote: String?, id: String?): Boolean =
         pacote == "org.mozilla.firefox" && id == "ADDRESSBAR_URL_BOX"
 
+    internal fun enderecoFirefox(descricao: String?): String? = descricao
+
     private val tabela = mapOf(
         "com.android.chrome" to listOf("url_bar"),
         "com.chrome.beta" to listOf("url_bar"),
