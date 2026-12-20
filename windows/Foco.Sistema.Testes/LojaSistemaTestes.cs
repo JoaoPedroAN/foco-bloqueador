@@ -124,9 +124,15 @@ public partial class ServicoSistemaTestes
                         var pre = Observar("antesFoco");
                         // O foco UIA de um controle não garante que o compositor exibiu a janela.
                         // Só após a amostra original, sem mover, maximizar ou trocar o perfil.
-                        TrazerParaFrente((IntPtr)handle);
-                        try { janela.SetFocus(); }
-                        catch (InvalidOperationException) { }
+                        var inicioFoco = Stopwatch.StartNew();
+                        do
+                        {
+                            TrazerParaFrente((IntPtr)handle);
+                            try { janela.SetFocus(); }
+                            catch (InvalidOperationException) { }
+                            if (JanelaFrontal() == (IntPtr)handle) break;
+                            Thread.Sleep(100);
+                        } while (inicioFoco.ElapsedMilliseconds < 1500);
                         Thread.Sleep(fase is "expiração" or "depois" or "sem recarga" ? 120 : 750);
                         var pos = Observar("aposFoco");
                         if (bloqueando && JanelaFrontal() != (IntPtr)handle)

@@ -80,6 +80,11 @@ test('janela coberta protege o corpo antes do foco mesmo se o diálogo falhar; l
   const a = janela('instagram.com', true);
   a.receber(ativo);
   assert.ok(a.document.body.inert);
+  assert.equal(a.aviso.open, true, 'a proteção também precisa ser visível antes do foco');
+  assert.equal(a.aviso.getAttribute('role'), 'alertdialog');
+  assert.equal(a.aviso.getAttribute('aria-modal'), 'false');
+  a.observar();
+  assert.equal(a.aviso.open, true);
   a.suspensa = false;
   a.eventos.focus();
   assert.ok(a.aviso.modal);

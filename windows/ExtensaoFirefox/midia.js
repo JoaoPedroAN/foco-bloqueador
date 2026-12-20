@@ -12,7 +12,7 @@ document.addEventListener('playing', aoTocar, true);
 let temporizador;
 // Uma janela instalada pode servir o documento localmente, sem passar pela rede.
 // showModal torna o restante do documento inerte e conserva o estado da página.
-let aviso, corpoPausado;
+let aviso, corpoPausado, reserva;
 function soltarCorpo() {
   // Não retirar inert se já pertencia ao site ou se o site o substituiu.
   if (corpoPausado?.getAttribute('inert') === 'foco-pausa') corpoPausado.removeAttribute('inert');
@@ -20,10 +20,10 @@ function soltarCorpo() {
 }
 function fecharAviso() {
   aviso?.remove();
-  aviso = undefined;
+  aviso = reserva = undefined;
   soltarCorpo();
 }
-function protegerJanela() {
+function protegerJanela(retomando = false) {
   if (self !== top || (globalThis.browser ?? chrome).runtime.getManifest().manifest_version !== 3) return;
   if (!bloqueia(location.href)) return fecharAviso();
   if (!document.documentElement) return;
@@ -34,9 +34,10 @@ function protegerJanela() {
     corpoPausado = document.body;
     corpoPausado.setAttribute('inert', 'foco-pausa');
   }
-  if (aviso?.isConnected && aviso.open && aviso.matches(':modal')) return;
+  if (aviso?.isConnected && aviso.open && (aviso.matches(':modal') || (reserva === aviso && !retomando))) return;
   if (aviso?.isConnected && !aviso.open) return abrirModal();
   aviso?.remove();
+  reserva = undefined;
   aviso = document.createElement('dialog');
   aviso.setAttribute('data-foco', 'pausa');
   aviso.setAttribute('closedby', 'none');
@@ -59,8 +60,16 @@ function protegerJanela() {
 function abrirModal() {
   try { aviso.showModal(); }
   catch (erro) {
-    // Reutilizar o nó na próxima sincronização, sem realimentar o observador.
     if (erro.name !== 'InvalidStateError') throw erro;
+    // Um diálogo fechado não entra na árvore de acessibilidade. Exibir uma
+    // alternativa enquanto o corpo está inerte, sem alegar modalidade nativa.
+    reserva = aviso;
+    aviso.setAttribute('role', 'alertdialog');
+    aviso.setAttribute('aria-modal', 'false');
+    aviso.setAttribute('aria-label', 'Foco — controles suspensos. Aguardando retomada da janela.');
+    aviso.textContent = 'Foco — controles suspensos. Aguardando retomada da janela.';
+    aviso.style.setProperty('z-index', '2147483647', 'important');
+    aviso.open = true;
   }
 }
 // Uma navegação interna pode substituir a raiz ou remover o diálogo
@@ -100,7 +109,7 @@ function sincronizar(estado) {
 });
 let canal;
 function aoRetomar() {
-  if (ativa()) protegerJanela();
+  if (ativa()) protegerJanela(true);
   else liberar();
   // Solicita o estado atual sem enviar endereços nem dados do documento.
   try { canal?.postMessage("estado"); } catch { /* reconexão em onDisconnect */ }
