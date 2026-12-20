@@ -77,6 +77,23 @@ Pacote $remover ativa 'ConferirRemocao retorno 5'
 $apos = Estado
 if (!$apos.ativa -or $apos.fimUtc -ne $antes.fimUtc -or !(Test-Path $remover)) { throw 'Sessão ou instalação interrompida' }
 if (!(Test-Path "$menu\Recuperar conexão e bloqueios.lnk")) { throw 'Assistente ausente' }
+$tempoW08 = [Diagnostics.Stopwatch]::StartNew()
+do {
+    & schtasks.exe /Query /TN FocoVigia 2>$null | Out-Null
+    $vigiaOk = $LASTEXITCODE -eq 0
+    $safeBootOk = Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\FocoServico'
+    if ($vigiaOk -and $safeBootOk) { break }
+    if ($tempoW08.Elapsed.TotalSeconds -gt 20) { throw "W08 não ativado em produção (vigia=$vigiaOk safeBoot=$safeBootOk)" }
+    Start-Sleep -Milliseconds 500
+} while ($true)
+foreach ($cmdSc in @('stop FocoServico', 'delete FocoServico', 'sdset FocoServico D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)')) {
+    & sc.exe $cmdSc.Split(' ') | Out-Null
+    if ($LASTEXITCODE -ne 5) { throw "W08: sc $cmdSc deveria retornar 5 (retornou $LASTEXITCODE)" }
+}
+$hostsNegado = $false
+try { Add-Content -LiteralPath $hostsReal -Value '# burla' -ErrorAction Stop } catch { $hostsNegado = $true }
+if (!$hostsNegado) { throw 'W08: Add-Content no hosts deveria falhar durante sessão ativa' }
+Registrar 'W08 confirmado em produção: FocoVigia, SafeBoot, SDDL (sc stop/delete/sdset=5) e ACL do hosts'
 $limite = [Diagnostics.Stopwatch]::StartNew()
 foreach ($n in 1..3) {
     $s = Estado
@@ -97,38 +114,59 @@ foreach ($n in 1..3) {
         Start-Sleep -Seconds 10
     }
 }
+$recolocadoPeloVigia = $false
 do {
+    $estadoSvc = (Get-Service FocoServico).Status
+    $pidAtual = (Get-CimInstance Win32_Service -Filter "Name='FocoServico'").ProcessId
+    if ($estadoSvc -eq 'Running' -and $pidAtual -ne $svc.ProcessId) {
+        $recolocadoPeloVigia = $true
+        break
+    }
+    if (!(Get-ChildItem $dados -Filter 'dns-manifesto*.json') -and $estadoSvc -eq 'Stopped') { break }
     Start-Sleep -Milliseconds 200
     if ($tempo.Elapsed.TotalSeconds -gt 25) { throw 'DNS pendente após terceira queda' }
-} while ((Get-ChildItem $dados -Filter 'dns-manifesto*.json') -or (Get-Service FocoServico).Status -ne 'Stopped')
-Registrar "Manifesto devolvido em $($tempo.ElapsedMilliseconds) ms"
+} while ($true)
+if (!$recolocadoPeloVigia) {
+    Registrar "Manifesto devolvido em $($tempo.ElapsedMilliseconds) ms"
+    if ((Get-Service FocoServico).Status -eq 'Stopped' -and (Get-NetFirewallRule | Where-Object Group -eq FocoBloqueador)) { throw 'Firewall residual' }
+}
 if (!(Resolve-DnsName drive.google.com -DnsOnly -Type A | Where-Object IPAddress)) { throw 'Falha de resolução' }
 Registrar "DNS útil em $($tempo.ElapsedMilliseconds) ms"
-if (Get-NetFirewallRule | Where-Object Group -eq FocoBloqueador) { throw 'Firewall residual' }
 & $exe --recuperar
 if ($LASTEXITCODE -ne 2) { throw 'Reparo deveria recusar sessão ativa' }
+$tempoVigia = [Diagnostics.Stopwatch]::StartNew()
 do {
-    if ($limite.Elapsed.TotalSeconds -gt 335 -or (Get-Service FocoServico).Status -ne 'Stopped') { throw 'Limpeza independente não confirmada' }
-    if ((Get-FileHash $hostsReal).Hash -eq $original) { break }
-    if ([IO.File]::ReadAllText($hostsReal) -notmatch '# FOCO-INICIO') { throw 'Hosts divergente' }
+    $svcAtual = Get-Service FocoServico
+    $pidAtual = (Get-CimInstance Win32_Service -Filter "Name='FocoServico'").ProcessId
+    if ($svcAtual.Status -eq 'Running' -and $pidAtual -ne $svc.ProcessId) {
+        try {
+            $sVigia = Estado
+            if ($sVigia.ativa -and !$sVigia.dnsIncompleto) { break }
+        } catch { }
+    }
+    if ($tempoVigia.Elapsed.TotalSeconds -gt 90) { throw 'FocoVigia não recolocou FocoServico durante sessão ativa' }
     Start-Sleep -Seconds 1
 } while ($true)
-if ($tempo.Elapsed.TotalSeconds + 1 -lt $s.restanteSegundos) { throw 'Limpeza antecipada' }
-Start-Sleep -Seconds 2
-$saldo = Get-Content "$dados\sessao.json" -Raw | ConvertFrom-Json
-if (!$saldo.FimUtc -or $saldo.UltimoHorarioUtc -ne $saldo.FimUtc) { throw 'Saldo residual' }
-$antesReparo = (Get-Item "$dados\sessao.json").LastWriteTimeUtc
-foreach ($modo in '--conferir','--recuperar','--recuperar') {
-    & $exe $modo
-    if ($LASTEXITCODE -or (Get-FileHash $hostsReal).Hash -ne $original -or (Get-Item "$dados\sessao.json").LastWriteTimeUtc -ne $antesReparo) { throw "Reparo divergente: $modo ($LASTEXITCODE)" }
-}
-Registrar 'Serviço parado até o fim; saldo zero e segunda recuperação sem regravação'
-Start-Service FocoServico
+Registrar "FocoVigia recolocou FocoServico em $($tempoVigia.ElapsedMilliseconds) ms"
+& $exe --recuperar
+if ($LASTEXITCODE -ne 2) { throw 'Reparo deveria recusar sessão ativa com serviço em execução' }
 do {
-    if ($limite.Elapsed.TotalSeconds -gt 335) { throw 'Expiração não confirmada' }
+    if ($limite.Elapsed.TotalSeconds -gt 345) { throw 'Expiração não confirmada' }
     Start-Sleep -Seconds 2
-    $s = Estado
-} while ($s.ativa -or $s.pendencias -or $s.dnsIncompleto)
+    try { $s = Estado } catch { $s = $null }
+} while (!$s -or $s.ativa -or $s.pendencias -or $s.dnsIncompleto)
+$tempoLimpeza = [Diagnostics.Stopwatch]::StartNew()
+do {
+    & schtasks.exe /Query /TN FocoVigia 2>$null | Out-Null
+    $vigiaAusente = $LASTEXITCODE -ne 0
+    $safeBootAusente = !(Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\FocoServico')
+    $manAusente = !(Get-ChildItem $dados -Filter 'endurecimento-manifesto*.json')
+    $hostsLimpo = (Get-FileHash $hostsReal).Hash -eq $original
+    if ($vigiaAusente -and $safeBootAusente -and $manAusente -and $hostsLimpo) { break }
+    if ($tempoLimpeza.Elapsed.TotalSeconds -gt 20) { throw "Resíduo W08 após sessão (vigiaAusente=$vigiaAusente safeBootAusente=$safeBootAusente manAusente=$manAusente hostsLimpo=$hostsLimpo)" }
+    Start-Sleep -Milliseconds 500
+} while ($true)
+Registrar 'R4 confirmada após expiração: FocoVigia, SafeBoot, manifesto de endurecimento e hosts limpos'
 Pacote $remover remover
 Ausencia
 Pacote $instalar reinstalar

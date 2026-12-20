@@ -11,11 +11,13 @@ const origemCorreta = 'chrome-extension://akdooheklcliioabjgaccpmgnifhmigk/';
 const exe = path.join(pasta, 'Foco.PonteLocal.exe');
 assert.equal(m.manifest_version, 3);
 assert.equal(m.background.service_worker,'chromium.js');
+assert.equal(m.permissions.includes('storage'), true);
+assert.equal(m.permissions.includes('tabs'), true);
 assert.deepEqual(m.host_permissions, require('../../listas/padrao.json').grupos
   .flatMap(g => g.dominios.map(d => `*://*.${d}/*`)));
 assert.deepEqual(m.content_scripts[0].matches, m.host_permissions);
 assert.deepEqual(m.content_scripts[0].js, ['aba.js']);
-for (const nome of ['acesso.html','acesso.js','chromium.js','aba.js','regras.js']) {
+for (const nome of ['acesso.html','acesso.js','chromium.js','aba.js','regras.js','protegido.html']) {
   const texto = fs.readFileSync(path.join(ext,nome),'utf8');
   assert.equal(texto.includes('foco.piloto'), false);
   if (nome.endsWith('.js')) new vm.Script(texto);

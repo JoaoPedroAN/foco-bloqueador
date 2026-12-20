@@ -30,6 +30,23 @@ api.onConnect.addListener(porta => {
   enviar(porta);
 });
 
+function ehPaginaExtensoes(url) {
+  if (typeof url !== 'string') return false;
+  const u = url.toLowerCase();
+  return u.startsWith('chrome://extensions') || u.startsWith('edge://extensions');
+}
+function protegerExtensoes(tabId, url) {
+  if (tabId == null || estado.fim <= agora() || !ehPaginaExtensoes(url)) return;
+  chrome.tabs.update(tabId, {url: api.getURL('protegido.html')}).catch(() => {});
+}
+async function protegerAbasExtensoes() {
+  if (estado.fim <= agora()) return;
+  try {
+    const abas = await chrome.tabs.query({});
+    for (const aba of abas) protegerExtensoes(aba.id, aba.url || aba.pendingUrl);
+  } catch { /* sem acesso às abas */ }
+}
+
 async function avisarAbertas() {
   if (!liberados.length || estado.fim <= agora()) return;
   const abas = await chrome.tabs.query({url:liberados.map(origem)});
@@ -79,6 +96,7 @@ function aplicar(permissoesMudaram = false) {
       avisarAbertas().catch(() => {});
     }
     if (permissoesMudaram) await scriptsExtras(acessos);
+    if (estado.fim > agora()) protegerAbasExtensoes().catch(() => {});
     regrasConfirmadas = true;
     avisar();
   }).catch(() => {
@@ -158,6 +176,14 @@ function conectar() {
 chrome.permissions.onAdded.addListener(() => aplicar(true));
 chrome.permissions.onRemoved.addListener(() => aplicar(true));
 chrome.windows.onFocusChanged.addListener(() => avisarAbertas().catch(() => {}));
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  await pronto;
+  protegerExtensoes(tabId, changeInfo.url || tab?.pendingUrl || tab?.url);
+});
+chrome.tabs.onCreated.addListener(async tab => {
+  await pronto;
+  protegerExtensoes(tab.id, tab.pendingUrl || tab.url);
+});
 api.onStartup.addListener(() => {});
 chrome.alarms.onAlarm.addListener(async ({name}) => {
   await pronto;

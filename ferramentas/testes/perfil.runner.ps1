@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][ValidateSet('chrome','edge')]$Navegador)
+﻿param([Parameter(Mandatory)][ValidateSet('chrome','edge')]$Navegador)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$env:RUNNER_TEMP) { throw 'Exige runner descartavel' }
 . "$PSScriptRoot\..\pipe-dev.ps1"
@@ -81,19 +81,21 @@ function Acionar($e) {
 function ClicarBotao($nome) {
     Acionar (Esperar $nome { Buscar $janela ([Windows.Automation.ControlType]::Button) $nome })
 }
-function InstalarExtensao {
-    # O navegador pode descartar enderecos internos passados na linha de comando.
+function NavegarPara($destino) {
     Add-Type -AssemblyName System.Windows.Forms
     $barra = Esperar 'barra do perfil' {
         Buscar $janela ([Windows.Automation.ControlType]::Edit) '^Address and search bar|^Search or enter web address'
     }
     $barra.SetFocus()
     [void](Esperar 'foco na barra' { $barra.Current.HasKeyboardFocus -and $barra.Current.ProcessId -eq $proc.Id })
-    $destino = "$($Navegador)://extensions/"
     $valor = $barra.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
     $valor.SetValue($destino)
     [void](Esperar 'endereco interno confirmado' { $barra.Current.HasKeyboardFocus -and $valor.Current.Value -eq $destino } 5)
     [Windows.Forms.SendKeys]::SendWait('{ENTER}')
+}
+function InstalarExtensao {
+    # O navegador pode descartar enderecos internos passados na linha de comando.
+    NavegarPara "$($Navegador)://extensions/"
     if ($Navegador -eq 'edge') {
         $pagina = Esperar 'pagina de extensoes' { Buscar $janela ([Windows.Automation.ControlType]::Document) '^Extensions' }
         Start-Sleep -Seconds 2
@@ -244,6 +246,23 @@ try {
     Ponte --registrar
     Contato $true
     [void](Esperar 'aviso encerrado com o navegador aberto' { !(AlertaVisivel) })
+    & $ponte --retirar $Navegador --silencioso
+    if ($LASTEXITCODE -ne 5) { throw "Retirada da ponte deveria retornar 5 durante sessao ativa (retornou $LASTEXITCODE)" }
+    Contato $true
+    NavegarPara "$($Navegador)://extensions/"
+    [void](Esperar 'redirecionamento para pagina de protecao' {
+        $proc.Refresh()
+        if ($proc.MainWindowHandle -eq 0) { return $false }
+        $script:janela = [Windows.Automation.AutomationElement]::FromHandle($proc.MainWindowHandle)
+        foreach ($c in $janela.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition)) {
+            if ($c.Current.Name -match 'Extensões protegidas') { return $true }
+        }
+        return $false
+    } 15)
+    if (Buscar $janela ([Windows.Automation.ControlType]::Button) 'Developer mode') {
+        throw 'Developer mode permaneceu visivel na sessao ativa'
+    }
+    Write-Host 'Protecao de extensoes e bloqueio de retirada da ponte confirmados durante sessao'
     $proc.Refresh()
     if ($proc.MainWindowHandle -eq 0 -or $proc.MainWindowHandle -ne $janela.Current.NativeWindowHandle) { throw 'Janela do navegador alterada' }
     if (!$app.CloseMainWindow()) { throw 'Nao solicitou bandeja' }
@@ -252,14 +271,14 @@ try {
     Write-Host 'Reconexao confirmada'
 } finally {
     if ($proc -and !$proc.HasExited) { [void]$proc.CloseMainWindow(); [void]$proc.WaitForExit(10000) }
-    & $ponte --conferir $Navegador --silencioso
-    if ($LASTEXITCODE -eq 0) { Ponte --retirar }
     if ($sessao) {
         [void](Esperar 'fim da sessao e limpeza' {
             $s = (Invoke-FocoDev @{cmd='status'} -Candidato).status
             !$s.ativa -and !$s.pendencias -and !$s.dnsIncompleto
         } 320)
     }
+    & $ponte --conferir $Navegador --silencioso
+    if ($LASTEXITCODE -eq 0) { Ponte --retirar }
     if ($app -and $app.HasExited) { throw 'Foco encerrou na bandeja' }
     if ($app) {
         $app.Refresh()

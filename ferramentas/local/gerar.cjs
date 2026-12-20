@@ -12,8 +12,8 @@ fs.mkdirSync(ext, {recursive:false});
 const m = manifesto('chromium');
 m.name = 'Foco pessoal';
 m.key = key;
-m.version = '0.4';
-m.permissions.push('storage');
+m.version = '0.5';
+m.permissions.push('storage', 'tabs');
 m.host_permissions = m.host_permissions.filter(p => !['*://*.example.org/*','*://*.mdn.github.io/*'].includes(p));
 m.content_scripts[0].matches = m.host_permissions;
 m.content_scripts[0].js = ['aba.js'];
@@ -45,5 +45,25 @@ escrever('acesso.html', compartilhado('acesso.html')
   .replace('<h2>', '<p id="conexao" role="status">Aguardando o serviço…</p><p id="cobertura"></p><h2>')
   .replace('<script src="acesso.js">', '<script src="regras.js"></script><script src="acesso.js">'));
 escrever('acesso.js', compartilhado('acesso.js'));
+escrever('protegido.html', `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Foco pessoal — Extensões protegidas</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #15171A; color: #E9EAEE; font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+  main { max-width: 480px; margin: 24px; padding: 32px; background: #202327; border: 1px solid #383C40; border-radius: 16px; }
+  h1 { margin: 0 0 12px; font-size: 22px; color: #D4EE5E; }
+  p { margin: 0; color: #ACB3BF; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Foco pessoal — Extensões protegidas</h1>
+  <p>O gerenciamento de extensões está bloqueado enquanto há uma sessão ou horário de foco ativo. O acesso volta automaticamente ao término.</p>
+</main>
+</body>
+</html>
+`);
 fs.copyFileSync(path.join(__dirname,'chromium.js'),path.join(ext,'chromium.js'));
 fs.copyFileSync(path.join(__dirname,'LEIA-ME.md'),path.join(pasta,'LEIA-ME.md'));

@@ -59,6 +59,8 @@ internal static class RecuperacaoOffline
             var hosts = new AplicadorHosts(AplicadorHosts.CaminhoHostsDoWindows,
                 Path.Combine(cfg.PastaDados, "hosts.foco-original"), new MontadorHosts(MarcadoresHosts.Producao),
                 AplicadorHosts.LimparCacheDns, permitirSistemaReal: true);
+            var endurecimento = new AplicadorEndurecimento(Path.Combine(cfg.PastaDados, "endurecimento-manifesto.json"),
+                cfg, exe, new SistemaEndurecimentoWindows(), log.Escrever);
             if (!Parado()) return 2;
             if (modo == "--recuperar-rede")
             {
@@ -67,7 +69,7 @@ internal static class RecuperacaoOffline
                 if (dns.Reverter().Erros != 0 || dns.TemPendenciasDeLimpeza()) return 1;
                 return 0;
             }
-            return ConferirOuReparar(cfg.PastaDados, modo == "--recuperar", Parado, hosts, dns, MarcaDeTempo.Capturar());
+            return ConferirOuReparar(cfg.PastaDados, modo == "--recuperar", Parado, hosts, dns, MarcaDeTempo.Capturar(), endurecimento);
         }
         catch (Exception e)
         {
@@ -77,7 +79,7 @@ internal static class RecuperacaoOffline
     }
 
     internal static int ConferirOuReparar(string pasta, bool reparar, Func<bool> parado,
-        AplicadorHosts hosts, AplicadorDnsRede dns, MarcaDeTempo? atual = null)
+        AplicadorHosts hosts, AplicadorDnsRede dns, MarcaDeTempo? atual = null, AplicadorEndurecimento? endurecimento = null)
     {
         var repo = new RepositorioSessao(Path.Combine(pasta, "sessao.json"));
         var horarios = new RepositorioAgenda(Path.Combine(pasta, "agenda.json"));
@@ -107,6 +109,8 @@ internal static class RecuperacaoOffline
                 if (dns.TemPendenciasDeLimpeza() && dns.Reverter().Erros != 0) return 1;
                 if (!Seguro(out confirmado) || confirmado != estado) return 2;
                 if (hosts.EstaAplicado()) hosts.Remover();
+                if (!Seguro(out confirmado) || confirmado != estado) return 2;
+                if (endurecimento?.TemPendenciasDeLimpeza() == true && endurecimento.Reverter(podeRemoverTarefaVigia: true).Erros != 0) return 1;
                 if (estado != null && estado.UltimoHorarioUtc < estado.FimUtc && !File.Exists(Path.Combine(pasta, "sessao.json.tmp")))
                 {
                     if (!Seguro(out confirmado) || confirmado != estado) return 2;
@@ -116,6 +120,7 @@ internal static class RecuperacaoOffline
             }
             if (!Seguro(out var fim)) return 2;
             return fim?.UltimoHorarioUtc < fim?.FimUtc || hosts.EstaAplicado() || dns.TemPendenciasDeLimpeza() ||
+                endurecimento?.TemPendenciasDeLimpeza() == true ||
                 Directory.EnumerateFiles(pasta).Select(Path.GetFileName).Any(n => n != null &&
                     (n.Contains(".corrompid", StringComparison.OrdinalIgnoreCase) || n.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) ||
                      n.Contains("manifesto", StringComparison.OrdinalIgnoreCase) && n.EndsWith(".json", StringComparison.OrdinalIgnoreCase))) ? 1 : 0;

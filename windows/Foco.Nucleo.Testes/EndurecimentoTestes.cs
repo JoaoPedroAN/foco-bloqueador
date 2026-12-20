@@ -333,7 +333,7 @@ public class EndurecimentoTestes : IDisposable
     }
 
     [Fact]
-    public void W08_MotorServico_ProducaoNaoAplicaW08Pendente()
+    public void W08_MotorServico_ProducaoAplicaEReverteW08ComR4()
     {
         var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)");
         var manifesto = Path.Combine(_pasta, "endurecimento-manifesto.json");
@@ -348,11 +348,68 @@ public class EndurecimentoTestes : IDisposable
             endurecimento: end);
 
         Assert.True(motor.IniciarSessao(TimeSpan.FromMinutes(10)).Aceita);
+        Assert.True(MontadorEndurecimento.EhSddlServicoEndurecido(falso.SddlServico));
+        Assert.True(falso.HostsEndurecido);
+        Assert.True(falso.SafeBootAtivo);
+        Assert.True(falso.TarefaVigiaAtiva);
+        Assert.True(File.Exists(manifesto));
+
+        _mono.Avancar(TimeSpan.FromMinutes(11));
+        _rede.Hora = _rede.Hora!.Value.AddMinutes(11);
+        motor.Tick();
+
+        Assert.False(motor.Status().Ativa);
         Assert.Equal(SddlServicoOriginalExemplo, falso.SddlServico);
         Assert.False(falso.HostsEndurecido);
         Assert.False(falso.SafeBootAtivo);
         Assert.False(falso.TarefaVigiaAtiva);
         Assert.False(File.Exists(manifesto));
+        Assert.False(File.Exists(Path.Combine(_pasta, "endurecimento-manifesto.backup.json")));
+        Assert.False(end.TemPendenciasDeLimpeza());
+    }
+
+    [Fact]
+    public void W08_RecuperacaoOffline_ReverteEndurecimentoAposExpiracao()
+    {
+        var boot = Guid.NewGuid();
+        var cfg = ConfigServico.Producao with { PastaDados = _pasta };
+        var repoSessao = new RepositorioSessao(cfg.ArquivoSessao);
+        repoSessao.Salvar(new(T0, T0.AddMinutes(5), 300, T0) { Marca = new(boot, 1000) });
+
+        var hosts = new AplicadorHosts(_hosts, Path.Combine(_pasta, "bk"), new MontadorHosts(MarcadoresHosts.Producao), () => { });
+        hosts.Aplicar(["example.org"]);
+        var dns = new Foco.Servico.Dns.AplicadorDnsRede(
+            Path.Combine(_pasta, "dns-manifesto.json"), cfg, "simulado.exe", new SemRedeFalso(),
+            caminhoCoordenacao: Path.Combine(_pasta, "coord", "dns-coordenacao.json"));
+
+        var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)(A;;FA;;;SY)");
+        var manifesto = Path.Combine(_pasta, "endurecimento-manifesto.json");
+        var end = new AplicadorEndurecimento(manifesto, cfg, @"C:\Foco\Foco.Servico.exe", falso, _log.Add);
+        Assert.Equal(0, end.Aplicar().Erros);
+        Assert.True(end.TemPendenciasDeLimpeza());
+
+        var resultado = RecuperacaoOffline.ConferirOuReparar(_pasta, true, () => true, hosts, dns, new(boot, 301000), end);
+
+        Assert.Equal(0, resultado);
+        Assert.Equal(HostsOriginal, System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(_hosts)));
+        Assert.Equal(SddlServicoOriginalExemplo, falso.SddlServico);
+        Assert.False(falso.HostsEndurecido);
+        Assert.False(falso.SafeBootAtivo);
+        Assert.False(falso.TarefaVigiaAtiva);
+        Assert.False(File.Exists(manifesto));
+        Assert.False(end.TemPendenciasDeLimpeza());
+    }
+
+    private sealed class SemRedeFalso : Foco.Servico.Dns.ISistemaDnsRede
+    {
+        public IReadOnlyList<Foco.Nucleo.Dns.ConfiguracaoDnsInterface> ObterInterfacesAtivas() => [];
+        public bool AlgumaRegraFirewallPresente(string grupo) => false;
+        public bool RegrasFirewallAtivas(string grupo, string? exe) => false;
+        public void AplicarDnsLoopback(Foco.Nucleo.Dns.ConfiguracaoDnsInterface placa) => throw new InvalidOperationException();
+        public void RestaurarDnsInterface(Foco.Nucleo.Dns.ConfiguracaoDnsInterface placa) => throw new InvalidOperationException();
+        public void LimparCacheDns() => throw new InvalidOperationException();
+        public void GarantirRegrasFirewall(string grupo, string? exe) => throw new InvalidOperationException();
+        public void RemoverRegrasFirewall(string grupo) => throw new InvalidOperationException();
     }
 
     [Fact]

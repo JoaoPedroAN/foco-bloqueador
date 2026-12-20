@@ -12,7 +12,7 @@ if (ConfigServico.Atual.EhDev) return 2;
 if (args is ["--registrar" or "--retirar" or "--conferir" or "--validar", "chrome" or "edge", ..]
     && (args.Length == 2 || args is [_, _, "--silencioso"]))
 {
-    var (codigo, texto) = Gerenciar(args[0], args[1]);
+    var (codigo, texto) = await GerenciarAsync(args[0], args[1]);
     var titulo = "Foco pessoal • " + (args[1] == "chrome" ? "Google Chrome" : "Microsoft Edge");
     // No menu Iniciar, a ponte ganha uma janela de console própria. Na CLI,
     // nos testes e no instalador, nunca aguardar uma resposta a uma caixa.
@@ -108,7 +108,24 @@ static int Cadastro(RegistryKey raiz, string alvo)
         string.Equals(arquivo, Arquivo(alvo), StringComparison.OrdinalIgnoreCase) ? 0 : 2;
 }
 
-static (int, string) Gerenciar(string acao, string alvo)
+static async Task<string?> VerificarRetiradaBloqueadaAsync()
+{
+    try
+    {
+        var s = await ClienteServico.Para(ConfigServico.Producao).StatusAsync();
+        if (s.Ativa || s.SoAgenda || s.Corrompida)
+            return "Não é possível desconectar a ponte durante uma sessão ou horário ativo. Aguarde o término do bloqueio.";
+        return null;
+    }
+    catch (ServicoIndisponivelException)
+    {
+        return ServicoWindows.PidDoServico(ConfigServico.Producao.NomeServico) is not null
+            ? "Não é possível desconectar a ponte enquanto o serviço estiver indisponível durante a execução. Aguarde a normalização ou o término do bloqueio."
+            : null;
+    }
+}
+
+static async Task<(int, string)> GerenciarAsync(string acao, string alvo)
 {
     const string conflito = "Já existe um cadastro diferente ou com dados adicionais. O Foco preservou esse cadastro. Confira a instalação antes de tentar novamente.";
     try
@@ -116,6 +133,11 @@ static (int, string) Gerenciar(string acao, string alvo)
         if (acao is "--registrar" or "--validar" && !ManifestosValidos(alvo))
             return (2, "A identidade da extensão ou da ponte diverge do pacote. Confira a instalação.");
         if (acao == "--validar") return (0, "Manifestos conferidos.");
+        if (acao == "--retirar")
+        {
+            var motivo = await VerificarRetiradaBloqueadaAsync();
+            if (motivo is not null) return (5, motivo);
+        }
         using var raiz = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
         var atual = Cadastro(raiz, alvo);
         if (atual == 2) return (2, conflito);
