@@ -104,11 +104,26 @@ public sealed class ServicoFixture : IDisposable
         }
     }
 
+    private bool LimpezaConfirmada()
+    {
+        var st = Status().GetAwaiter().GetResult();
+        if (st.GetProperty("ativa").GetBoolean() || st.GetProperty("dnsIncompleto").GetBoolean()
+            || !string.IsNullOrEmpty(st.GetProperty("pendencias").GetString())) return false;
+        // O vigia pode limpar os manifestos antes de o motor gravar o saldo
+        // final. Não começar a comparação do desinstalador nesse intervalo.
+        try
+        {
+            var salvo = new RepositorioSessao(ConfigServico.Dev.ArquivoSessao).Carregar();
+            return salvo == null || salvo.UltimoHorarioUtc == salvo.FimUtc;
+        }
+        catch (IOException) { return false; }
+    }
+
     private void VerificarERemover(string? scriptDeTeste)
     {
         Finalizar(etapa => etapa switch
         {
-            0 => EsperarAte(() => !Status().GetAwaiter().GetResult().GetProperty("ativa").GetBoolean(), TimeSpan.FromSeconds(100), 2000),
+            0 => EsperarAte(LimpezaConfirmada, TimeSpan.FromSeconds(100), 2000),
             1 => EsperarAte(() => HashHosts() == HashOriginal, TimeSpan.FromSeconds(15)),
             2 => EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "politicas-manifesto.json")), TimeSpan.FromSeconds(15)),
             3 => EsperarAte(() => !File.Exists(Path.Combine(ConfigServico.Dev.PastaDados, "endurecimento-manifesto.json")), TimeSpan.FromSeconds(15)),
