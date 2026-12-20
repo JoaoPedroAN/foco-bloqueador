@@ -134,6 +134,22 @@ jobs:
             cp app/build/test-results/test${variante}DebugUnitTest/*VisitaNavegadorTeste.xml "$destino.xml"
           done
           test -s ../evidencias-runner/visita-Dev.png
+      - name: Provar identificação da página no Brave
+        if: always()
+        shell: bash
+        run: |
+          dir="$PWD/../evidencias-runner"
+          mkdir -p "$dir"
+          resultado=0
+          python3 ferramentas/teste-brave.py > "$dir/regressao-brave.txt" 2>&1 || resultado=$?
+          cat "$dir/regressao-brave.txt"
+          for nome in regressao-brave; do
+            test -s "$dir/$nome.txt"
+            google-chrome --headless --disable-gpu --window-size=1400,1150 \
+              --screenshot="$dir/$nome.png" "file://$dir/$nome.txt"
+            test -s "$dir/$nome.png"
+          done
+          exit "$resultado"
       - name: Contrato do resumo e capturas reais, inclusive no vermelho
         if: always()
         shell: bash

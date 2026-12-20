@@ -2,6 +2,8 @@
 
 ## Continuação 07–10 — sem integração
 
+- [ ] 10 Brave: título externo ausente em 50576542657, parágrafo presente. Novo contrato independente: exigir pacote, ID da barra, origem exata e texto da página. Rejeitar título sozinho, domínio parecido, ausência de corpo e pacote errado. Não substituir o cenário original. 08 controle aos 30 s passou, túnel +19,90 s; imediato falhou. 09 Samsung também rejeitado no Android 15; Edge35 sem boot registrado na primeira execução 50578212326.
+
 - [ ] 09 Base 1f6e2d2 (50576542657), Samsung multiArch e Edge na abertura. Adicionar controles API 35 em AVDs próprios, preservando os originais API 37, os APKs fixados e todas as verificações. Ideal: instalar e comprovar livre/bloqueado/expirado. Firefox 50576436167 e 50576542657 não repetiram a tela Foco; recarga explícita abriu Instagram em 50576436167. Não considerar resolvido.
 
 - [ ] 08 Base ba9cb09 (50576436167), falha também em 41bea94: antes stopped=false/notLaunched=false, depois ambos true. Caso ideal: sem rede, túnel até 45 s após boot, prazo original, DNS seletivo após reconexão e liberação no fim. Comparar reboot imediato e após 30 s em AVDs separados. Não forçar inicialização nem alterar persistência.
