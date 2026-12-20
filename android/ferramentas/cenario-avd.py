@@ -841,6 +841,21 @@ def external_browser():
     wait(rendered)
     assert vpn()
     photo("02-livre-durante")
+    if browser == "org.mozilla.firefox":
+        # Metadados do caminho até a barra, sem texto de página ou histórico.
+        raw = sh("uiautomator dump /data/local/tmp/ui.xml >/dev/null && cat /data/local/tmp/ui.xml")
+        if raw.startswith("<"):
+            root = ET.fromstring(raw)
+            parents = {child: parent for parent in root.iter() for child in parent}
+            for bar in root.iter("node"):
+                if bar.get("resource-id") != "ADDRESSBAR_URL_BOX" or bar.get("package") != browser:
+                    continue
+                log("descrição corresponde ao domínio livre=" + str(bar.get("content-desc") == "example.com"))
+                path = []
+                while bar in parents:
+                    path.append((bar.get("resource-id"), bar.get("class"), bar.get("index")))
+                    bar = parents[bar]
+                log(f"caminho da barra={path}")
     log(str([(n.get("resource-id"), n.get("class")) for n in nodes() if 'example.com' in n.get('text', '')]))
     visit("instagram.com")
     try:
