@@ -24,7 +24,7 @@ function Esperar($fase,[scriptblock]$obter,$seg=25) {
         Write-Host "Mesma janela=$($proc.MainWindowHandle -eq $janela.Current.NativeWindowHandle)"
         foreach ($e in $janela.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition)) {
             $nome = $e.Current.Name
-            if ($nome -match '^(Address and search bar|Developer mode|Load unpacked|Extensions|Select Folder|Folder|Search extensions|Foco pessoal|Not now|Got it|No thanks|Skip|Continue without signing in|Manage extensions|Close)$') {
+            if ($nome -match '^(Navigation menu|Open menu|Menu|Main menu|Address and search bar|Developer mode|Load unpacked|Extensions|Select Folder|Folder|Search extensions|Foco pessoal|Not now|Got it|No thanks|Skip|Continue without signing in|Manage extensions|Close)$') {
                 Write-Host "UIA tipo=$($e.Current.ControlType.ProgrammaticName) controle=$($Matches[0]) oculto=$($e.Current.IsOffscreen) ativo=$($e.Current.IsEnabled)"
             }
         }
@@ -43,7 +43,7 @@ function Ponte($op) {
     if ($LASTEXITCODE) { throw "Ponte $op" }
 }
 function Abrir {
-    $script:proc = Start-Process $browser -ArgumentList "--user-data-dir=`"$perfil`" --lang=en-US --no-first-run --no-default-browser-check --disable-background-mode --force-renderer-accessibility about:blank" -PassThru
+    $script:proc = Start-Process $browser -ArgumentList "--user-data-dir=`"$perfil`" --window-size=1440,900 --lang=en-US --no-first-run --no-default-browser-check --disable-background-mode --force-renderer-accessibility about:blank" -PassThru
     $script:janela = Esperar 'janela do perfil' {
         $proc.Refresh()
         if ($proc.MainWindowHandle -ne 0) { [Windows.Automation.AutomationElement]::FromHandle($proc.MainWindowHandle) }
@@ -83,12 +83,17 @@ function InstalarExtensao {
     $valor.SetValue($destino)
     [void](Esperar 'endereco interno confirmado' { $barra.Current.HasKeyboardFocus -and $valor.Current.Value -eq $destino } 5)
     [Windows.Forms.SendKeys]::SendWait('{ENTER}')
+    if ($Navegador -eq 'edge') {
+        $pagina = Esperar 'pagina de extensoes' { Buscar $janela ([Windows.Automation.ControlType]::Document) '^Extensions' }
+        $menu = Buscar $pagina ([Windows.Automation.ControlType]::Button) '^(Main menu|Open menu|Navigation menu|Menu|Toggle navigation|Show menu)$'
+        if ($menu -and !(Buscar $pagina ([Windows.Automation.ControlType]::Button) 'Developer mode')) { Acionar $menu }
+    }
     $dev = Esperar 'Developer mode' {
         $proc.Refresh()
         if (!$proc.MainWindowHandle) { return }
         $script:janela = [Windows.Automation.AutomationElement]::FromHandle($proc.MainWindowHandle)
         foreach ($c in $janela.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition)) {
-            if (($c.Current.Name -match '^Developer mode' -or $c.Current.AutomationId -in 'devMode','devModeToggle') -and $c.Current.IsEnabled) {
+            if (($c.Current.Name -match '^(Turn on |Enable )?Developer mode' -or $c.Current.AutomationId -in 'devMode','devModeToggle') -and $c.Current.IsEnabled) {
                 $v = $null
                 if ($c.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern,[ref]$v) -or $c.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$v)) { return $c }
             }
@@ -104,9 +109,14 @@ function InstalarExtensao {
             if ($filho) { return $filho }
         }
     }
-    $editar = Esperar 'campo pasta' { Buscar $seletor ([Windows.Automation.ControlType]::Edit) '^Folder' }
+    $editar = Esperar 'campo pasta' {
+        foreach ($campoPasta in $seletor.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition)) {
+            if ($campoPasta.Current.ControlType -ne [Windows.Automation.ControlType]::Edit -or !$campoPasta.Current.IsEnabled) { continue }
+            if ($campoPasta.Current.AutomationId -in '1148','1001' -or $campoPasta.Current.Name -match '^(Folder|File name)') { return $campoPasta }
+        }
+    }
     $editar.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue("$base\local\extensao")
-    Acionar (Esperar 'selecionar' { Buscar $seletor ([Windows.Automation.ControlType]::Button) '^Select Folder$|^OK$' })
+    Acionar (Esperar 'selecionar' { Buscar $seletor ([Windows.Automation.ControlType]::Button) '^Select Folder$|^Select$|^OK$' })
 }
 function ExecutarPacote($exe) {
     $p = Start-Process $exe -ArgumentList '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES' -Wait -PassThru
