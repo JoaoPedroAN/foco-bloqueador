@@ -16,11 +16,23 @@ public class InstanciaUnicaTestes
         {
             Assert.True(primeira.EhPrimeira);
 
-            using (var segunda = new InstanciaUnica(nome, () => { }))
+            bool? segundaEhPrimeira = null;
+            Exception? erroSegunda = null;
+            var threadSegunda = new Thread(() =>
             {
-                Assert.False(segunda.EhPrimeira);
-                Assert.True(reabriu.Wait(TimeSpan.FromSeconds(2)), "A segunda instância deveria acordar a primeira em até 2 s.");
-            }
+                try
+                {
+                    using var segunda = new InstanciaUnica(nome, () => { });
+                    segundaEhPrimeira = segunda.EhPrimeira;
+                }
+                catch (Exception e) { erroSegunda = e; }
+            })
+            { IsBackground = true };
+            threadSegunda.Start();
+            Assert.True(threadSegunda.Join(TimeSpan.FromSeconds(5)), "A segunda instância não terminou em até 5 s.");
+            Assert.Null(erroSegunda);
+            Assert.False(segundaEhPrimeira);
+            Assert.True(reabriu.Wait(TimeSpan.FromSeconds(5)), "A segunda instância deveria acordar a primeira em até 5 s.");
         }
         finally
         {

@@ -7,7 +7,8 @@ public sealed class InstanciaUnica : IDisposable
 {
     private Mutex? _mutex;
     private EventWaitHandle? _evento;
-    private RegisteredWaitHandle? _espera;
+    private ManualResetEvent? _parar;
+    private Thread? _thread;
     private int _descartado;
 
     public bool EhPrimeira { get; }
@@ -34,12 +35,22 @@ public sealed class InstanciaUnica : IDisposable
             try
             {
                 _evento = new EventWaitHandle(false, EventResetMode.AutoReset, nomeEvento);
-                _espera = ThreadPool.RegisterWaitForSingleObject(
-                    _evento,
-                    (_, _) => { if (Volatile.Read(ref _descartado) == 0) aoReabrir(); },
-                    null,
-                    -1,
-                    false);
+                _parar = new ManualResetEvent(false);
+                WaitHandle[] esperas = [_evento, _parar];
+                _thread = new Thread(() =>
+                {
+                    while (Volatile.Read(ref _descartado) == 0)
+                    {
+                        var idx = WaitHandle.WaitAny(esperas);
+                        if (idx == 0 && Volatile.Read(ref _descartado) == 0) aoReabrir();
+                        else if (idx == 1) break;
+                    }
+                })
+                {
+                    IsBackground = true,
+                    Name = "FocoInstanciaUnica"
+                };
+                _thread.Start();
             }
             catch
             {
@@ -66,10 +77,17 @@ public sealed class InstanciaUnica : IDisposable
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _descartado, 1) != 0) return;
-        _espera?.Unregister(null);
-        _espera = null;
-        _evento?.Dispose();
-        _evento = null;
+        _parar?.Set();
+        var thread = _thread;
+        _thread = null;
+        var encerrou = thread is null || thread == Thread.CurrentThread || thread.Join(TimeSpan.FromSeconds(1));
+        if (encerrou)
+        {
+            _evento?.Dispose();
+            _evento = null;
+            _parar?.Dispose();
+            _parar = null;
+        }
         if (EhPrimeira && _mutex is not null)
         {
             try { _mutex.ReleaseMutex(); }
