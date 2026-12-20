@@ -1,5 +1,12 @@
 # Checklist de conclusão do Foco Bloqueador para Android
 
+## Continuação 07–10 — sem integração
+
+- [ ] 07 Firefox: base e80e72a, suíte sem mudanças salvo filtro. Ideal: Example Domain livre antes e durante, tela Foco só ao abrir Instagram na sessão, retorno após o fim. Só barra identificada, nunca varredura de conteúdo. Manter asserções originais e capturar provas adicionais.
+- [ ] 08 Offline: observar recuperação e prazo no boot real, sem ampliar persistência ou contornar decisões do sistema.
+- [ ] 09 Samsung e Edge: buscar ambiente e pacotes completos compatíveis, verificar assinatura e registrar limites.
+- [ ] 10 Brave: isolar título externo do funcionamento real. Manter controle e falhas. Revisão independente pendente em cada ramo. A05, PROD e A07 suspensas. Somente Actions, sem dispositivos pessoais.
+
 ## Etapa 06 — manutenção e confiabilidade das evidências
 
 - [x] `android-manutencao-06` sobre c64eb25, apenas documentação após [base integral 9d37876](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50548975698). 533 JVM passaram, 1 ignorado, 21/21 instrumentados. A05, offline e quatro APKs vermelhos. Sem alterar o app ou as suspensões.
