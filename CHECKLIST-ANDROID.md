@@ -2,6 +2,8 @@
 
 ## Continuação 07–10 — sem integração
 
+- [x] 07 Base 962d8cb (50568120908) JVM 533/534, 1 ignorado, instrumentados 21/21. Falhas A05, offline, quatro APKs, rede e reabrir (sem prova.log). Firefox: tag não qualificada via descrição. RED: contrato separado dos IDs XML, inicialmente sem suporte.
+
 - [ ] 07 Firefox: base e80e72a, suíte sem mudanças salvo filtro. Ideal: Example Domain livre antes e durante, tela Foco só ao abrir Instagram na sessão, retorno após o fim. Só barra identificada, nunca varredura de conteúdo. Manter asserções originais e capturar provas adicionais.
 - [ ] 08 Offline: observar recuperação e prazo no boot real, sem ampliar persistência ou contornar decisões do sistema.
 - [ ] 09 Samsung e Edge: buscar ambiente e pacotes completos compatíveis, verificar assinatura e registrar limites.

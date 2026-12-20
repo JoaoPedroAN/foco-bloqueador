@@ -48,6 +48,21 @@ class VisitaNavegadorTeste {
         }
     }
 
+    @Test fun firefoxComposeSoAceitaDescricaoDaBarraConhecida() {
+        val pacote = "org.mozilla.firefox"
+        val tag = "ADDRESSBAR_URL_BOX"
+        assertFalse(Navegadores.barraCompose("com.brave.browser", tag))
+        assertFalse(Navegadores.barraCompose("$pacote.outro", tag))
+        assertFalse(Navegadores.barraCompose(pacote, "${tag}_EDIT"))
+        assertFalse(Navegadores.barraCompose(pacote, null))
+        assertTrue(Navegadores.barraCompose(pacote, tag))
+        decisor.aoMudarJanela(pacote)
+        assertFalse(decisor.deveBloquear(pacote, "example.com"))
+        assertTrue(decisor.deveBloquear(pacote, "instagram.com"))
+        mono.avancar(Duration.ofMinutes(1))
+        assertFalse(decisor.deveBloquear(pacote, "instagram.com"))
+    }
+
     @Test fun expirarEntreOrigemEDestinoLiberaTodos() {
         decisor.aoMudarJanela(navegadores.first())
         assertFalse(decisor.deveBloquear(navegadores.first(), "example.org"))

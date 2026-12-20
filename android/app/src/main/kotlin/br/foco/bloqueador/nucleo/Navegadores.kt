@@ -2,6 +2,8 @@ package br.foco.bloqueador.nucleo
 
 /** IDs da barra de endereço por pacote. Atualizar aqui se o navegador alterar a interface. */
 object Navegadores {
+    internal fun barraCompose(pacote: String?, id: String?): Boolean = false
+
     private val tabela = mapOf(
         "com.android.chrome" to listOf("url_bar"),
         "com.chrome.beta" to listOf("url_bar"),
