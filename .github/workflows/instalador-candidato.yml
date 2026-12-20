@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       perfis:
-        description: Testar também a extensão pessoal por UIA no pacote congelado 3b56dbb (requer artefato 50646404070)
+        description: Testar também a extensão pessoal por UIA no pacote congelado 7d776f9 (requer artefato 50650923855)
         type: boolean
         default: false
 permissions:
@@ -26,8 +26,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v5
         with:
-          name: pessoal-3b56dbb554109e3003e853acdae8fee4397e0986
-          run-id: 50646404070
+          name: pessoal-7d776f915c3d526ae892889245f32d9e5d200b7b
+          run-id: 50650923855
           github-token: ${{ github.token }}
       - name: Guardar referência antes do ensaio de perfil
         shell: powershell

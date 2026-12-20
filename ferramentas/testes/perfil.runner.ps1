@@ -4,7 +4,7 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
 . "$PSScriptRoot\..\pipe-dev.ps1"
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 $instalador = (Resolve-Path 'pacote\FocoPessoal.exe').Path
-if ((Get-FileHash $instalador).Hash -ne 'DCC683DD84DC2BD79181C80C519FDF5146C7CDD26C01622721B9137B4C17ED5E') { throw 'Pacote diferente do marco R6' }
+if ((Get-FileHash $instalador).Hash -ne 'A2665E3439D631232515B008A440C3668FA6E62B8A596E373B849F0B096A7378') { throw 'Pacote diferente do marco R6' }
 $base = "$env:ProgramFiles\FocoBloqueador"
 $ponte = "$base\local\Foco.PonteLocal.exe"
 $perfil = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N'))
@@ -142,23 +142,24 @@ public static class PastaFoco {
     }
     $seletor = [PastaFoco]::Seletor()
     if ([PastaFoco]::ProcessoSeletor([IntPtr]$janela.Current.NativeWindowHandle) -ne $dono) { throw 'Seletor mudou' }
-    # A janela aparece antes dos controles do shell. Usar o provedor UIA do
-    # processo correto em vez da representacao parcial exposta pelo navegador.
-    $dialogo = [Windows.Automation.AutomationElement]::FromHandle($seletor)
-    $campoPasta = Esperar 'campo nativo de pasta' {
-        foreach ($e in $dialogo.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition)) {
-            if ($e.Current.ProcessId -eq $dono -and $e.Current.IsEnabled -and $e.Current.ControlType -eq [Windows.Automation.ControlType]::Edit -and
-                ($e.Current.AutomationId -in '1001','1148' -or $e.Current.Name -match '^(Folder|File name)')) { return $e }
-        }
+    # O shell pode expor a caixa apenas como Pane. O atalho Alt+N e o
+    # caminho completo sao os mesmos usados por uma pessoa no seletor em ingles.
+    function TeclaSeletor($tecla) {
+        if ([PastaFoco]::Seletor() -ne $seletor -or [PastaFoco]::ProcessoSeletor([IntPtr]$janela.Current.NativeWindowHandle) -ne $dono) { throw 'Seletor mudou' }
+        [Windows.Forms.SendKeys]::SendWait($tecla)
+        Start-Sleep -Milliseconds 350
     }
-    $campoPasta.SetFocus()
-    $padrao = $campoPasta.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
-    $padrao.SetValue($pasta)
-    [void](Esperar 'caminho conferido' { $padrao.Current.Value -eq $pasta } 5)
-    $botao = Esperar 'botao de selecao' { Buscar $dialogo ([Windows.Automation.ControlType]::Button) '^Select Folder$|^Select$|^OK$' }
-    if ($botao.Current.ProcessId -ne $dono -or [PastaFoco]::ProcessoSeletor([IntPtr]$janela.Current.NativeWindowHandle) -ne $dono) { throw 'Seletor mudou' }
-    Acionar $botao
-    Write-Host 'Pasta confirmada pelo seletor'
+    $dialogo = [Windows.Automation.AutomationElement]::FromHandle($seletor)
+    [void](Esperar 'seletor pronto' {
+        $dialogo.FindFirst('Descendants',[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'Select Folder'))
+    })
+    TeclaSeletor '%n'
+    TeclaSeletor '^a'
+    # Somente no runner. Nunca ler a area de transferencia.
+    [Windows.Forms.Clipboard]::SetText($pasta)
+    try { TeclaSeletor '^v' } finally { [Windows.Forms.Clipboard]::Clear() }
+    TeclaSeletor '{ENTER}'
+    [void](Esperar 'seletor fechado' { [PastaFoco]::Seletor() -ne $seletor })
 }
 function ExecutarPacote($exe) {
     $p = Start-Process $exe -ArgumentList '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES' -Wait -PassThru
