@@ -137,7 +137,7 @@ class FocoAcessibilidade : AccessibilityService() {
             !no.isVisibleToUser || no.isPassword || no.isEditable || !controle.bloqueioAtivo) return false
         if (Navegadores.barraCompose(janela.pacote, no.viewIdResourceName)) {
             return no.className?.toString() == "android.view.View" &&
-                decisorDeUrl.deveBloquear(janela.pacote, no.contentDescription?.toString())
+                decisorDeUrl.deveBloquear(janela.pacote, Navegadores.enderecoFirefox(no.contentDescription?.toString()))
         }
         if (nivel >= 5 || (nivel > 0 && !no.viewIdResourceName.isNullOrEmpty())) return false
         // Firefox 162: quatro contêineres anônimos no primeiro ramo; endereço no índice 1.

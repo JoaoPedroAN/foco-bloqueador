@@ -2,6 +2,8 @@
 
 ## Continuação 07–10 — sem integração
 
+- [x] 07 RED c579045 (50573705470): 268 aprovados, falha única ao bloquear domínio com instrução. Remover apenas o sufixo medido em inglês; demais idiomas não comprovados. Manter a prova genérica de retorno e separar o resultado por tag.
+
 - [x] 07 57498cd (50572521520): teste de tag passou, tela Foco ausente. A descrição medida traz domínio seguido de `. Search or enter address`. Segunda regressão com busca e domínio livre na consulta; preservar parser geral.
 
 - [x] 07 e047932 (50571202586) JVM 535 aprovados, 1 ignorado. AVD Firefox confirmou `org.mozilla.firefox:id/composable_toolbar` → 0/0/0/0/1 → `ADDRESSBAR_URL_BOX`. Restringir busca ao caminho medido e ler apenas a descrição final. Verificar no AVD.

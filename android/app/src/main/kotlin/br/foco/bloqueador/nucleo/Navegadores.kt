@@ -5,7 +5,8 @@ object Navegadores {
     internal fun barraCompose(pacote: String?, id: String?): Boolean =
         pacote == "org.mozilla.firefox" && id == "ADDRESSBAR_URL_BOX"
 
-    internal fun enderecoFirefox(descricao: String?): String? = descricao
+    internal fun enderecoFirefox(descricao: String?): String? =
+        descricao?.trim()?.removeSuffix(". Search or enter address")
 
     private val tabela = mapOf(
         "com.android.chrome" to listOf("url_bar"),
