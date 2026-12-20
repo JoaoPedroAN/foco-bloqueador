@@ -1,8 +1,44 @@
 name: instalador-candidato
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      perfis:
+        description: Testar também a extensão pessoal por UIA no pacote congelado 3b56dbb (requer artefato 50646404070)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
+  perfil:
+    if: inputs.perfis
+    runs-on: windows-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [chrome, edge]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: pessoal-3b56dbb554109e3003e853acdae8fee4397e0986
+          run-id: 50646404070
+          github-token: ${{ github.token }}
+      - name: Guardar referência antes do ensaio de perfil
+        shell: powershell
+        run: ./ferramentas/conferir-producao.ps1 -RegistrarReferencia -Referencia "$env:RUNNER_TEMP/perfil.json"
+      - name: Carregar pela interface, fechar, reabrir e reconectar
+        shell: powershell
+        run: ./ferramentas/testes/perfil.runner.ps1 -Navegador ${{ matrix.navegador }}
+      - name: Conferir a remoção sem limpeza de emergência
+        if: always()
+        shell: powershell
+        run: ./ferramentas/conferir-producao.ps1 -SoConferir -Referencia "$env:RUNNER_TEMP/perfil.json"
   pessoal:
     runs-on: windows-latest
     timeout-minutes: 35

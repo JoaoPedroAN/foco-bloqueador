@@ -96,7 +96,11 @@ try {
     Exigir ($iss -notmatch '\[Registry\]|foco\.piloto|instalar-servico\.ps1') 'sem registro automático ou piloto'
     Exigir ($iss.Contains('PrepareToInstall') -and $iss.Contains('pessoal.ps1')) 'pré-verificação antes de copiar'
     Exigir ($iss.Contains("'ConferirRemocao'") -and $iss.Contains('usUninstall')) 'confirmar antes e depois do diálogo de remoção'
-    foreach ($ps in 'pessoal.ps1','testes\pessoal.runner.ps1') {
+    Exigir (Test-Path "$PSScriptRoot\perfil.runner.ps1") 'ensaio persistente ausente'
+    $perfil = Get-Content -Raw "$PSScriptRoot\perfil.runner.ps1"
+    Exigir ($perfil -notmatch '--load-extension|--disable-extensions|--remote-debugging|Preferences') 'sem injecao nem edicao direta'
+    Exigir ($perfil.Contains('github-hosted') -and $perfil.Contains('GITHUB_ACTIONS') -and $perfil.Contains('--user-data-dir')) 'apenas perfil descartavel'
+    foreach ($ps in 'pessoal.ps1','testes\pessoal.runner.ps1','testes\perfil.runner.ps1') {
         $erros = $null
         [void][Management.Automation.Language.Parser]::ParseFile("$PSScriptRoot\..\$ps",[ref]$null,[ref]$erros)
         Exigir (!$erros.Count) "sintaxe $ps $erros"

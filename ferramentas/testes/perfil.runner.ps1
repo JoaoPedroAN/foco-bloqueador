@@ -1,0 +1,113 @@
+param([Parameter(Mandatory)][ValidateSet('chrome','edge')]$Navegador)
+$ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$env:RUNNER_TEMP) { throw 'Exige runner descartavel' }
+. "$PSScriptRoot\..\pipe-dev.ps1"
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+$instalador = (Resolve-Path 'pacote\FocoPessoal.exe').Path
+if ((Get-FileHash $instalador).Hash -ne 'DCC683DD84DC2BD79181C80C519FDF5146C7CDD26C01622721B9137B4C17ED5E') { throw 'Pacote diferente do marco R6' }
+$base = "$env:ProgramFiles\FocoBloqueador"
+$ponte = "$base\local\Foco.PonteLocal.exe"
+$perfil = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N'))
+$browser = if ($Navegador -eq 'chrome') { "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" } else { "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" }
+if (!(Test-Path $browser) -or (Test-Path $perfil)) { throw 'Precondicao do perfil' }
+$campo = $Navegador + 'Recente'
+$outro = if ($Navegador -eq 'chrome') { 'edgeRecente' } else { 'chromeRecente' }
+function Esperar($fase,[scriptblock]$obter,$seg=25) {
+    $t = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        try { $r = & $obter; if ($r) { Write-Host "Confirmado: $fase"; return $r } }
+        catch [Windows.Automation.ElementNotAvailableException] { }
+        Start-Sleep -Milliseconds 500
+    } while ($t.Elapsed.TotalSeconds -lt $seg)
+    throw "Sem prova: $fase"
+}
+function Contato([bool]$valor) {
+    [void](Esperar "contato $valor" {
+        $s = (Invoke-FocoDev @{cmd='status'} -Candidato).status
+        if ($s.$outro -ne $false) { throw 'Contato no navegador errado' }
+        $s.$campo -eq $valor
+    } 40)
+}
+function Ponte($op) {
+    & $ponte $op $Navegador --silencioso
+    if ($LASTEXITCODE) { throw "Ponte $op" }
+}
+function Abrir {
+    $script:proc = Start-Process $browser -ArgumentList "--user-data-dir=`"$perfil`" --no-first-run --no-default-browser-check --disable-background-mode --force-renderer-accessibility $($Navegador)://extensions/" -PassThru
+    $script:janela = Esperar 'janela do perfil' {
+        $proc.Refresh()
+        if ($proc.MainWindowHandle -ne 0) { [Windows.Automation.AutomationElement]::FromHandle($proc.MainWindowHandle) }
+    }
+    if ($janela.Current.ProcessId -ne $proc.Id) { throw 'PID divergente' }
+}
+function Fechar {
+    $proc.Refresh()
+    if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(20000)) { throw 'Sem saida normal do navegador' }
+    Contato $false
+}
+function Buscar($raiz,$tipo,$nome) {
+    $cond = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty,$tipo)
+    foreach ($e in $raiz.FindAll('Descendants',$cond)) {
+        if ($e.Current.Name -match $nome -and $e.Current.IsEnabled -and !$e.Current.IsOffscreen) { return $e }
+    }
+}
+function Acionar($e) {
+    $v = $null
+    if ($e.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$v)) { $v.Invoke(); return }
+    if ($e.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern,[ref]$v)) { $v.Toggle(); return }
+    throw 'Controle sem acao acessivel'
+}
+function ClicarBotao($nome) {
+    Acionar (Esperar $nome { Buscar $janela ([Windows.Automation.ControlType]::Button) $nome })
+}
+function InstalarExtensao {
+    $dev = Esperar 'Developer mode' {
+        foreach ($tipo in 'CheckBox','Button','Custom') {
+            $c = Buscar $janela ([Windows.Automation.ControlType]::$tipo) '^Developer mode'
+            if ($c) { return $c }
+        }
+    }
+    Acionar $dev
+    ClicarBotao '^Load unpacked'
+    $seletor = Esperar 'seletor de pasta' {
+        $cond = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty,$proc.Id)
+        foreach ($w in [Windows.Automation.AutomationElement]::RootElement.FindAll('Children',$cond)) {
+            if ($w.Current.ClassName -eq '#32770') { return $w }
+            $filho = Buscar $w ([Windows.Automation.ControlType]::Window) 'Select.*(folder|directory)|Browse For Folder'
+            if ($filho) { return $filho }
+        }
+    }
+    $editar = Esperar 'campo pasta' { Buscar $seletor ([Windows.Automation.ControlType]::Edit) '^Folder' }
+    $editar.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue("$base\local\extensao")
+    Acionar (Esperar 'selecionar' { Buscar $seletor ([Windows.Automation.ControlType]::Button) '^Select Folder$|^OK$' })
+}
+function ExecutarPacote($exe) {
+    $p = Start-Process $exe -ArgumentList '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES' -Wait -PassThru
+    if ($p.ExitCode) { throw "Inno $($p.ExitCode)" }
+}
+ExecutarPacote $instalador
+try {
+    Contato $false
+    Ponte --registrar
+    Abrir
+    InstalarExtensao
+    Contato $true
+    Fechar
+    Abrir
+    Contato $true
+    Write-Host 'Persistencia confirmada'
+    Fechar
+    Ponte --retirar
+    Abrir
+    Start-Sleep -Seconds 18
+    Contato $false
+    Ponte --registrar
+    Contato $true
+    Fechar
+    Write-Host 'Reconexao confirmada'
+} finally {
+    if ($proc -and !$proc.HasExited) { [void]$proc.CloseMainWindow(); [void]$proc.WaitForExit(10000) }
+    & $ponte --conferir $Navegador --silencioso
+    if ($LASTEXITCODE -eq 0) { Ponte --retirar }
+    ExecutarPacote "$base\unins000.exe"
+}
