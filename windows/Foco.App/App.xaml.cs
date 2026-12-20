@@ -1,5 +1,6 @@
 ﻿using System.Threading;
 using System.Windows;
+using System.Diagnostics;
 using System.Windows.Threading;
 using Foco.Nucleo;
 
@@ -27,11 +28,19 @@ public partial class App : Application
 
         _vm = new PrincipalViewModel(ClienteServico.Para(cfg), new RelogioMonotonicoReal(), Limites.Atual, () => DateTimeOffset.UtcNow);
         _janela = new JanelaPrincipal(_vm);
+        MainWindow = _janela;
         _aviso = new JanelaAviso(_vm.Aviso);
         _vm.Aviso.AoNotificar += _ => Dispatcher.Invoke(() => _aviso?.Exibir());
         _bandeja = new Bandeja();
         _bandeja.AoAbrir += AbrirJanela;
         _bandeja.AoSair += Sair;
+        _vm.Status.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName != nameof(StatusViewModel.AlertaExtensoes)) return;
+            var mensagem = _vm.Status.AlertaExtensoes;
+            RegistrarErro(mensagem.Length == 0 ? "aviso de extensão encerrado" : mensagem, null);
+            if (mensagem.Length > 0) _bandeja.Avisar(mensagem);
+        };
         _janela.Show();
 
         _ = Consultar();
@@ -61,9 +70,35 @@ public partial class App : Application
     {
         if (_consultando || _vm is null) return;
         _consultando = true;
-        try { await _vm.AtualizarAsync(); }
+        try
+        {
+            await _vm.AtualizarAsync();
+            if (_vm.Status.SessaoAtiva && !_vm.Status.AguardandoLimpeza)
+            {
+                var (chrome, edge) = await Task.Run(() => (JanelaAberta("chrome"), JanelaAberta("msedge")));
+                _vm.Status.VerificarExtensoes(chrome, edge);
+            }
+        }
         catch (Exception) { /* a tela já mostra "serviço indisponível"; a próxima consulta tenta de novo */ }
         finally { _consultando = false; }
+    }
+
+    // Somente janelas visíveis nesta sessão. Não lê abas, URLs nem títulos.
+    private static bool JanelaAberta(string nome)
+    {
+        using var app = Process.GetCurrentProcess();
+        var processos = Process.GetProcessesByName(nome);
+        try
+        {
+            foreach (var p in processos)
+            {
+                try { if (p.SessionId == app.SessionId && p.MainWindowHandle != IntPtr.Zero) return true; }
+                catch (InvalidOperationException) { } // saiu durante a consulta
+                catch (System.ComponentModel.Win32Exception) { }
+            }
+            return false;
+        }
+        finally { foreach (var p in processos) p.Dispose(); }
     }
 
     private void AbrirJanela()

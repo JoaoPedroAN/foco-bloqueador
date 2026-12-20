@@ -2,8 +2,8 @@
 [Setup]
 AppId=FocoBloqueador
 AppName=Foco Bloqueador pessoal
-AppVersion=1.0.0-rc8
-VersionInfoVersion=1.0.0.8
+AppVersion=1.0.0-rc9
+VersionInfoVersion=1.0.0.9
 SetupIconFile=..\windows\Foco.App\foco.ico
 DefaultDirName={autopf}\FocoBloqueador
 DisableDirPage=yes
@@ -133,8 +133,15 @@ function Remocao(Acao: String): Boolean;
 var Codigo: Integer;
 begin
   Codigo := Auxiliar(ExpandConstant('{app}'), Acao);
+  while (Codigo = 7) and (Acao = 'ConferirRemocao') and not UninstallSilent() do begin
+    if MsgBox('Feche o Foco pelo ícone ao lado do relógio. Clique com o botão direito e escolha “Fechar este programa”. Se a ponte continuar aberta, salve seu trabalho e feche o navegador. Clique em Repetir para verificar novamente.', mbInformation, MB_RETRYCANCEL) <> IDRETRY then begin
+      Result := False;
+      Exit;
+    end;
+    Codigo := Auxiliar(ExpandConstant('{app}'), Acao);
+  end;
   Result := Codigo = 0;
-  if not Result then SuppressibleMsgBox(Format('Remoção não confirmada (%d). 5: sessão, agenda ou serviço indisponível. 6: desconecte a ponte. 7: feche o aplicativo. Em caso de dúvida, preserve os arquivos e consulte a ajuda offline.', [Codigo]), mbError, MB_OK, IDOK);
+  if not Result then SuppressibleMsgBox(Format('Remoção não confirmada (%d). 5: aguarde o fim da sessão e da limpeza, confira horários futuros e alterações pendentes na agenda e verifique o serviço. 6: desconecte a ponte. 7: feche o aplicativo pela bandeja. Em caso de dúvida, preserve os arquivos e consulte a ajuda offline.', [Codigo]), mbError, MB_OK, IDOK);
 end;
 
 function InitializeUninstall(): Boolean;

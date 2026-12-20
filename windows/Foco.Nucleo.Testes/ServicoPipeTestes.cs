@@ -29,6 +29,23 @@ public class ServicoPipeTestes : IDisposable
     private static JsonElement Ler(string json) => JsonDocument.Parse(json).RootElement.Clone();
 
     [Fact]
+    public void Remocao_ReducaoEmEsperaMesmoSemProximaJanela()
+    {
+        JsonElement Estado() => Ler(_proc.Executar("""{"cmd":"status"}""")).GetProperty("status");
+        Assert.False(Estado().GetProperty("agendaPendente").GetBoolean());
+        var dia = ((int)DateTime.Now.DayOfWeek + 2) % 7 + 1;
+        Assert.Null(_motor.AlterarAgenda([new([dia], "10:00", "11:00", true)]));
+        Assert.Null(_motor.AlterarAgenda([]));
+        var s = Estado();
+        Assert.False(s.GetProperty("ativa").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, s.GetProperty("proxima").ValueKind);
+        Assert.True(s.GetProperty("agendaPendente").GetBoolean());
+        Assert.Null(_motor.AlterarAgenda(null));
+        Assert.False(Estado().GetProperty("agendaPendente").GetBoolean());
+        Assert.Equal(JsonValueKind.String, Estado().GetProperty("proxima").ValueKind);
+    }
+
+    [Fact]
     public void R6_ContatoDaExtensaoExpiraSemDependerDoRelogioCivil()
     {
         var tempo = new MonotonicoFalso(TimeSpan.Zero);

@@ -65,6 +65,76 @@ public class InterfaceViewModelsTestes
     }
 
     private StatusViewModel NovoStatus() => new(_c, _mono, UtcMenos3);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Extensoes_AlertaSomenteDuranteFalhaPersistente(bool agenda)
+    {
+        var s = NovoStatus();
+        var mudancas = 0;
+        s.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(s.AlertaExtensoes)) mudancas++; };
+        _c.Status = new(true, 300, T0.AddMinutes(5), false, false, SoAgenda: agenda);
+        await s.AtualizarAsync();
+        s.VerificarExtensoes(true, false);
+        _mono.Avancar(TimeSpan.FromSeconds(14));
+        s.VerificarExtensoes(true, false);
+        Assert.Empty(s.AlertaExtensoes);
+        _mono.Avancar(TimeSpan.FromSeconds(1));
+        s.VerificarExtensoes(true, false);
+        s.VerificarExtensoes(true, true);
+        Assert.Equal(1, mudancas);
+        Assert.Contains("Chrome", s.AlertaExtensoes);
+        Assert.DoesNotContain("Edge", s.AlertaExtensoes);
+        Assert.Equal("!", TextoBandeja.De(s).Texto);
+        Assert.Equal(agenda, s.PodeIniciar);
+        _mono.Avancar(TimeSpan.FromSeconds(15));
+        s.VerificarExtensoes(true, true);
+        Assert.Contains("Chrome e Edge", s.AlertaExtensoes);
+        _c.Status = _c.Status with { ChromeRecente = true };
+        await s.AtualizarAsync();
+        s.VerificarExtensoes(true, true);
+        Assert.StartsWith("Edge", s.AlertaExtensoes);
+        s.VerificarExtensoes(true, false);
+        Assert.Empty(s.AlertaExtensoes);
+        Assert.NotEqual("!", TextoBandeja.De(s).Texto);
+        s.VerificarExtensoes(false, true);
+        _mono.Avancar(TimeSpan.FromSeconds(15));
+        s.VerificarExtensoes(false, true);
+        Assert.NotEmpty(s.AlertaExtensoes);
+        _c.Status = new(false, 0, null, false, false);
+        await s.AtualizarAsync();
+        _mono.Avancar(TimeSpan.FromMinutes(1));
+        s.VerificarExtensoes(true, true);
+        Assert.Empty(s.AlertaExtensoes);
+        Assert.True(s.PodeIniciar);
+    }
+
+    [Fact]
+    public async Task Extensoes_ReconexaoBreveReiniciaEsperaEFalhaDoServicoTemPrioridade()
+    {
+        var s = NovoStatus();
+        _c.Status = new(true, 200, T0.AddMinutes(5), false, false);
+        await s.AtualizarAsync();
+        s.VerificarExtensoes(false, true);
+        _mono.Avancar(TimeSpan.FromSeconds(13));
+        _c.Status = _c.Status with { EdgeRecente = true };
+        await s.AtualizarAsync();
+        s.VerificarExtensoes(false, true);
+        _mono.Avancar(TimeSpan.FromSeconds(16));
+        _c.Status = _c.Status with { EdgeRecente = false, DnsIncompleto = true };
+        await s.AtualizarAsync();
+        s.VerificarExtensoes(false, true);
+        Assert.Empty(s.AlertaExtensoes);
+        _mono.Avancar(TimeSpan.FromSeconds(15));
+        s.VerificarExtensoes(false, true);
+        Assert.Contains("Edge", s.AlertaExtensoes);
+        Assert.Contains("proteção incompleta", TextoBandeja.De(s).Dica);
+        _c.FalhaDeConexao = new ServicoIndisponivelException("sem cano");
+        await s.AtualizarAsync();
+        Assert.Empty(s.AlertaExtensoes);
+        Assert.Contains("indisponível", TextoBandeja.De(s).Dica);
+    }
     private InicioViewModel NovoInicio(StatusViewModel s, Limites? l = null) => new(_c, s, l ?? Limites.Producao, () => T0, UtcMenos3);
 
     // ---- W06, tarefa 1 e "teste que prova" ----

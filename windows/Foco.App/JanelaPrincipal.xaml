@@ -553,6 +553,22 @@
                                    TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource CorAviso}"/>
                     </Border>
 
+                    <Border Background="{DynamicResource CorAvisoFundo}" BorderBrush="{DynamicResource CorBordaAviso}"
+                            BorderThickness="1" CornerRadius="14" Padding="12,8" Margin="0,0,0,8">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Status.AlertaExtensoes}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock AutomationProperties.AutomationId="AlertaExtensoes"
+                                   Text="{Binding Status.AlertaExtensoes}" TextWrapping="Wrap"
+                                   FontSize="13" Foreground="{DynamicResource CorAviso}"/>
+                    </Border>
+
                     <!-- Indicador de extensões (escondido quando sessão está ativa, pois já aparece no mini-card da sessão) -->
                     <Border Background="{DynamicResource CorCard}" BorderBrush="{DynamicResource CorBorda}"
                             BorderThickness="1" CornerRadius="14" Padding="12,8" Margin="0,0,0,6">

@@ -59,7 +59,7 @@ try {
     [IO.File]::WriteAllBytes($arquivo,[Text.Encoding]::Unicode.GetBytes('127.0.0.1 x'))
     Exigir (!(Test-FocoHosts $arquivo)) 'UTF-16 sem BOM'
 
-    $estado = @{ativa=$false;soAgenda=$false;corrompida=$false;dnsIncompleto=$false;pendencias='';proxima=$null;restanteSegundos=0}
+    $estado = @{ativa=$false;soAgenda=$false;agendaPendente=$false;corrompida=$false;dnsIncompleto=$false;pendencias='';proxima=$null;restanteSegundos=0}
     Exigir (Test-FocoLivre ([pscustomobject]$estado)) 'livre'
     foreach ($campo in @($estado.Keys)) {
         $invalido = $estado.Clone()

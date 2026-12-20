@@ -20,10 +20,17 @@ public sealed class Bandeja : IDisposable
         menu.Items.Add(TextoBandeja.ItensDoMenu[1], null, (_, _) => AoSair?.Invoke());
         _icone.ContextMenuStrip = menu;
         _icone.DoubleClick += (_, _) => AoAbrir?.Invoke();
+        _icone.BalloonTipClicked += (_, _) => AoAbrir?.Invoke();
         Atualizar(null);
     }
 
     public int Redesenhos { get; private set; }
+
+    public void Avisar(string mensagem)
+    {
+        if (!_liberado)
+            _icone.ShowBalloonTip(8000, "Foco pessoal", mensagem, System.Windows.Forms.ToolTipIcon.Warning);
+    }
 
     public void Atualizar(StatusViewModel? s) =>
         Atualizar(s is null ? new TextoBandeja("F", "Foco: sem sessão", false) : TextoBandeja.De(s));

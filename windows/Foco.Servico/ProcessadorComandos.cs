@@ -36,6 +36,7 @@ public sealed class ProcessadorComandos
     {
         ["ativa"] = s.Ativa,
         ["soAgenda"] = s.SoAgenda,
+        ["agendaPendente"] = s.AgendaPendente,
         ["proxima"] = s.Proxima?.ToString("o"),
         ["restanteSegundos"] = Math.Round(s.RestanteSegundos, 1),
         ["fimUtc"] = s.FimUtc?.ToString("o"),

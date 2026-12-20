@@ -19,6 +19,11 @@ public readonly record struct TextoBandeja(string Texto, string Dica, bool Sessa
         else { texto = "F"; dica = "Foco: sem sessão"; }
         if (s.ServicoDisponivel && s.Proxima.Length > 0)
             dica = (s.SessaoAtiva ? $"Foco: {s.RestanteTexto}" : "Foco") + " · " + s.Proxima;
+        if (s.AlertaExtensoes.Length > 0)
+        {
+            texto = "!";
+            dica = "Foco · extensão sem contato · abra para conferir";
+        }
         if (s.ServicoDisponivel && s.Aviso.Length > 0)
         {
             texto = "!";

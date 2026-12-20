@@ -4,7 +4,7 @@ using Foco.Servico.Dns;
 
 namespace Foco.Servico;
 
-public sealed record StatusServico(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida, bool SoAgenda = false, DateTimeOffset? Proxima = null, AvisoBloqueioApp? UltimoBloqueioApp = null, bool DnsIncompleto = false, string Pendencias = "");
+public sealed record StatusServico(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida, bool SoAgenda = false, DateTimeOffset? Proxima = null, AvisoBloqueioApp? UltimoBloqueioApp = null, bool DnsIncompleto = false, string Pendencias = "", bool AgendaPendente = false);
 public sealed record RespostaIniciar(bool Aceita, string? Motivo, StatusServico Status);
 
 /// <summary>
@@ -158,14 +158,16 @@ public sealed class MotorServico
         if (_avisoApp.Length > 0 && BloqueioAtivo()) pendencias += " " + _avisoApp;
         var manual = SessaoAtiva() ? _sessao!.TempoRestante : CorrompidaAtiva() ? SaldoCorrompido() : TimeSpan.Zero;
         var situacao = r.Agenda.Consultar(r.UltimaHora, TimeZoneInfo.Local, manual);
+        // A redução pode entrar em vigor antes da próxima janela e eliminá-la.
+        var espera = r.Agenda.Pendente != null;
         if (situacao.Ativa && r.Agenda.Horarios.Length > 0)
             return new(true, (situacao.Fim - r.UltimaHora)?.TotalSeconds ?? 0, situacao.Fim?.ToUniversalTime(),
-                _sessao?.Provisoria == true, CorrompidaAtiva(), manual == TimeSpan.Zero, situacao.Proxima, _ultimoBloqueioApp, incompleto, pendencias);
+                _sessao?.Provisoria == true, CorrompidaAtiva(), manual == TimeSpan.Zero, situacao.Proxima, _ultimoBloqueioApp, incompleto, pendencias, espera);
         if (SessaoAtiva())
-            return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false, false, null, _ultimoBloqueioApp, incompleto, pendencias);
+            return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false, false, null, _ultimoBloqueioApp, incompleto, pendencias, espera);
         if (CorrompidaAtiva())
-            return new(true, SaldoCorrompido().TotalSeconds, _corrompidaAte, false, true, false, null, _ultimoBloqueioApp, incompleto, pendencias);
-        return new(false, 0, _sessao?.FimUtc, false, false, false, situacao.Proxima, _ultimoBloqueioApp, incompleto, pendencias);
+            return new(true, SaldoCorrompido().TotalSeconds, _corrompidaAte, false, true, false, null, _ultimoBloqueioApp, incompleto, pendencias, espera);
+        return new(false, 0, _sessao?.FimUtc, false, false, false, situacao.Proxima, _ultimoBloqueioApp, incompleto, pendencias, espera);
     }
 
     public StatusServico Status()

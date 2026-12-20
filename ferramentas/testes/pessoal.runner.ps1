@@ -49,6 +49,11 @@ foreach ($etapa in 'Dados','Comum','Identidade','Servico','Recuperacao','Inicio'
     Registrar "Reversão confirmada: $etapa"
 }
 Pacote $instalar instalar
+$app = Start-Process "$raiz\app\Foco.App.exe" -PassThru
+if (!$app.WaitForInputIdle(20000)) { throw 'Aplicativo sem resposta' }
+Pacote $remover aplicativo 'ConferirRemocao retorno 7'
+$app.Refresh()
+if (!$app.CloseMainWindow() -or !$app.WaitForExit(15000)) { throw 'Aplicativo não encerrou normalmente' }
 if ((Estado).ativa -ne $false -or !(Test-Path "$menu\Conectar Chrome.lnk") -or !(Test-Path "$menu\Desconectar Edge.lnk")) { throw 'Instalação incompleta' }
 foreach ($n in 'chrome','edge') {
     Ponte --conferir $n 1

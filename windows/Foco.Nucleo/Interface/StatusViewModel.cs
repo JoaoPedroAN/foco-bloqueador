@@ -16,6 +16,10 @@ public sealed class StatusViewModel : Observavel
     private TimeSpan _restante;
     private bool _provisoria;
     private bool _dnsIncompleto;
+    private bool _chromeRecente, _edgeRecente;
+    private TimeSpan? _semChrome, _semEdge;
+    private string _alertaExtensoes = "";
+    public string AlertaExtensoes { get => _alertaExtensoes; private set => Definir(ref _alertaExtensoes, value); }
 
     public StatusViewModel(IClienteServico cliente, IRelogioMonotonico monotonico, TimeZoneInfo? fuso = null)
     {
@@ -52,6 +56,7 @@ public sealed class StatusViewModel : Observavel
             Notificar(nameof(Proxima)); Notificar(nameof(SoAgenda));
             Notificar(nameof(BloqueioAteTexto)); Notificar(nameof(UltimoBloqueioApp));
             Provisoria = s.Provisoria;
+            (_chromeRecente, _edgeRecente) = (s.ChromeRecente, s.EdgeRecente);
             static string Ponte(bool recente) => recente ? "contato recente" : "sem contato";
             Extensoes = $"Ponte (últimos 15 s): Chrome · {Ponte(s.ChromeRecente)}   |   Edge · {Ponte(s.EdgeRecente)}";
             Notificar(nameof(Extensoes));
@@ -72,6 +77,7 @@ public sealed class StatusViewModel : Observavel
                 Estado = EstadoServico.SemSessao;
             }
             AtualizarFim();
+            if (!SessaoAtiva || AguardandoLimpeza) VerificarExtensoes(false, false);
             MensagemIndisponivel = "";
         }
         catch (ServidorDoPipeInvalidoException)
@@ -86,6 +92,7 @@ public sealed class StatusViewModel : Observavel
 
     private void Indisponivel(string mensagem)
     {
+        VerificarExtensoes(false, false);
         // Uma perda de conexão não confirma o fim da recuperação.
         MensagemIndisponivel = mensagem;
         Extensoes = "Extensões: serviço indisponível para confirmar a conexão.";
@@ -95,6 +102,29 @@ public sealed class StatusViewModel : Observavel
         Notificar(nameof(Extensoes)); Notificar(nameof(SoAgenda)); Notificar(nameof(Proxima));
         Estado = EstadoServico.Indisponivel;
         Notificar(nameof(PodeIniciar));
+    }
+
+    // O serviço já considera os últimos 15 s. A tolerância adicional evita
+    // alertas durante a abertura de um navegador ou uma reconexão breve.
+    public void VerificarExtensoes(bool chromeAberto, bool edgeAberto)
+    {
+        var agora = _mono.Agora;
+        bool Falta(bool aberto, bool recente, ref TimeSpan? desde)
+        {
+            if (!SessaoAtiva || AguardandoLimpeza || !aberto || recente)
+            {
+                desde = null;
+                return false;
+            }
+            desde ??= agora;
+            return agora - desde.Value >= TimeSpan.FromSeconds(15);
+        }
+        var chrome = Falta(chromeAberto, _chromeRecente, ref _semChrome);
+        var edge = Falta(edgeAberto, _edgeRecente, ref _semEdge);
+        var nomes = chrome && edge ? "Chrome e Edge" : chrome ? "Chrome" : "Edge";
+        AlertaExtensoes = chrome || edge
+            ? $"{nomes} sem contato com a extensão. Confira se o Foco pessoal está ativo e se a ponte está conectada pelo menu Iniciar."
+            : "";
     }
 
     private void AtualizarFim()

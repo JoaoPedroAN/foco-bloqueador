@@ -10,7 +10,7 @@ function Test-FocoHosts([string]$Arquivo) {
 }
 
 function Test-FocoLivre($Estado) {
-    foreach ($campo in 'ativa','soAgenda','corrompida','dnsIncompleto') {
+    foreach ($campo in 'ativa','soAgenda','agendaPendente','corrompida','dnsIncompleto') {
         if ($Estado.$campo -isnot [bool] -or $Estado.$campo) { return $false }
     }
     return $Estado.pendencias -is [string] -and !$Estado.pendencias -and

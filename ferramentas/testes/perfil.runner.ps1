@@ -210,7 +210,17 @@ function ExecutarPacote($exe) {
     $p = Start-Process $exe -ArgumentList '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES' -Wait -PassThru
     if ($p.ExitCode) { throw "Inno $($p.ExitCode)" }
 }
+function AlertaVisivel {
+    $app.Refresh()
+    if ($app.HasExited -or $app.MainWindowHandle -eq 0) { throw 'Janela do Foco indisponivel' }
+    $ui = [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+    $cond = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty,'AlertaExtensoes')
+    $aviso = $ui.FindFirst('Descendants',$cond)
+    return ($aviso -and !$aviso.Current.IsOffscreen -and $aviso.Current.Name -match $Navegador)
+}
 ExecutarPacote $instalador
+$app = $null
+$sessao = $null
 try {
     Contato $false
     Ponte --registrar
@@ -226,13 +236,41 @@ try {
     Abrir
     Start-Sleep -Seconds 18
     Contato $false
+    $sessao = (Invoke-FocoDev @{cmd='iniciar-sessao';segundos=300} -Candidato).status
+    if (!$sessao.ativa) { throw 'Sessao ausente' }
+    $app = Start-Process "$base\app\Foco.App.exe" -PassThru
+    [void](Esperar 'janela do Foco' { $app.Refresh(); $app.MainWindowHandle -ne 0 })
+    [void](Esperar 'aviso na tela do Foco' { AlertaVisivel } 45)
     Ponte --registrar
     Contato $true
+    [void](Esperar 'aviso encerrado com o navegador aberto' { !(AlertaVisivel) })
+    $proc.Refresh()
+    if ($proc.MainWindowHandle -eq 0 -or $proc.MainWindowHandle -ne $janela.Current.NativeWindowHandle) { throw 'Janela do navegador alterada' }
+    if (!$app.CloseMainWindow()) { throw 'Nao solicitou bandeja' }
+    [void](Esperar 'Foco na bandeja' { $app.Refresh(); !$app.HasExited -and $app.MainWindowHandle -eq 0 })
     Fechar
     Write-Host 'Reconexao confirmada'
 } finally {
     if ($proc -and !$proc.HasExited) { [void]$proc.CloseMainWindow(); [void]$proc.WaitForExit(10000) }
     & $ponte --conferir $Navegador --silencioso
     if ($LASTEXITCODE -eq 0) { Ponte --retirar }
+    if ($sessao) {
+        [void](Esperar 'fim da sessao e limpeza' {
+            $s = (Invoke-FocoDev @{cmd='status'} -Candidato).status
+            !$s.ativa -and !$s.pendencias -and !$s.dnsIncompleto
+        } 320)
+    }
+    if ($app -and $app.HasExited) { throw 'Foco encerrou na bandeja' }
+    if ($app) {
+        $app.Refresh()
+        if ($app.MainWindowHandle -eq 0) {
+            $segunda = Start-Process "$base\app\Foco.App.exe" -PassThru
+            if (!$segunda.WaitForExit(15000)) { throw 'Instancia duplicada' }
+        }
+        [void](Esperar 'mesma instancia reaberta' { $app.Refresh(); $app.MainWindowHandle -ne 0 })
+        Start-Sleep -Seconds 3
+        if (!$app.CloseMainWindow() -or !$app.WaitForExit(15000)) { throw 'Foco nao encerrou apos a sessao' }
+        Write-Host 'Fechamento normal fora da sessao confirmado'
+    }
     ExecutarPacote "$base\unins000.exe"
 }

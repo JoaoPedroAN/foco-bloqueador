@@ -13,7 +13,7 @@ jobs:
     needs: pessoal
     if: inputs.perfis
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     permissions:
       contents: read
     strategy:
@@ -30,7 +30,7 @@ jobs:
       - name: Guardar referência antes do ensaio de perfil
         shell: powershell
         run: ./ferramentas/conferir-producao.ps1 -RegistrarReferencia -Referencia "$env:RUNNER_TEMP/perfil.json"
-      - name: Carregar pela interface, fechar, reabrir e reconectar
+      - name: Testar extensão, alerta, reconexão e bandeja durante uma sessão
         shell: powershell
         run: ./ferramentas/testes/perfil.runner.ps1 -Navegador ${{ matrix.navegador }}
       - name: Conferir a remoção sem limpeza de emergência
