@@ -19,6 +19,16 @@ function Esperar($fase,[scriptblock]$obter,$seg=25) {
         catch [Windows.Automation.ElementNotAvailableException] { }
         Start-Sleep -Milliseconds 500
     } while ($t.Elapsed.TotalSeconds -lt $seg)
+    if ($janela -and $proc -and !$proc.HasExited) {
+        $proc.Refresh()
+        Write-Host "Mesma janela=$($proc.MainWindowHandle -eq $janela.Current.NativeWindowHandle)"
+        foreach ($e in $janela.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition)) {
+            $nome = $e.Current.Name
+            if ($nome -match '^(Developer mode|Load unpacked|Extensions|Select Folder|Folder|Search extensions|Foco pessoal|Not now|Got it|No thanks|Skip|Continue without signing in|Manage extensions|Close)$' -or $e.Current.AutomationId -in 'devMode','devModeToggle','loadUnpacked','1148') {
+                Write-Host "UIA tipo=$($e.Current.ControlType.ProgrammaticName) dev=$($nome -match 'Developer') carregar=$($nome -match 'Load unpacked') oculto=$($e.Current.IsOffscreen) ativo=$($e.Current.IsEnabled)"
+            }
+        }
+    }
     throw "Sem prova: $fase"
 }
 function Contato([bool]$valor) {
@@ -33,7 +43,7 @@ function Ponte($op) {
     if ($LASTEXITCODE) { throw "Ponte $op" }
 }
 function Abrir {
-    $script:proc = Start-Process $browser -ArgumentList "--user-data-dir=`"$perfil`" --no-first-run --no-default-browser-check --disable-background-mode --force-renderer-accessibility $($Navegador)://extensions/" -PassThru
+    $script:proc = Start-Process $browser -ArgumentList "--user-data-dir=`"$perfil`" --lang=en-US --no-first-run --no-default-browser-check --disable-background-mode --force-renderer-accessibility $($Navegador)://extensions/" -PassThru
     $script:janela = Esperar 'janela do perfil' {
         $proc.Refresh()
         if ($proc.MainWindowHandle -ne 0) { [Windows.Automation.AutomationElement]::FromHandle($proc.MainWindowHandle) }
@@ -62,9 +72,14 @@ function ClicarBotao($nome) {
 }
 function InstalarExtensao {
     $dev = Esperar 'Developer mode' {
-        foreach ($tipo in 'CheckBox','Button','Custom') {
-            $c = Buscar $janela ([Windows.Automation.ControlType]::$tipo) '^Developer mode'
-            if ($c) { return $c }
+        $proc.Refresh()
+        if (!$proc.MainWindowHandle) { return }
+        $script:janela = [Windows.Automation.AutomationElement]::FromHandle($proc.MainWindowHandle)
+        foreach ($c in $janela.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition)) {
+            if (($c.Current.Name -match '^Developer mode' -or $c.Current.AutomationId -in 'devMode','devModeToggle') -and $c.Current.IsEnabled) {
+                $v = $null
+                if ($c.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern,[ref]$v) -or $c.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$v)) { return $c }
+            }
         }
     }
     Acionar $dev
