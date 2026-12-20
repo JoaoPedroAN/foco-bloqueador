@@ -45,6 +45,25 @@ public partial class ServicoSistemaTestes
     [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetForegroundWindow")]
     private static extern bool TrazerParaFrente(IntPtr janela);
 
+    private sealed class ObservacaoLoja : IDisposable
+    {
+        private readonly List<AutomationElement> _janelas = [];
+        private int _eventos;
+        public int Eventos => Volatile.Read(ref _eventos);
+        private void Mudou(object sender, StructureChangedEventArgs args) => Interlocked.Increment(ref _eventos);
+        public void Acompanhar(AutomationElement janela)
+        {
+            Automation.AddStructureChangedEventHandler(janela, TreeScope.Subtree, Mudou);
+            _janelas.Add(janela);
+        }
+        public void Dispose()
+        {
+            foreach (var janela in _janelas)
+                try { Automation.RemoveStructureChangedEventHandler(janela, Mudou); }
+                catch (ElementNotAvailableException) { }
+        }
+    }
+
     private async Task MedirLoja(bool extensao, string? alvo = null, bool ladoALado = false, bool retomar = false)
     {
         Assert.Equal("github-hosted", Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"));
@@ -78,6 +97,9 @@ public partial class ServicoSistemaTestes
                 File.AppendAllText(log, $"{nome} reposicionadas={i}\n");
             }
         }
+        // Conservar o provedor de acessibilidade entre as duas amostras: uma
+        // consulta avulsa pode só inicializar a árvore do Edge depois do foco.
+        using var observacao = new ObservacaoLoja();
         bool Medir(string nome, string fase)
         {
             int recargas = 0, controles = 0, novasComDocumento = 0, protegidas = 0, modais = 0, erros = 0, documentos = 0;
@@ -92,6 +114,7 @@ public partial class ServicoSistemaTestes
                     if (extensao && exe == "msedge")
                     {
                         var handle = janela.Current.NativeWindowHandle;
+                        if (fase == "antes") observacao.Acompanhar(janela);
                         if (fase != "depois") anteriores.Add(handle);
                         var bloqueando = fase is "durante" or "nova abertura" or "parcial" or "total" or "restaurada";
                         (bool Modal, bool Erro, AutomationElement? Controle) Observar(string etapa)
@@ -128,7 +151,13 @@ public partial class ServicoSistemaTestes
                         do
                         {
                             TrazerParaFrente((IntPtr)handle);
-                            try { janela.SetFocus(); }
+                            try
+                            {
+                                janela.SetFocus();
+                                if (JanelaFrontal() != (IntPtr)handle)
+                                    janela.FindFirst(TreeScope.Descendants, new PropertyCondition(
+                                        AutomationElement.ControlTypeProperty, ControlType.Document))?.SetFocus();
+                            }
                             catch (InvalidOperationException) { }
                             if (JanelaFrontal() == (IntPtr)handle) break;
                             Thread.Sleep(100);
@@ -259,11 +288,11 @@ public partial class ServicoSistemaTestes
         ConferirEstudo("antes");
         await _s.GarantirSessao();
         await Task.Delay(3000);
+        // Não deixar o Explorer roubar o foco do TikTok ao reabrir o Instagram.
         foreach (var nome in nomes)
-        {
             if (Medir(nome,"durante")) falhas.Add(nome + " janela ou processo presente");
-            Abrir(nome);
-        }
+        File.AppendAllText(log, $"eventos UIA nas janelas iniciais={observacao.Eventos}\n");
+        foreach (var nome in nomes) Abrir(nome);
         await Task.Delay(3000);
         Organizar();
         foreach (var nome in nomes) if (Medir(nome,"nova abertura")) falhas.Add(nome + " reabertura");

@@ -125,6 +125,15 @@ public class ProcessosSistemaTestes : IClassFixture<ServicoFixture>
             AutomationElement? Janela(Process p, string titulo) => AutomationElement.RootElement.FindFirst(
                 TreeScope.Children, new AndCondition(new PropertyCondition(AutomationElement.ProcessIdProperty, p.Id),
                     new PropertyCondition(AutomationElement.NameProperty, titulo)));
+            AutomationElement? Confirmacao()
+            {
+                // Um MessageBox com proprietário pode aparecer sob o formulário na UIA.
+                // Limitar a busca ao PID sintético, sem percorrer a área de trabalho inteira.
+                var pedido = Janela(editor, "Pedido 1");
+                return Janela(editor, "C04 salvar") ?? pedido?.FindFirst(TreeScope.Descendants,
+                    new AndCondition(new PropertyCondition(AutomationElement.ProcessIdProperty, editor.Id),
+                        new PropertyCondition(AutomationElement.NameProperty, "C04 salvar")));
+            }
             void Conferir(Process p, string titulo)
             {
                 Assert.False(p.HasExited);
@@ -145,9 +154,13 @@ public class ProcessosSistemaTestes : IClassFixture<ServicoFixture>
             var add = await _s.Enviar(new { cmd = "adicionar-a-lista", tipo = "ProcessoWindows", valor = "EditorC04.exe" });
             Assert.True(add.GetProperty("ok").GetBoolean(), add.ToString());
             await _s.GarantirSessao();
-            Assert.True(EsperarAte(() => Janela(editor, "C04 salvar") != null, TimeSpan.FromSeconds(8)));
+            var apareceu = EsperarAte(() => Confirmacao() != null, TimeSpan.FromSeconds(8));
+            Directory.CreateDirectory(PastaEvidencias!);
+            var prova = Path.Combine(PastaEvidencias!, "editor-c04.log");
+            File.WriteAllText(prova, $"pedido={Janela(editor, "Pedido 1") != null} dialogo={apareceu} vivo={!editor.HasExited} homonimo={!homonimo.HasExited}\n");
+            Assert.True(apareceu, File.ReadAllText(prova));
             await Task.Delay(4000);
-            var dialogo = Janela(editor, "C04 salvar");
+            var dialogo = Confirmacao();
             Assert.NotNull(dialogo);
             var cancelar = dialogo.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "2"));
             Assert.NotNull(cancelar);
@@ -156,6 +169,7 @@ public class ProcessosSistemaTestes : IClassFixture<ServicoFixture>
             Assert.True((await _s.Status()).GetProperty("ativa").GetBoolean());
             Conferir(editor, "Recusado 1");
             Conferir(homonimo, "Estudo");
+            File.AppendAllText(prova, "Recusa única, dois textos originais e homônimo intactos durante a sessão.\n");
         }
         finally
         {
