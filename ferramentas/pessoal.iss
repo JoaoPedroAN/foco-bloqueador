@@ -100,7 +100,7 @@ end;
 { AfterInstall captura exceções. Só iniciar o serviço quando o Inno já tiver
   confirmado os arquivos e gerado o inventário de desinstalação. }
 procedure CurStepChanged(CurStep: TSetupStep);
-var Codigo, Saida: Integer;
+var Codigo, Saida, Tentativa: Integer;
 begin
   if CurStep <> ssPostInstall then Exit;
   Incompleto := True;
@@ -113,8 +113,15 @@ begin
     if SaveStringToFile(ExpandConstant('{app}\reversao.pendente'), 'R6', False) and
        Exec(ExpandConstant('{uninstallexe}'), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /REVERSAO=R6',
          ExpandConstant('{sys}'), SW_HIDE, ewWaitUntilTerminated, Saida) then begin
-      Log(Format('Reversão Inno retorno %d', [Saida]));
-      Revertido := (Saida = 0) and SemInstalacao() and not DirExists(ExpandConstant('{app}'));
+      Log(Format('Foco pessoal Reverter retorno %d', [Saida]));
+      { A remoção do próprio unins000.exe termina em outro processo. }
+      for Tentativa := 1 to 100 do begin
+        if (Saida <> 0) or not DirExists(ExpandConstant('{app}')) then Break;
+        Sleep(100);
+      end;
+      Log(Format('Foco pessoal Espera retorno %d', [Tentativa]));
+      Revertido := (Saida = 0) and SemInstalacao() and not DirExists(ExpandConstant('{app}'))
+        and not RegKeyExists(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\FocoBloqueador_is1');
       Incompleto := not Revertido;
     end;
   end;
