@@ -110,27 +110,61 @@ function InstalarExtensao {
             if ($filho) { return $filho }
         }
     }
-    # Usar a barra de localizacao do seletor em vez do nome localizado do campo.
-    try { $seletor.SetFocus() } catch [InvalidOperationException] { }
-    [void](Esperar 'seletor ativo' { [Windows.Automation.AutomationElement]::FocusedElement.Current.ProcessId -eq $proc.Id })
-    [Windows.Forms.SendKeys]::SendWait('^l')
-    $editar = Esperar 'campo pasta' {
-        foreach ($campoPasta in $seletor.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition)) {
-            if ($campoPasta.Current.ControlType -ne [Windows.Automation.ControlType]::Edit -or !$campoPasta.Current.IsEnabled) { continue }
-            if ($campoPasta.Current.HasKeyboardFocus -and $campoPasta.Current.ProcessId -eq $proc.Id) { return $campoPasta }
-        }
+    # No seletor do shell, UIA pode devolver apenas Pane sem ValuePattern.
+    # Usar somente a caixa e o botao padrao desse dialogo do navegador descartavel.
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class PastaFoco {
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, out uint p);
+    [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr w, int id);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr w, StringBuilder s, int n);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr w, IntPtr last, string c, string name);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr w, uint msg, IntPtr a, string s);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr w, uint msg, IntPtr a, StringBuilder s);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr w, uint msg, IntPtr a, IntPtr b);
+    delegate bool Visitar(IntPtr w, IntPtr parametro);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr w, Visitar v, IntPtr arg);
+    [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr w);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr w);
+    static IntPtr Filho(IntPtr w, uint dono, int id, string classe) {
+        var encontrado=IntPtr.Zero;
+        EnumChildWindows(w,delegate(IntPtr item,IntPtr arg) {
+            if (!IsWindowVisible(item) || GetDlgCtrlID(item)!=id || !Confere(item,dono,classe)) return true;
+            encontrado=item;
+            return false;
+        },IntPtr.Zero);
+        return encontrado;
     }
+    static bool Confere(IntPtr w, uint dono, string classe) {
+        uint p;
+        var c = new StringBuilder(64);
+        return w != IntPtr.Zero && GetWindowThreadProcessId(w,out p)!=0 && p==dono && GetClassName(w,c,64)>0 && c.ToString()==classe;
+    }
+    public static string Escolher(IntPtr w,uint dono,string pasta) {
+        if (!Confere(w,dono,"#32770")) return "dialogo";
+        var ok = Filho(w,dono,1,"Button");
+        if (!Confere(ok,dono,"Button")) return "botao";
+        var caixa = GetDlgItem(w,1148);
+        var edit = Confere(caixa,dono,"Edit") ? caixa : IntPtr.Zero;
+        if (caixa!=IntPtr.Zero && edit==IntPtr.Zero) edit=FindWindowEx(caixa,IntPtr.Zero,"Edit",null);
+        if (!Confere(edit,dono,"Edit")) edit=Filho(w,dono,1001,"Edit");
+        if (!Confere(edit,dono,"Edit")) edit=Filho(w,dono,1148,"Edit");
+        if (!Confere(edit,dono,"Edit")) return "campo";
+        if (SendMessage(edit,12,IntPtr.Zero,pasta)==IntPtr.Zero) return "preenchimento";
+        var valor=new StringBuilder(512);
+        SendMessage(edit,13,(IntPtr)512,valor);
+        if (valor.ToString()!=pasta || !Confere(ok,dono,"Button")) return "conferencia";
+        return PostMessage(ok,245,IntPtr.Zero,IntPtr.Zero) ? "confirmado" : "selecao";
+    }
+}
+'@
     $pasta = "$base\local\extensao"
-    $texto = $editar.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
-    $texto.SetValue($pasta)
-    [void](Esperar 'diretorio da extensao' { $texto.Current.Value -eq $pasta -and $editar.Current.HasKeyboardFocus } 5)
-    [Windows.Forms.SendKeys]::SendWait('{ENTER}')
-    [void](Esperar 'pasta aberta' {
-        foreach ($e in $seletor.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition)) {
-            if ($e.Current.Name -eq ('Address: ' + $pasta) -or $e.Current.Name -eq 'extensao') { return $true }
-        }
-    })
-    Acionar (Esperar 'selecionar' { Buscar $seletor ([Windows.Automation.ControlType]::Button) '^Select Folder$|^Select$|^OK$' })
+    if (!(Test-Path -LiteralPath "$pasta\manifest.json")) { throw 'Manifesto ausente' }
+    $resultado = [PastaFoco]::Escolher([IntPtr]$seletor.Current.NativeWindowHandle, $proc.Id, $pasta)
+    if ($resultado -ne 'confirmado') { throw "Seletor nativo: $resultado" }
+    Write-Host 'Pasta confirmada pelo seletor'
 }
 function ExecutarPacote($exe) {
     $p = Start-Process $exe -ArgumentList '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES' -Wait -PassThru
