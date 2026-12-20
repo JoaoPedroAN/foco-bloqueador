@@ -37,6 +37,7 @@ public sealed class ProcessadorComandos
         ["provisoria"] = s.Provisoria,
         ["corrompida"] = s.Corrompida,
         ["dnsIncompleto"] = s.DnsIncompleto,
+        ["pendencias"] = s.Pendencias,
         ["ultimoBloqueioApp"] = s.UltimoBloqueioApp is { } u ? new JsonObject
         {
             ["sequencia"] = u.Sequencia,

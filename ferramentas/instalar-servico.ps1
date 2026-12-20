@@ -49,7 +49,7 @@ if ($Desinstalar) {
   foreach ($campo in 'ativa','corrompida','dnsIncompleto','soAgenda') {
     if ($r.status.$campo -isnot [bool]) { exit 4 }
   }
-  if ($r.status.ativa -or $r.status.soAgenda -or $r.status.corrompida -or $r.status.dnsIncompleto) { exit 5 }
+  if ($r.status.ativa -or $r.status.soAgenda -or $r.status.corrompida -or $r.status.dnsIncompleto -or $r.status.pendencias) { exit 5 }
   if (!$antes) { exit 6 }
   Registrar-EtapaRemocao parada
   sc.exe stop $Nome | Out-Null
@@ -92,8 +92,19 @@ sc.exe create $Nome binPath= "`"$Exe`"" start= auto obj= LocalSystem DisplayName
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 sc.exe description $Nome "Aplica e mantém as sessões de bloqueio do Foco." | Out-Null
 if ($Candidato) {
-  # Ensaio do pacote sem ativar as proteções experimentais nem o reinício automático.
+  # Antes do primeiro arranque. Após duas falhas, só devolver a rede.
   try {
+    $reparo = '\"' + $Exe + '\" --recuperar-rede'
+    sc.exe failure $Nome reset= 3600 actions= restart/1000/restart/1000/run/1000 command= $reparo | Out-Host
+    if ($LASTEXITCODE) { throw 'Falha ao registrar recuperacao' }
+    sc.exe failureflag $Nome 1 | Out-Host
+    if ($LASTEXITCODE) { throw 'Falha ao registrar falhas de inicializacao' }
+    $acoes = sc.exe qfailure $Nome
+    if ($LASTEXITCODE -or @($acoes | Where-Object { $_ -match 'RESTART.*1000' }).Count -ne 2 -or
+        !($acoes -match 'RUN PROCESS.*1000') -or !($acoes -like "*$Exe*--recuperar-rede*")) {
+      $acoes | Out-Host
+      throw 'Recuperacao nao confirmada'
+    }
     Start-Service $Nome
     if ((Get-Service $Nome).Status -ne 'Running') { throw 'Falha de inicialização' }
   } catch {

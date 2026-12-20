@@ -32,6 +32,77 @@ public class ServicoMotorTestes : IDisposable
         () => ListaPadrao.Carregar(dev: false),
         _log.Add);
 
+    [Fact]
+    public void R5_SessaoNaoSalvaNaoEntraEmVigor()
+    {
+        var m = NovoMotor();
+        Directory.CreateDirectory(Path.Combine(_pasta, "sessao.json.tmp"));
+        Assert.NotNull(Record.Exception(() => m.IniciarSessao(TimeSpan.FromMinutes(30))));
+        m.Tick();
+        Assert.False(m.Status().Ativa);
+        Assert.False(NovoMotor().Status().Ativa);
+        Assert.Equal(HostsOriginal, Hosts());
+    }
+
+    [Theory, InlineData(true), InlineData(false)]
+    public void R5_ListaNaoSalvaNaoEntraEmVigor(bool adicionar)
+    {
+        var m = NovoMotor();
+        var item = new ItemLista(TipoItem.Dominio, "novo.example.org");
+        Directory.CreateDirectory(Path.Combine(_pasta, "lista.json.tmp"));
+        Assert.NotNull(Record.Exception(() => adicionar ? m.AdicionarALista(item) : m.SalvarLista(m.LerLista().ComItem(item))));
+        Assert.DoesNotContain(item, m.LerLista().ItensAtivos());
+        Assert.DoesNotContain(item, NovoMotor().LerLista().ItensAtivos());
+    }
+
+    [Fact]
+    public void R5_GravacaoPeriodicaFalhaMasFimRemoveHosts()
+    {
+        var m = NovoMotor();
+        var hora = T0.ToLocalTime();
+        Assert.Null(m.AlterarAgenda([new([1,2,3,4,5,6,7], hora.ToString("HH:mm"), hora.AddMinutes(10).ToString("HH:mm"), true)]));
+        Assert.Contains("instagram.com", Hosts());
+        Directory.CreateDirectory(Path.Combine(_pasta, "agenda.json.tmp"));
+        _rede.Hora = T0.AddMinutes(11);
+        _mono.Avancar(TimeSpan.FromMinutes(11));
+        m.Tick();
+        Assert.Equal(HostsOriginal, Hosts());
+        Assert.False(m.Status().Ativa);
+    }
+
+    [Fact]
+    public void R5_DuracaoImpossivelEDataFutura()
+    {
+        var c = Path.Combine(_pasta, "sessao.json");
+        new RepositorioSessao(c).Salvar(new(T0, T0.AddHours(1), long.MaxValue, T0));
+        File.SetLastWriteTimeUtc(c, T0.AddYears(1).UtcDateTime);
+        var st = NovoMotor().Status();
+        Assert.True(st.Corrompida);
+        Assert.Equal(T0.AddHours(12), st.FimUtc);
+    }
+
+    [Theory, InlineData("drive.google.com"), InlineData("a.docs.google.com"), InlineData("googleusercontent.com"), InlineData("nih.gov")]
+    public void R5_EssenciaisNaoEntramNemPorListaAntiga(string dominio)
+    {
+        var item = new ItemLista(TipoItem.Dominio, dominio);
+        var antiga = new ListaBloqueio().ComItem(item);
+        var m = NovoMotor();
+        Assert.False(m.AdicionarALista(item).Aceita);
+        Assert.False(m.SalvarLista(antiga).Aceita);
+        new RepositorioLista(Path.Combine(_pasta, "lista.json")).Salvar(antiga);
+        NovoMotor().IniciarSessao(TimeSpan.FromMinutes(10));
+        Assert.DoesNotContain(dominio, Hosts());
+    }
+
+    [Fact]
+    public void R5_RecusaHostsUtf16()
+    {
+        File.WriteAllText(_hosts, HostsOriginal, System.Text.Encoding.Unicode);
+        var antes = Hosts();
+        NovoMotor().IniciarSessao(TimeSpan.FromMinutes(10));
+        Assert.Equal(antes, Hosts());
+    }
+
     private string Hosts() => System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(_hosts));
 
     [Fact]

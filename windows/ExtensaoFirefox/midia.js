@@ -39,6 +39,14 @@ function protegerJanela() {
   document.documentElement.append(aviso);
   aviso.showModal();
 }
+// Uma navegação interna pode substituir a raiz ou remover o diálogo
+// sem gerar foco na janela que ficou atrás de outro aplicativo.
+if (typeof MutationObserver !== "undefined" && self === top) {
+  const observar = new MutationObserver(() => {
+    if (ativa() && (!aviso?.isConnected || !aviso.open)) protegerJanela();
+  });
+  observar.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+}
 function liberar() {
   fecharAviso();
   for (const [midia, restaurar] of restauracoes) {

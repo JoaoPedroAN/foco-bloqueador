@@ -40,6 +40,9 @@ Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\foco.piloto"; 
 Root: HKCU; Subkey: "Software\Google\Chrome\NativeMessagingHosts\foco.piloto"; ValueType: string; ValueData: "{app}\ponte\chromium.json"; Flags: uninsdeletevalue uninsdeletekeyifempty
 
 [UninstallDelete]
+Type: files; Name: "{commonappdata}\Foco\lista.json"
+Type: files; Name: "{commonappdata}\Foco\listas-externas\stevenblack-porn.hosts"
+Type: files; Name: "{commonappdata}\Foco\servico.log.antigo"
 Type: files; Name: "{commonappdata}\Foco\agenda.json"
 Type: files; Name: "{commonappdata}\Foco\sessao.json"
 Type: files; Name: "{commonappdata}\Foco\servico.log"

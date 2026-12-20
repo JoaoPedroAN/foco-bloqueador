@@ -186,6 +186,13 @@ public sealed class MonitorProcessos
                 continue;
             }
 
+            if (!string.Equals(revalidadoFinal!.NomeExe, "telegram.exe", StringComparison.OrdinalIgnoreCase)
+                || revalidadoFinal.EhEditor)
+            {
+                resultados.Add(new(revalidadoFinal, AcaoProcesso.FalhaAoEncerrar, MotivoProtecaoProcesso.Nenhum,
+                    alvoAtual, "Aplicativo mantido aberto. Salve o trabalho e feche a janela."));
+                continue;
+            }
             if (_sistema.TentarEncerrarForcado(revalidadoFinal!))
             {
                 resultados.Add(new(revalidadoFinal!, AcaoProcesso.EncerradoForcado, MotivoProtecaoProcesso.Nenhum, alvoAtual, "Encerrado após não responder ao fechamento suave."));

@@ -19,6 +19,7 @@ public sealed class InicioViewModel : Observavel
     private TimeSpan? _duracao;
     private string _minutos = "";
     private string? _erro;
+    internal Func<Agenda?>? ConsultarAgenda { get; set; }
     private string _textoConfirmacao = "";
 
     public InicioViewModel(IClienteServico cliente, StatusViewModel status, Limites limites, Func<DateTimeOffset> agora, TimeZoneInfo? fuso = null)
@@ -81,9 +82,18 @@ public sealed class InicioViewModel : Observavel
         }
         var d = Duracao!.Value;
         if (!DentroDosLimites(d)) { Erro = MensagemLimites; return false; }
-        var fim = _agora() + d;
+        var agora = _agora();
+        var agenda = ConsultarAgenda?.Invoke();
+        var uniao = agenda?.Consultar(agora, _fuso, d);
+        if (uniao is { Fim: null })
+        {
+            Erro = "A agenda não deixa um intervalo livre. Confira os horários.";
+            return false;
+        }
+        var fim = uniao?.Fim ?? agora + d;
         if (_status.SoAgenda && _status.Fim is { } ate && ate > fim) fim = ate;
         TextoConfirmacao = $"Não será possível parar até {Textos.Hora(fim, _fuso)}. O filtro pode não alcançar sites em navegadores com DNS sobre HTTPS próprio ou vídeos já carregados.";
+        TextoConfirmacao += " Previsão provisória, sujeita à hora de rede e à agenda. O filtro encaminha consultas DNS à Cloudflare.";
         Erro = null;
         Fase = FaseInicio.Confirmando;
         return true;
@@ -110,7 +120,7 @@ public sealed class InicioViewModel : Observavel
         {
             Fase = FaseInicio.Escolhendo;
             await _status.AtualizarAsync();
-            Erro = "Não foi possível falar com o serviço do Foco. Nada foi iniciado.";
+            Erro = "Não foi possível falar com o serviço do Foco. Confira o estado antes de tentar novamente.";
             return false;
         }
     }

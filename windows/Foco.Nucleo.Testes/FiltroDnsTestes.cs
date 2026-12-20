@@ -880,7 +880,7 @@ public sealed class FiltroDnsTestes : IDisposable
         var rede = new SistemaDnsRedeFalso([new(10, "{A}", "A", true, true, [], false, false, [])]);
         var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados") };
         var dns = new AplicadorDnsRede(Path.Combine(cfg.PastaDados, "dns.json"), cfg, @"C:\Foco\Foco.Servico.exe", rede);
-        var externo = new UpstreamFalso((dominio, tipo, familia) => familia ? null :
+        var externo = new UpstreamFalso((dominio, tipo, familia) => familia && dominio != "drive.google.com" ? null :
             MontarRespostaSimulada(1, dominio, tipo, respostas: [(dominio, tipo, 30, [192, 0, 2, 80])]));
         var lista = ListaPadrao.Carregar(false);
         await using var srv = new ServidorDnsLocal(0, new RegrasFiltroDns(lista, null), externo, new CacheDns(mono));
@@ -920,7 +920,10 @@ public sealed class FiltroDnsTestes : IDisposable
         var rede = new SistemaDnsRedeFalso([new(10, "{A}", "A", true, true, [], false, false, [])]);
         var cfg = ConfigServico.Dev with { PastaDados = Path.Combine(_pasta, "dados") };
         var dns = new AplicadorDnsRede(Path.Combine(cfg.PastaDados, "dns.json"), cfg, @"C:\Foco\Foco.Servico.exe", rede);
-        var externo = new UpstreamFalso((dominio, tipo, _) => dominio == "negativo.example"
+        var voltou = false;
+        var externo = new UpstreamFalso((dominio, tipo, _) => voltou && dominio == "drive.google.com"
+            ? MontarRespostaSimulada(1, dominio, tipo, respostas: [(dominio, tipo, 30, [192, 0, 2, 80])])
+            : dominio == "negativo.example"
             ? MontarRespostaSimulada(1, dominio, tipo, rcode: 3) : null);
         var lista = ListaPadrao.Carregar(false);
         await using var srv = new ServidorDnsLocal(0, new RegrasFiltroDns(lista, null), externo, new CacheDns(mono));
@@ -937,6 +940,12 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.Equal(0, await Codigo("instagram.com"));
         Assert.True(motor.Status().DnsIncompleto);
         Assert.Equal(3, await Codigo("negativo.example"));
+        Assert.True(motor.Status().DnsIncompleto);
+        Assert.True(rede.ObterInterface(10).Ipv4Dhcp);
+        Assert.False(rede.FirewallAtivo(cfg.NomeGrupoFirewall));
+        voltou = true;
+        motor.Tick();
+        Assert.True(PlanejadorRedeDns.EstaApontandoParaFiltroLocal(rede.ObterInterface(10)));
         Assert.False(motor.Status().DnsIncompleto);
         Assert.Equal(2, await Codigo(nome));
         var tempo = TimeSpan.FromMinutes(11);
@@ -975,6 +984,17 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.Equal(["127.0.0.1"], falsoRede.ObterInterface(10).ServidoresIpv4);
         Assert.True(falsoRede.FirewallAtivo(cfg.NomeGrupoFirewall));
 
+        srvDnsFalso.FalhaEncaminhamento = true;
+        motor.Tick();
+        Assert.True(falsoRede.FirewallAtivo(cfg.NomeGrupoFirewall));
+        motor.Tick();
+        Assert.True(falsoRede.ObterInterface(10).Ipv4Dhcp);
+        Assert.False(falsoRede.FirewallAtivo(cfg.NomeGrupoFirewall));
+        Assert.True(motor.Status().DnsIncompleto);
+        srvDnsFalso.FalhaEncaminhamento = false;
+        motor.Tick();
+        Assert.True(falsoRede.FirewallAtivo(cfg.NomeGrupoFirewall));
+
         // Simula queda do filtro DNS durante sessão ativa -> Tick reinicia automaticamente
         srvDnsFalso.SimularQueda();
         Assert.False(srvDnsFalso.EstaAtivo);
@@ -982,6 +1002,7 @@ public sealed class FiltroDnsTestes : IDisposable
         Assert.True(srvDnsFalso.EstaAtivo);
         Assert.Equal(["127.0.0.1"], falsoRede.ObterInterface(10).ServidoresIpv4);
 
+        mensagens.Clear();
         // Simula impossibilidade de religar o filtro DNS -> falha segura restaura DNS original e remove firewall (R4)
         srvDnsFalso.SimularQueda();
         srvDnsFalso.FalharAoIniciar = true;
@@ -1352,7 +1373,7 @@ public sealed class FiltroDnsTestes : IDisposable
 
     private sealed class ServidorDnsLocalFalso : IServidorDnsLocal
     {
-        public bool FalhaEncaminhamento => false;
+        public bool FalhaEncaminhamento { get; set; }
         public bool FalharAoIniciar { get; set; }
         public bool EstaAtivo { get; private set; }
         public RegrasFiltroDns? RegrasAtuais { get; private set; }

@@ -39,6 +39,7 @@ public static class Textos
 
     public static string MensagemDoServico(string? codigo) => codigo switch
     {
+        "recuperacao_pendente" => "Aguarde a confirmação da recuperação antes de iniciar uma sessão.",
         "ja_ativa" => "Já existe uma sessão em andamento.",
         "muito_curta" => "A sessão é curta demais para o limite deste aparelho.",
         "muito_longa" => "A sessão é longa demais para o limite deste aparelho.",

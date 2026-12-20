@@ -9,6 +9,7 @@ internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> l
     RegistroAgenda? registro;
     TimeSpan ancora;
     DateTimeOffset ultimaGravacao;
+    public bool GravacaoPendente { get; private set; }
 
     DateTimeOffset? Rede()
     {
@@ -22,6 +23,7 @@ internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> l
     void Gravar(RegistroAgenda novo)
     {
         repo.Salvar(novo);
+        GravacaoPendente = false;
         registro = novo;
         ultimaGravacao = novo.UltimaHora;
     }
@@ -59,9 +61,19 @@ internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> l
         if (reancorar) a = a with { ValeEm = agora + (a.ValeEm - estimada) };
         var vigente = a.Avancar(agora);
         var novo = new RegistroAgenda(vigente, agora, registro.PrazoSemRede && rede == null && vigente.Pendente != null);
-        if (reancorar || vigente != a || ciclo && vigente.Horarios.Length > 0 && (agora - ultimaGravacao).Duration() >= TimeSpan.FromMinutes(1))
-            Gravar(novo);
-        else registro = novo;
+        // Avaliar o prazo mesmo quando o checkpoint falhar. Alterar continua
+        // exigindo gravação síncrona antes de publicar uma edição do usuário.
+        GravacaoPendente |= reancorar || vigente != a ||
+            vigente.Horarios.Length > 0 && (agora - ultimaGravacao).Duration() >= TimeSpan.FromMinutes(1);
+        registro = novo;
+        if (ciclo && GravacaoPendente)
+        {
+            try { Gravar(novo); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                log($"Gravação da agenda pendente ({e.GetType().Name}). Nova tentativa no próximo ciclo.");
+            }
+        }
         ancora = mono;
         return novo;
     }

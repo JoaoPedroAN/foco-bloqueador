@@ -90,7 +90,7 @@ public sealed class MontadorHosts
         foreach (var bruto in dominios)
         {
             var d = Dominios.Normalizar(bruto);
-            if (d is null) continue;
+            if (d is null || Dns.DominiosEssenciais.Conflita(d)) continue;
             todos.Add(d);
             if (d.Count(c => c == '.') == 1) foreach (var s in SubdominiosComuns) todos.Add($"{s}.{d}");
         }

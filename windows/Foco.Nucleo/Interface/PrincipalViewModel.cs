@@ -11,6 +11,7 @@ public sealed class PrincipalViewModel : Observavel
         Status = new StatusViewModel(cliente, monotonico, fuso);
         Inicio = new InicioViewModel(cliente, Status, limites, agora, fuso);
         Agenda = new(cliente as IClienteAgenda);
+        Inicio.ConsultarAgenda = () => Agenda.Atual;
         Lista = new ListaViewModel(cliente, Status, fuso);
         Aviso = new AvisoBloqueioViewModel(agora, fuso);
         Status.PropertyChanged += (_, _) => NotificarPaineis();
@@ -24,7 +25,7 @@ public sealed class PrincipalViewModel : Observavel
     public AvisoBloqueioViewModel Aviso { get; }
 
     public bool MostrarIndisponivel => !Status.ServicoDisponivel;
-    public bool MostrarAtiva => Status.SessaoAtiva && !Status.SoAgenda;
+    public bool MostrarAtiva => Status.SessaoAtiva && (!Status.SoAgenda || !Status.PodeIniciar);
     public bool MostrarEscolha => Status.PodeIniciar && Inicio.Fase != FaseInicio.Confirmando;
     public bool MostrarConfirmacao => Status.PodeIniciar && Inicio.Fase == FaseInicio.Confirmando;
 

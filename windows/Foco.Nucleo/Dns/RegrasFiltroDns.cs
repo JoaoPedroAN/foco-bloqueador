@@ -39,6 +39,11 @@ public static class DominiosEssenciais
         "strict.bing.com",
     };
 
+    // Uma regra por sufixo também alcança os serviços filhos.
+    public static bool Conflita(string dominio) => EhEssencial(dominio) ||
+        RaizesSubdominioProtegidas.Concat(DominiosExatosProtegidos)
+            .Any(d => d.EndsWith("." + dominio, StringComparison.OrdinalIgnoreCase));
+
     public static bool EhEssencial(string? host)
     {
         var h = Dominios.NormalizarSemRemoverWww(host);

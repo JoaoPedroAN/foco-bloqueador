@@ -72,6 +72,9 @@ public partial class ServicoSistemaTestes
                     {
                         var handle = janela.Current.NativeWindowHandle;
                         if (fase != "depois") anteriores.Add(handle);
+                        var antesFoco = janela.FindFirst(TreeScope.Descendants, new PropertyCondition(
+                            AutomationElement.NameProperty, "Foco — acesso pausado até o fim da sessão.")) != null;
+                        File.AppendAllText(log, $"{nome} {fase} janela={handle} modalAntesDoFoco={antesFoco}\n");
                         if (retomar && fase is "durante" or "nova abertura" or "depois")
                         {
                             var w = (WindowPattern)janela.GetCurrentPattern(WindowPattern.Pattern);
@@ -144,6 +147,8 @@ public partial class ServicoSistemaTestes
         await _s.EsperarSemBloqueioAsync();
         var liberacao = Stopwatch.StartNew();
         await Task.Delay(700);
+        foreach (var nome in nomes) Medir(nome, "sem recarga");
+        File.AppendAllText(log, $"antesRecargaMs={liberacao.ElapsedMilliseconds}\n");
         foreach (var nome in nomes) Medir(nome, "expiração");
         foreach (var nome in nomes) Abrir(nome);
         await Task.Delay(4000);

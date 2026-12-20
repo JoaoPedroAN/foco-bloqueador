@@ -53,7 +53,8 @@ public sealed class ListaBloqueio
         var itens = new HashSet<ItemLista>();
         foreach (var g in Grupos.Where(g => g.Ativo))
         {
-            foreach (var d in g.Dominios) itens.Add(new(TipoItem.Dominio, d));
+            foreach (var d in g.Dominios)
+                if (!Dns.DominiosEssenciais.Conflita(d)) itens.Add(new(TipoItem.Dominio, d));
             foreach (var p in g.ProcessosWindows) itens.Add(new(TipoItem.ProcessoWindows, p));
             foreach (var p in g.PacotesAndroid) itens.Add(new(TipoItem.PacoteAndroid, p));
             // Proteções que não são domínio/processo/pacote (categoria de DNS, lista externa, busca segura):

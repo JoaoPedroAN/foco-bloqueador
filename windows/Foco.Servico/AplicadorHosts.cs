@@ -134,6 +134,9 @@ public sealed class AplicadorHosts
         using var trava = Exclusao();
         Retomar();
         var atual = Ler();
+        if (atual.Contains('\0') || atual.StartsWith("ÿþ", StringComparison.Ordinal) ||
+            atual.StartsWith("þÿ", StringComparison.Ordinal))
+            throw new InvalidDataException("Codificação do hosts incompatível. Arquivo preservado.");
         var original = _montador.Remover(atual); // o que o usuário tem, sem o nosso bloco
         if (!File.Exists(_backup) || Bytes.GetString(File.ReadAllBytes(_backup)) != original)
             GravarAtomico(_backup, original);

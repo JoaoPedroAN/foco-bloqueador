@@ -132,22 +132,33 @@ public class ProcessosTestes : IDisposable
     }
 
     [Fact]
+    public void R5_DesconhecidoComDialogoNaoRecebeKill()
+    {
+        var sys = new ProcessosSistemaFalso();
+        sys.Processos.Add(new(Id(101, "editorinedito.exe")));
+        sys.AoFecharSuave = (_, _) => ResultadoFechamentoSuave.AindaAberto;
+        new MonitorProcessos(sys).Verificar(() => new(true, T0.AddMinutes(5), ListaCom("editorinedito.exe")));
+        Assert.Single(sys.FechamentosSuaves);
+        Assert.Empty(sys.EncerramentosForcados);
+    }
+
+    [Fact]
     public void Monitor_AppListado_FechamentoSuaveEFallbackForcado()
     {
         var sys = new ProcessosSistemaFalso();
-        sys.Processos.Add(new(Id(101, "telegram.exe")));
-        sys.Processos.Add(new(Id(102, "jogo.exe")));
+        sys.Processos.Add(new(Id(101, "suave.exe")));
+        sys.Processos.Add(new(Id(102, "telegram.exe")));
         sys.AoFecharSuave = (p, _) => p.Pid == 101 ? ResultadoFechamentoSuave.Fechou : ResultadoFechamentoSuave.AindaAberto;
         var monitor = new MonitorProcessos(sys);
         var encerrados = new List<string>();
 
-        var decisoes = monitor.Verificar(() => new(true, T0.AddMinutes(30), ListaCom("telegram.exe", "jogo.exe")),
+        var decisoes = monitor.Verificar(() => new(true, T0.AddMinutes(30), ListaCom("suave.exe", "telegram.exe")),
             (app, _) => encerrados.Add(app));
 
         Assert.Contains(decisoes, d => d.Processo.Pid == 101 && d.Acao == AcaoProcesso.EncerradoSuave);
         Assert.Contains(decisoes, d => d.Processo.Pid == 102 && d.Acao == AcaoProcesso.EncerradoForcado);
         Assert.Equal([102], sys.EncerramentosForcados);
-        Assert.Equal(["telegram.exe", "jogo.exe"], encerrados);
+        Assert.Equal(["suave.exe", "telegram.exe"], encerrados);
     }
 
     [Fact]

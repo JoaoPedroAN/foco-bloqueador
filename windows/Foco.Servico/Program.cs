@@ -12,6 +12,8 @@ if (args.Length == 1 && args[0] == "--vigia")
     return VigiaServico.Executar(ConfigServico.Atual).CodigoSaida;
 
 var cfg = ConfigServico.Atual;
+if (args.Length == 1 && args[0] is "--recuperar-rede" or "--conferir" or "--recuperar")
+    return RecuperacaoOffline.Executar(cfg, args[0]);
 
 // Rodar na mão (console) mexeria no hosts de verdade: só o Windows como serviço ou o GitHub Actions podem.
 if (!WindowsServiceHelpers.IsWindowsService() && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true")

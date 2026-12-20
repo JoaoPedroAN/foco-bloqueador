@@ -12,6 +12,7 @@ public sealed class AgendaViewModel(IClienteAgenda? cliente) : Observavel
 {
     static readonly string[] nomes = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
     Agenda estado = new([]);
+    internal Agenda? Atual => carregado ? estado : null;
     string inicio = "22:00", fim = "06:00", erro = "";
     bool ligado = true, ocupado, carregado;
     int indice = -1;

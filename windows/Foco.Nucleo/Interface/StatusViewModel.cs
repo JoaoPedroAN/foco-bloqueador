@@ -24,7 +24,8 @@ public sealed class StatusViewModel : Observavel
 
     public EstadoServico Estado { get => _estado; private set { if (Definir(ref _estado, value)) { Notificar(nameof(SessaoAtiva)); Notificar(nameof(ServicoDisponivel)); } } }
     public bool SoAgenda { get; private set; }
-    public bool PodeIniciar => Estado == EstadoServico.SemSessao || SessaoAtiva && SoAgenda;
+    public string Aviso { get; private set; } = "";
+    public bool PodeIniciar => Aviso.Length == 0 && (Estado == EstadoServico.SemSessao || SessaoAtiva && SoAgenda);
     public string Proxima { get; private set; } = "";
     public DateTimeOffset? Fim => _fimUtc;
     public bool SessaoAtiva => Estado == EstadoServico.SessaoAtiva;
@@ -49,7 +50,10 @@ public sealed class StatusViewModel : Observavel
             Notificar(nameof(Proxima)); Notificar(nameof(SoAgenda));
             Notificar(nameof(BloqueioAteTexto)); Notificar(nameof(UltimoBloqueioApp));
             Provisoria = s.Provisoria;
-            DnsIncompleto = s.Ativa && s.DnsIncompleto;
+            DnsIncompleto = s.DnsIncompleto;
+            var detalhes = s.Pendencias.Length > 0 ? s.Pendencias : s.DnsIncompleto ? "DNS/firewall" : "";
+            Aviso = detalhes.Length == 0 ? "" : (s.Ativa ? "Proteção incompleta — " : "Recuperação pendente — ") + detalhes;
+            Notificar(nameof(Aviso));
             if (s.Ativa)
             {
                 _restanteNaConsulta = TimeSpan.FromSeconds(Math.Max(0, s.RestanteSegundos));
@@ -62,6 +66,7 @@ public sealed class StatusViewModel : Observavel
                 Restante = TimeSpan.Zero;
                 Estado = EstadoServico.SemSessao;
             }
+            Notificar(nameof(PodeIniciar));
             MensagemIndisponivel = "";
         }
         catch (ServidorDoPipeInvalidoException)
@@ -76,7 +81,7 @@ public sealed class StatusViewModel : Observavel
 
     private void Indisponivel(string mensagem)
     {
-        DnsIncompleto = false;
+        // Uma perda de conexão não confirma o fim da recuperação.
         MensagemIndisponivel = mensagem;
         Estado = EstadoServico.Indisponivel;
     }

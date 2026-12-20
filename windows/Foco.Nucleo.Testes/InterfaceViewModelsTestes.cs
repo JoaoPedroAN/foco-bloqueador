@@ -4,8 +4,12 @@ using Foco.Nucleo.Testes.Falsos;
 namespace Foco.Nucleo.Testes;
 
 /// <summary>Cliente do serviço falso: grava o que foi pedido e devolve o que o teste mandar.</summary>
-public sealed class ClienteFalso : IClienteServico
+public sealed class ClienteFalso : IClienteServico, IClienteAgenda
 {
+    public Agenda Horarios { get; set; } = new([]);
+    public Task<Agenda> LerAgendaAsync() => Task.FromResult(Horarios);
+    public Task<RespostaRemota> SalvarAgendaAsync(Horario[] horarios) => throw new NotSupportedException();
+    public Task<RespostaRemota> CancelarPendenciaAsync() => throw new NotSupportedException();
     public StatusRemoto Status { get; set; } = new(false, 0, null, false, false);
     public Exception? FalhaDeConexao { get; set; }
     public ListaBloqueio Lista { get; set; } = ListaPadrao.Carregar(false);
@@ -34,6 +38,31 @@ public class InterfaceViewModelsTestes
     private static readonly TimeZoneInfo UtcMenos3 = TimeZoneInfo.CreateCustomTimeZone("teste", TimeSpan.FromHours(-3), "teste", "teste");
     private readonly ClienteFalso _c = new();
     private readonly MonotonicoFalso _mono = new(TimeSpan.FromHours(1));
+
+    [Fact]
+    public async Task R5_PendenciaVisivelAteConfirmacao()
+    {
+        var s = NovoStatus();
+        _c.Status = _c.Status with { DnsIncompleto = true };
+        await s.AtualizarAsync();
+        Assert.True(s.DnsIncompleto);
+        Assert.False(s.PodeIniciar);
+        Assert.Contains("recuperação", TextoBandeja.De(s).Dica);
+        _c.Status = _c.Status with { DnsIncompleto = false };
+        await s.AtualizarAsync();
+        Assert.True(s.PodeIniciar);
+    }
+
+    [Fact]
+    public async Task R5_ConfirmacaoIncluiJanelaFutura()
+    {
+        _c.Horarios = new([new([7], "07:10", "08:00", true)]);
+        var vm = new PrincipalViewModel(_c, _mono, Limites.Producao, () => T0, UtcMenos3);
+        await vm.AtualizarAsync();
+        vm.Inicio.EscolherAtalho(TimeSpan.FromMinutes(20));
+        Assert.True(vm.Inicio.PedirConfirmacao());
+        Assert.Contains("08:00", vm.Inicio.TextoConfirmacao);
+    }
 
     private StatusViewModel NovoStatus() => new(_c, _mono, UtcMenos3);
     private InicioViewModel NovoInicio(StatusViewModel s, Limites? l = null) => new(_c, s, l ?? Limites.Producao, () => T0, UtcMenos3);

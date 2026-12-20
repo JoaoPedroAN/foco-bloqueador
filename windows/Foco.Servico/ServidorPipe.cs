@@ -65,8 +65,9 @@ public sealed class ServidorPipe
                 var bytes = Encoding.UTF8.GetBytes(resposta + "\n");
                 await cano.WriteAsync(bytes, limite.Token);
                 await cano.FlushAsync(limite.Token);
-                if (OperatingSystem.IsWindows()) cano.WaitForPipeDrain();
+
             }
+            catch (OperationCanceledException) { return; }
             catch (Exception e)
             {
                 // qualquer falha numa conexão é registrada; o serviço segue de pé e tenta avisar o cliente
@@ -74,8 +75,9 @@ public sealed class ServidorPipe
                 try
                 {
                     var bytes = Encoding.UTF8.GetBytes("{\"ok\":false,\"erro\":\"falha_interna\"}\n");
-                    await cano.WriteAsync(bytes, CancellationToken.None);
-                    await cano.FlushAsync(CancellationToken.None);
+                    using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+                    await cano.WriteAsync(bytes, prazo.Token);
+                    await cano.FlushAsync(prazo.Token);
                 }
                 catch (Exception) { /* cliente já saiu */ }
             }
@@ -85,13 +87,14 @@ public sealed class ServidorPipe
     private static async Task<string?> LerLinhaAsync(Stream s, CancellationToken ct)
     {
         var buf = new List<byte>();
-        var um = new byte[1];
+        var bloco = new byte[4096];
         while (buf.Count < MaxLinha)
         {
-            var n = await s.ReadAsync(um, ct);
+            var n = await s.ReadAsync(bloco.AsMemory(0, Math.Min(bloco.Length, MaxLinha - buf.Count)), ct);
             if (n == 0) break;
-            if (um[0] == (byte)'\n') return Encoding.UTF8.GetString(buf.ToArray()).TrimEnd('\r');
-            buf.Add(um[0]);
+            var fim = Array.IndexOf(bloco, (byte)'\n', 0, n);
+            buf.AddRange(bloco.AsSpan(0, fim < 0 ? n : fim));
+            if (fim >= 0) return Encoding.UTF8.GetString(buf.ToArray()).TrimEnd('\r');
         }
         return buf.Count == 0 || buf.Count >= MaxLinha ? null : Encoding.UTF8.GetString(buf.ToArray());
     }

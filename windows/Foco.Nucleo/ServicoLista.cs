@@ -21,6 +21,8 @@ public sealed class ServicoLista
             return new(false, atual, "Item inválido.", []);
         if (item.Tipo == TipoItem.ProcessoWindows && ProcessosProtegidos.EhProtegidoNaLista(item.Valor))
             return new(false, atual, "Processo protegido pelo Windows ou pelo Foco.", [item]);
+        if (item.Tipo == TipoItem.Dominio && Dns.DominiosEssenciais.Conflita(item.Valor))
+            return new(false, atual, "Esse domínio inclui um serviço essencial de estudo ou comunicação.", [item]);
         var proxima = atual.ComItem(item);
         if (item.Tipo == TipoItem.Redirecionamento && proxima.Validar().Count > 0)
             return new(false, atual, "Já existe redirecionamento ativo para esse domínio.", []);
@@ -34,6 +36,8 @@ public sealed class ServicoLista
     public ResultadoLista Salvar(ListaBloqueio atual, ListaBloqueio nova, Sessao? sessao)
     {
         var erros = nova.Validar();
+        if (nova.Grupos.SelectMany(g => g.Dominios).Any(Dns.DominiosEssenciais.Conflita))
+            return new(false, atual, "A lista bloquearia um serviço essencial de estudo ou comunicação.", []);
         if (erros.Count > 0) return new(false, atual, "Lista inválida: " + string.Join(" ", erros), []);
         // Validar na edição, sem considerar arquivos legados corrompidos durante a leitura.
         if (nova.Grupos.SelectMany(g => g.ProcessosWindows).Any(ProcessosProtegidos.EhProtegidoNaLista))

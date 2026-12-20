@@ -39,16 +39,20 @@ public sealed class RepositorioSessao
     /// <summary>Devolve o estado salvo, ou null se nunca houve sessão. Arquivo ilegível lança <see cref="SessaoCorrompidaException"/>.</summary>
     public EstadoSessao? Carregar()
     {
-        if (!File.Exists(_caminho)) return null;
+
         try
         {
             var estado = JsonSerializer.Deserialize<EstadoSessao>(File.ReadAllText(_caminho))
                          ?? throw new SessaoCorrompidaException("sessao.json vazio.");
             // JSON válido mas sem campos (ex.: {}) viraria datas padrão = sessão "encerrada" = bloqueio solto.
-            if (estado.DuracaoSegundos <= 0 || estado.FimUtc <= estado.InicioUtc)
+            if (estado.DuracaoSegundos is <= 0 or > 43200 || estado.InicioUtc == default ||
+                estado.FimUtc - estado.InicioUtc != TimeSpan.FromSeconds(estado.DuracaoSegundos) ||
+                estado.UltimoHorarioUtc < estado.InicioUtc || estado.UltimoHorarioUtc > estado.FimUtc)
                 throw new SessaoCorrompidaException("sessao.json com campos ausentes ou incoerentes.");
             return estado;
         }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
         catch (JsonException e)
         {
             throw new SessaoCorrompidaException("sessao.json inválido.", e);

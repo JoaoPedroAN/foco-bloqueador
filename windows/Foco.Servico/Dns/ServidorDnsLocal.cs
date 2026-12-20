@@ -8,6 +8,7 @@ public interface IServidorDnsLocal : IDisposable, IAsyncDisposable
 {
     bool EstaAtivo { get; }
     bool FalhaEncaminhamento { get; }
+    bool VerificarResolucao() => !FalhaEncaminhamento;
     void AtualizarRegras(RegrasFiltroDns regras);
     void GarantirIniciado();
     void Parar();
@@ -63,6 +64,30 @@ public sealed class ServidorDnsLocal : IServidorDnsLocal
         _cache = cache;
         _log = log ?? (_ => { });
         _vincularIpv6 = vincularIpv6;
+    }
+
+    // Sem cache e sem depender da placa redirecionada. Um SERVFAIL, uma
+    // resposta vazia ou o IP de bloqueio não comprovam conectividade.
+    public bool VerificarResolucao()
+    {
+        const string nome = "drive.google.com";
+        const TipoRegistroDns tipo = TipoRegistroDns.A;
+        var id = (ushort)Interlocked.Increment(ref _seqId);
+        var regras = _regras;
+        using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        try
+        {
+            var resposta = _upstream.ConsultarAsync(PacoteDns.CriarConsulta(id, nome, tipo),
+                regras.Decidir(nome).ModoFamilia, limite.Token).WaitAsync(limite.Token).GetAwaiter().GetResult();
+            return resposta != null && PacoteDns.TentarLer(resposta, out var p) && p != null &&
+                p.EhRespostaValidaPara(id, nome, tipo) && p.CodigoResposta == 0 &&
+                p.Respostas.Any(r => r.Endereco is { } ip && !IPAddress.IsLoopback(ip) &&
+                    !ip.Equals(IPAddress.Any) && !ip.Equals(IPAddress.IPv6Any));
+        }
+        catch (Exception e) when (e is OperationCanceledException or IOException or SocketException or HttpRequestException)
+        {
+            return false;
+        }
     }
 
     public void AtualizarRegras(RegrasFiltroDns regras)

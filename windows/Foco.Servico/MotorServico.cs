@@ -4,7 +4,7 @@ using Foco.Servico.Dns;
 
 namespace Foco.Servico;
 
-public sealed record StatusServico(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida, bool SoAgenda = false, DateTimeOffset? Proxima = null, AvisoBloqueioApp? UltimoBloqueioApp = null, bool DnsIncompleto = false);
+public sealed record StatusServico(bool Ativa, double RestanteSegundos, DateTimeOffset? FimUtc, bool Provisoria, bool Corrompida, bool SoAgenda = false, DateTimeOffset? Proxima = null, AvisoBloqueioApp? UltimoBloqueioApp = null, bool DnsIncompleto = false, string Pendencias = "");
 public sealed record RespostaIniciar(bool Aceita, string? Motivo, StatusServico Status);
 
 /// <summary>
@@ -86,9 +86,10 @@ public sealed class MotorServico
         catch (SessaoCorrompidaException e)
         {
             var ultima = new DateTimeOffset(File.GetLastWriteTimeUtc(CaminhoSessao), TimeSpan.Zero);
-            _corrompidaAte = ultima + LimiteSessaoCorrompida;
+            var agora = Agora();
+            _corrompidaAte = (ultima > agora ? agora : ultima) + LimiteSessaoCorrompida;
             _carregada = true;
-            _log($"sessao.json ilegível ({e.Message}); mantendo o bloqueio até {_corrompidaAte:u} (12 h depois da última gravação).");
+            _log($"sessao.json ilegível ({e.Message}); mantendo o bloqueio até {_corrompidaAte:u} (limite de 12 h).");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -137,16 +138,22 @@ public sealed class MotorServico
     {
         var incompleto = _dnsIncompleto || _servidorDns is { EstaAtivo: true, FalhaEncaminhamento: true };
         var r = _agenda.Ler();
+        var avisos = new List<string>();
+        if (incompleto) avisos.Add("DNS/firewall");
+        if (_pendencias.Length > 0) avisos.Add(_pendencias);
+        if (_agenda.GravacaoPendente) avisos.Add("gravação da agenda");
+        var pendencias = string.Join(", ", avisos);
+        if (_avisoApp.Length > 0 && BloqueioAtivo()) pendencias += " " + _avisoApp;
         var manual = SessaoAtiva() ? _sessao!.TempoRestante : CorrompidaAtiva() ? _corrompidaAte!.Value - Agora() : TimeSpan.Zero;
         var situacao = r.Agenda.Consultar(r.UltimaHora, TimeZoneInfo.Local, manual);
         if (situacao.Ativa && r.Agenda.Horarios.Length > 0)
             return new(true, (situacao.Fim - r.UltimaHora)?.TotalSeconds ?? 0, situacao.Fim?.ToUniversalTime(),
-                _sessao?.Provisoria == true, CorrompidaAtiva(), manual == TimeSpan.Zero, situacao.Proxima, _ultimoBloqueioApp, incompleto);
+                _sessao?.Provisoria == true, CorrompidaAtiva(), manual == TimeSpan.Zero, situacao.Proxima, _ultimoBloqueioApp, incompleto, pendencias);
         if (SessaoAtiva())
-            return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false, false, null, _ultimoBloqueioApp, incompleto);
+            return new(true, _sessao!.TempoRestante.TotalSeconds, _sessao.FimUtc, _sessao.Provisoria, false, false, null, _ultimoBloqueioApp, incompleto, pendencias);
         if (CorrompidaAtiva())
-            return new(true, (_corrompidaAte!.Value - Agora()).TotalSeconds, _corrompidaAte, false, true, false, null, _ultimoBloqueioApp, incompleto);
-        return new(false, 0, _sessao?.FimUtc, false, false, false, situacao.Proxima, _ultimoBloqueioApp, incompleto);
+            return new(true, (_corrompidaAte!.Value - Agora()).TotalSeconds, _corrompidaAte, false, true, false, null, _ultimoBloqueioApp, incompleto, pendencias);
+        return new(false, 0, _sessao?.FimUtc, false, false, false, situacao.Proxima, _ultimoBloqueioApp, incompleto, pendencias);
     }
 
     public StatusServico Status() { lock (_trava) { Carregar(); return MontarStatus(); } }
@@ -160,6 +167,9 @@ public sealed class MotorServico
             {
                 Carregar();
                 if (SessaoAtiva() || CorrompidaAtiva()) return new(false, "ja_ativa", MontarStatus());
+                var anterior = MontarStatus();
+                if (anterior.Pendencias.Length > 0)
+                    return new(false, "recuperacao_pendente", anterior);
                 RegistrarFimSePreciso();
                 var r = Sessao.Iniciar(duracao, _rel, _limites);
                 if (!r.Aceita) return new(false, r.Motivo!.Value.ParaTexto(), MontarStatus());
@@ -168,9 +178,9 @@ public sealed class MotorServico
                     File.Move(CaminhoSessao, CaminhoSessao + ".corrompido", overwrite: true); // guarda o arquivo ruim, não apaga
                     _corrompidaAte = null;
                 }
+                _repoSessao.Salvar(r.Sessao!.GerarEstado());
                 _sessao = r.Sessao;
                 _fimRegistrado = false;
-                _repoSessao.Salvar(_sessao!.GerarEstado());
                 _log($"sessão iniciada: {duracao:hh\\:mm\\:ss}{(_sessao.IniciadaSemRede ? " (sem hora da rede)" : "")}.");
             }
             AplicarBloqueiosRede();
@@ -216,8 +226,8 @@ public sealed class MotorServico
                 Carregar();
                 r = _servicoLista.Adicionar(ListaAtual(), item, _sessao);
                 if (!r.Aceita) return r;
+                _repoLista.Salvar(r.Lista);
                 _lista = r.Lista;
-                _repoLista.Salvar(_lista);
                 aplicar = BloqueioAtivo();
             }
             if (aplicar) AplicarBloqueiosRede();
@@ -242,8 +252,8 @@ public sealed class MotorServico
                     if (perdidos.Count > 0) r = new(false, atual, "Remoção travada durante o bloqueio.", perdidos);
                 }
                 if (!r.Aceita) return r;
+                _repoLista.Salvar(r.Lista);
                 _lista = r.Lista;
-                _repoLista.Salvar(_lista);
                 aplicar = BloqueioAtivo();
             }
             if (aplicar) AplicarBloqueiosRede();
@@ -297,8 +307,8 @@ public sealed class MotorServico
     {
         var lista = LerLista();
         var dominios = lista.ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray();
-        try { _hosts.Aplicar(dominios); }
-        catch (Exception e) { _log($"falha ao aplicar hosts: {e.Message}"); }
+        try { _hosts.Aplicar(dominios); if (_pendencias == "hosts") _pendencias = ""; }
+        catch (Exception e) { _pendencias = "hosts"; _log($"falha ao aplicar hosts: {e.Message}"); }
 
         if (_servidorDns is not null && _podeUsarDnsLocal?.Invoke() == false)
         {
@@ -329,12 +339,23 @@ public sealed class MotorServico
                 }
             }
 
-            _dnsIncompleto = !dnsOk;
+            var util = dnsOk && (_dnsRede is null || _servidorDns.VerificarResolucao());
+            if (util)
+            {
+                _resolucaoVerificada = true;
+                _falhasResolucao = 0;
+            }
+            else if (!dnsOk || !_resolucaoVerificada || ++_falhasResolucao >= 2)
+            {
+                dnsOk = false;
+                _resolucaoVerificada = false;
+            }
+            _dnsIncompleto = !util;
             if (dnsOk)
             {
                 if (_dnsRede is not null)
                 {
-                    try { _dnsIncompleto = _dnsRede.Aplicar().Erros != 0; }
+                    try { if (util) _dnsIncompleto = _dnsRede.Aplicar().Erros != 0; }
                     catch (Exception e)
                     {
                         _dnsIncompleto = true;
@@ -348,7 +369,7 @@ public sealed class MotorServico
                 {
                     if (_dnsRede.Reverter().Erros != 0)
                         _log("recuperação DNS/firewall pendente após falha do resolvedor. Nova tentativa no próximo ciclo.");
-                    else _log("falha segura (R4): DNS original e firewall restaurados porque o filtro DNS local não pôde iniciar.");
+                    else _log("falha segura (R4): DNS original e firewall restaurados porque o filtro DNS local está indisponível.");
                 }
                 catch (Exception e) { _log($"falha ao reverter DNS/firewall em falha segura: {e.Message}"); }
             }
@@ -367,6 +388,10 @@ public sealed class MotorServico
         }
     }
 
+    private volatile string _pendencias = "";
+    private volatile string _avisoApp = "";
+    private bool _resolucaoVerificada;
+    private int _falhasResolucao;
     private volatile bool _dnsIncompleto;
     private ListaBloqueio? _listaDnsAplicada;
     private IReadOnlySet<string>? _listaExternaAplicada;
@@ -375,6 +400,8 @@ public sealed class MotorServico
 
     private bool RestaurarDnsDepoisDaSessao()
     {
+        _resolucaoVerificada = false;
+        _falhasResolucao = 0;
         var restaurado = false;
         try
         {
@@ -403,6 +430,25 @@ public sealed class MotorServico
 
     /// <summary>Uma volta de conferência (a cada 5 s): restaura/ressincroniza a sessão, reaplica ou remove o hosts, grava o estado.</summary>
     public void Tick()
+    {
+        try { Reconciliar(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentOutOfRangeException)
+        {
+            // Estado incerto: manter hosts e os originais. Não deixar uma placa
+            // apontando para um processo que não conseguiu iniciar o filtro.
+            lock (_ciclo)
+            {
+                if (_servidorDns is not null && !_servidorDns.EstaAtivo)
+                {
+                    _dnsIncompleto = true;
+                    RestaurarDnsDepoisDaSessao();
+                }
+            }
+            throw;
+        }
+    }
+
+    private void Reconciliar()
     {
         bool precisaRede;
         lock (_trava)
@@ -446,8 +492,15 @@ public sealed class MotorServico
                 var politicasOk = false;
                 try { politicasOk = _politicas?.Reverter().Erros is null or 0 && _politicas?.RecuperacaoPendente != true; }
                 catch (Exception e) { _log($"falha ao reverter políticas de navegador: {e.Message}"); }
-                try { _endurecimento?.Reverter(podeRemoverTarefaVigia: dnsRestaurado && hostsRestaurado && politicasOk); }
+                var permissoesOk = false;
+                try { permissoesOk = _endurecimento?.Reverter(podeRemoverTarefaVigia: dnsRestaurado && hostsRestaurado && politicasOk).Erros is null or 0; }
                 catch (Exception e) { _log($"falha ao reverter endurecimento: {e.Message}"); }
+                var falhas = new List<string>();
+                if (!hostsRestaurado) falhas.Add("hosts");
+                if (!politicasOk) falhas.Add("políticas do navegador");
+                if (!permissoesOk) falhas.Add("permissões");
+                _pendencias = string.Join(", ", falhas);
+                _avisoApp = "";
             }
 
             // Mesmo que a gravação falhe, a rede já recebeu a tentativa de limpeza.
@@ -494,6 +547,10 @@ public sealed class MotorServico
             if (d.Acao is AcaoProcesso.EncerradoSuave or AcaoProcesso.EncerradoForcado)
             {
                 _log($"{d.Processo.NomeExe} encerrado ({d.Detalhe}).");
+            }
+            else if (d.Acao == AcaoProcesso.FalhaAoEncerrar)
+            {
+                _avisoApp = $"{d.Processo.NomeExe} permaneceu aberto. Salve seu trabalho e feche a janela.";
             }
             else if (d.Acao == AcaoProcesso.IgnoradoEditorComDocumentoAberto)
             {
