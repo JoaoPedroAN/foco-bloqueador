@@ -116,11 +116,36 @@ class FocoAcessibilidade : AccessibilityService() {
             if (raiz.windowId != janela.id || raiz.packageName?.toString() != janela.pacote) return false
             decisorDeUrl.aoMudarJanela(janela.pacote)
             janela.idsDaBarra.any { id ->
-                controle.bloqueioAtivo &&
-                    verificarNos(janela.pacote, raiz.findAccessibilityNodeInfosByViewId(id).orEmpty())
+                if (!controle.bloqueioAtivo) return@any false
+                val nos = raiz.findAccessibilityNodeInfosByViewId(id).orEmpty()
+                if (id == "org.mozilla.firefox:id/composable_toolbar") {
+                    try {
+                        nos.any { barraFirefox(janela, it, 0) }
+                    } finally {
+                        nos.forEach(::reciclar)
+                    }
+                } else verificarNos(janela.pacote, nos)
             }
         } finally {
             reciclar(raiz)
+        }
+    }
+
+    // A tag Compose não é um ID XML. Procurar só dentro da barra nativa conhecida.
+    private fun barraFirefox(janela: JanelaNavegador, no: AccessibilityNodeInfo, nivel: Int): Boolean {
+        if (no.windowId != janela.id || no.packageName?.toString() != janela.pacote ||
+            !no.isVisibleToUser || no.isPassword || no.isEditable || !controle.bloqueioAtivo) return false
+        if (Navegadores.barraCompose(janela.pacote, no.viewIdResourceName)) {
+            return no.className?.toString() == "android.view.View" &&
+                decisorDeUrl.deveBloquear(janela.pacote, no.contentDescription?.toString())
+        }
+        if (nivel >= 5 || (nivel > 0 && !no.viewIdResourceName.isNullOrEmpty())) return false
+        // Firefox 162: quatro contêineres anônimos no primeiro ramo; endereço no índice 1.
+        val filho = no.getChild(if (nivel == 4) 1 else 0) ?: return false
+        return try {
+            barraFirefox(janela, filho, nivel + 1)
+        } finally {
+            reciclar(filho)
         }
     }
 

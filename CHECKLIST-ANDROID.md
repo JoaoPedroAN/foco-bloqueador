@@ -2,6 +2,8 @@
 
 ## Continuação 07–10 — sem integração
 
+- [x] 07 e047932 (50571202586) JVM 535 aprovados, 1 ignorado. AVD Firefox confirmou `org.mozilla.firefox:id/composable_toolbar` → 0/0/0/0/1 → `ADDRESSBAR_URL_BOX`. Restringir busca ao caminho medido e ler apenas a descrição final. Verificar no AVD.
+
 - [x] 07 RED edea733 (50570750132): 267 passaram, 1 falhou na tag correta. PROD/AVDs não iniciaram. Ver visita-Dev.png/xml. Confirmar ancestral nativo antes de ligar o leitor; reconhecimento isolado não prova funcionamento.
 
 - [x] 07 Base 962d8cb (50568120908) JVM 533/534, 1 ignorado, instrumentados 21/21. Falhas A05, offline, quatro APKs, rede e reabrir (sem prova.log). Firefox: tag não qualificada via descrição. RED: contrato separado dos IDs XML, inicialmente sem suporte.

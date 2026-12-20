@@ -850,7 +850,8 @@ def external_browser():
             for bar in root.iter("node"):
                 if bar.get("resource-id") != "ADDRESSBAR_URL_BOX" or bar.get("package") != browser:
                     continue
-                log("descrição corresponde ao domínio livre=" + str(bar.get("content-desc") == "example.com"))
+                desc = bar.get("content-desc", "")
+                log("formato da barra de controle=" + repr(re.sub(r"(?:https?://)?example[.]com/?", "<host>", desc)[:95]))
                 path = []
                 while bar in parents:
                     path.append((bar.get("resource-id"), bar.get("class"), bar.get("index")))
@@ -874,6 +875,10 @@ def external_browser():
     time.sleep(3)
     photo("04-retorno")
     log(f"retorno: primeiro plano={foreground()} VPN={vpn()}")
+    if browser == "org.mozilla.firefox":
+        log("destino confirmado na tag após expiração=" + str(any(
+            n.get("package") == browser and n.get("resource-id") == "ADDRESSBAR_URL_BOX"
+            and "instagram.com" in n.get("content-desc", "") for n in nodes())))
     wait(lambda: foreground() and any("instagram.com" in n.get("text", "") and n.get("resource-id", "").startswith(browser + ":id/") for n in nodes()))
     time.sleep(4)
     photo("04-apos")
