@@ -2,8 +2,8 @@
 [Setup]
 AppId=FocoBloqueador
 AppName=Foco Bloqueador pessoal
-AppVersion=1.0.0-rc6
-VersionInfoVersion=1.0.0.6
+AppVersion=1.0.0-rc7
+VersionInfoVersion=1.0.0.7
 DefaultDirName={autopf}\FocoBloqueador
 DisableDirPage=yes
 UsePreviousAppDir=no

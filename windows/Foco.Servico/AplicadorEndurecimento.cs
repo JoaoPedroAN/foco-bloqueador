@@ -40,6 +40,7 @@ public interface ISistemaEndurecimento
 public sealed class SistemaEndurecimentoWindows : ISistemaEndurecimento
 {
     private const string CaminhoSafeBootNetwork = @"SYSTEM\CurrentControlSet\Control\SafeBoot\Network";
+    private const uint CpOemcp = 1;
     private const uint ScManagerConnect = 0x0001;
     private const uint ReadControl = 0x00020000;
     private const uint WriteDac = 0x00040000;
@@ -393,6 +394,8 @@ public sealed class SistemaEndurecimentoWindows : ISistemaEndurecimento
             || saida.Contains("does not exist", StringComparison.OrdinalIgnoreCase)
             || saida.Contains("não pode encontrar o arquivo", StringComparison.OrdinalIgnoreCase)
             || saida.Contains("não pode encontrar o caminho", StringComparison.OrdinalIgnoreCase)
+            || saida.Contains("pode encontrar o arquivo", StringComparison.OrdinalIgnoreCase)
+            || saida.Contains("pode encontrar o caminho", StringComparison.OrdinalIgnoreCase)
             || saida.Contains("o sistema não pode encontrar", StringComparison.OrdinalIgnoreCase)
             || saida.Contains("não existe", StringComparison.OrdinalIgnoreCase);
     }
@@ -411,6 +414,19 @@ public sealed class SistemaEndurecimentoWindows : ISistemaEndurecimento
         return false;
     }
 
+    internal static string DecodificarSaidaOem(byte[] bytes) => DecodificarSaida(bytes, CpOemcp);
+
+    internal static string DecodificarSaida(byte[] bytes, uint codePage)
+    {
+        if (bytes.Length == 0) return "";
+        if (!OperatingSystem.IsWindows()) return Encoding.UTF8.GetString(bytes);
+        var chars = MultiByteToWideChar(codePage, 0, bytes, bytes.Length, null, 0);
+        if (chars <= 0) return Encoding.UTF8.GetString(bytes);
+        var buffer = new char[chars];
+        var convertidos = MultiByteToWideChar(codePage, 0, bytes, bytes.Length, buffer, buffer.Length);
+        return convertidos > 0 ? new string(buffer, 0, convertidos) : Encoding.UTF8.GetString(bytes);
+    }
+
     private static (int Codigo, string Saida) ExecutarSchtasks(string args)
     {
         using var p = Process.Start(new ProcessStartInfo("schtasks.exe", args)
@@ -420,10 +436,16 @@ public sealed class SistemaEndurecimentoWindows : ISistemaEndurecimento
             CreateNoWindow = true,
             UseShellExecute = false,
         })!;
-        var o = p.StandardOutput.ReadToEndAsync();
-        var e = p.StandardError.ReadToEndAsync();
-        if (!p.WaitForExit(15_000)) { try { p.Kill(true); } catch { } }
-        return (p.ExitCode, o.Result + e.Result);
+        // Sem using para evitar ObjectDisposedException se um filho retiver o pipe após o timeout.
+        var msOut = new MemoryStream();
+        var msErr = new MemoryStream();
+        var copiaOut = p.StandardOutput.BaseStream.CopyToAsync(msOut);
+        var copiaErr = p.StandardError.BaseStream.CopyToAsync(msErr);
+        if (!p.WaitForExit(15_000)) { try { p.Kill(true); p.WaitForExit(2_000); } catch { } }
+        try { Task.WhenAll(copiaOut, copiaErr).Wait(2_000); } catch { }
+        var stdout = copiaOut.IsCompletedSuccessfully ? DecodificarSaidaOem(msOut.ToArray()) : "";
+        var stderr = copiaErr.IsCompletedSuccessfully ? DecodificarSaidaOem(msErr.ToArray()) : "";
+        return (p.ExitCode, stdout + stderr);
     }
 
     private static T ComServico<T>(string nomeServico, uint acesso, Func<IntPtr, T> acao)
@@ -485,6 +507,11 @@ public sealed class SistemaEndurecimentoWindows : ISistemaEndurecimento
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr LocalFree(IntPtr hMem);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int MultiByteToWideChar(
+        uint codePage, uint dwFlags, byte[] lpMultiByteStr, int cbMultiByte,
+        [Out] char[]? lpWideCharStr, int cchWideChar);
 
     [DllImport("advapi32.dll", SetLastError = true)]
     private static extern bool GetKernelObjectSecurity(IntPtr handle, uint info, [Out] byte[]? dados, uint tamanho, out uint necessario);

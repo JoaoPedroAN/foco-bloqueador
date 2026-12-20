@@ -959,6 +959,30 @@ public class EndurecimentoTestes : IDisposable
     }
 
     [Fact]
+    public void DecodificarSaida_Cp850_PreservaAcentoEClassificaTarefaInexistente()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var bytes = System.Text.Encoding.ASCII.GetBytes("ERRO: O sistema n")
+            .Concat(new byte[] { 0xC6 })
+            .Concat(System.Text.Encoding.ASCII.GetBytes("o pode encontrar o arquivo especificado."))
+            .ToArray();
+        var texto = SistemaEndurecimentoWindows.DecodificarSaida(bytes, 850);
+        Assert.Contains("não", texto);
+        Assert.Equal("ERRO: O sistema não pode encontrar o arquivo especificado.", texto);
+        Assert.True(SistemaEndurecimentoWindows.EhSaidaTarefaInexistente(texto));
+    }
+
+    [Theory]
+    [InlineData("ERRO: O sistema n\uFFFDo pode encontrar o arquivo especificado.", true)]
+    [InlineData("ERRO: O sistema n\uFFFDo pode encontrar o caminho especificado.", true)]
+    [InlineData("ERRO: Acesso negado.", false)]
+    [InlineData("ERROR: Access is denied.", false)]
+    public void EhSaidaTarefaInexistente_SaidaCorrompidaOuErroOperacional(string saida, bool esperadoInexistente)
+    {
+        Assert.Equal(esperadoInexistente, SistemaEndurecimentoWindows.EhSaidaTarefaInexistente(saida));
+    }
+
+    [Fact]
     public void W08_R2_Item6_SemManifesto_DetectaERemoveArtefatoParcialDeSafeBootETarefa()
     {
         var falso = new SistemaEndurecimentoFalso(SddlServicoOriginalExemplo, "D:AI(A;;FA;;;BA)")
