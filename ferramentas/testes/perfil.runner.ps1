@@ -102,14 +102,6 @@ function InstalarExtensao {
     }
     Acionar $dev
     ClicarBotao '^Load unpacked'
-    $seletor = Esperar 'seletor de pasta' {
-        $cond = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty,$proc.Id)
-        foreach ($w in [Windows.Automation.AutomationElement]::RootElement.FindAll('Children',$cond)) {
-            if ($w.Current.ClassName -eq '#32770') { return $w }
-            $filho = Buscar $w ([Windows.Automation.ControlType]::Window) 'Select.*(folder|directory)|Browse For Folder'
-            if ($filho) { return $filho }
-        }
-    }
     # No seletor do shell, UIA pode devolver apenas Pane sem ValuePattern.
     # Usar somente a caixa e o botao padrao desse dialogo do navegador descartavel.
     Add-Type -TypeDefinition @'
@@ -142,6 +134,15 @@ public static class PastaFoco {
         var c = new StringBuilder(64);
         return w != IntPtr.Zero && GetWindowThreadProcessId(w,out p)!=0 && p==dono && GetClassName(w,c,64)>0 && c.ToString()==classe;
     }
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr w, uint flags);
+    public static uint ProcessoSeletor(IntPtr janela) {
+        uint dono;
+        IntPtr w=GetForegroundWindow();
+        if (w==IntPtr.Zero || GetWindowThreadProcessId(w,out dono)==0 || !Confere(w,dono,"#32770")) return 0;
+        return GetAncestor(w,3)==janela ? dono : 0;
+    }
+    public static IntPtr Seletor() { return GetForegroundWindow(); }
     public static string Escolher(IntPtr w,uint dono,string pasta) {
         if (!Confere(w,dono,"#32770")) return "dialogo";
         var ok = Filho(w,dono,1,"Button");
@@ -162,7 +163,20 @@ public static class PastaFoco {
 '@
     $pasta = "$base\local\extensao"
     if (!(Test-Path -LiteralPath "$pasta\manifest.json")) { throw 'Manifesto ausente' }
-    $resultado = [PastaFoco]::Escolher([IntPtr]$seletor.Current.NativeWindowHandle, $proc.Id, $pasta)
+    # Chromium pode hospedar o seletor em processo utilitario separado.
+    # Conferir tanto a janela proprietaria quanto a imagem e o processo pai.
+    $dono = Esperar 'seletor nativo vinculado ao perfil' {
+        $idSeletor = [PastaFoco]::ProcessoSeletor([IntPtr]$janela.Current.NativeWindowHandle)
+        if (!$idSeletor) { return }
+        if ($idSeletor -ne $proc.Id) {
+            $aux = Get-CimInstance Win32_Process -Filter "ProcessId=$idSeletor"
+            if ($aux.ParentProcessId -ne $proc.Id -or $aux.ExecutablePath -ne $browser) { throw 'Seletor fora do perfil descartavel' }
+        }
+        $idSeletor
+    }
+    $seletor = [PastaFoco]::Seletor()
+    if ([PastaFoco]::ProcessoSeletor([IntPtr]$janela.Current.NativeWindowHandle) -ne $dono) { throw 'Seletor mudou' }
+    $resultado = [PastaFoco]::Escolher($seletor, $dono, $pasta)
     if ($resultado -ne 'confirmado') { throw "Seletor nativo: $resultado" }
     Write-Host 'Pasta confirmada pelo seletor'
 }
