@@ -134,6 +134,7 @@ internal fun PainelFoco(
     aoRemover: (String, ItemLista) -> String?,
     abrirOrientacaoVpn: (() -> Unit)? = null,
     abrirHorarios: (() -> Unit)? = null,
+    abrirGuia: (() -> Unit)? = null,
     preverFim: (Instant, Int) -> Instant = { inicio, minutos -> inicio.plusSeconds(minutos * 60L) },
     aoExibirRevisao: () -> Unit = {},
     escuro: Boolean = true,
@@ -273,18 +274,41 @@ internal fun PainelFoco(
             }
         }
 
-        abrirHorarios?.let { abrir ->
-            OutlinedButton(
-                onClick = abrir,
-                shape = CircleShape,
-                border = BorderStroke(1.dp, paleta.borda),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = paleta.card,
-                    contentColor = paleta.texto,
-                ),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+        if (abrirHorarios != null || abrirGuia != null) {
+            val precisaConfigurar = estado.permissoes[PermissaoPainel.ACESSIBILIDADE] == false ||
+                estado.permissoes[PermissaoPainel.VPN] == false
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Horários", fontWeight = FontWeight.SemiBold)
+                abrirHorarios?.let { abrir ->
+                    OutlinedButton(
+                        onClick = abrir,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, paleta.borda),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = paleta.card,
+                            contentColor = paleta.texto,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                    ) {
+                        Text("Horários", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                abrirGuia?.let { abrir ->
+                    OutlinedButton(
+                        onClick = abrir,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, if (precisaConfigurar) paleta.bordaAviso else paleta.borda),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (precisaConfigurar) paleta.avisoFundo else paleta.card,
+                            contentColor = if (precisaConfigurar) paleta.aviso else paleta.texto,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                    ) {
+                        Text("Guia de configuração", fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         }
 

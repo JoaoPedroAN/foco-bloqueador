@@ -35,7 +35,7 @@ class PainelFocoIntegradoTeste {
         try {
             Shell.executar("appops set $pacote ACTIVATE_VPN default")
             regra.activityRule.scenario.recreate()
-            regra.onNodeWithText("VPN: verificar se necessário").performScrollTo().performClick()
+            regra.onNodeWithText("VPN: pendente").performScrollTo().performClick()
             regra.onNodeWithText("Continuar para VPN").performClick()
             val cancelar = androidx.test.uiautomator.By.pkg("com.android.vpndialogs").text("Cancel")
             assertTrue(device.wait(androidx.test.uiautomator.Until.hasObject(cancelar), 10_000))
@@ -88,19 +88,17 @@ class PainelFocoIntegradoTeste {
                     .any { it.resolveInfo.serviceInfo.packageName == pacote }
             }
             regra.activityRule.scenario.recreate()
-            regra.onNodeWithText("VPN: verificar se necessário").performScrollTo().performClick()
-            regra.onNodeWithText("Continuar para VPN").performClick()
             regra.waitUntil(30_000) {
                 regra.onAllNodesWithText("VPN: concluído").fetchSemanticsNodes().isNotEmpty()
             }
             assertFalse(controle.bloqueioAtivo)
             Shell.executar("appops set $pacote ACTIVATE_VPN ignore")
             regra.activityRule.scenario.recreate()
-            regra.onNodeWithText("VPN: verificar se necessário").assertExists()
+            regra.onNodeWithText("VPN: pendente").assertExists()
             assertTrue(Shell.executar("appops get $pacote ACTIVATE_VPN").contains("ignore"))
             assertFalse(controle.bloqueioAtivo)
             Shell.executar("appops set $pacote ACTIVATE_VPN allow")
-            regra.onNodeWithText("VPN: verificar se necessário").performScrollTo().performClick()
+            regra.onNodeWithText("VPN: pendente").performScrollTo().performClick()
             regra.onNodeWithText("Continuar para VPN").performClick()
             regra.waitUntil(10_000) {
                 regra.onAllNodesWithText("VPN: concluído").fetchSemanticsNodes().isNotEmpty()

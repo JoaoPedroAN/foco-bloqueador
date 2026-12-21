@@ -92,11 +92,6 @@ class MainActivity : ComponentActivity() {
         atualizarPainel()
     }
 
-    override fun onStop() {
-        super.onStop()
-        vpnConferida = null
-    }
-
     private fun alternarTema() {
         val novo = !temaEscuro
         temaEscuro = novo
@@ -107,8 +102,10 @@ class MainActivity : ComponentActivity() {
         val acessibilidade = getSystemService(AccessibilityManager::class.java)
             .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
             .any { it.resolveInfo.serviceInfo.packageName == packageName }
+        val vpnAutorizada = runCatching { VpnService.prepare(this) == null }.getOrDefault(false)
+        vpnConferida = vpnAutorizada
         val permissoes = linkedMapOf<PermissaoPainel, Boolean?>(
-            PermissaoPainel.VPN to vpnConferida,
+            PermissaoPainel.VPN to vpnAutorizada,
             PermissaoPainel.ACESSIBILIDADE to acessibilidade,
             PermissaoPainel.ADMIN to FocoAdminReceiver.ativo(this),
             PermissaoPainel.BATERIA to IsencaoDeBateria.concedida(this),
@@ -116,8 +113,8 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 31) {
             permissoes[PermissaoPainel.ALARMES] = AgendaAndroid.permitido(this)
         }
-        if (Build.VERSION.SDK_INT >= 33) {
-            // Acessibilidade ativa não comprova a autorização de configurações restritas.
+        if (Build.VERSION.SDK_INT >= 33 && !acessibilidade) {
+            // Acessibilidade ativa já confirma que o usuário passou pelas configurações restritas.
             permissoes[PermissaoPainel.RESTRITAS] = null
         }
         val impedimento = impedimentoInicio(acessibilidade)
@@ -236,40 +233,58 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     var horarios by remember { mutableStateOf(false) }
-                    if (horarios) TelaHorarios(
-                        controle = controle,
-                        painel = painel,
-                        escuro = temaEscuro,
-                        aoAlternarTema = ::alternarTema,
-                    ) {
-                        horarios = false
-                        atualizarPainel()
-                    } else PainelFoco(
-                        abrirHorarios = { horarios = true },
-                        estado = painel,
-                        agora = controle::horaParaConfirmar,
-                        preverFim = controle::preverFim,
-                        fuso = ZoneId.systemDefault(),
-                        aoAbrirPermissao = ::conferirPermissao,
-                        aoConfirmar = ::confirmarSessao,
-                        aoAdicionar = { item -> controle.adicionarItem(item).also { atualizarPainel() } },
-                        aoAlterarGrupo = { id, ativa ->
-                            controle.editarLista { it.comGrupoAtivo(id, ativa) }.also { atualizarPainel() }
-                        },
-                        aoRemover = { id, item ->
-                            controle.editarLista { atual ->
-                                ListaBloqueio(atual.versao, atual.grupos.map { grupo ->
-                                    if (grupo.id != id) grupo
-                                    else if (item.tipo == TipoItem.DOMINIO) grupo.copy(dominios = grupo.dominios - item.valor)
-                                    else grupo.copy(pacotesAndroid = grupo.pacotesAndroid - item.valor)
-                                })
-                            }.also { atualizarPainel() }
-                        },
-                        abrirOrientacaoVpn = ::abrirOrientacao,
-                        aoExibirRevisao = { painel = painel.copy(minutosParaRevisar = null) },
-                        escuro = temaEscuro,
-                        aoAlternarTema = ::alternarTema,
-                    )
+                    var guia by remember { mutableStateOf(false) }
+                    when {
+                        horarios -> TelaHorarios(
+                            controle = controle,
+                            painel = painel,
+                            escuro = temaEscuro,
+                            aoAlternarTema = ::alternarTema,
+                        ) {
+                            horarios = false
+                            atualizarPainel()
+                        }
+                        guia -> TelaGuiaConfiguracao(
+                            estado = painel,
+                            escuro = temaEscuro,
+                            aoAlternarTema = ::alternarTema,
+                            aoAbrirPermissao = ::conferirPermissao,
+                            aoAbrirVpnSistema = {
+                                runCatching { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
+                            },
+                            aoVoltar = {
+                                guia = false
+                                atualizarPainel()
+                            },
+                        )
+                        else -> PainelFoco(
+                            abrirHorarios = { horarios = true },
+                            abrirGuia = { guia = true },
+                            estado = painel,
+                            agora = controle::horaParaConfirmar,
+                            preverFim = controle::preverFim,
+                            fuso = ZoneId.systemDefault(),
+                            aoAbrirPermissao = ::conferirPermissao,
+                            aoConfirmar = ::confirmarSessao,
+                            aoAdicionar = { item -> controle.adicionarItem(item).also { atualizarPainel() } },
+                            aoAlterarGrupo = { id, ativa ->
+                                controle.editarLista { it.comGrupoAtivo(id, ativa) }.also { atualizarPainel() }
+                            },
+                            aoRemover = { id, item ->
+                                controle.editarLista { atual ->
+                                    ListaBloqueio(atual.versao, atual.grupos.map { grupo ->
+                                        if (grupo.id != id) grupo
+                                        else if (item.tipo == TipoItem.DOMINIO) grupo.copy(dominios = grupo.dominios - item.valor)
+                                        else grupo.copy(pacotesAndroid = grupo.pacotesAndroid - item.valor)
+                                    })
+                                }.also { atualizarPainel() }
+                            },
+                            abrirOrientacaoVpn = ::abrirOrientacao,
+                            aoExibirRevisao = { painel = painel.copy(minutosParaRevisar = null) },
+                            escuro = temaEscuro,
+                            aoAlternarTema = ::alternarTema,
+                        )
+                    }
                 }
             }
         }
