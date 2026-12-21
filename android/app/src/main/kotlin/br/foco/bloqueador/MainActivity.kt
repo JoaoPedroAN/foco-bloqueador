@@ -13,6 +13,7 @@ import android.os.ResultReceiver
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
@@ -234,6 +235,11 @@ class MainActivity : ComponentActivity() {
                     }
                     var horarios by remember { mutableStateOf(false) }
                     var guia by remember { mutableStateOf(false) }
+                    BackHandler(enabled = horarios || guia) {
+                        horarios = false
+                        guia = false
+                        atualizarPainel()
+                    }
                     when {
                         horarios -> TelaHorarios(
                             controle = controle,

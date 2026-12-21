@@ -390,6 +390,24 @@ internal fun PainelFoco(
                 fontWeight = FontWeight.SemiBold,
                 color = paleta.texto,
             )
+            if (estado.permissoes[PermissaoPainel.ACESSIBILIDADE] == false ||
+                estado.permissoes[PermissaoPainel.ADMIN] == false
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = paleta.avisoFundo,
+                    border = BorderStroke(1.dp, paleta.bordaAviso),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "Ordem na 1ª vez: 1. Administrador do dispositivo → 2. Configurações restritas (⋮ em Informações do app) → 3. Acessibilidade → 4. VPN.",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = paleta.aviso,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+            }
             estado.permissoes.forEach { (permissao, concedida) ->
                 val rotulo = when (concedida) {
                     true -> "concluído"

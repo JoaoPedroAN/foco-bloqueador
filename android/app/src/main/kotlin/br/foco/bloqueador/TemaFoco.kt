@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
@@ -268,19 +269,22 @@ internal fun CabecalhoFoco(
     val paleta = LocalPaletaFoco.current
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
+            modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LogoFocoD(modifier = Modifier.size(36.dp))
             Text(
                 text = titulo,
-                style = MaterialTheme.typography.headlineMedium,
+                style = if (titulo.length > 14) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = paleta.texto,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         OutlinedButton(
@@ -291,12 +295,14 @@ internal fun CabecalhoFoco(
                 containerColor = paleta.card,
                 contentColor = paleta.texto,
             ),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
         ) {
             Text(
                 text = if (escuro) "Claro" else "Escuro",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
             )
         }
     }

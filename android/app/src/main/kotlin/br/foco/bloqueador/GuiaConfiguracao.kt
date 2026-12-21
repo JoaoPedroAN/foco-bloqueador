@@ -88,9 +88,19 @@ internal fun TelaGuiaConfiguracao(
 
         CartaoPassoGuia(
             numero = "1",
+            titulo = "Ativar Administrador do dispositivo (faça primeiro)",
+            concluido = adminOk,
+            descricao = "No Android/Samsung, ative o Administrador do dispositivo antes de mexer nas configurações restritas. " +
+                "Além de preparar a liberação da etapa seguinte, ele impede desinstalar o Foco enquanto houver sessão ou horário ativo.",
+            rotuloBotao = if (adminOk) null else "Ativar Administrador do dispositivo",
+            aoClicar = { aoAbrirPermissao(PermissaoPainel.ADMIN) },
+        )
+
+        CartaoPassoGuia(
+            numero = "2",
             titulo = "Liberar configurações restritas",
             concluido = acessibilidadeOk,
-            descricao = "No Android 13+ e Samsung One UI, apps instalados fora da Play Store vêm com a Acessibilidade bloqueada. " +
+            descricao = "Depois do Passo 1: no Android 13+ e Samsung One UI, apps instalados fora da Play Store vêm com a Acessibilidade bloqueada. " +
                 "Toque no botão abaixo para abrir Informações do app (não entre em \"Permissões do app\"), toque nos 3 pontinhos (⋮) " +
                 "no canto superior direito e escolha \"Permitir configurações restritas\".",
             rotuloBotao = if (acessibilidadeOk) null else "Abrir Informações do app",
@@ -98,7 +108,7 @@ internal fun TelaGuiaConfiguracao(
         )
 
         CartaoPassoGuia(
-            numero = "2",
+            numero = "3",
             titulo = "Ativar Acessibilidade do Foco",
             concluido = acessibilidadeOk,
             descricao = "Abra Acessibilidade → Aplicativos instalados → Foco e ative a chave. " +
@@ -108,7 +118,7 @@ internal fun TelaGuiaConfiguracao(
         )
 
         CartaoPassoGuia(
-            numero = "3",
+            numero = "4",
             titulo = "Autorizar a VPN local (apenas 1 vez)",
             concluido = vpnOk,
             descricao = "Toque no botão abaixo e aceite a \"Solicitação de conexão\" do Android. " +
@@ -118,16 +128,16 @@ internal fun TelaGuiaConfiguracao(
         )
 
         CartaoPassoGuia(
-            numero = "4",
-            titulo = "Ligar \"VPN sempre ativa\" (depois do Passo 3)",
+            numero = "5",
+            titulo = "Ligar \"VPN sempre ativa\" (depois do Passo 4)",
             concluido = false,
             opcional = true,
-            descricao = "Só depois de concluir o Passo 3 o Foco aparece na lista de VPN do celular (não toque no \"+\" de \"Editar rede VPN\").\n\n" +
+            descricao = "Só depois de concluir o Passo 4 o Foco aparece na lista de VPN do celular (não toque no \"+\" de \"Editar rede VPN\").\n\n" +
                 "1. Abra Configurações → Conexões → Mais configurações de conexão → VPN.\n" +
                 "2. Toque na engrenagem ao lado de Foco.\n" +
                 "3. Ligue apenas \"VPN sempre ativa\".\n" +
                 "4. Mantenha \"Bloquear conexões sem VPN\" DESLIGADO para sua internet voltar ao normal ao fim da sessão.",
-            rotuloBotao = if (vpnOk) "Abrir configurações de VPN" else "Conclua o Passo 3 primeiro",
+            rotuloBotao = if (vpnOk) "Abrir configurações de VPN" else "Conclua o Passo 4 primeiro",
             botaoHabilitado = vpnOk,
             aoClicar = aoAbrirVpnSistema,
         )
@@ -146,7 +156,7 @@ internal fun TelaGuiaConfiguracao(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BadgePasso("5", concluido = adminOk && bateriaOk && alarmesOk)
+                    BadgePasso("6", concluido = bateriaOk && alarmesOk)
                     Text(
                         text = "Proteções extras recomendadas",
                         style = MaterialTheme.typography.titleMedium,
@@ -155,15 +165,9 @@ internal fun TelaGuiaConfiguracao(
                     )
                 }
                 Text(
-                    text = "Evitam que o app seja desinstalado ou pausado em segundo plano durante uma sessão ou horário agendado.",
+                    text = "Evitam que o celular pause o Foco em segundo plano ou atrase horários agendados.",
                     style = MaterialTheme.typography.bodySmall,
                     color = paleta.secundario,
-                )
-                LinhaExtraGuia(
-                    titulo = "Administrador do dispositivo",
-                    detalhe = "Impede desinstalar o Foco durante o bloqueio.",
-                    concluido = adminOk,
-                    aoClicar = { aoAbrirPermissao(PermissaoPainel.ADMIN) },
                 )
                 LinhaExtraGuia(
                     titulo = "Isenção de bateria",
