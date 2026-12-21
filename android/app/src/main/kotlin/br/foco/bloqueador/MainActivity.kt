@@ -113,8 +113,8 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 31) {
             permissoes[PermissaoPainel.ALARMES] = AgendaAndroid.permitido(this)
         }
-        if (Build.VERSION.SDK_INT >= 33 && !acessibilidade) {
-            // Acessibilidade ativa já confirma que o usuário passou pelas configurações restritas.
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Acessibilidade ativa não comprova a autorização de configurações restritas.
             permissoes[PermissaoPainel.RESTRITAS] = null
         }
         val impedimento = impedimentoInicio(acessibilidade)

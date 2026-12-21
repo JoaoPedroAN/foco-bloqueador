@@ -136,9 +136,7 @@ def alarm():
     sh("settings put secure accessibility_enabled 1")
     time.sleep(3)
     sh("am start -W -n " + main)
-    click("VPN: verificar se necessário")
-    click("Continuar para VPN")
-    sh("input swipe 340 350 340 1100 350")
+    wait(lambda: any(n.get("text") == "Horários" for n in nodes()))
     click("Horários")
     sh("input swipe 350 1050 350 250 350")
     start = (int(sh("date +%s")) // 60 + 3) * 60

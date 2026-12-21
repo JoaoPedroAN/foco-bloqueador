@@ -250,8 +250,16 @@ def prepare_list():
 
 def open_panel():
     sh("am start -W -n " + main)
-    click("VPN: verificar se necessário")
-    click("Continuar para VPN")
+    if not any(n.get("text") == "VPN: concluído" for n in nodes()):
+        for _ in range(7):
+            atual = [n.get("text", "") for n in nodes()]
+            if "VPN: concluído" in atual:
+                break
+            if "VPN: pendente" in atual:
+                click("VPN: pendente")
+                click("Continuar para VPN")
+                break
+            sh("input swipe 350 1000 350 550 350")
     sh("input swipe 340 350 340 1100 350")
 
 
@@ -557,7 +565,7 @@ def exchange():
     wait(other)
     log("VPN do alvo ativa sem rotas")
     sh("am start -W -n " + main)
-    click("VPN: verificar se necessário")
+    click("VPN: pendente")
     for accept in (False, True):
         if accept:
             click("VPN: pendente")
