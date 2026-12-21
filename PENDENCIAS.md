@@ -1,5 +1,7 @@
 # Pendências
 
+**Windows, 20/12/2026 — v`1.0.0.10` pronto para validação real (`a0ab8d2`, Issues #1 e #2).** Endurecimento W08 reativado em produção (`AplicadorEndurecimento.PermitidoNoMotor => true` + reversão em `RecuperacaoOffline`) e proteção das extensões Chrome/Edge (redirecionamento de `chrome://extensions` e `edge://extensions` para `protegido.html` + `Foco.PonteLocal.exe --retirar` recusado com código `5` durante bloqueio ativo), consolidando também os alertas/remoção da v`1.0.0.9`. Workflows verdes no mesmo SHA: [windows 50700147080](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50700147080) e [instalador-candidato 50700153809](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50700153809). Falta apenas validar no notebook real para fechar as Issues #1 e #2.
+
 **Windows, 20/12/2026 — W11 aprovada no Windows 11 real (`FocoPessoal.exe` `1.0.0.8`, `171e814`, tag `W11-aprovado`).** Sessão de 10 min, sites de estudo/Drive, bloqueios, extensões Chrome/Edge, liberação ao fim e sobrevivência a reinício real do Windows confirmados. **W04** via Registro permanece suspensa por R4 (cobertura de abas/DoH em Chrome/Edge atendida pela extensão local `Foco pessoal` + DNS/firewall/`hosts`; Firefox/Brave apenas camada de rede). **W08** (impedir parada/remoção como administrador com sessão ou horário ligado) fica registrada para retomada após a frente Android. As linhas abaixo preservam o histórico.
 
 > Itens aceitos com pendência ou bloqueados no modo autônomo (PLANO.md, seção 9.1).

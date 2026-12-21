@@ -1,5 +1,14 @@
 # Contexto do projeto - Foco Bloqueador
 
+## Windows · 20/12/2026 · v`1.0.0.10` (Issues #1 e #2 — W08 ativo + proteção de extensões)
+
+Consolidado em `master` no commit `a0ab8d23729b1fbe03e7a5ae8d430abd2f22846c` (`FocoPessoal.exe` v`1.0.0.10`, SHA-256 `E280CBEE533B74B8627A90939CEF15FE63B6B4BB183C1655CBB346B17BAF25A5`). Workflows verdes no mesmo SHA: [windows 50700147080](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50700147080) (702 núcleo + 27 app + 28 sistema isolados + 33/33 sistema, zero resíduos DEV) e [instalador-candidato 50700153809](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50700153809) (`pacote`, `pessoal`, `perfil (chrome)` e `perfil (edge)` verdes, zero resíduos).
+
+- **Aproveitado da v`1.0.0.9` (`4e5a595`):** alerta `AlertaExtensoes` na janela/bandeja, `AgendaPendente` em `StatusServico`/`Test-FocoLivre`, opção `"Fechar este programa"` na bandeja e repetição guiada para código `7` no desinstalador.
+- **Issue #2 (W08 em produção):** `AplicadorEndurecimento.PermitidoNoMotor => true` (SDDL do `FocoServico` com `O:SY` + `D:P`, DACL do processo, ACL do `hosts` somente `SYSTEM`, `SafeBoot\Network\FocoServico` e tarefa `FocoVigia` `SYSTEM`) + suporte em `RecuperacaoOffline.ConferirOuReparar`. No runner: `sc stop/delete/sdset = 5`, escrita no `hosts` negada, DNS útil em 3164 ms, `FocoVigia` recolocou `FocoServico` em 4377 ms e limpeza R4 confirmada sem resíduos.
+- **Issue #1 (proteção das extensões Chrome/Edge):** extensão local v`0.5` com permissão `tabs`, `protegido.html` e redirecionamento imediato de `chrome://extensions` (170 ms no runner) e `edge://extensions` (245 ms no runner) durante bloqueio ativo, com liberação instantânea em R4; `Foco.PonteLocal.exe --retirar` recusa com código `5` durante sessão/agenda/corrompida ou serviço indisponível com processo ativo.
+- **Próximo passo:** validar `FocoPessoal.exe` v`1.0.0.10` no notebook Windows 11 real antes de fechar as Issues #1 e #2.
+
 ## Windows · 20/12/2026 · W11 aprovada no Windows 11 real (tag `W11-aprovado`, v`1.0.0.8`)
 
 Validação manual concluída e aprovada em notebook Windows 11 Home real com **`FocoPessoal.exe` v`1.0.0.8`** (`171e814bf0b59f641f062e45292afb5a5b2d721c`, SHA-256 `5D743FC90EF2A3A4D5E111E7037825B9F70731DACE8917AADDDA16AC637DDFF2`). Workflows verdes no mesmo SHA: [windows 50679125342](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50679125342) (697 núcleo + 27 app + 28 sistema isolados + 1 DEV + 33/33 sistema, zero resíduos DEV) e [instalador-candidato 50679126626](https://github.com/JoaoPedroAN/foco-bloqueador/actions/runs/50679126626) (`pessoal`, `pacote`, `perfil (chrome)` e `perfil (edge)` verdes, zero resíduos).
