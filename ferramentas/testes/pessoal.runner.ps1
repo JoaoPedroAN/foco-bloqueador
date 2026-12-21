@@ -79,8 +79,7 @@ if (!$apos.ativa -or $apos.fimUtc -ne $antes.fimUtc -or !(Test-Path $remover)) {
 if (!(Test-Path "$menu\Recuperar conexão e bloqueios.lnk")) { throw 'Assistente ausente' }
 $tempoW08 = [Diagnostics.Stopwatch]::StartNew()
 do {
-    & schtasks.exe /Query /TN FocoVigia 2>$null | Out-Null
-    $vigiaOk = $LASTEXITCODE -eq 0
+    $vigiaOk = [bool](Get-ScheduledTask | Where-Object TaskName -eq 'FocoVigia')
     $safeBootOk = Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\FocoServico'
     if ($vigiaOk -and $safeBootOk) { break }
     if ($tempoW08.Elapsed.TotalSeconds -gt 20) { throw "W08 não ativado em produção (vigia=$vigiaOk safeBoot=$safeBootOk)" }
@@ -157,8 +156,7 @@ do {
 } while (!$s -or $s.ativa -or $s.pendencias -or $s.dnsIncompleto)
 $tempoLimpeza = [Diagnostics.Stopwatch]::StartNew()
 do {
-    & schtasks.exe /Query /TN FocoVigia 2>$null | Out-Null
-    $vigiaAusente = $LASTEXITCODE -ne 0
+    $vigiaAusente = !(Get-ScheduledTask | Where-Object TaskName -eq 'FocoVigia')
     $safeBootAusente = !(Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\FocoServico')
     $manAusente = !(Get-ChildItem $dados -Filter 'endurecimento-manifesto*.json')
     $hostsLimpo = (Get-FileHash $hostsReal).Hash -eq $original
