@@ -128,6 +128,8 @@ class MainActivity : ComponentActivity() {
             detalhes = erroPermissao,
             horaLocal = controle.usaHoraLocal(),
             somenteAgenda = controle.janelaAtiva && !controle.manualAtiva,
+            cotas = controle.cotasResumo(),
+            corrompida = controle.corrompida,
         )
     }
 
@@ -220,8 +222,11 @@ class MainActivity : ComponentActivity() {
                             val restante = controle.tempoRestante()?.seconds
                             val impedimento = impedimentoInicio(painel.permissoes[PermissaoPainel.ACESSIBILIDADE] == true)
                             val horaLocal = controle.usaHoraLocal()
+                            val cotasAtuais = controle.cotasResumo()
+                            val corrompidaAtual = controle.corrompida
                             if (painel.segundosRestantes != restante || painel.inicioIndisponivelMotivo != impedimento ||
-                                painel.horaLocal != horaLocal
+                                painel.horaLocal != horaLocal || painel.cotas != cotasAtuais ||
+                                painel.corrompida != corrompidaAtual
                             ) {
                                 painel = painel.copy(
                                     segundosRestantes = restante,
@@ -229,14 +234,18 @@ class MainActivity : ComponentActivity() {
                                     inicioIndisponivelMotivo = impedimento,
                                     horaLocal = horaLocal,
                                     somenteAgenda = controle.janelaAtiva && !controle.manualAtiva,
+                                    cotas = cotasAtuais,
+                                    corrompida = corrompidaAtual,
                                 )
                             }
                         }
                     }
                     var horarios by remember { mutableStateOf(false) }
+                    var cotasTela by remember { mutableStateOf(false) }
                     var guia by remember { mutableStateOf(false) }
-                    BackHandler(enabled = horarios || guia) {
+                    BackHandler(enabled = horarios || cotasTela || guia) {
                         horarios = false
+                        cotasTela = false
                         guia = false
                         atualizarPainel()
                     }
@@ -248,6 +257,14 @@ class MainActivity : ComponentActivity() {
                             aoAlternarTema = ::alternarTema,
                         ) {
                             horarios = false
+                            atualizarPainel()
+                        }
+                        cotasTela -> TelaCotas(
+                            controle = controle,
+                            escuro = temaEscuro,
+                            aoAlternarTema = ::alternarTema,
+                        ) {
+                            cotasTela = false
                             atualizarPainel()
                         }
                         guia -> TelaGuiaConfiguracao(
@@ -265,7 +282,14 @@ class MainActivity : ComponentActivity() {
                         )
                         else -> PainelFoco(
                             abrirHorarios = { horarios = true },
+                            abrirCotas = { cotasTela = true },
                             abrirGuia = { guia = true },
+                            aoAtivarCota = { tipo, alvo ->
+                                controle.ativarCota(tipo, alvo).also { atualizarPainel() }
+                            },
+                            aoPausarCota = { tipo, alvo ->
+                                controle.pausarCota(tipo, alvo).also { atualizarPainel() }
+                            },
                             estado = painel,
                             agora = controle::horaParaConfirmar,
                             preverFim = controle::preverFim,

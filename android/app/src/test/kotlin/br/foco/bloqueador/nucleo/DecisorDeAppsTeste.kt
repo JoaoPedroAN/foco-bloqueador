@@ -134,4 +134,35 @@ class DecisorDeAppsTeste {
         agoraMs = 1360L
         assertTrue(d.aoAbrirJanela("br.foco.alvo") is AcaoApp.Bloquear)
     }
+
+    @Test
+    fun cotaAtivaLiberaAppERebloqueiaImediatamenteAoPausarIgnorandoDeduplicacao() {
+        val listaProd = ListaPadrao.carregar(dev = false)
+        val c = ControleSessao(pasta, Relogios(mono, sistema, rede), Limites.Producao, { listaProd }, {})
+        assertEquals(null, c.salvarCotas(listOf(RegraCota(TipoAlvoCota.GRUPO, "instagram", 10))))
+        var agoraMs = 1000L
+        val d = DecisorDeApps(c, ignorados = setOf("br.foco.bloqueador"), janelaDeduplicacaoMs = 300L, agoraMs = { agoraMs })
+
+        assertTrue(c.iniciar(Duration.ofMinutes(30)).aceita)
+        assertTrue(d.aoAbrirJanela("com.instagram.android") is AcaoApp.Bloquear)
+
+        assertEquals(null, c.ativarCota(TipoAlvoCota.GRUPO, "instagram"))
+        agoraMs = 1050L
+        assertEquals(AcaoApp.Nada, d.aoAbrirJanela("com.instagram.android"))
+
+        assertEquals(null, c.pausarCota(TipoAlvoCota.GRUPO, "instagram"))
+        agoraMs = 1100L
+        assertTrue(d.aoAbrirJanela("com.instagram.android", ignorarDeduplicacao = true) is AcaoApp.Bloquear)
+    }
+
+    @Test
+    fun appAdultoNaListaSempreEBloqueado() {
+        val comAdulto = ListaBloqueio.deJson(
+            """{"grupos":[{"id":"g","ativo":true,"pacotesAndroid":["com.pornhub.app"]}]}""",
+        )
+        val c = ControleSessao(pasta, Relogios(mono, sistema, rede), Limites.Producao, { comAdulto }, {})
+        val d = DecisorDeApps(c, ignorados = setOf("br.foco.bloqueador"))
+        assertTrue(c.iniciar(Duration.ofMinutes(30)).aceita)
+        assertTrue(d.aoAbrirJanela("com.pornhub.app") is AcaoApp.Bloquear)
+    }
 }

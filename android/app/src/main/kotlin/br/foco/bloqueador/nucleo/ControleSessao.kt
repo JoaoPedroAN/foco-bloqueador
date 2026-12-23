@@ -8,8 +8,9 @@ import java.time.ZoneId
 data class RespostaIniciar(val aceita: Boolean, val motivo: String?)
 
 /**
- * O "cérebro" do serviço do Android, sem Android: guarda a sessão e a lista em arquivos, grava o estado a cada minuto,
- * trata `sessao.json` ilegível (no máximo 12 h depois da última gravação) e ressincroniza com a hora da rede.
+ * O "cérebro" do serviço do Android, sem Android: guarda a sessão, a agenda, a lista e as cotas em arquivos,
+ * grava o estado periodicamente, trata `sessao.json` ilegível (máximo 12 h), coloca agenda legada insegura
+ * em quarentena sem destravar sessão manual, e ressincroniza com a hora da rede.
  * Nenhuma operação encerra a sessão: ela só acaba com o tempo. Equivalente ao `MotorServico` do Windows.
  */
 class ControleSessao(
@@ -23,6 +24,9 @@ class ControleSessao(
     private val intervaloGravacao: Duration = Duration.ofMinutes(1),
     private val agendaHabilitada: Boolean = true,
     private val intervaloRede: Duration = Duration.ofSeconds(30),
+    private val dominiosPornoExternos: () -> Set<String> = { emptySet() },
+    private val aoExpirarCota: (() -> Unit)? = null,
+    private val zonaFornecida: (() -> ZoneId)? = null,
 ) {
     companion object {
         /** Com o sessao.json ilegível, o bloqueio dura no máximo isto depois da última gravação do arquivo. */
@@ -30,9 +34,33 @@ class ControleSessao(
     }
 
     @Volatile internal var instanteSimulado: Instant? = null
-    private val repoAgenda = RepositorioAgenda(File(pasta, "agenda.json"))
+    private val arquivoAgenda = File(pasta, "agenda.json")
+    private val repoAgenda = RepositorioAgenda(arquivoAgenda)
     private var horarios: Agenda? = null
-    private val zona get() = ZoneId.systemDefault()
+    private val zona get() = zonaFornecida?.invoke() ?: ZoneId.systemDefault()
+
+    var agendaLegadaEmQuarentena: Boolean = false
+        private set
+
+    private val arquivoSessao = File(pasta, "sessao.json")
+    private val arquivoLista = File(pasta, "lista.json")
+    private val arquivoCotas = File(pasta, "cotas.json")
+    private val repoSessao = RepositorioSessao(arquivoSessao)
+    private val repoLista = RepositorioLista(arquivoLista)
+    private val repoCotas = RepositorioCotas(arquivoCotas)
+    private val trava = Any()
+
+    private var motorCotasInterno: MotorCotas? = null
+    private var pausouComTelaApagada = false
+
+    var sessao: Sessao? = null
+        private set
+    private var corrompidaAte: Instant? = null
+    private var ultimaGravacao: Duration? = null
+    private var fimGravado = false
+    private var ultimaTentativaRede: Duration? = null
+    private var listaCache: ListaBloqueio? = null
+    private var listaModificada = -1L
 
     private fun gravarAgenda(nova: Agenda): Boolean = try {
         repoAgenda.salvar(nova)
@@ -45,11 +73,29 @@ class ControleSessao(
 
     fun agenda(): Agenda = agendaDisponivel() ?: Agenda()
 
-    /** Sem leitura confiável, não substituir o arquivo nem cancelar verificações. */
+    /**
+     * Sem leitura confiável por erro de I/O ou sintaxe JSON, não substitui o arquivo nem cancela verificações.
+     * Se um `agenda.json` legado/adulterado for legível porém violar a janela mínima de segurança (30 min/24 h),
+     * faz backup em `agenda.json.corrompida` e zera apenas a agenda (mantendo eventual sessão manual ativa).
+     */
     internal fun agendaDisponivel(): Agenda? = synchronized(trava) {
         if (!agendaHabilitada) return Agenda()
         val atual = horarios ?: try {
             repoAgenda.carregar().also { horarios = it }
+        } catch (e: PropostaInseguraException) {
+            runCatching { repoAgenda.quarentenar() }
+            val segura = Agenda(e.regrasValidas)
+            gravarAgenda(segura)
+            agendaLegadaEmQuarentena = true
+            log("Alteração pendente insegura da agenda foi colocada em quarentena; regras vigentes preservadas.")
+            segura
+        } catch (_: AgendaInseguraException) {
+            runCatching { repoAgenda.quarentenar() }
+            val vazia = Agenda()
+            gravarAgenda(vazia)
+            agendaLegadaEmQuarentena = true
+            log("Agenda legada sem janela mínima de 30 min livres a cada 24 h foi colocada em quarentena para evitar travamento permanente.")
+            vazia
         } catch (_: Exception) {
             log("Agenda ilegível. Revise os horários.")
             return null
@@ -59,11 +105,21 @@ class ControleSessao(
         vigente
     }
 
-    fun salvarAgenda(regras: List<Horario>?): Boolean = synchronized(trava) {
-        if (!agendaHabilitada) return false
-        val atual = agendaDisponivel() ?: return false
-        val nova = if (regras == null) atual.cancelar() else atual.salvar(regras, agora(), zona) ?: return false
-        gravarAgenda(nova)
+    fun salvarAgenda(regras: List<Horario>?): Boolean = salvarAgendaDetalhado(regras) == null
+
+    /** Salva ou cancela pendência da agenda. Retorna `null` em sucesso ou mensagem de erro descritiva. */
+    fun salvarAgendaDetalhado(regras: List<Horario>?): String? = synchronized(trava) {
+        if (!agendaHabilitada) return "Horários indisponíveis nesta versão."
+        val atual = agendaDisponivel() ?: return "Agenda ilegível. Revise os horários."
+        val nova = if (regras == null) {
+            atual.cancelar()
+        } else {
+            val res = atual.salvarDetalhado(regras, agora(), zona)
+            res.agenda ?: return res.erro ?: "Não foi possível salvar os horários."
+        }
+        if (!gravarAgenda(nova)) return "Não foi possível salvar os horários. Tente novamente."
+        agendaLegadaEmQuarentena = false
+        null
     }
 
     val janelaAtiva: Boolean get() = synchronized(trava) {
@@ -79,24 +135,39 @@ class ControleSessao(
         ativa
     }
 
-    private val arquivoSessao = File(pasta, "sessao.json")
-    private val arquivoLista = File(pasta, "lista.json")
-    private val repoSessao = RepositorioSessao(arquivoSessao)
-    private val repoLista = RepositorioLista(arquivoLista)
-    private val trava = Any()
-
-    var sessao: Sessao? = null
-        private set
-    private var corrompidaAte: Instant? = null
-    private var ultimaGravacao: Duration? = null
-    private var fimGravado = false
-    private var ultimaTentativaRede: Duration? = null
-    private var listaCache: ListaBloqueio? = null
-    private var listaModificada = -1L
-
     private fun agora(): Instant = instanteSimulado ?: relogios.rede.obterHoraUtc() ?: relogios.sistema.agoraUtc
 
-    /** Lê sessao.json. Ilegível ⇒ bloqueio por no máximo 12 h depois da última gravação (nunca vira "sem sessão"). */
+    internal fun dominiosPornoExternosAtuais(): Set<String> = dominiosPornoExternos()
+
+    private fun garantirMotorCotas(): MotorCotas {
+        motorCotasInterno?.let { return it }
+        val motor = MotorCotas(relogios, { zona }, dominiosPornoExternos)
+        if (arquivoCotas.exists()) {
+            val registro = repoCotas.carregar(lista(), dominiosPornoExternos(), log)
+            if (motor.restaurarAposReinicio(registro, lista())) {
+                salvarCotasEmDisco(motor)
+            }
+        }
+        motorCotasInterno = motor
+        return motor
+    }
+
+    private fun salvarCotasEmDisco(motor: MotorCotas): Boolean = try {
+        repoCotas.salvar(motor.gerarRegistro(), lista(), dominiosPornoExternos())
+        motor.consumirGravacaoPendente()
+        true
+    } catch (e: Exception) {
+        log("Falha ao salvar cotas: ${e.message}")
+        false
+    }
+
+    /** Drena persistência e expiração pendentes geradas por consultas/operações de cota sob [trava]. */
+    private fun drenarPendenciasCotasSobTrava(motor: MotorCotas): Boolean {
+        if (motor.consumirGravacaoPendente()) salvarCotasEmDisco(motor)
+        return motor.consumirExpiracaoPendente()
+    }
+
+    /** Lê sessao.json e cotas.json. sessao.json ilegível ⇒ bloqueio por no máximo 12 h depois da última gravação. */
     fun carregar() = synchronized(trava) {
         try {
             val estado = repoSessao.carregar()
@@ -111,6 +182,10 @@ class ControleSessao(
             corrompidaAte = ultima + LIMITE_SESSAO_CORROMPIDA
             sessao = null
             log("sessao.json ilegível (${e.message}); mantendo o bloqueio até $corrompidaAte (12 h depois da última gravação).")
+        }
+        if (arquivoCotas.exists()) {
+            motorCotasInterno = null
+            garantirMotorCotas()
         }
     }
 
@@ -137,60 +212,117 @@ class ControleSessao(
 
     fun usaHoraLocal(): Boolean = relogios.rede.obterHoraUtc() == null
 
-    fun iniciar(duracao: Duration, minutoConfirmado: Long? = null): RespostaIniciar = synchronized(trava) {
-        if (manualAtiva) return RespostaIniciar(false, "ja_ativa")
-        val r = Sessao.iniciar(duracao, relogios, limites)
-        val nova = r.sessao ?: return RespostaIniciar(false, r.motivo!!.paraTexto())
-        if (minutoConfirmado != null) {
-            val horariosAtuais = agendaDisponivel() ?: return RespostaIniciar(false, "agenda_indisponivel")
-            val fim = horariosAtuais.consultar(nova.inicioUtc, zona, nova.fimUtc).second ?: nova.fimUtc
-            if (Math.floorDiv(fim.epochSecond, 60L) != minutoConfirmado) {
-                return RespostaIniciar(false, "fim_confirmado_mudou")
+    fun iniciar(duracao: Duration, minutoConfirmado: Long? = null): RespostaIniciar {
+        var expirouCota = false
+        val resposta = synchronized(trava) {
+            if (manualAtiva) return@synchronized RespostaIniciar(false, "ja_ativa")
+            val r = Sessao.iniciar(duracao, relogios, limites)
+            val nova = r.sessao ?: return@synchronized RespostaIniciar(false, r.motivo!!.paraTexto())
+            if (minutoConfirmado != null) {
+                val horariosAtuais = agendaDisponivel() ?: return@synchronized RespostaIniciar(false, "agenda_indisponivel")
+                val fim = horariosAtuais.consultar(nova.inicioUtc, zona, nova.fimUtc).second ?: nova.fimUtc
+                if (Math.floorDiv(fim.epochSecond, 60L) != minutoConfirmado) {
+                    return@synchronized RespostaIniciar(false, "fim_confirmado_mudou")
+                }
             }
+            lista() // Preparar a lista da sessão antes da primeira abertura de app.
+            sessao = nova
+            fimGravado = false
+            corrompidaAte = null
+            expirouCota = gravarAgoraSobTrava()
+            RespostaIniciar(true, null)
         }
-        lista() // Preparar a lista da sessão antes da primeira abertura de app.
-        sessao = nova
-        fimGravado = false
-        corrompidaAte = null
-        gravarAgora()
-        RespostaIniciar(true, null)
+        if (expirouCota) aoExpirarCota?.invoke()
+        return resposta
+    }
+
+    private fun gravarAgoraSobTrava(): Boolean {
+        val s = sessao
+        if (s != null) {
+            val estado = s.gerarEstado()
+            repoSessao.salvar(estado)
+            fimGravado = estado.ultimoHorarioUtc >= estado.fimUtc
+            ultimaGravacao = relogios.monotonico.agora
+        }
+        val motor = motorCotasInterno
+        if (motor != null && (motor.regras.isNotEmpty() || arquivoCotas.exists())) {
+            val res = motor.avancar(bloqueioAtivo, corrompida, telaInterativa = true)
+            salvarCotasEmDisco(motor)
+            return res.houveExpiracao
+        }
+        return false
     }
 
     /** Grava o estado já (usado ao iniciar e em onDestroy/onTaskRemoved). */
-    fun gravarAgora() = synchronized(trava) {
-        val s = sessao ?: return
-        val estado = s.gerarEstado()
-        repoSessao.salvar(estado)
-        fimGravado = estado.ultimoHorarioUtc >= estado.fimUtc
-        ultimaGravacao = relogios.monotonico.agora
+    fun gravarAgora() {
+        val expirouCota = synchronized(trava) { gravarAgoraSobTrava() }
+        if (expirouCota) aoExpirarCota?.invoke()
     }
 
     private fun salvarProgresso() {
         try {
-            gravarAgora()
+            val s = sessao ?: return
+            val estado = s.gerarEstado()
+            repoSessao.salvar(estado)
+            fimGravado = estado.ultimoHorarioUtc >= estado.fimUtc
+            ultimaGravacao = relogios.monotonico.agora
         } catch (_: java.io.IOException) {
             // Não impedir a liberação. Sem confirmação em disco, a próxima consulta pode repetir.
             log("Falha ao salvar o progresso da sessão.")
         }
     }
 
-    /** Chamado a cada segundo pelo serviço: grava a cada minuto e ressincroniza com a rede. */
-    fun tick() = synchronized(trava) {
-        val s = sessao ?: return
-        if (!manualAtiva) return
-        val mono = relogios.monotonico.agora
-        if (s.ativa && (ultimaGravacao == null || mono - ultimaGravacao!! >= intervaloGravacao)) gravarAgora()
-        if (s.ativa && (s.provisoria || s.iniciadaSemRede)) {
-            if (relogios.rede.obterHoraUtc() != null) {
-                val eraSemRede = s.iniciadaSemRede && !s.provisoria
-                s.ressincronizar(relogios)
-                log(if (eraSemRede) "sessão iniciada sem rede: fim refeito com a hora da internet." else "sessão provisória ressincronizada com a hora da internet.")
-                salvarProgresso()
-            } else if (ultimaTentativaRede == null || mono - ultimaTentativaRede!! >= intervaloRede) {
+    /** Chamado a cada segundo pelo serviço: grava sessão, ressincroniza rede e avança cotas diárias. */
+    fun tick(telaInterativa: Boolean = true) {
+        var notificarAcessibilidade = false
+        var pedirRede = false
+        synchronized(trava) {
+            val mono = relogios.monotonico.agora
+            val s = sessao
+            var precisaRedeSessao = false
+            if (s != null && manualAtiva) {
+                if (s.ativa && (ultimaGravacao == null || mono - ultimaGravacao!! >= intervaloGravacao)) salvarProgresso()
+                if (s.ativa && (s.provisoria || s.iniciadaSemRede)) {
+                    if (relogios.rede.obterHoraUtc() != null) {
+                        val eraSemRede = s.iniciadaSemRede && !s.provisoria
+                        s.ressincronizar(relogios)
+                        log(if (eraSemRede) "sessão iniciada sem rede: fim refeito com a hora da internet." else "sessão provisória ressincronizada com a hora da internet.")
+                        salvarProgresso()
+                    } else {
+                        precisaRedeSessao = true
+                    }
+                }
+            }
+            var precisaRedeCotas = false
+            if (motorCotasInterno != null || arquivoCotas.exists()) {
+                val motor = garantirMotorCotas()
+                val ativoAgora = bloqueioAtivo
+                val res = motor.avancar(ativoAgora, corrompida, telaInterativa)
+                if (res.precisaGravar) salvarCotasEmDisco(motor)
+                if (res.houveExpiracao) notificarAcessibilidade = true
+                if (!ativoAgora) {
+                    pausouComTelaApagada = false
+                } else if (!telaInterativa && res.mudouExcecoes) {
+                    pausouComTelaApagada = true
+                } else if (telaInterativa && pausouComTelaApagada) {
+                    pausouComTelaApagada = false
+                    notificarAcessibilidade = true
+                }
+                if (ativoAgora && motor.precisaHoraRede) {
+                    precisaRedeCotas = true
+                }
+            } else if (!bloqueioAtivo) {
+                pausouComTelaApagada = false
+            }
+            if ((precisaRedeSessao || precisaRedeCotas) &&
+                (ultimaTentativaRede == null || mono - ultimaTentativaRede!! >= intervaloRede)
+            ) {
                 ultimaTentativaRede = mono
-                atualizarRede?.invoke()
+                pedirRede = true
             }
         }
+        if (pedirRede) atualizarRede?.invoke()
+        if (notificarAcessibilidade) aoExpirarCota?.invoke()
     }
 
     fun tempoRestante(): Duration? = synchronized(trava) {
@@ -232,5 +364,113 @@ class ControleSessao(
             listaModificada = m
         }
         listaCache!!
+    }
+
+    // --- Cotas diárias permitidas ---
+
+    fun cotasResumo(): List<ResumoItemCota> {
+        var expirou = false
+        val listaResumo = synchronized(trava) {
+            if (motorCotasInterno == null && !arquivoCotas.exists()) return@synchronized emptyList()
+            val motor = garantirMotorCotas()
+            val res = motor.resumo(lista(), bloqueioAtivo, corrompida)
+            expirou = drenarPendenciasCotasSobTrava(motor)
+            res
+        }
+        if (expirou) aoExpirarCota?.invoke()
+        return listaResumo
+    }
+
+    fun salvarCotas(regras: List<RegraCota>): String? {
+        var reavaliar = false
+        val erro: String? = synchronized(trava) {
+            val motor = garantirMotorCotas()
+            val tinhaExcecoes = !motor.calcularExcecoes(lista(), bloqueioAtivo, corrompida).vazia
+            val res = motor.salvarRegras(regras, lista(), bloqueioAtivo, corrompida)
+            if (drenarPendenciasCotasSobTrava(motor)) reavaliar = true
+            if (!res.aceita) return@synchronized res.mensagem ?: "Não foi possível salvar as cotas."
+            if (!salvarCotasEmDisco(motor)) return@synchronized "Não foi possível salvar as cotas. Tente novamente."
+            if (tinhaExcecoes && bloqueioAtivo) reavaliar = true
+            null
+        }
+        if (reavaliar) aoExpirarCota?.invoke()
+        return erro
+    }
+
+    fun ativarCota(tipo: TipoAlvoCota, alvo: String): String? {
+        var expirou = false
+        val erro: String? = synchronized(trava) {
+            val motor = garantirMotorCotas()
+            val res = motor.ativar(tipo, alvo, lista(), bloqueioAtivo, corrompida)
+            expirou = drenarPendenciasCotasSobTrava(motor)
+            if (!res.aceita) return@synchronized res.mensagem ?: "Não foi possível ativar a cota."
+            pausouComTelaApagada = false
+            salvarCotasEmDisco(motor)
+            null
+        }
+        if (expirou) aoExpirarCota?.invoke()
+        return erro
+    }
+
+    fun pausarCota(tipo: TipoAlvoCota, alvo: String): String? {
+        var reavaliar = false
+        val erro: String? = synchronized(trava) {
+            val motor = garantirMotorCotas()
+            val res = motor.pausar(tipo, alvo, bloqueioAtivo, corrompida)
+            if (drenarPendenciasCotasSobTrava(motor)) reavaliar = true
+            if (!res.aceita) return@synchronized res.mensagem ?: "Não foi possível pausar a cota."
+            salvarCotasEmDisco(motor)
+            reavaliar = true
+            null
+        }
+        if (reavaliar) aoExpirarCota?.invoke()
+        return erro
+    }
+
+    fun pausarTodasCotas() {
+        var expirou = false
+        synchronized(trava) {
+            pausouComTelaApagada = false
+            if (motorCotasInterno == null && !arquivoCotas.exists()) return
+            val motor = garantirMotorCotas()
+            val pausou = motor.pausarTodas(bloqueioAtivo, corrompida)
+            expirou = drenarPendenciasCotasSobTrava(motor)
+            if (pausou) salvarCotasEmDisco(motor)
+        }
+        if (expirou) aoExpirarCota?.invoke()
+    }
+
+    fun cotaDisponivelPara(pacote: String?, dominio: String?): ResumoItemCota? {
+        var expirou = false
+        val item = synchronized(trava) {
+            if (motorCotasInterno == null && !arquivoCotas.exists()) return@synchronized null
+            val motor = garantirMotorCotas()
+            val encontrado = motor.cotaParaAlvo(pacote, dominio, lista(), bloqueioAtivo, corrompida)
+            expirou = drenarPendenciasCotasSobTrava(motor)
+            encontrado
+        }
+        if (expirou) aoExpirarCota?.invoke()
+        return item
+    }
+
+    fun excecoesCotaAtivas(): ExcecoesCotaAtivas {
+        var expirou = false
+        val excecoes = synchronized(trava) {
+            if (motorCotasInterno == null && !arquivoCotas.exists()) return@synchronized ExcecoesCotaAtivas.VAZIA
+            val motor = garantirMotorCotas()
+            val res = motor.avancar(bloqueioAtivo, corrompida, telaInterativa = true)
+            if (res.precisaGravar) salvarCotasEmDisco(motor)
+            expirou = res.houveExpiracao
+            motor.calcularExcecoes(lista(), bloqueioAtivo, corrompida)
+        }
+        if (expirou) aoExpirarCota?.invoke()
+        return excecoes
+    }
+
+    fun resumoNotificacaoCotaAtiva(): String? {
+        val ativas = cotasResumo().filter { it.emUso && it.restanteSegundos > 0L }
+        if (ativas.isEmpty()) return null
+        val menor = ativas.minBy { it.restanteSegundos }.restanteSegundos
+        return String.format(java.util.Locale.ROOT, "%02d:%02d", menor / 60L, menor % 60L)
     }
 }

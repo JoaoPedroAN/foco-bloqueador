@@ -26,14 +26,20 @@ import android.widget.TextView
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Tela "Bloqueado até HH:MM" que cobre o app bloqueado (A03). Fecha sozinha quando a sessão acaba.
  * Usa Views nativas com a paleta Visual B (PaletaEscuroB) para abertura instantânea (< 1 s)
  * e compatibilidade direta com a verificação de TextView nos testes instrumentados.
+ *
+ * Para alvos elegíveis não-pornografia com cota configurada, oferece o botão nativo
+ * "Usar cota (MM:SS restantes)". Para Configurações e pornografia, o botão permanece GONE.
  */
 class BloqueioActivity : Activity() {
     companion object {
+        const val EXTRA_PACOTE = "extra_pacote"
+        const val EXTRA_DOMINIO = "extra_dominio"
         private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
         private const val VOLTAR = "Voltar ao início"
         private val COR_FUNDO = Color.parseColor("#15171A")
@@ -41,6 +47,7 @@ class BloqueioActivity : Activity() {
         private val COR_CARD2 = Color.parseColor("#292D32")
         private val COR_BORDA = Color.parseColor("#383C40")
         private val COR_TEXTO = Color.parseColor("#E9EAEE")
+        private val COR_SECUNDARIO = Color.parseColor("#ACB3BF")
         private val COR_DESTAQUE = Color.parseColor("#D4EE5E")
         private val COR_TEXTO_DESTAQUE = Color.parseColor("#1C1E24")
         private var preparacaoIniciada = false
@@ -56,7 +63,9 @@ class BloqueioActivity : Activity() {
             val fundo = contexto.getColor(R.color.fundo_bloqueio)
             val titulo = criarTitulo(tema).apply { text = "Bloqueado até 00:00" }
             val botao = criarBotao(tema)
-            val raiz = criarLayout(tema, titulo, botao).apply {
+            val botaoCota = criarBotaoCota(tema)
+            val avisoCota = criarAvisoCota(tema)
+            val raiz = criarLayout(tema, titulo, botao, botaoCota, avisoCota).apply {
                 measure(
                     View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY),
@@ -124,7 +133,37 @@ class BloqueioActivity : Activity() {
             minHeight = dp(contexto, 48)
         }
 
-        private fun criarLayout(contexto: Context, titulo: TextView, botao: Button): LinearLayout {
+        private fun criarBotaoCota(contexto: Context) = Button(contexto, null, 0).apply {
+            isAllCaps = false
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(COR_DESTAQUE)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(contexto, 999).toFloat()
+                setColor(COR_CARD2)
+                setStroke(dp(contexto, 1), COR_DESTAQUE)
+            }
+            setPadding(dp(contexto, 24), dp(contexto, 10), dp(contexto, 24), dp(contexto, 10))
+            minHeight = dp(contexto, 46)
+            visibility = View.GONE
+        }
+
+        private fun criarAvisoCota(contexto: Context) = TextView(contexto, null, 0).apply {
+            text = "Cota diária esgotada · volta amanhã"
+            textSize = 13f
+            setTextColor(COR_SECUNDARIO)
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+        }
+
+        private fun criarLayout(
+            contexto: Context,
+            titulo: TextView,
+            botao: Button,
+            botaoCota: Button,
+            avisoCota: TextView,
+        ): LinearLayout {
             val raiz = LinearLayout(contexto).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -208,6 +247,26 @@ class BloqueioActivity : Activity() {
                 ),
             )
 
+            cartao.addView(
+                botaoCota,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    topMargin = dp(contexto, 12)
+                },
+            )
+
+            cartao.addView(
+                avisoCota,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    topMargin = dp(contexto, 12)
+                },
+            )
+
             raiz.addView(
                 cartao,
                 LinearLayout.LayoutParams(
@@ -221,6 +280,8 @@ class BloqueioActivity : Activity() {
 
     private val ui = Handler(Looper.getMainLooper())
     private lateinit var titulo: TextView
+    private lateinit var botaoCota: Button
+    private lateinit var avisoCota: TextView
 
     private val verificar = object : Runnable {
         override fun run() {
@@ -228,6 +289,7 @@ class BloqueioActivity : Activity() {
             if (!c.bloqueioAtivo) { finish(); return }
             val novo = textoAte()
             if (titulo.text.toString() != novo) titulo.text = novo
+            atualizarCota()
             ui.postDelayed(this, 1000)
         }
     }
@@ -235,6 +297,35 @@ class BloqueioActivity : Activity() {
     private fun textoAte(): String {
         val fim = ControleGlobal.obter(this).fimUtc ?: return "Bloqueado"
         return "Bloqueado até " + FORMATO_HORA.format(fim.atZone(ZoneId.systemDefault()))
+    }
+
+    private fun atualizarCota() {
+        val pacote = intent?.getStringExtra(EXTRA_PACOTE)
+        val dominio = intent?.getStringExtra(EXTRA_DOMINIO)
+        if (pacote.isNullOrBlank() && dominio.isNullOrBlank()) {
+            botaoCota.visibility = View.GONE
+            avisoCota.visibility = View.GONE
+            return
+        }
+        val controle = ControleGlobal.obter(this)
+        val cota = controle.cotaDisponivelPara(pacote, dominio)
+        if (cota == null) {
+            botaoCota.visibility = View.GONE
+            avisoCota.visibility = View.GONE
+        } else if (cota.restanteSegundos > 0L) {
+            val mm = cota.restanteSegundos / 60L
+            val ss = cota.restanteSegundos % 60L
+            botaoCota.text = String.format(Locale.ROOT, "Usar cota (%02d:%02d restantes)", mm, ss)
+            botaoCota.visibility = View.VISIBLE
+            avisoCota.visibility = View.GONE
+            botaoCota.setOnClickListener {
+                val erro = controle.ativarCota(cota.tipo, cota.alvo)
+                if (erro == null) finish() else atualizarCota()
+            }
+        } else {
+            botaoCota.visibility = View.GONE
+            avisoCota.visibility = View.VISIBLE
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -247,7 +338,15 @@ class BloqueioActivity : Activity() {
         }
         titulo = criarTitulo(this)
         val voltar = criarBotao(this).apply { setOnClickListener { irParaInicio() } }
-        setContentView(criarLayout(this, titulo, voltar))
+        botaoCota = criarBotaoCota(this)
+        avisoCota = criarAvisoCota(this)
+        setContentView(criarLayout(this, titulo, voltar, botaoCota, avisoCota))
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        atualizarCota()
     }
 
     override fun onResume() {
@@ -259,6 +358,7 @@ class BloqueioActivity : Activity() {
         }
         val novo = textoAte()
         if (titulo.text.toString() != novo) titulo.text = novo
+        atualizarCota()
         ui.postDelayed(verificar, 1000)
     }
 

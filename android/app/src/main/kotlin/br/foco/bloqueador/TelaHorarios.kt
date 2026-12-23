@@ -86,9 +86,9 @@ internal fun TelaHorarios(
             mensagem = painel.inicioIndisponivelMotivo ?: "Autorize os alarmes exatos no painel."
             return
         }
-        if (!controle.salvarAgenda(nova)) {
-            mensagem = if (controle.janelaAtiva) "Não é possível reduzir a proteção durante a janela."
-            else "Não foi possível salvar. Deixe um intervalo livre na semana e tente de novo."
+        val erro = controle.salvarAgendaDetalhado(nova)
+        if (erro != null) {
+            mensagem = erro
             return
         }
         edicao = null
@@ -137,11 +137,26 @@ internal fun TelaHorarios(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                "A mesma lista vale em todos os horários. Reduções só entram em vigor após 24 horas e são recusadas durante a janela.",
+                "A mesma lista vale em todos os horários. Regra de segurança: deixe pelo menos 30 minutos livres seguidos a cada 24 horas para edição e desinstalação. Reduções só entram em vigor após 24 horas e são recusadas durante a janela.",
                 color = paleta.aviso,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(14.dp),
             )
+        }
+        if (controle.agendaLegadaEmQuarentena) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = paleta.alertaFundo,
+                border = BorderStroke(1.dp, paleta.alerta.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    "Os horários antigos sem janela mínima de 30 minutos livres a cada 24 horas foram zerados em segurança para evitar travamento permanente. Cadastre novamente deixando uma janela livre.",
+                    color = paleta.alerta,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
         }
         if (!AgendaAndroid.permitido(ctx)) {
             Surface(

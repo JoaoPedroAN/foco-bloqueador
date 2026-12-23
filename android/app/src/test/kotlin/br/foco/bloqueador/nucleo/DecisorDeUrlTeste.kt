@@ -173,6 +173,27 @@ class DecisorDeUrlTeste {
         confereBarraInvertidaNaUrl("#a\\b")
     }
 
+    @Test
+    fun cotaLiberaDominioPornografiaSempreBloqueiaEGoogleNaoBloqueia() {
+        val ambiente = cenario()
+        assertEquals(null, ambiente.salvarCota("dominio", "instagram.com", 5))
+        ambiente.iniciar()
+        ambiente.mudarJanela(chrome)
+
+        assertTrue(ambiente.ler(chrome, "https://m.instagram.com/fotos"))
+        assertFalse("Google nunca sofre hard-block (Emenda 1)", ambiente.ler(chrome, "https://www.google.com/search?q=estudo"))
+        assertFalse("Bing nunca sofre hard-block (Emenda 1)", ambiente.ler(chrome, "https://www.bing.com/"))
+        assertTrue("Pornografia explícita sempre bloqueia", ambiente.ler(chrome, "https://pornhub.com/video"))
+        assertTrue("Lista externa porno sempre bloqueia", ambiente.ler(chrome, "https://porno-lista-teste.com/"))
+
+        assertEquals(null, ambiente.ativarCota("dominio", "instagram.com"))
+        assertFalse("Com cota ativa, instagram libera", ambiente.ler(chrome, "https://m.instagram.com/fotos"))
+        assertTrue("Pornografia continua bloqueando mesmo com outra cota ativa", ambiente.ler(chrome, "https://xvideos.com/"))
+
+        assertEquals(null, ambiente.pausarCota("dominio", "instagram.com"))
+        assertEquals("m.instagram.com", ambiente.decisor.verificarBloqueio(chrome, "https://m.instagram.com/fotos", ignorarDeduplicacao = true))
+    }
+
     private fun confereBarraInvertidaNaUrl(sufixo: String) {
         for (prefixo in listOf("https://", "")) {
             val ambiente = cenario()
@@ -207,6 +228,7 @@ class DecisorDeUrlTeste {
             Limites(Duration.ofMinutes(1), Duration.ofMinutes(5)),
             { listaInicial },
             {},
+            dominiosPornoExternos = { setOf("porno-lista-teste.com") },
         )
         val decisor = DecisorDeUrl(controle) { ms }
 
@@ -215,5 +237,9 @@ class DecisorDeUrlTeste {
         fun iniciar() = assertTrue(controle.iniciar(Duration.ofMinutes(1)).aceita)
         fun avancar(intervaloMs: Long) { ms += intervaloMs }
         fun adicionar(item: ItemLista) = RepositorioLista(arquivo).salvar(listaInicial.comItem(item))
+        fun salvarCota(tipo: String, alvo: String, minutos: Int) =
+            controle.salvarCotas(listOf(RegraCota(TipoAlvoCota.deTexto(tipo)!!, alvo, minutos)))
+        fun ativarCota(tipo: String, alvo: String) = controle.ativarCota(TipoAlvoCota.deTexto(tipo)!!, alvo)
+        fun pausarCota(tipo: String, alvo: String) = controle.pausarCota(TipoAlvoCota.deTexto(tipo)!!, alvo)
     }
 }

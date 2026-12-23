@@ -11,8 +11,9 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import br.foco.bloqueador.nucleo.AcaoApp
-import br.foco.bloqueador.nucleo.DecisorDeConfiguracoes
+import br.foco.bloqueador.nucleo.ClassificadorPornografia
 import br.foco.bloqueador.nucleo.DecisorDeApps
+import br.foco.bloqueador.nucleo.DecisorDeConfiguracoes
 import br.foco.bloqueador.nucleo.DecisorDeUrl
 import br.foco.bloqueador.nucleo.Navegadores
 
@@ -44,15 +45,49 @@ class FocoAcessibilidade : AccessibilityService() {
     private val verificarBarra = Runnable {
         val janela = janelaPendente
         janelaPendente = null
-        if (janela != null && controle.bloqueioAtivo && enderecoBloqueado(janela) && controle.bloqueioAtivo) {
-            if (BuildConfig.EH_DEV) Log.i("A04Prova", "decisão de bloqueio pela barra de endereço")
-            abrirTelaDeBloqueio()
+        if (janela != null && controle.bloqueioAtivo) {
+            val host = enderecoBloqueado(janela, ignorarDeduplicacao = false)
+            if (host != null && controle.bloqueioAtivo) {
+                if (BuildConfig.EH_DEV) Log.i("A04Prova", "decisão de bloqueio pela barra de endereço")
+                abrirTelaDeBloqueio(pacote = null, dominio = host)
+            }
         }
     }
 
     override fun onServiceConnected() {
         decisor
         BloqueioActivity.prepararRecursos(this)
+        ControleGlobal.registrarReavaliacaoAcessibilidade(::reavaliarTelaAtual)
+    }
+
+    /**
+     * Reavalia imediatamente o app ou navegador em primeiro plano (ex.: quando uma cota diária expira ou é pausada),
+     * ignorando janelas de deduplicação para cobrir a tela em < 1 s mesmo sem troca de janela.
+     */
+    internal fun reavaliarTelaAtual() {
+        ui.post {
+            if (!controle.bloqueioAtivo) return@post
+            val raiz = rootInActiveWindow ?: return@post
+            try {
+                val pacote = raiz.packageName?.toString() ?: return@post
+                if (decisor.aoAbrirJanela(pacote, ignorarDeduplicacao = true) is AcaoApp.Bloquear) {
+                    abrirTelaDeBloqueio(pacote = pacote, dominio = null)
+                    cancelarLeitura()
+                    return@post
+                }
+                val idsDaBarra = Navegadores.idsDaBarra(pacote)
+                if (idsDaBarra.isNotEmpty()) {
+                    decisorDeUrl.aoMudarJanela(pacote)
+                    val janela = JanelaNavegador(pacote, raiz.windowId, idsDaBarra)
+                    val host = buscarHostBloqueadoNaRaiz(janela, raiz, ignorarDeduplicacao = true)
+                    if (host != null && controle.bloqueioAtivo) {
+                        abrirTelaDeBloqueio(pacote = null, dominio = host)
+                    }
+                }
+            } finally {
+                reciclar(raiz)
+            }
+        }
     }
 
     override fun onAccessibilityEvent(evento: AccessibilityEvent?) {
@@ -66,7 +101,7 @@ class FocoAcessibilidade : AccessibilityService() {
             val recebidoNs = if (BuildConfig.EH_DEV) SystemClock.elapsedRealtimeNanos() else 0L
             if (decisor.aoAbrirJanela(pacote) is AcaoApp.Bloquear) {
                 val decisaoNs = if (BuildConfig.EH_DEV) SystemClock.elapsedRealtimeNanos() else 0L
-                abrirTelaDeBloqueio()
+                abrirTelaDeBloqueio(pacote = pacote, dominio = null)
                 cancelarLeitura()
                 if (BuildConfig.EH_DEV) Log.i("A03Prova",
                     "eventoMs=${evento.eventTime} recebidoNs=$recebidoNs decisaoMs=${SystemClock.uptimeMillis()} decisaoNs=$decisaoNs")
@@ -83,7 +118,8 @@ class FocoAcessibilidade : AccessibilityService() {
                 leitorConfiguracoes.value.receber(evento, pacote) {
                     if (controle.bloqueioAtivo) {
                         if (BuildConfig.EH_DEV) Log.i("A05Prova", "tela de Configurações bloqueada")
-                        abrirTelaDeBloqueio()
+                        // Nunca enviar pacote/domínio para Configurações: BloqueioActivity jamais oferece cota.
+                        abrirTelaDeBloqueio(pacote = null, dominio = null)
                     }
                 }
             } else if (leitorConfiguracoes.isInitialized()) {
@@ -108,55 +144,83 @@ class FocoAcessibilidade : AccessibilityService() {
         }
     }
 
-    private fun enderecoBloqueado(janela: JanelaNavegador): Boolean {
+    private fun enderecoBloqueado(janela: JanelaNavegador, ignorarDeduplicacao: Boolean): String? {
         // Checar a janela ativa pelos metadados antes de pedir qualquer nó. O evento pode ser antigo.
-        if (!janelaAplicativaAtiva(janela.id) || !controle.bloqueioAtivo) return false
-        val raiz = rootInActiveWindow ?: return false
+        if (!janelaAplicativaAtiva(janela.id) || !controle.bloqueioAtivo) return null
+        val raiz = rootInActiveWindow ?: return null
         return try {
-            if (raiz.windowId != janela.id || raiz.packageName?.toString() != janela.pacote) return false
+            if (raiz.windowId != janela.id || raiz.packageName?.toString() != janela.pacote) return null
             decisorDeUrl.aoMudarJanela(janela.pacote)
-            janela.idsDaBarra.any { id ->
-                if (!controle.bloqueioAtivo) return@any false
-                val nos = raiz.findAccessibilityNodeInfosByViewId(id).orEmpty()
-                if (BuildConfig.EH_DEV && id.endsWith(":id/composable_toolbar")) Log.d("A04Prova", "barras nativas=${nos.size}")
-                if (id == "org.mozilla.firefox:id/composable_toolbar") {
-                    try {
-                        nos.any { barraFirefox(janela, it, 0) }
-                    } finally {
-                        nos.forEach(::reciclar)
-                    }
-                } else verificarNos(janela.pacote, nos)
-            }
+            buscarHostBloqueadoNaRaiz(janela, raiz, ignorarDeduplicacao)
         } finally {
             reciclar(raiz)
         }
     }
 
+    private fun buscarHostBloqueadoNaRaiz(
+        janela: JanelaNavegador,
+        raiz: AccessibilityNodeInfo,
+        ignorarDeduplicacao: Boolean,
+    ): String? {
+        for (id in janela.idsDaBarra) {
+            if (!controle.bloqueioAtivo) return null
+            val nos = raiz.findAccessibilityNodeInfosByViewId(id).orEmpty()
+            if (BuildConfig.EH_DEV && id.endsWith(":id/composable_toolbar")) Log.d("A04Prova", "barras nativas=${nos.size}")
+            val encontrado = if (id == "org.mozilla.firefox:id/composable_toolbar") {
+                try {
+                    nos.firstNotNullOfOrNull { barraFirefox(janela, it, 0, ignorarDeduplicacao) }
+                } finally {
+                    nos.forEach(::reciclar)
+                }
+            } else {
+                verificarNos(janela.pacote, nos, ignorarDeduplicacao)
+            }
+            if (encontrado != null) return encontrado
+        }
+        return null
+    }
+
     // A tag Compose não é um ID XML. Procurar só dentro da barra nativa conhecida.
-    private fun barraFirefox(janela: JanelaNavegador, no: AccessibilityNodeInfo, nivel: Int): Boolean {
+    private fun barraFirefox(
+        janela: JanelaNavegador,
+        no: AccessibilityNodeInfo,
+        nivel: Int,
+        ignorarDeduplicacao: Boolean,
+    ): String? {
         if (no.windowId != janela.id || no.packageName?.toString() != janela.pacote ||
-            !no.isVisibleToUser || no.isPassword || no.isEditable || !controle.bloqueioAtivo) return false
+            !no.isVisibleToUser || no.isPassword || no.isEditable || !controle.bloqueioAtivo) return null
         if (BuildConfig.EH_DEV) Log.d("A04Prova", "nível=$nivel filhos=${no.childCount}")
         if (Navegadores.barraCompose(janela.pacote, no.viewIdResourceName)) {
             if (BuildConfig.EH_DEV) Log.d("A04Prova", "barra Compose identificada; sufixo=" +
                 (no.contentDescription?.toString()?.trim()?.endsWith(". Search or enter address") == true))
-            return no.className?.toString() == "android.view.View" &&
-                decisorDeUrl.deveBloquear(janela.pacote, Navegadores.enderecoFirefox(no.contentDescription?.toString()))
+            if (no.className?.toString() != "android.view.View") return null
+            return decisorDeUrl.verificarBloqueio(
+                janela.pacote,
+                Navegadores.enderecoFirefox(no.contentDescription?.toString()),
+                ignorarDeduplicacao,
+            )
         }
-        if (nivel >= 5 || (nivel > 0 && !no.viewIdResourceName.isNullOrEmpty())) return false
+        if (nivel >= 5 || (nivel > 0 && !no.viewIdResourceName.isNullOrEmpty())) return null
         // Firefox 162: quatro contêineres anônimos no primeiro ramo; endereço no índice 1.
-        val filho = no.getChild(if (nivel == 4) 1 else 0) ?: return false
+        val filho = no.getChild(if (nivel == 4) 1 else 0) ?: return null
         return try {
-            barraFirefox(janela, filho, nivel + 1)
+            barraFirefox(janela, filho, nivel + 1, ignorarDeduplicacao)
         } finally {
             reciclar(filho)
         }
     }
 
-    private fun verificarNos(pacote: String, nos: List<AccessibilityNodeInfo>): Boolean = try {
-        nos.any { no ->
-            no.isVisibleToUser && !no.isPassword && !(no.isEditable && no.isFocused) &&
-                decisorDeUrl.deveBloquear(pacote, no.text?.toString())
+    private fun verificarNos(
+        pacote: String,
+        nos: List<AccessibilityNodeInfo>,
+        ignorarDeduplicacao: Boolean,
+    ): String? = try {
+        nos.firstNotNullOfOrNull { no ->
+            if (no.isVisibleToUser && !no.isPassword && !(no.isEditable && no.isFocused)) {
+                decisorDeUrl.verificarBloqueio(pacote, no.text?.toString(), ignorarDeduplicacao)
+            } else {
+                null
+            }
         }
     } finally {
         nos.forEach(::reciclar)
@@ -167,11 +231,17 @@ class FocoAcessibilidade : AccessibilityService() {
         if (Build.VERSION.SDK_INT < 33) no.recycle()
     }
 
-    private fun abrirTelaDeBloqueio() {
-        startActivity(
-            Intent(this, BloqueioActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+    private fun abrirTelaDeBloqueio(pacote: String?, dominio: String?) {
+        val intent = Intent(this, BloqueioActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val pornoExternos = controle.dominiosPornoExternosAtuais()
+        if (!pacote.isNullOrBlank() && !ClassificadorPornografia.ehPacotePornografia(pacote)) {
+            intent.putExtra(BloqueioActivity.EXTRA_PACOTE, pacote)
+        }
+        if (!dominio.isNullOrBlank() && !ClassificadorPornografia.ehDominioProibidoParaCota(dominio, pornoExternos)) {
+            intent.putExtra(BloqueioActivity.EXTRA_DOMINIO, dominio)
+        }
+        startActivity(intent)
     }
 
     private fun cancelarLeitura() {
@@ -187,6 +257,7 @@ class FocoAcessibilidade : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        ControleGlobal.registrarReavaliacaoAcessibilidade(null)
         cancelarLeitura()
         if (leitorConfiguracoes.isInitialized()) leitorConfiguracoes.value.cancelar()
         super.onDestroy()

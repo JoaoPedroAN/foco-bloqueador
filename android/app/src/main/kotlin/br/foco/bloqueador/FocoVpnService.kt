@@ -1,5 +1,6 @@
 package br.foco.bloqueador
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.ResultReceiver
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -129,8 +131,11 @@ class FocoVpnService : VpnService() {
                 responderInicio(resposta, r.motivo)
             }
             var ultimaNotificacao = ""
+            val pm = getSystemService(PowerManager::class.java)
+            val km = getSystemService(KeyguardManager::class.java)
             while (rodando && c.bloqueioAtivo) {
-                c.tick()
+                val telaInterativa = (pm?.isInteractive != false) && (km?.isKeyguardLocked != true)
+                c.tick(telaInterativa)
                 // Só o executor da sessão troca o túnel. Um leitor antigo só marca a própria instância.
                 if (tunel?.leitorTerminou == true) {
                     Log.w(TAG, "leitor DNS interrompido, liberando interface")
@@ -149,7 +154,7 @@ class FocoVpnService : VpnService() {
                     runCatching { abrirVpn() }.onFailure { Log.w(TAG, "falha ao tentar religar a VPN", it) }
                 }
                 val hora = c.fimUtc?.atZone(ZoneId.systemDefault())?.let { DateTimeFormatter.ofPattern("HH:mm").format(it) }
-                val texto = estadoVpn.textoNotificacao(hora)
+                val texto = estadoVpn.textoNotificacao(hora, c.resumoNotificacaoCotaAtiva())
                 if (texto != ultimaNotificacao) {
                     ultimaNotificacao = texto
                     iniciarPrimeiroPlano(texto)
@@ -222,8 +227,11 @@ class FocoVpnService : VpnService() {
             val buf = ByteArray(32767)
             lerConsultas({ rodando && tun.aberto }, { LeituraTunel.ler(entrada, buf) }, { n ->
                     val pacote = buf.copyOf(n)
-                    val lista = controle!!.lista()
-                    when (val d = resolvedor.decidir(pacote, n, lista)) {
+                    val ctrl = controle!!
+                    val lista = ctrl.lista()
+                    val excecoes = ctrl.excecoesCotaAtivas()
+                    val porno = ctrl.dominiosPornoExternosAtuais()
+                    when (val d = resolvedor.decidir(pacote, n, lista, excecoes, porno)) {
                         is Decisao.Responder -> escrever(tun, d.pacote)
                         is Decisao.Encaminhar -> tun.pool.execute {
                             val resp = repassar(d.consulta.dados)
@@ -268,7 +276,13 @@ class FocoVpnService : VpnService() {
 
     private fun encerrar() {
         rodando = false
-        runCatching { controle?.gravarAgora() }
+        runCatching {
+            val c = controle
+            if (c != null) {
+                if (!c.bloqueioAtivo) c.pausarTodasCotas()
+                c.gravarAgora()
+            }
+        }
         fecharTunel()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

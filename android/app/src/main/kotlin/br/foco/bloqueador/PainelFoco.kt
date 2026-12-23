@@ -56,9 +56,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import br.foco.bloqueador.nucleo.ClassificadorPornografia
 import br.foco.bloqueador.nucleo.ItemLista
 import br.foco.bloqueador.nucleo.Limites
 import br.foco.bloqueador.nucleo.ListaBloqueio
+import br.foco.bloqueador.nucleo.ResumoItemCota
+import br.foco.bloqueador.nucleo.TipoAlvoCota
 import br.foco.bloqueador.nucleo.TipoItem
 import java.time.Instant
 import java.time.ZoneId
@@ -86,6 +89,8 @@ internal data class EstadoPainel(
     val somenteAgenda: Boolean = false,
     val horaLocal: Boolean = false,
     val minutosParaRevisar: Int? = null,
+    val cotas: List<ResumoItemCota> = emptyList(),
+    val corrompida: Boolean = false,
 )
 
 internal fun impedimentoInicioPainel(
@@ -134,7 +139,10 @@ internal fun PainelFoco(
     aoRemover: (String, ItemLista) -> String?,
     abrirOrientacaoVpn: (() -> Unit)? = null,
     abrirHorarios: (() -> Unit)? = null,
+    abrirCotas: (() -> Unit)? = null,
     abrirGuia: (() -> Unit)? = null,
+    aoAtivarCota: ((TipoAlvoCota, String) -> String?)? = null,
+    aoPausarCota: ((TipoAlvoCota, String) -> String?)? = null,
     preverFim: (Instant, Int) -> Instant = { inicio, minutos -> inicio.plusSeconds(minutos * 60L) },
     aoExibirRevisao: () -> Unit = {},
     escuro: Boolean = true,
@@ -274,25 +282,43 @@ internal fun PainelFoco(
             }
         }
 
-        if (abrirHorarios != null || abrirGuia != null) {
+        if (abrirHorarios != null || abrirCotas != null || abrirGuia != null) {
             val precisaConfigurar = estado.permissoes[PermissaoPainel.ACESSIBILIDADE] == false ||
                 estado.permissoes[PermissaoPainel.VPN] == false
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                abrirHorarios?.let { abrir ->
-                    OutlinedButton(
-                        onClick = abrir,
-                        shape = CircleShape,
-                        border = BorderStroke(1.dp, paleta.borda),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = paleta.card,
-                            contentColor = paleta.texto,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (abrirHorarios != null || abrirCotas != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Horários", fontWeight = FontWeight.SemiBold)
+                        abrirHorarios?.let { abrir ->
+                            OutlinedButton(
+                                onClick = abrir,
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, paleta.borda),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = paleta.card,
+                                    contentColor = paleta.texto,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                            ) {
+                                Text("Horários", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        abrirCotas?.let { abrir ->
+                            OutlinedButton(
+                                onClick = abrir,
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, paleta.borda),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = paleta.card,
+                                    contentColor = paleta.texto,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                            ) {
+                                Text("Cotas", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     }
                 }
                 abrirGuia?.let { abrir ->
@@ -307,6 +333,69 @@ internal fun PainelFoco(
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
                     ) {
                         Text("Guia de configuração", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+
+        if (ativa && !estado.corrompida && estado.cotas.isNotEmpty() && aoAtivarCota != null && aoPausarCota != null) {
+            CartaoFoco(corFundo = paleta.card, corBorda = paleta.borda, espacamento = 8) {
+                Text(
+                    "Cotas de hoje",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = paleta.texto,
+                )
+                estado.cotas.forEach { item ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                item.nomeExibicao,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = paleta.texto,
+                            )
+                            Text(
+                                text = if (item.restanteSegundos > 0L) {
+                                    "Restam ${formatarTempoCota(item.restanteSegundos)}"
+                                } else {
+                                    "Esgotada hoje"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = if (item.emUso) paleta.ok else paleta.secundario,
+                            )
+                        }
+                        when {
+                            item.emUso -> {
+                                OutlinedButton(
+                                    onClick = { mensagem = aoPausarCota(item.tipo, item.alvo) },
+                                    shape = CircleShape,
+                                    border = BorderStroke(1.dp, paleta.bordaAviso),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = paleta.aviso),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                ) {
+                                    Text("Bloquear agora", fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            item.restanteSegundos > 0L -> {
+                                Button(
+                                    onClick = { mensagem = aoAtivarCota(item.tipo, item.alvo) },
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = paleta.destaque,
+                                        contentColor = paleta.textoDestaque,
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                ) {
+                                    Text("Usar cota", fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -623,6 +712,13 @@ internal fun PainelFoco(
                                     uncheckedBorderColor = paleta.borda,
                                 ),
                                 modifier = Modifier.semantics { contentDescription = grupo.nome.ifBlank { grupo.id } },
+                            )
+                        }
+                        if (ClassificadorPornografia.ehGrupoPornografia(grupo)) {
+                            Text(
+                                "Cloudflare Família (1.1.1.3) · Bloqueio absoluto (sem cota)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = paleta.aviso,
                             )
                         }
                         val itens = grupo.dominios.map { ItemLista(TipoItem.DOMINIO, it) } +

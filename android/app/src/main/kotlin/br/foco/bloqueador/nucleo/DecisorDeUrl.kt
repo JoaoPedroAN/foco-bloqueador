@@ -1,6 +1,10 @@
 package br.foco.bloqueador.nucleo
 
-/** Consulta a lista em vigor a cada decisão e suprime eventos repetidos do mesmo bloqueio. */
+/**
+ * Consulta a lista em vigor a cada decisão e suprime eventos repetidos do mesmo bloqueio.
+ * Camada 4 + Emenda 1: pornografia explícita (`ehDominioPornografia`) bloqueia SEMPRE (mesmo com cota ou DoH);
+ * `google.com`/`bing.com` (SafeSearch) NÃO entram em `ehDominioPornografia`.
+ */
 class DecisorDeUrl(
     private val controle: ControleSessao,
     private val agoraMs: () -> Long,
@@ -18,19 +22,29 @@ class DecisorDeUrl(
         ultimoBloqueio = null
     }
 
-    fun deveBloquear(pacote: String, texto: String?): Boolean {
-        if (pacote != navegadorAtivo || !controle.bloqueioAtivo) return false
-        val host = UrlDaBarra.host(texto) ?: return false
-        if (!controle.lista().bloqueia(host)) {
+    fun deveBloquear(pacote: String, texto: String?): Boolean =
+        verificarBloqueio(pacote, texto, ignorarDeduplicacao = false) != null
+
+    /** Retorna o domínio bloqueado quando deve cobrir a tela, ou null se permitido/suprimido. */
+    fun verificarBloqueio(pacote: String, texto: String?, ignorarDeduplicacao: Boolean = false): String? {
+        if (pacote != navegadorAtivo || !controle.bloqueioAtivo) return null
+        val host = UrlDaBarra.host(texto) ?: return null
+        val pornoExternos = controle.dominiosPornoExternosAtuais()
+        val ehPorno = ClassificadorPornografia.ehDominioPornografia(host, pornoExternos)
+        val bloqueado = ehPorno ||
+            (controle.lista().bloqueia(host) && !controle.excecoesCotaAtivas().permiteDominio(host, pornoExternos))
+        if (!bloqueado) {
             // Um host livre confirmado encerra a visita, ao contrário de uma barra ausente.
             ultimoBloqueio = null
-            return false
+            return null
         }
 
         val agora = agoraMs()
         val ultimo = ultimoBloqueio
-        if (ultimo != null && ultimo.host == host && agora - ultimo.quandoMs in 0 until 750L) return false
+        if (!ignorarDeduplicacao && ultimo != null && ultimo.host == host && agora - ultimo.quandoMs in 0 until 750L) {
+            return null
+        }
         ultimoBloqueio = UltimoBloqueio(host, agora)
-        return true
+        return host
     }
 }

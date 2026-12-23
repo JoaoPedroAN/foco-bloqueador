@@ -17,6 +17,15 @@ import br.foco.bloqueador.nucleo.Relogios
 object ControleGlobal {
     private var controle: ControleSessao? = null
     private var relogioRede: RelogioRedeHttp? = null
+    @Volatile private var reavaliarAcessibilidade: (() -> Unit)? = null
+
+    fun registrarReavaliacaoAcessibilidade(acao: (() -> Unit)?) {
+        reavaliarAcessibilidade = acao
+    }
+
+    fun notificarCotaExpirada() {
+        reavaliarAcessibilidade?.invoke()
+    }
 
     fun atualizarHora(contexto: Context) {
         obter(contexto)
@@ -32,6 +41,7 @@ object ControleGlobal {
             Limites.atual, { ListaPadrao.atual }, { Log.i("FocoSessao", it) },
             agendaHabilitada = true,
             atualizarRede = { Thread({ rede.atualizar() }, "foco-hora").start() },
+            aoExpirarCota = ::notificarCotaExpirada,
         )
         c.carregar()
         relogioRede = rede

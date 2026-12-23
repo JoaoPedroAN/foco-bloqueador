@@ -73,9 +73,13 @@ class EstadoReconexaoVpn(private val intervaloTentativaMs: Long = 5_000L) {
         )
     }
 
-    fun textoNotificacao(horaFim: String?): String {
+    fun textoNotificacao(horaFim: String?, resumoCotaAtiva: String? = null): String {
         val hora = horaFim.orEmpty()
-        if (bloqueadoPorDnsEstrito) return "Sessão até $hora · VPN pausada por DNS particular estrito"
-        return if (tunelAtivo) "Sessão até $hora" else "Sessão até $hora · toque para reconectar a VPN"
+        val base = when {
+            bloqueadoPorDnsEstrito -> "Sessão até $hora · VPN pausada por DNS particular estrito"
+            tunelAtivo -> "Sessão até $hora"
+            else -> "Sessão até $hora · toque para reconectar a VPN"
+        }
+        return if (resumoCotaAtiva.isNullOrBlank()) base else "$base · Cota em uso: $resumoCotaAtiva"
     }
 }

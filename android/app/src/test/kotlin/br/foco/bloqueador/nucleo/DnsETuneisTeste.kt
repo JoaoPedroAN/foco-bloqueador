@@ -166,4 +166,34 @@ class ResolvedorDnsTeste {
         val maior = lista.comItem(ItemLista.criar(TipoItem.DOMINIO, "tiktok.com")!!)
         assertTrue(resolvedor.decidir(p, n, maior) is Decisao.Responder)
     }
+
+    @Test
+    fun cotaAtivaLiberaDominioDaListaMasPornografiaSempreVence() {
+        val listaCompleta = ListaPadrao.carregar(dev = false)
+        val excecoesAdulteradas = ExcecoesCotaAtivas(
+            dominiosLiberados = setOf("instagram.com", "cdninstagram.com", "pornhub.com", "porno-lista-teste.com"),
+        )
+        val pornoExternos = setOf("porno-lista-teste.com")
+
+        val (ig, igN) = pacote("www.instagram.com")
+        assertTrue(resolvedor.decidir(ig, igN, listaCompleta, excecoesAdulteradas, pornoExternos) is Decisao.Encaminhar)
+
+        val (yt, ytN) = pacote("youtube.com")
+        assertTrue(resolvedor.decidir(yt, ytN, listaCompleta, excecoesAdulteradas, pornoExternos) is Decisao.Responder)
+
+        // Pornografia vence SEMPRE, mesmo presente em ExcecoesCotaAtivas adulteradas.
+        for (adulto in listOf("pornhub.com", "br.pornhub.com", "site.xxx", "porno-lista-teste.com")) {
+            val (p, n) = pacote(adulto)
+            assertTrue("$adulto deve receber NXDOMAIN sempre", resolvedor.decidir(p, n, listaCompleta, excecoesAdulteradas, pornoExternos) is Decisao.Responder)
+        }
+    }
+
+    @Test
+    fun emenda1SafeSearchNuncaBloqueiaGoogleOuBingNoDns() {
+        val listaCompleta = ListaPadrao.carregar(dev = false)
+        for (busca in listOf("google.com", "www.google.com", "bing.com", "www.bing.com", "drive.google.com")) {
+            val (p, n) = pacote(busca)
+            assertTrue("$busca deve ser encaminhado ao DNS upstream", resolvedor.decidir(p, n, listaCompleta) is Decisao.Encaminhar)
+        }
+    }
 }

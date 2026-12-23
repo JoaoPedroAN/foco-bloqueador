@@ -14,6 +14,8 @@ object Especificacao {
 
     fun sessao(): JSONObject = ler("casos-sessao.json")
     fun lista(): JSONObject = ler("casos-lista.json")
+    fun agenda(): JSONObject = ler("casos-agenda.json")
+    fun cotas(): JSONObject = ler("casos-cotas.json")
 
     fun objetos(arr: JSONArray): List<JSONObject> = (0 until arr.length()).map { arr.getJSONObject(it) }
 }
