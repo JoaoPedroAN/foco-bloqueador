@@ -82,11 +82,15 @@ internal static class RecuperacaoOffline
         AplicadorHosts hosts, AplicadorDnsRede dns, MarcaDeTempo? atual = null, AplicadorEndurecimento? endurecimento = null)
     {
         var repo = new RepositorioSessao(Path.Combine(pasta, "sessao.json"));
-        var horarios = new RepositorioAgenda(Path.Combine(pasta, "agenda.json"));
-        bool Seguro(out EstadoSessao? sessao)
+        var caminhoAgenda = Path.Combine(pasta, "agenda.json");
+        var horarios = new RepositorioAgenda(caminhoAgenda);
+        bool Seguro(out EstadoSessao? sessao, out bool agendaInsegura)
         {
             sessao = repo.Carregar();
-            var r = horarios.Carregar();
+            RegistroAgenda? r = null;
+            agendaInsegura = false;
+            try { r = horarios.Carregar(); }
+            catch (AgendaInseguraException) { agendaInsegura = true; }
             if (!parado()) return false;
             if (sessao != null && sessao.UltimoHorarioUtc < sessao.FimUtc &&
                 (sessao.Marca?.Decorrido(atual) is not { } tempo || tempo < sessao.FimUtc - sessao.UltimoHorarioUtc)) return false;
@@ -96,30 +100,36 @@ internal static class RecuperacaoOffline
                 if (r.Marca?.Decorrido(atual) is not { } intervalo ||
                     r.Agenda.Consultar(r.UltimaHora + intervalo, TimeZoneInfo.Local).Ativa) return false;
             }
-            else if (reparar && sessao == null && (hosts.EstaAplicado() || dns.TemPendenciasDeLimpeza())) return false;
+            else if (!agendaInsegura && reparar && sessao == null && (hosts.EstaAplicado() || dns.TemPendenciasDeLimpeza())) return false;
             return true;
         }
         try
         {
             using var trava = reparar ? Travar(pasta) : null;
-            if (!Seguro(out var estado)) return 2;
+            if (!Seguro(out var estado, out var agendaInsegura)) return 2;
             if (reparar)
             {
-                if (!Seguro(out var confirmado) || confirmado != estado) return 2;
+                if (!Seguro(out var confirmado, out var inseguraConfirmada) || confirmado != estado || inseguraConfirmada != agendaInsegura) return 2;
                 if (dns.TemPendenciasDeLimpeza() && dns.Reverter().Erros != 0) return 1;
-                if (!Seguro(out confirmado) || confirmado != estado) return 2;
+                if (!Seguro(out confirmado, out inseguraConfirmada) || confirmado != estado || inseguraConfirmada != agendaInsegura) return 2;
                 if (hosts.EstaAplicado()) hosts.Remover();
-                if (!Seguro(out confirmado) || confirmado != estado) return 2;
+                if (!Seguro(out confirmado, out inseguraConfirmada) || confirmado != estado || inseguraConfirmada != agendaInsegura) return 2;
                 if (endurecimento?.TemPendenciasDeLimpeza() == true && endurecimento.Reverter(podeRemoverTarefaVigia: true).Erros != 0) return 1;
+                if (agendaInsegura && File.Exists(caminhoAgenda))
+                {
+                    if (!Seguro(out confirmado, out inseguraConfirmada) || confirmado != estado || !inseguraConfirmada) return 2;
+                    try { File.Move(caminhoAgenda, caminhoAgenda + ".corrompida", overwrite: true); }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 1; }
+                }
                 if (estado != null && estado.UltimoHorarioUtc < estado.FimUtc && !File.Exists(Path.Combine(pasta, "sessao.json.tmp")))
                 {
-                    if (!Seguro(out confirmado) || confirmado != estado) return 2;
+                    if (!Seguro(out confirmado, out _) || confirmado != estado) return 2;
                     try { repo.Salvar(estado with { UltimoHorarioUtc = estado.FimUtc }); }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 1; }
                 }
             }
-            if (!Seguro(out var fim)) return 2;
-            return fim?.UltimoHorarioUtc < fim?.FimUtc || hosts.EstaAplicado() || dns.TemPendenciasDeLimpeza() ||
+            if (!Seguro(out var fim, out var inseguraFim)) return 2;
+            return inseguraFim || fim?.UltimoHorarioUtc < fim?.FimUtc || hosts.EstaAplicado() || dns.TemPendenciasDeLimpeza() ||
                 endurecimento?.TemPendenciasDeLimpeza() == true ||
                 Directory.EnumerateFiles(pasta).Select(Path.GetFileName).Any(n => n != null &&
                     (n.Contains(".corrompid", StringComparison.OrdinalIgnoreCase) || n.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) ||

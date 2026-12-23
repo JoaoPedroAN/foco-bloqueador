@@ -356,6 +356,11 @@ public static class VigiaServico
                 ? EstadoLeituraBloqueio.Ativo
                 : EstadoLeituraBloqueio.Inativo;
         }
+        catch (AgendaInseguraException)
+        {
+            log("vigia: agenda legada sem janela mínima de segurança ignorada para permitir recuperação.");
+            return EstadoLeituraBloqueio.Inativo;
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             log($"vigia: falha transitória ao ler agenda.json ({e.Message}); leitura inconclusiva, mantendo estado atual.");

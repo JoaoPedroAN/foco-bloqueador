@@ -1,4 +1,5 @@
 using Foco.Nucleo;
+using Foco.Nucleo.Cotas;
 using Foco.Nucleo.Dns;
 using Foco.Servico.Dns;
 
@@ -38,6 +39,7 @@ public sealed class MotorServico
     private readonly ServicoLista _servicoLista = new();
 
     private readonly AgendaServico _agenda;
+    private readonly CotasServico _cotas;
     private bool _carregada;
     private Sessao? _sessao;
     private DateTimeOffset? _corrompidaAte;
@@ -55,12 +57,13 @@ public sealed class MotorServico
         Func<ListaBloqueio> listaPadrao, Action<string> log, Action? atualizarRede = null, MonitorProcessos? monitorProcessos = null,
         AplicadorPoliticas? politicas = null, AplicadorEndurecimento? endurecimento = null,
         IServidorDnsLocal? servidorDns = null, AplicadorDnsRede? dnsRede = null, AtualizadorListasExternas? atualizadorListas = null,
-        Func<bool>? podeUsarDnsLocal = null)
+        Func<bool>? podeUsarDnsLocal = null, Func<TimeZoneInfo>? fusoCotas = null)
     {
         (_pasta, _hosts, _rel, _limites, _listaPadrao, _log, _atualizarRede, _monitorProcessos, _politicas, _endurecimento, _servidorDns, _dnsRede, _atualizadorListas) =
             (pastaDados, hosts, relogios, limites, listaPadrao, log, atualizarRede, monitorProcessos, politicas, endurecimento, servidorDns, dnsRede, atualizadorListas);
         _podeUsarDnsLocal = podeUsarDnsLocal;
         _agenda = new(pastaDados, relogios, log, () => !SessaoAtiva() && _hosts.EstaAplicado() || _dnsRede?.TemPendenciasDeLimpeza() == true);
+        _cotas = new(pastaDados, relogios, log, fusoCotas);
         _repoSessao = new RepositorioSessao(CaminhoSessao);
         _repoLista = new RepositorioLista(Path.Combine(pastaDados, "lista.json"));
     }
@@ -123,6 +126,155 @@ public sealed class MotorServico
     }
 
     public Agenda LerAgenda() { lock (_trava) return _agenda.Ler().Agenda; }
+
+    // ---- cotas ----
+    public ResumoCotas LerCotas()
+    {
+        ResumoCotas resumo;
+        bool reaplicar;
+        lock (_trava)
+        {
+            Carregar();
+            var ativa = BloqueioAtivo();
+            resumo = _cotas.LerResumo(ativa, CorrompidaAtiva(), ListaAtual(), DominiosPornoAtuais());
+            reaplicar = ativa && _cotas.PrecisaReaplicarRede;
+        }
+        if (reaplicar)
+        {
+            lock (_ciclo)
+            {
+                bool aindaAtiva;
+                lock (_trava) aindaAtiva = BloqueioAtivo() && _cotas.PrecisaReaplicarRede;
+                if (aindaAtiva) AplicarBloqueiosRede();
+            }
+        }
+        return resumo;
+    }
+
+    public ResultadoOperacaoCota SalvarCotas(IReadOnlyList<RegraCota> regras)
+    {
+        lock (_ciclo)
+        {
+            ResultadoOperacaoCota res;
+            bool reaplicar;
+            lock (_trava)
+            {
+                Carregar();
+                var ativa = BloqueioAtivo();
+                res = _cotas.SalvarRegras(regras, ativa, ListaAtual(), DominiosPornoAtuais());
+                reaplicar = res.Ok && ativa;
+            }
+            if (reaplicar) AplicarBloqueiosRede();
+            return res;
+        }
+    }
+
+    public ResultadoOperacaoCota AtivarCota(TipoAlvoCota tipo, string alvo)
+    {
+        lock (_ciclo)
+        {
+            ResultadoOperacaoCota res;
+            bool reaplicar;
+            lock (_trava)
+            {
+                Carregar();
+                var ativa = BloqueioAtivo();
+                res = _cotas.Ativar(tipo, alvo, ativa, CorrompidaAtiva(), ListaAtual(), DominiosPornoAtuais());
+                reaplicar = res.Ok && ativa;
+            }
+            if (reaplicar) AplicarBloqueiosRede();
+            return res;
+        }
+    }
+
+    public ResultadoOperacaoCota PausarCota(TipoAlvoCota tipo, string alvo)
+    {
+        lock (_ciclo)
+        {
+            ResultadoOperacaoCota res;
+            bool reaplicar;
+            lock (_trava)
+            {
+                Carregar();
+                var ativa = BloqueioAtivo();
+                res = _cotas.Pausar(tipo, alvo, ativa, ListaAtual(), DominiosPornoAtuais());
+                reaplicar = res.Ok && ativa;
+            }
+            if (reaplicar) AplicarBloqueiosRede();
+            return res;
+        }
+    }
+
+    /// <summary>Avança a contabilização monotônica das cotas (chamado a cada 1 s) e rebloqueia de imediato ao expirar.</summary>
+    public void AvancarCotas()
+    {
+        bool precisaReaplicar;
+        lock (_trava)
+        {
+            Carregar();
+            var ativa = BloqueioAtivo();
+            var res = _cotas.Avancar(ativa, ListaAtual(), DominiosPornoAtuais());
+            precisaReaplicar = ativa && (res.MudouEstado || res.AlgumaExpirou || _cotas.PrecisaReaplicarRede);
+        }
+        if (precisaReaplicar)
+        {
+            lock (_ciclo)
+            {
+                bool aindaAtiva;
+                lock (_trava) aindaAtiva = BloqueioAtivo();
+                if (aindaAtiva) AplicarBloqueiosRede();
+            }
+        }
+    }
+
+    public void GravarCotasAoParar()
+    {
+        lock (_trava)
+        {
+            if (!_carregada) return;
+            _cotas.GravarCheckpointSeNecessario(ListaAtual(), DominiosPornoAtuais());
+        }
+    }
+
+    private static string[] CalcularDominiosEfetivos(
+        ListaBloqueio lista,
+        IReadOnlySet<string> dominiosPorno,
+        ExcecoesCotaAtivas excecoes) =>
+        lista.ItensAtivos()
+            .Where(i => i.Tipo == TipoItem.Dominio)
+            .Select(i => i.Valor)
+            .Where(d => ClassificadorPornografia.EhDominioPornografia(d, dominiosPorno) || !excecoes.PermiteDominio(d, dominiosPorno))
+            .ToArray();
+
+    public string[] DominiosEfetivamenteBloqueados()
+    {
+        lock (_trava)
+        {
+            Carregar();
+            if (!BloqueioAtivo()) return [];
+            var lista = ListaAtual();
+            var externa = DominiosPornoAtuais();
+            var excecoes = _cotas.CalcularExcecoes(true, CorrompidaAtiva(), lista, externa);
+            return CalcularDominiosEfetivos(lista, externa, excecoes);
+        }
+    }
+
+    public string[] ProcessosEfetivamenteBloqueados()
+    {
+        lock (_trava)
+        {
+            Carregar();
+            if (!BloqueioAtivo()) return [];
+            var lista = ListaAtual();
+            var externa = DominiosPornoAtuais();
+            var excecoes = _cotas.CalcularExcecoes(true, CorrompidaAtiva(), lista, externa);
+            return lista.ItensAtivos()
+                .Where(i => i.Tipo == TipoItem.ProcessoWindows)
+                .Select(i => i.Valor)
+                .Where(p => ClassificadorPornografia.EhAppPornografia(p) || !excecoes.PermiteProcesso(p))
+                .ToArray();
+        }
+    }
 
     public string? AlterarAgenda(Horario[]? horarios)
     {
@@ -354,8 +506,18 @@ public sealed class MotorServico
     private void AplicarBloqueiosRede()
     {
         _limpeza = true;
-        var lista = LerLista();
-        var dominios = lista.ItensAtivos().Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray();
+        ListaBloqueio lista;
+        IReadOnlySet<string> externa;
+        ExcecoesCotaAtivas excecoes;
+        string[] dominios;
+        lock (_trava)
+        {
+            lista = ListaAtual();
+            externa = DominiosPornoAtuais();
+            excecoes = _cotas.CalcularExcecoes(BloqueioAtivo(), CorrompidaAtiva(), lista, externa);
+            dominios = CalcularDominiosEfetivos(lista, externa, excecoes);
+            _cotas.LimparReaplicacaoRedePendente();
+        }
         try { ComRetentativa("aplicar hosts", () => _hosts.Aplicar(dominios)); if (_pendencias == "hosts") _pendencias = ""; }
         catch (Exception e) { _pendencias = "hosts"; _log($"falha ao aplicar hosts: {e.Message}"); }
 
@@ -366,12 +528,14 @@ public sealed class MotorServico
         }
         else if (_servidorDns is not null)
         {
-            var externa = DominiosPornoAtuais();
-            if (!ReferenceEquals(lista, _listaDnsAplicada) || !ReferenceEquals(externa, _listaExternaAplicada))
+            if (!ReferenceEquals(lista, _listaDnsAplicada)
+                || !ReferenceEquals(externa, _listaExternaAplicada)
+                || !excecoes.Equivalente(_excecoesCotaAplicadas))
             {
-                _servidorDns.AtualizarRegras(new RegrasFiltroDns(lista, externa, _listaPadrao()));
+                _servidorDns.AtualizarRegras(new RegrasFiltroDns(lista, externa, _listaPadrao(), excecoes));
                 _listaDnsAplicada = lista;
                 _listaExternaAplicada = externa;
+                _excecoesCotaAplicadas = excecoes;
             }
             var dnsOk = _servidorDns.EstaAtivo;
             if (!dnsOk)
@@ -444,6 +608,7 @@ public sealed class MotorServico
     private volatile bool _dnsIncompleto;
     private ListaBloqueio? _listaDnsAplicada;
     private IReadOnlySet<string>? _listaExternaAplicada;
+    private ExcecoesCotaAtivas? _excecoesCotaAplicadas;
 
     private static readonly RegrasFiltroDns DnsSemBloqueio = new(new ListaBloqueio(), null);
 
@@ -457,6 +622,7 @@ public sealed class MotorServico
             _servidorDns?.AtualizarRegras(DnsSemBloqueio);
             _listaDnsAplicada = null;
             _listaExternaAplicada = null;
+            _excecoesCotaAplicadas = null;
             try
             {
                 restaurado = _dnsRede?.Reverter().Erros is null or 0;
@@ -505,7 +671,8 @@ public sealed class MotorServico
         {
             Carregar();
             precisaRede = (_agenda.Ler().Agenda.Horarios.Length > 0 && _rel.Rede.ObterHoraUtc() is null)
-                || _sessao is { Provisoria: true } or { IniciadaSemRede: true };
+                || _sessao is { Provisoria: true } or { IniciadaSemRede: true }
+                || _cotas.PrecisaHoraRede(ListaAtual(), DominiosPornoAtuais());
         }
         if (precisaRede) _atualizarRede?.Invoke();
         lock (_ciclo)
@@ -530,6 +697,10 @@ public sealed class MotorServico
                     _corrompidaAte = null;
                 }
                 aplicar = BloqueioAtivo();
+                var listaAtual = ListaAtual();
+                var pornoAtual = DominiosPornoAtuais();
+                if (!aplicar) _cotas.PausarTodas(listaAtual, pornoAtual);
+                _cotas.Avancar(aplicar, listaAtual, pornoAtual);
             }
 
             if (aplicar) AplicarBloqueiosRede();
@@ -582,7 +753,11 @@ public sealed class MotorServico
                 Carregar();
                 var st = MontarStatus();
                 if (!st.Ativa && _editoresLogados.Count > 0) _editoresLogados.Clear();
-                return new ContextoBloqueio(st.Ativa, st.FimUtc, ListaAtual());
+                var lista = ListaAtual();
+                var excecoes = st.Ativa
+                    ? _cotas.CalcularExcecoes(true, st.Corrompida, lista, DominiosPornoAtuais())
+                    : ExcecoesCotaAtivas.Vazia;
+                return new ContextoBloqueio(st.Ativa, st.FimUtc, lista, excecoes);
             }
         }
 

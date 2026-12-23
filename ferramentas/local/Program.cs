@@ -60,12 +60,12 @@ try
         navegador = alvo;
         using (var raiz = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64))
             if (Cadastro(raiz, navegador) != 0) return 2;
-        var s = await cliente.EstadoExtensaoAsync(navegador);
-        string[] dominios = s.Ativa ? (await cliente.LerListaAsync()).ItensAtivos()
-            .Where(i => i.Tipo == TipoItem.Dominio).Select(i => i.Valor).ToArray() : [];
-        // A extensão conta a partir do envio, incluindo a latência das duas leituras.
+        var ext = await cliente.EstadoExtensaoComDominiosAsync(navegador);
+        var s = ext.Status;
+        string[] dominios = s.Ativa ? ext.DominiosBloqueados : [];
+        // A extensão conta a partir do envio, incluindo a latência da leitura.
         var restanteMs = s.Ativa ? Math.Max(0, checked((long)(s.RestanteSegundos * 1000))) : 0;
-        var resposta = JsonSerializer.SerializeToUtf8Bytes(new { restanteMs, dominios });
+        var resposta = JsonSerializer.SerializeToUtf8Bytes(new { bloqueioAtivo = s.Ativa, restanteMs, dominios });
         if (resposta.Length > 1024 * 1024) return 2;
         await saida.WriteAsync(BitConverter.GetBytes(resposta.Length));
         await saida.WriteAsync(resposta);

@@ -10,6 +10,7 @@ internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> l
     TimeSpan ancora;
     DateTimeOffset ultimaGravacao;
     public bool GravacaoPendente { get; private set; }
+    public bool AgendaLegadaEmQuarentena { get; private set; }
 
     DateTimeOffset? Rede()
     {
@@ -47,6 +48,14 @@ internal sealed class AgendaServico(string pasta, Relogios rel, Action<string> l
                     registro = registro with { UltimaHora = rede ?? rel.Sistema.AgoraUtc, Marca = null };
                 GravacaoPendente = true;
                 log("Pendência inválida preservada em agenda.json.corrompida. Mantidos os horários em vigor.");
+            }
+            catch (AgendaInseguraException)
+            {
+                var caminho = Path.Combine(pasta, "agenda.json");
+                if (File.Exists(caminho))
+                    File.Move(caminho, caminho + ".corrompida", overwrite: true);
+                AgendaLegadaEmQuarentena = true;
+                log("Agenda legada sem janela mínima de 30 min livres a cada 24 h foi colocada em quarentena em agenda.json.corrompida para evitar travamento permanente.");
             }
             catch (System.Text.Json.JsonException)
             {

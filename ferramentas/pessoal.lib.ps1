@@ -22,7 +22,7 @@ function Test-FocoLivre($Estado) {
 function Get-FocoArquivos([switch]$Reversao) {
     $permitidos = @('dono.txt','referencia.json','servico.lock','servico.log','servico.log.antigo',
         'endurecimento-manifesto.operacao.lock')
-    if (!$Reversao) { $permitidos += 'lista.json','agenda.json','sessao.json','hosts.foco-original','firewall-id.txt' }
+    if (!$Reversao) { $permitidos += 'lista.json','agenda.json','sessao.json','cotas.json','hosts.foco-original','firewall-id.txt' }
     return $permitidos
 }
 

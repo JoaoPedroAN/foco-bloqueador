@@ -66,6 +66,10 @@ public partial class JanelaPrincipal : Window
     private async void AoRemoverProcesso(object remetente, RoutedEventArgs e) { if (((FrameworkElement)remetente).Tag is string p) await _vm.Lista.RemoverProcessoAsync(p); }
     private async void AoAlternarGrupo(object remetente, RoutedEventArgs e) { if (((FrameworkElement)remetente).Tag is string id) await _vm.Lista.AlternarGrupoAsync(id); }
     private async void AoAtualizarListas(object remetente, RoutedEventArgs e) => await _vm.Lista.AtualizarListasExternasAsync();
+    private void AoEscolherMinutosCota(object remetente, RoutedEventArgs e) { if (((FrameworkElement)remetente).Tag is string s && int.TryParse(s, out var m)) _vm.Cotas.EscolherMinutos(m); }
+    private async void AoSalvarCota(object remetente, RoutedEventArgs e) => await _vm.Cotas.SalvarSelecionadaAsync();
+    private async void AoRemoverCota(object remetente, RoutedEventArgs e) { if (((FrameworkElement)remetente).Tag is string chave) await _vm.Cotas.RemoverAsync(chave); }
+    private async void AoAlternarUsoCota(object remetente, RoutedEventArgs e) { if (((FrameworkElement)remetente).Tag is ItemCotaNaTela item) await _vm.Cotas.AlternarUsoAsync(item); }
 
     /// <summary>Com sessão em andamento a janela só some para a bandeja (o contador continua lá); sem sessão ela fecha de verdade.</summary>
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)

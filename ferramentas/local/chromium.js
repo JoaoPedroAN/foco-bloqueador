@@ -18,7 +18,7 @@ function enviar(porta) {
 }
 function avisar() {
   const text = !estado.respostaEm || agora() - estado.respostaEm >= 10000 ? '?' :
-    !regrasConfirmadas || liberados.length !== estado.dominios.length ? '!' : liberados.length ? 'ON' : 'OK';
+    !regrasConfirmadas || liberados.length !== estado.dominios.length ? '!' : estado.fim > agora() ? 'ON' : 'OK';
   chrome.action?.setBadgeText({text}).catch(() => {});
   for (const porta of portas) enviar(porta);
 }
@@ -121,15 +121,16 @@ function agendar() {
   vencimento = setTimeout(expirar, atraso);
   chrome.alarms.create('liberar', {when:Date.now() + atraso}).catch(() => {});
 }
-function publicar(fim, lista, respostaEm) {
+function publicar(fim, lista, respostaEm, bloqueioAtivo = fim > agora()) {
   const anterior = estado.fim;
-  const dominios = fim > agora() ? [...new Set(lista.filter(dominioPermitido))] : [];
-  estado = {fim:dominios.length ? fim : 0, dominios, respostaEm};
+  const ativo = Boolean(bloqueioAtivo) && fim > agora();
+  const dominios = ativo ? [...new Set(lista.filter(dominioPermitido))] : [];
+  estado = {fim:ativo ? fim : 0, dominios, respostaEm};
   if (estado.fim) {
     agendar();
     // Apenas RAM da sessão deste navegador. Uma reinicialização do worker
     // não elimina o último prazo nem inventa um contato com o serviço.
-    chrome.storage.session.set({sessao:{fim, dominios}}).catch(() => {});
+    chrome.storage.session.set({sessao:{fim:estado.fim, dominios}}).catch(() => {});
   } else if (anterior) {
     clearTimeout(vencimento);
     return expirar();
@@ -163,10 +164,11 @@ function conectar() {
     if (canal !== atual || inicio == null) return;
     clearTimeout(espera);
     const ms = msg?.restanteMs;
+    const ativo = msg?.bloqueioAtivo === undefined ? ms > 0 : Boolean(msg.bloqueioAtivo) && ms > 0;
     // A união com uma agenda pode durar mais de doze horas.
     if (!Number.isSafeInteger(ms) || ms < 0 || ms > 10 * 86400000 ||
         !Array.isArray(msg.dominios) || agora() - inicio >= 9000) return perder();
-    publicar(ms ? inicio + ms : 0, msg.dominios, agora());
+    publicar(ativo ? inicio + ms : 0, msg.dominios, agora(), ativo);
     inicio = null;
     espera = setTimeout(consultar, 1000);
   });

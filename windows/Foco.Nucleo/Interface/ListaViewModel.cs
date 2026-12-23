@@ -1,6 +1,14 @@
+using Foco.Nucleo.Cotas;
+
 namespace Foco.Nucleo;
 
-public sealed record GrupoNaTela(string Id, string Nome, bool Ativo, IReadOnlyList<string> Dominios, IReadOnlyList<string>? Processos = null)
+public sealed record GrupoNaTela(
+    string Id,
+    string Nome,
+    bool Ativo,
+    IReadOnlyList<string> Dominios,
+    IReadOnlyList<string>? Processos = null,
+    bool EhPornografia = false)
 {
     public IReadOnlyList<string> ProcessosLista => Processos ?? [];
 }
@@ -31,6 +39,7 @@ public sealed class ListaViewModel : Observavel
     }
 
     public IReadOnlyList<GrupoNaTela> Grupos { get => _grupos; private set => Definir(ref _grupos, value); }
+    internal ListaBloqueio? ListaAtual => _lista;
     public string? Erro { get => _erro; private set => Definir(ref _erro, value); }
     public string? AtualizacaoMensagem { get => _atualizacaoMensagem; private set => Definir(ref _atualizacaoMensagem, value); }
     public string NovoItem { get => _novoItem; set => Definir(ref _novoItem, value); }
@@ -47,7 +56,7 @@ public sealed class ListaViewModel : Observavel
         try
         {
             _lista = await _cliente.LerListaAsync();
-            Grupos = _lista.Grupos.Select(g => new GrupoNaTela(g.Id, g.Nome, g.Ativo, g.Dominios, g.ProcessosWindows)).ToList();
+            Grupos = _lista.Grupos.Select(g => new GrupoNaTela(g.Id, g.Nome, g.Ativo, g.Dominios, g.ProcessosWindows, ClassificadorPornografia.EhGrupoPornografia(g))).ToList();
         }
         catch (ServicoIndisponivelException) { /* a tela mostra o aviso do serviço; a lista fica como estava */ }
     }

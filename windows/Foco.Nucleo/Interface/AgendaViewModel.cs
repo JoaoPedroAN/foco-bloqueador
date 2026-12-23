@@ -57,7 +57,13 @@ public sealed class AgendaViewModel(IClienteAgenda? cliente) : Observavel
         if (!h.Valido()) { Erro = "Selecione os dias e use HH:mm. A duração deve ficar entre 5 minutos e 12 horas."; return Task.CompletedTask; }
         var lista = Alvo.ToList();
         if (Selecionado) lista[Indice] = h; else lista.Add(h);
-        return Executar(() => cliente!.SalvarAgendaAsync(lista.ToArray()));
+        var proposta = lista.ToArray();
+        if (!Agenda.TemJanelaLivreSegura(proposta))
+        {
+            Erro = "Deixe pelo menos um intervalo livre de 30 minutos seguidos a cada 24 horas para edição e desinstalação.";
+            return Task.CompletedTask;
+        }
+        return Executar(() => cliente!.SalvarAgendaAsync(proposta));
     }
 
     public Task ApagarAsync() => PodeEditar && Selecionado

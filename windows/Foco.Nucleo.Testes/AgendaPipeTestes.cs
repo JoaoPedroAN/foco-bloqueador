@@ -245,4 +245,64 @@ public class AgendaPipeTestes : IDisposable
         rede.Hora = inicio.AddDays(1);
         Assert.Empty(Pedido("ler-agenda").GetProperty("agenda").GetProperty("Horarios").EnumerateArray());
     }
+
+    [Fact]
+    public void Agenda_LegadoUmMinutoComHostsAplicado_QuarentenaELiberaSemLoopDeErro()
+    {
+        var aplicador = new AplicadorHosts(Hosts, Path.Combine(pasta, "bk"), new MontadorHosts(MarcadoresHosts.Producao), () => { });
+        aplicador.Aplicar(["instagram.com"]);
+        Assert.True(aplicador.EstaAplicado());
+
+        var legadoUmMinuto = new RegistroAgenda(
+            new Agenda([
+                new([1, 2, 3, 4, 5, 6, 7], "00:00", "12:00", true),
+                new([1, 2, 3, 4, 5, 6], "12:00", "00:00", true),
+                new([7], "12:00", "23:59", true),
+            ]),
+            inicio.ToUniversalTime(),
+            false);
+        var json = JsonSerializer.Serialize(legadoUmMinuto);
+        File.WriteAllText(Arquivo, json);
+
+        motor = Novo();
+        motor.Tick();
+
+        Assert.False(motor.Status().Ativa);
+        Assert.Empty(motor.LerAgenda().Horarios);
+        Assert.Equal("original", File.ReadAllText(Hosts));
+        Assert.True(File.Exists(Arquivo + ".corrompida"));
+        Assert.Equal(json, File.ReadAllText(Arquivo + ".corrompida"));
+    }
+
+    [Fact]
+    public void Agenda_RecuperacaoOffline_ComLegado24h_LimpaHostsEQuarentena()
+    {
+        var aplicador = new AplicadorHosts(Hosts, Path.Combine(pasta, "bk"), new MontadorHosts(MarcadoresHosts.Producao), () => { });
+        aplicador.Aplicar(["instagram.com"]);
+        var legado = new RegistroAgenda(new Agenda([Manha, Tarde]), inicio.ToUniversalTime(), false);
+        File.WriteAllText(Arquivo, JsonSerializer.Serialize(legado));
+
+        var cfg = ConfigServico.Producao with { PastaDados = pasta };
+        var dns = new Foco.Servico.Dns.AplicadorDnsRede(
+            Path.Combine(pasta, "dns-manifesto.json"), cfg, "simulado.exe", new SemRedeTeste(),
+            caminhoCoordenacao: Path.Combine(pasta, "coord", "dns-coordenacao.json"));
+
+        var codigo = RecuperacaoOffline.ConferirOuReparar(pasta, reparar: true, () => true, aplicador, dns);
+        Assert.True(codigo is 0 or 1);
+        Assert.Equal("original", File.ReadAllText(Hosts));
+        Assert.True(File.Exists(Arquivo + ".corrompida"));
+        Assert.False(File.Exists(Arquivo));
+    }
+
+    sealed class SemRedeTeste : Foco.Servico.Dns.ISistemaDnsRede
+    {
+        public IReadOnlyList<Foco.Nucleo.Dns.ConfiguracaoDnsInterface> ObterInterfacesAtivas() => [];
+        public bool AlgumaRegraFirewallPresente(string grupo) => false;
+        public bool RegrasFirewallAtivas(string grupo, string? exe) => false;
+        public void AplicarDnsLoopback(Foco.Nucleo.Dns.ConfiguracaoDnsInterface placa) => throw new InvalidOperationException();
+        public void RestaurarDnsInterface(Foco.Nucleo.Dns.ConfiguracaoDnsInterface placa) => throw new InvalidOperationException();
+        public void LimparCacheDns() => throw new InvalidOperationException();
+        public void GarantirRegrasFirewall(string grupo, string? exe) => throw new InvalidOperationException();
+        public void RemoverRegrasFirewall(string grupo) => throw new InvalidOperationException();
+    }
 }

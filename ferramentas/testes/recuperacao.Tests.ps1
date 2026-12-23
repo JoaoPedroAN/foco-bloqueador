@@ -69,7 +69,7 @@ try {
     [IO.File]::WriteAllText($hostsTeste, 'original')
     $antes = Get-FocoEstadoParada $pasta $hostsTeste
     if (!$antes -or $antes -ne (Get-FocoEstadoParada $pasta $hostsTeste)) { throw 'Estado limpo instável' }
-    foreach ($nome in 'sessao.json','agenda.json','hora-agenda-dev.txt','lista.json') {
+    foreach ($nome in 'sessao.json','agenda.json','hora-agenda-dev.txt','lista.json','cotas.json') {
         $arq = Join-Path $pasta $nome
         [IO.File]::WriteAllText($arq,'novo')
         $depois = Get-FocoEstadoParada $pasta $hostsTeste

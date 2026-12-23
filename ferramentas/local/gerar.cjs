@@ -12,7 +12,7 @@ fs.mkdirSync(ext, {recursive:false});
 const m = manifesto('chromium');
 m.name = 'Foco pessoal';
 m.key = key;
-m.version = '0.5';
+m.version = '0.6';
 m.permissions.push('storage', 'tabs');
 m.host_permissions = m.host_permissions.filter(p => !['*://*.example.org/*','*://*.mdn.github.io/*'].includes(p));
 m.content_scripts[0].matches = m.host_permissions;

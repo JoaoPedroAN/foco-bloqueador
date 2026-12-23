@@ -46,7 +46,8 @@ test('pacote pessoal: identidade fixa, autorização por navegador e nenhum host
   assert.deepEqual(m.content_scripts[0].matches, m.host_permissions);
   assert.equal(m.content_scripts[0].all_frames, true);
   assert.deepEqual(m.optional_host_permissions, ['*://*/*']);
-  assert.equal(m.permissions.some(p => ['tabs','history','webRequest','declarativeNetRequest'].includes(p)), false);
+  assert.equal(m.permissions.includes('tabs'), true);
+  assert.equal(m.permissions.some(p => ['history','webRequest','declarativeNetRequest'].includes(p)), false);
 });
 
 function evento() {
@@ -68,7 +69,7 @@ async function ambiente(navegador = 'chrome', memoria = {}, identidade = id) {
   let agora = 100000;
   const prazos = new Map();
   const a = {
-    memoria, canais:[], injecoes:[], regras:[], scripts:[],
+    memoria, canais:[], injecoes:[], regras:[], scripts:[], atualizacoes:[], abasAbertas:[],
     origens:[...m.host_permissions],
     async avancar(ms) {
       agora += ms;
@@ -112,10 +113,18 @@ async function ambiente(navegador = 'chrome', memoria = {}, identidade = id) {
       async unregisterContentScripts() { a.scripts = []; },
       async executeScript(s) { a.injecoes.push(s); return []; }
     },
-    tabs:{async query({url}) {
-      assert.ok(url.length > 0 && !url.includes('*://*/*'));
-      return [{id:23, url:'https://novo.example.org/nao-enviar', title:'privado'}];
-    }}
+    tabs:{
+      onUpdated:evento(),
+      onCreated:evento(),
+      async update(tabId, info) { a.atualizacoes.push({tabId, ...info}); },
+      async query(filtro = {}) {
+        if (filtro.url) {
+          assert.ok(filtro.url.length > 0 && !filtro.url.includes('*://*/*'));
+          return [{id:23, url:'https://novo.example.org/nao-enviar', title:'privado'}];
+        }
+        return a.abasAbertas;
+      }
+    }
   };
   const contexto = vm.createContext({
     chrome, URL, Date:{now:() => agora}, performance:{timeOrigin:0, now:() => agora},
@@ -241,7 +250,7 @@ test('uma janela congelada não impede cobertura das demais e o ícone sinaliza 
   const a = await ambiente();
   const textos = [];
   a.chrome.action = {async setBadgeText({text}) { textos.push(text); }};
-  a.chrome.tabs.query = async () => [{id:1}, {id:2}];
+  a.chrome.tabs.query = async (filtro = {}) => filtro.url ? [{id:1}, {id:2}] : [];
   a.chrome.scripting.executeScript = s => { a.injecoes.push(s.target.tabId); return new Promise(() => {}); };
   await a.receber(resposta(30000, ['instagram.com','tiktok.com']));
   assert.deepEqual(a.injecoes, [1,2]);
@@ -260,4 +269,48 @@ test('uma lista antiga não intercepta Drive, APIs de estudo ou autenticação',
   await a.receber(resposta(20000,[...essenciais,'youtube.com']));
   assert.deepEqual(a.bloqueados(), ['youtube.com']);
   assert.equal(a.scripts.length, 0);
+});
+
+test('cota ativa liberando todos os domínios mantém proteção de chrome://extensions e edge://extensions', async () => {
+  const a = await ambiente();
+  const textos = [];
+  a.chrome.action = {async setBadgeText({text}) { textos.push(text); }};
+  a.abasAbertas = [{id:9, url:'chrome://extensions/'}, {id:10, url:'edge://extensions/'}];
+  await a.receber({bloqueioAtivo:true, restanteMs:60000, dominios:[]});
+  assert.deepEqual(a.bloqueados(), []);
+  assert.equal(textos.at(-1), 'ON');
+  assert.equal(a.atualizacoes.length, 2);
+  assert.deepEqual(a.atualizacoes.map(x => x.tabId), [9, 10]);
+  assert.ok(a.atualizacoes.every(x => x.url === origem + 'protegido.html'));
+
+  a.atualizacoes.length = 0;
+  a.chrome.tabs.onUpdated.emitir(11, {url:'chrome://extensions/?id=' + id}, {id:11});
+  await assentar();
+  assert.deepEqual(a.atualizacoes, [{tabId:11, url:origem + 'protegido.html'}]);
+
+  await a.avancar(1000);
+  await a.receber({bloqueioAtivo:false, restanteMs:0, dominios:[]});
+  assert.equal(textos.at(-1), 'OK');
+  a.atualizacoes.length = 0;
+  a.chrome.tabs.onUpdated.emitir(12, {url:'chrome://extensions/'}, {id:12});
+  await assentar();
+  assert.equal(a.atualizacoes.length, 0);
+});
+
+test('cota ativa libera domínio específico dinamicamente e rebloqueia ao expirar', async () => {
+  const a = await ambiente();
+  const aba = a.abrir({id, tab:{id:23}, url:'https://instagram.com/'}, '');
+  await a.receber({bloqueioAtivo:true, restanteMs:60000, dominios:['instagram.com', 'youtube.com']});
+  assert.deepEqual(a.bloqueados(), ['instagram.com', 'youtube.com']);
+  assert.deepEqual(aba.mensagens.at(-1).dominios, ['instagram.com', 'youtube.com']);
+
+  await a.avancar(1000);
+  await a.receber({bloqueioAtivo:true, restanteMs:59000, dominios:['youtube.com']});
+  assert.deepEqual(a.bloqueados(), ['youtube.com']);
+  assert.deepEqual(aba.mensagens.at(-1).dominios, ['youtube.com']);
+
+  await a.avancar(1000);
+  await a.receber({bloqueioAtivo:true, restanteMs:58000, dominios:['instagram.com', 'youtube.com']});
+  assert.deepEqual(a.bloqueados(), ['instagram.com', 'youtube.com']);
+  assert.deepEqual(aba.mensagens.at(-1).dominios, ['instagram.com', 'youtube.com']);
 });

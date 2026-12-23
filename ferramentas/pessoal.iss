@@ -2,8 +2,8 @@
 [Setup]
 AppId=FocoBloqueador
 AppName=Foco Bloqueador pessoal
-AppVersion=1.0.0-rc10
-VersionInfoVersion=1.0.0.10
+AppVersion=1.0.0-rc11
+VersionInfoVersion=1.0.0.11
 SetupIconFile=..\windows\Foco.App\foco.ico
 DefaultDirName={autopf}\FocoBloqueador
 DisableDirPage=yes

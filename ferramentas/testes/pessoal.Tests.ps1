@@ -68,13 +68,13 @@ try {
         $invalido.Remove($campo)
         Exigir (!(Test-FocoLivre ([pscustomobject]$invalido))) "campo ausente $campo"
     }
-    foreach ($nome in 'dono.txt','servico.lock','referencia.json','lista.json','listas-externas\stevenblack-porn.hosts') {
+    foreach ($nome in 'dono.txt','servico.lock','referencia.json','lista.json','cotas.json','listas-externas\stevenblack-porn.hosts') {
         [IO.File]::WriteAllText("$dados\$nome",'teste')
     }
     [IO.File]::WriteAllText("$comum\dns-coordenacao.json.lock",'')
     Exigir (Test-FocoDados $dados $comum) 'dados conhecidos com consentimento'
     Exigir (!(Test-FocoDados $dados $comum -Reversao)) 'reversão preserva personalização'
-    foreach ($novo in "$dados\lista.json.tmp","$dados\agenda.json.corrompida","$dados\dns-manifesto.json",
+    foreach ($novo in "$dados\lista.json.tmp","$dados\agenda.json.corrompida","$dados\cotas.json.corrompida","$dados\dns-manifesto.json",
         "$dados\listas-externas\outra.hosts","$comum\dns-coordenacao.json","$dados\outro.txt") {
         [IO.File]::WriteAllText($novo,'externo')
         Exigir (!(Test-FocoDados $dados $comum)) 'não descartar arquivo alheio ou pendência'
@@ -82,6 +82,7 @@ try {
         [IO.File]::Delete($novo)
     }
     [IO.File]::Delete("$dados\lista.json")
+    [IO.File]::Delete("$dados\cotas.json")
     [IO.File]::Delete("$dados\listas-externas\stevenblack-porn.hosts")
     Exigir (Test-FocoDados $dados $comum -Reversao) 'reversão sem personalização'
     [void][IO.Directory]::CreateDirectory("$dados\lista.json")

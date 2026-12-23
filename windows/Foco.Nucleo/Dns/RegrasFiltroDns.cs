@@ -1,3 +1,5 @@
+using Foco.Nucleo.Cotas;
+
 namespace Foco.Nucleo.Dns;
 
 public enum AcaoFiltroDns
@@ -103,6 +105,7 @@ public sealed class RegrasFiltroDns
     private readonly ListaBloqueio _lista;
     private readonly IReadOnlySet<string> _dominiosPorno;
     private readonly Dictionary<string, string> _redirecionamentos;
+    private readonly ExcecoesCotaAtivas _excecoesCota;
 
     public bool UsarCategoriaPornografia { get; }
     public bool UsarListaPornoLocal { get; }
@@ -110,10 +113,12 @@ public sealed class RegrasFiltroDns
     public RegrasFiltroDns(
         ListaBloqueio listaAtiva,
         IReadOnlySet<string>? dominiosPornoLocal,
-        ListaBloqueio? listaPadrao = null)
+        ListaBloqueio? listaPadrao = null,
+        ExcecoesCotaAtivas? excecoesCota = null)
     {
         _lista = listaAtiva;
         _dominiosPorno = dominiosPornoLocal ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        _excecoesCota = excecoesCota ?? ExcecoesCotaAtivas.Vazia;
 
         var ativos = listaAtiva.ItensAtivos();
         UsarCategoriaPornografia = ativos.Contains(new ItemLista(TipoItem.Categoria, IdCategoriaPornografia));
@@ -174,18 +179,31 @@ public sealed class RegrasFiltroDns
         if (hostExato is null)
             return new DecisaoFiltroDns(AcaoFiltroDns.RepassarUpstream, null, UsarCategoriaPornografia);
 
+        // 1) SafeSearch sempre ativo, nunca contornado por cota
         if (_redirecionamentos.TryGetValue(hostExato, out var destino))
             return new DecisaoFiltroDns(AcaoFiltroDns.RedirecionarBuscaSegura, destino, UsarCategoriaPornografia);
 
+        // 2) Domínios essenciais de estudo/comunicação
         if (DominiosEssenciais.ConflitaNormalizado(hostExato))
             return new DecisaoFiltroDns(AcaoFiltroDns.RepassarUpstream, null, UsarCategoriaPornografia);
 
-        if (_lista.Bloqueia(hostExato))
-            return new DecisaoFiltroDns(AcaoFiltroDns.Bloquear, null, UsarCategoriaPornografia);
-
+        // 3) PORNOGRAFIA ANTES DE QUALQUER COTA (Camada 4 + Emenda 1: apenas EhDominioPornografia, nunca SafeSearch)
         if (UsarListaPornoLocal && ContemComSubdominio(_dominiosPorno, hostExato))
             return new DecisaoFiltroDns(AcaoFiltroDns.Bloquear, null, UsarCategoriaPornografia);
 
+        if ((UsarCategoriaPornografia || UsarListaPornoLocal)
+            && ClassificadorPornografia.EhDominioPornografia(hostExato))
+            return new DecisaoFiltroDns(AcaoFiltroDns.Bloquear, null, UsarCategoriaPornografia);
+
+        // 4) Lista ativa (respeitando cota ativa não-pornografia, mantendo ModoFamilia 1.1.1.3 inviolável)
+        if (_lista.Bloqueia(hostExato))
+        {
+            if (_excecoesCota.PermiteDominio(hostExato, _dominiosPorno))
+                return new DecisaoFiltroDns(AcaoFiltroDns.RepassarUpstream, null, UsarCategoriaPornografia);
+            return new DecisaoFiltroDns(AcaoFiltroDns.Bloquear, null, UsarCategoriaPornografia);
+        }
+
+        // 5) Padrão: repasse upstream mantendo ModoFamilia (1.1.1.3) sempre soberano
         return new DecisaoFiltroDns(AcaoFiltroDns.RepassarUpstream, null, UsarCategoriaPornografia);
     }
 

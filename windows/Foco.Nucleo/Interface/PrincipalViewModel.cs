@@ -13,6 +13,7 @@ public sealed class PrincipalViewModel : Observavel
         Agenda = new(cliente as IClienteAgenda);
         Inicio.ConsultarAgenda = () => Agenda.Atual;
         Lista = new ListaViewModel(cliente, Status, fuso);
+        Cotas = new CotasViewModel(cliente as IClienteCotas, Status);
         Aviso = new AvisoBloqueioViewModel(agora, fuso);
         Status.PropertyChanged += (_, _) => NotificarPaineis();
         Inicio.PropertyChanged += (_, _) => NotificarPaineis();
@@ -22,6 +23,7 @@ public sealed class PrincipalViewModel : Observavel
     public InicioViewModel Inicio { get; }
     public AgendaViewModel Agenda { get; }
     public ListaViewModel Lista { get; }
+    public CotasViewModel Cotas { get; }
     public AvisoBloqueioViewModel Aviso { get; }
 
     public bool MostrarIndisponivel => !Status.ServicoDisponivel;
@@ -43,6 +45,7 @@ public sealed class PrincipalViewModel : Observavel
         if (Status.ServicoDisponivel) Aviso.Processar(Status.UltimoBloqueioApp);
         if (Status.ServicoDisponivel && (antes != Status.Estado || Lista.Grupos.Count == 0)) await Lista.CarregarAsync();
         if (Status.ServicoDisponivel) await Agenda.CarregarAsync(antes == EstadoServico.Indisponivel);
+        if (Status.ServicoDisponivel) await Cotas.CarregarAsync(Lista.ListaAtual);
         NotificarPaineis();
     }
 }

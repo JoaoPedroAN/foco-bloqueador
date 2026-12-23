@@ -1,3 +1,5 @@
+using Foco.Nucleo.Cotas;
+
 namespace Foco.Nucleo;
 
 public sealed record IdentidadeProcesso(
@@ -46,7 +48,11 @@ public enum ResultadoFechamentoSuave
     TelegramAutenticadoOculto,
 }
 
-public sealed record ContextoBloqueio(bool Ativo, DateTimeOffset? FimUtc, ListaBloqueio Lista);
+public sealed record ContextoBloqueio(
+    bool Ativo,
+    DateTimeOffset? FimUtc,
+    ListaBloqueio Lista,
+    ExcecoesCotaAtivas? ExcecoesCota = null);
 
 public interface IProcessosSistema
 {
@@ -70,12 +76,25 @@ public sealed class MonitorProcessos
 
     public MonitorProcessos(IProcessosSistema sistema) => _sistema = sistema;
 
-    public static string? IdentificarAlvo(IdentidadeProcesso id, ListaBloqueio lista)
+    public static string? IdentificarAlvo(IdentidadeProcesso id, ListaBloqueio lista) =>
+        IdentificarAlvo(id, lista, null);
+
+    public static string? IdentificarAlvo(IdentidadeProcesso id, ListaBloqueio lista, ExcecoesCotaAtivas? excecoesCota)
     {
         if (!string.IsNullOrWhiteSpace(id.PacoteStore) && lista.BloqueiaPacoteStore(id.PacoteStore))
-            return "store:" + id.PacoteStore.Trim().ToLowerInvariant();
+        {
+            var alvoStore = "store:" + id.PacoteStore.Trim().ToLowerInvariant();
+            if (excecoesCota is not null && excecoesCota.PermiteProcesso(alvoStore) && !ClassificadorPornografia.EhAppPornografia(alvoStore))
+                return null;
+            return alvoStore;
+        }
         if (!string.IsNullOrWhiteSpace(id.NomeExe) && lista.BloqueiaProcesso(id.NomeExe))
-            return ItemLista.Criar(TipoItem.ProcessoWindows, id.NomeExe)?.Valor ?? id.NomeExe.ToLowerInvariant();
+        {
+            var alvoExe = ItemLista.Criar(TipoItem.ProcessoWindows, id.NomeExe)?.Valor ?? id.NomeExe.ToLowerInvariant();
+            if (excecoesCota is not null && excecoesCota.PermiteProcesso(alvoExe) && !ClassificadorPornografia.EhAppPornografia(alvoExe))
+                return null;
+            return alvoExe;
+        }
         return null;
     }
 
@@ -85,7 +104,7 @@ public sealed class MonitorProcessos
         if (!ctx.Ativo)
             return new(proc.Id, AcaoProcesso.IgnoradoForaDoBloqueio, MotivoProtecaoProcesso.Nenhum, null, "Fora do bloqueio.");
 
-        var alvo = IdentificarAlvo(proc.Id, ctx.Lista);
+        var alvo = IdentificarAlvo(proc.Id, ctx.Lista, ctx.ExcecoesCota);
         if (alvo is null)
             return new(proc.Id, AcaoProcesso.IgnoradoNaoListado, MotivoProtecaoProcesso.Nenhum, null, "Não está na lista.");
 
@@ -183,7 +202,7 @@ public sealed class MonitorProcessos
             }
 
             var ctxFinal = obterContexto();
-            if (!ctxFinal.Ativo || IdentificarAlvo(proc.Id, ctxFinal.Lista) is null)
+            if (!ctxFinal.Ativo || IdentificarAlvo(proc.Id, ctxFinal.Lista, ctxFinal.ExcecoesCota) is null)
             {
                 resultados.Add(pre with { Acao = AcaoProcesso.IgnoradoForaDoBloqueio, Detalhe = "Bloqueio terminou durante a ação." });
                 break;

@@ -1,12 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foco.Nucleo;
+using Foco.Nucleo.Cotas;
 
 namespace Foco.Servico;
 
 /// <summary>
 /// Protocolo do named pipe (uma linha JSON por pedido, uma por resposta). Comandos: ler-agenda, salvar-agenda, cancelar-pendencia,
-/// status, iniciar-sessao, ler-lista, adicionar-a-lista, salvar-lista, atualizar-listas. Qualquer outro (incluindo "parar") é recusado.
+/// status, estado-extensao, iniciar-sessao, ler-lista, adicionar-a-lista, salvar-lista, atualizar-listas,
+/// ler-cotas, salvar-cotas, ativar-cota, pausar-cota, ler-processos-efetivos. Qualquer outro (incluindo "parar") é recusado.
 /// </summary>
 public sealed class ProcessadorComandos
 {
@@ -73,7 +75,15 @@ public sealed class ProcessadorComandos
                         return Erro("entrada_invalida");
                     if (navegador == "chrome") Interlocked.Exchange(ref _chrome, _tempo.Agora.Ticks);
                     else Interlocked.Exchange(ref _edge, _tempo.Agora.Ticks);
-                    goto case "status";
+                    {
+                        var stExt = _motor.Status();
+                        var doms = stExt.Ativa ? _motor.DominiosEfetivamenteBloqueados() : [];
+                        return Ok(new JsonObject
+                        {
+                            ["status"] = ParaJson(stExt),
+                            ["dominiosBloqueados"] = new JsonArray(doms.Select(d => JsonValue.Create(d)).ToArray()),
+                        });
+                    }
                 case "status":
                     return Ok(new JsonObject { ["status"] = ParaJson(_motor.Status()) });
                 case "iniciar-sessao":
@@ -129,6 +139,43 @@ public sealed class ProcessadorComandos
                         return r.Sucesso
                             ? Ok(new JsonObject { ["dominios"] = r.Dominios, ["sha256"] = r.Sha256 })
                             : Erro(r.Erro ?? "falha_atualizar_listas");
+                    }
+                case "ler-processos-efetivos":
+                    return Ok(new JsonObject
+                    {
+                        ["processos"] = new JsonArray(_motor.ProcessosEfetivamenteBloqueados().Select(p => JsonValue.Create(p)).ToArray()),
+                    });
+                case "ler-cotas":
+                    return Ok(new JsonObject
+                    {
+                        ["cotas"] = JsonSerializer.SerializeToNode(_motor.LerCotas(), RepositorioCotas.OpcoesJson),
+                    });
+                case "salvar-cotas":
+                    {
+                        if (pedido["regras"] is not JsonArray arr) return Erro("entrada_invalida");
+                        List<RegraCota> regras;
+                        try
+                        {
+                            regras = arr.Deserialize<List<RegraCota>>(RepositorioCotas.OpcoesJson)
+                                ?? throw new JsonException("regras nulas");
+                        }
+                        catch (JsonException) { return Erro("entrada_invalida"); }
+                        var r = _motor.SalvarCotas(regras);
+                        return r.Ok
+                            ? Ok(new JsonObject { ["cotas"] = JsonSerializer.SerializeToNode(_motor.LerCotas(), RepositorioCotas.OpcoesJson) })
+                            : Erro(r.CodigoErro ?? "recusado", r.Mensagem is null ? null : new JsonObject { ["mensagem"] = r.Mensagem });
+                    }
+                case "ativar-cota":
+                case "pausar-cota":
+                    {
+                        var tipoTxt = pedido["tipo"]?.GetValue<string>();
+                        var alvo = pedido["alvo"]?.GetValue<string>();
+                        if (!TipoAlvoCotaExtensoes.TentarLer(tipoTxt, out var tipo) || string.IsNullOrWhiteSpace(alvo))
+                            return Erro("alvo_invalido");
+                        var r = cmd == "ativar-cota" ? _motor.AtivarCota(tipo, alvo) : _motor.PausarCota(tipo, alvo);
+                        return r.Ok
+                            ? Ok(new JsonObject { ["cotas"] = JsonSerializer.SerializeToNode(_motor.LerCotas(), RepositorioCotas.OpcoesJson) })
+                            : Erro(r.CodigoErro ?? "recusado", r.Mensagem is null ? null : new JsonObject { ["mensagem"] = r.Mensagem });
                     }
                 default:
                     return Erro("comando_desconhecido");

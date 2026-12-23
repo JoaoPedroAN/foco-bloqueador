@@ -7,6 +7,9 @@ public sealed record RegistroAgenda(Agenda Agenda, DateTimeOffset UltimaHora, bo
     public MarcaDeTempo? Marca { get; init; }
 }
 
+public sealed class AgendaInseguraException(string mensagem)
+    : JsonException(mensagem);
+
 public sealed class PendenciaInvalidaException(RegistroAgenda vigente)
     : JsonException("Pendência inválida na agenda.")
 {
@@ -17,11 +20,18 @@ public sealed class RepositorioAgenda(string caminho, Action? antesDaTroca = nul
 {
     static void Validar(RegistroAgenda? r, bool leitura)
     {
-        if (r?.Agenda is not { } a || !Agenda.Valida(a.Horarios))
+        if (r?.Agenda is not { } a || !Agenda.FormatoValido(a.Horarios))
             throw new JsonException("Registro de agenda inválido.");
+        if (!Agenda.TemJanelaLivreSegura(a.Horarios))
+        {
+            const string msg = "A agenda não deixa pelo menos 30 minutos de intervalo livre seguido a cada 24 horas.";
+            if (leitura) throw new AgendaInseguraException(msg);
+            throw new JsonException(msg);
+        }
         if (r.UltimaHora.Year is 1 or 9999 || a.ValeEm?.Year is 1 or 9999 ||
             a.ValeEm is { } prazo && (prazo <= r.UltimaHora || prazo - r.UltimaHora > TimeSpan.FromDays(1)) ||
-            (a.Pendente is null) != (a.ValeEm is null) || a.Pendente != null && !Agenda.Valida(a.Pendente))
+            (a.Pendente is null) != (a.ValeEm is null) ||
+            a.Pendente != null && (!Agenda.Valida(a.Pendente) || !Agenda.TemJanelaLivreSegura(a.Horarios.Concat(a.Pendente))))
         {
             if (leitura) throw new PendenciaInvalidaException(r with { Agenda = a.Cancelar(), PrazoSemRede = false });
             throw new JsonException("Pendência inválida na agenda.");

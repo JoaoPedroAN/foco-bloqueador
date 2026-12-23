@@ -33,9 +33,53 @@ public sealed record SituacaoAgenda(bool Ativa, DateTimeOffset? Fim, DateTimeOff
 public sealed record Agenda([property: JsonRequired] Horario[] Horarios, Horario[]? Pendente = null,
     DateTimeOffset? ValeEm = null)
 {
-    static bool FormatoValido(Horario[]? itens) => itens is { Length: <= 256 } && itens.All(h => h?.Valido() == true);
-    static bool SemIntervalo(bool[] mapa) => Array.IndexOf(mapa, false) < 0;
-    public static bool Valida(Horario[]? itens) => FormatoValido(itens) && !SemIntervalo(Semana(itens!));
+    public const int JanelaLivreMinimaMinutos = 30;
+    public const int MaxIntervaloSemJanelaSeguraMinutos = 1440 - JanelaLivreMinimaMinutos;
+
+    internal static bool FormatoValido(Horario[]? itens) => itens is { Length: <= 256 } && itens.All(h => h?.Valido() == true);
+
+    public static bool TemJanelaLivreSegura(IEnumerable<Horario> itens) => TemJanelaLivreSegura(Semana(itens));
+
+    public static bool TemJanelaLivreSegura(bool[] mapa)
+    {
+        if (mapa.Length != 10080) return false;
+        var inicioBloqueado = Array.IndexOf(mapa, true);
+        if (inicioBloqueado < 0) return true;
+        if (Array.IndexOf(mapa, false) < 0) return false;
+
+        var janelasSeguras = new List<(int OffsetInicio, int Duracao)>();
+        var offset = 0;
+        while (offset < 10080)
+        {
+            if (mapa[(inicioBloqueado + offset) % 10080])
+            {
+                offset++;
+                continue;
+            }
+            var inicio = offset;
+            while (offset < 10080 && !mapa[(inicioBloqueado + offset) % 10080])
+                offset++;
+            var duracao = offset - inicio;
+            if (duracao >= JanelaLivreMinimaMinutos)
+                janelasSeguras.Add((inicio, duracao));
+        }
+
+        if (janelasSeguras.Count == 0) return false;
+        var n = janelasSeguras.Count;
+        for (var k = 0; k < n; k++)
+        {
+            var atual = janelasSeguras[k];
+            var proxima = janelasSeguras[(k + 1) % n];
+            var distancia = n == 1
+                ? 10080 - atual.Duracao
+                : (proxima.OffsetInicio - (atual.OffsetInicio + atual.Duracao) + 10080) % 10080;
+            if (distancia > MaxIntervaloSemJanelaSeguraMinutos)
+                return false;
+        }
+        return true;
+    }
+
+    public static bool Valida(Horario[]? itens) => FormatoValido(itens) && TemJanelaLivreSegura(Semana(itens!));
 
     public Agenda Avancar(DateTimeOffset agora) => agora >= ValeEm ? new(Pendente!) : this;
     public Agenda Cancelar() => new(Horarios);
@@ -62,8 +106,8 @@ public sealed record Agenda([property: JsonRequired] Horario[] Horarios, Horario
         if (agora >= ValeEm) return Avancar(agora).Salvar(proposta, agora, fuso);
         var atual = Semana(Horarios);
         var destino = Semana(proposta);
-        if (SemIntervalo(destino))
-            return (this, "Deixe pelo menos um intervalo livre na semana para poder reduzir a agenda.");
+        if (!TemJanelaLivreSegura(destino))
+            return (this, "Deixe pelo menos um intervalo livre de 30 minutos seguidos a cada 24 horas para edição e desinstalação.");
         bool Perde(Horario h) => h.MinutosDaSemana().Any(i => !destino[i]);
         if (!Horarios.Any(Perde)) return (new(proposta), null);
         // Aumentar a proposta pendente não adianta nem reinicia o prazo original.
@@ -71,8 +115,10 @@ public sealed record Agenda([property: JsonRequired] Horario[] Horarios, Horario
         if (novaReducao && atual[Indice(agora, fuso)])
             return (this, "Não é possível reduzir a agenda durante um horário ativo.");
         // Ao cancelar a redução, toda a união continua em vigor.
-        if (Enumerable.Range(0, atual.Length).All(i => atual[i] || destino[i]))
-            return (this, "A espera de 24 horas bloquearia a semana inteira. Deixe um intervalo livre em comum com a agenda atual.");
+        var uniaoMapa = new bool[10080];
+        for (var i = 0; i < 10080; i++) uniaoMapa[i] = atual[i] || destino[i];
+        if (!TemJanelaLivreSegura(uniaoMapa))
+            return (this, "A espera de 24 horas deixaria menos de 30 minutos de intervalo livre seguido a cada 24 horas. Deixe uma janela livre de pelo menos 30 minutos em comum com a agenda atual.");
         var retidos = Horarios.Where(h => !h.Ligado || Perde(h)).ToArray();
         var mapa = Semana(retidos);
         var uniao = retidos.Concat(proposta.Where(h => h.Ligado && h.MinutosDaSemana().Any(i => !mapa[i]))).ToList();

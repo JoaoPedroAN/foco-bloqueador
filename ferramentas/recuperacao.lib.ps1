@@ -46,7 +46,7 @@ function Get-FocoEstadoParada {
     $bytes = [IO.File]::ReadAllBytes($ArquivoHosts)
     if ([Text.Encoding]::ASCII.GetString($bytes) -match '(?m)^\s*# FOCO(-DEV)?-(INICIO|FIM)') { return $null }
     $resumo = [ordered]@{ hosts=[Convert]::ToBase64String($bytes) }
-    foreach ($nome in 'sessao.json','agenda.json','hora-agenda-dev.txt','lista.json') {
+    foreach ($nome in 'sessao.json','agenda.json','hora-agenda-dev.txt','lista.json','cotas.json') {
         $arquivo = Join-Path $Pasta $nome
         if (Test-Path -LiteralPath $arquivo -ErrorAction Stop) {
             $resumo[$nome] = [Convert]::ToBase64String([IO.File]::ReadAllBytes($arquivo))

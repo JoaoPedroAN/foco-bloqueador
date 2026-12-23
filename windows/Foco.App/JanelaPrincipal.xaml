@@ -590,7 +590,36 @@
 
                     <TextBlock FontSize="11.5" TextWrapping="Wrap" Margin="4,0,4,10"
                                Foreground="{DynamicResource CorTextoFraco}"
-                               Text="Proteção avançada do serviço suspensa. Após a liberação, atualize apenas as páginas de erro."/>
+                               Text="Proteção avançada do serviço ativa durante o bloqueio. Após a liberação, atualize apenas as páginas de erro."/>
+
+                    <!-- Cartão rápido de cotas durante bloqueio ativo -->
+                    <Border Style="{StaticResource CardBento}" CornerRadius="16" Padding="14,12" Margin="0,0,0,10"
+                            Visibility="{Binding Cotas.MostrarCartaoRapido, Converter={StaticResource Bool}}">
+                        <StackPanel>
+                            <TextBlock Text="Cotas de hoje" FontSize="13.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource CorTexto}" Margin="0,0,0,6"/>
+                            <ItemsControl ItemsSource="{Binding Cotas.Itens}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource CorCard2}" BorderThickness="0,1,0,0" Padding="2,6">
+                                            <DockPanel>
+                                                <Button Content="{Binding RotuloAcao}" Tag="{Binding}"
+                                                        Click="AoAlternarUsoCota" DockPanel.Dock="Right"
+                                                        IsEnabled="{Binding PodeUsarOuPausar}"
+                                                        Style="{StaticResource BotaoSecundario}" FontSize="12" Padding="12,5"/>
+                                                <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                                    <TextBlock Text="{Binding NomeExibicao}" FontSize="13" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource CorTexto}"/>
+                                                    <TextBlock Text="{Binding ResumoTexto}" FontSize="12"
+                                                               Foreground="{DynamicResource CorTextoSecundario}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
 
                     <!-- Serviço fora do ar -->
                     <Border Visibility="{Binding MostrarIndisponivel, Converter={StaticResource Bool}}"
@@ -812,6 +841,10 @@
                                                   Tag="{Binding Id}" Click="AoAlternarGrupo"
                                                   Style="{StaticResource ToggleSwitch}"
                                                   IsEnabled="{Binding DataContext.Lista.PodeDesligarGrupo, RelativeSource={RelativeSource AncestorType=TabControl}}"/>
+                                        <TextBlock Text="Bloqueio absoluto — não permite cota diária"
+                                                   Visibility="{Binding EhPornografia, Converter={StaticResource Bool}}"
+                                                   FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource CorAviso}" Margin="48,4,0,0"/>
                                         <ItemsControl ItemsSource="{Binding Dominios}" Margin="0,8,0,0">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -891,7 +924,12 @@
                 <StackPanel DataContext="{Binding Agenda}" Margin="0,0,0,6">
                     <TextBlock Text="{Binding Titulo}" Style="{StaticResource Titulo}" Margin="2,0,0,4"/>
                     <TextBlock Text="O bloqueio começa sozinho. Para reduzir ou apagar um horário, peça fora da janela ativa e aguarde 24 horas."
-                               FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoSecundario}" Margin="2,0,0,10"/>
+                               FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoSecundario}" Margin="2,0,0,6"/>
+                    <Border Background="{DynamicResource CorCard2}" BorderBrush="{DynamicResource CorBorda}"
+                            BorderThickness="1" CornerRadius="12" Padding="12,8" Margin="0,0,0,10">
+                        <TextBlock Text="Regra de segurança: deixe pelo menos 30 minutos livres seguidos a cada 24 horas para editar horários, lista ou desinstalar."
+                                   FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoSecundario}"/>
+                    </Border>
 
                     <!-- Aviso de redução pendente -->
                     <Border Background="{DynamicResource CorAvisoFundo}" BorderBrush="{DynamicResource CorBordaAviso}"
@@ -988,6 +1026,115 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
+
+                    <TextBlock Text="{Binding Erro}" Style="{StaticResource Erro}"/>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- ==================== ABA 4: COTAS (Visual B — Painel Bento) ==================== -->
+        <TabItem Header="Cotas" AutomationProperties.AutomationId="AbaCotas" IsEnabled="{Binding Status.ServicoDisponivel}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel DataContext="{Binding Cotas}" Margin="0,0,0,6">
+                    <TextBlock Text="Cotas diárias" Style="{StaticResource Titulo}" Margin="2,0,0,4"/>
+                    <TextBlock Text="Libere um tempo diário controlado por grupo, site ou aplicativo durante o bloqueio. O saldo reinicia à meia-noite local. Pornografia nunca permite cota."
+                               FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoSecundario}" Margin="2,0,0,10"/>
+
+                    <!-- Aviso durante bloqueio ativo -->
+                    <Border Background="{DynamicResource CorAvisoFundo}" BorderBrush="{DynamicResource CorBordaAviso}"
+                            BorderThickness="1" CornerRadius="14" Padding="12,9" Margin="0,0,0,10">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding AvisoBloqueio}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding AvisoBloqueio}" Foreground="{DynamicResource CorAviso}"
+                                   TextWrapping="Wrap" FontSize="12.5" FontWeight="SemiBold"/>
+                    </Border>
+
+                    <!-- Lista de cotas configuradas -->
+                    <Border Style="{StaticResource CardBento}" CornerRadius="16" Padding="14,12" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Cotas configuradas" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource CorTexto}" Margin="0,0,0,8"/>
+                            <TextBlock Text="Nenhuma cota configurada." FontSize="13"
+                                       Foreground="{DynamicResource CorTextoFraco}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TemCotas}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <ItemsControl ItemsSource="{Binding Itens}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource CorCard2}" BorderThickness="0,1,0,0" Padding="2,8">
+                                            <DockPanel>
+                                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                                    <Button Content="{Binding RotuloAcao}" Tag="{Binding}"
+                                                            Click="AoAlternarUsoCota"
+                                                            IsEnabled="{Binding PodeUsarOuPausar}"
+                                                            Style="{StaticResource BotaoSecundario}" FontSize="12" Padding="11,5" Margin="0,0,6,0"/>
+                                                    <Button Content="Remover cota" Tag="{Binding Chave}"
+                                                            Click="AoRemoverCota"
+                                                            IsEnabled="{Binding DataContext.Cotas.PodeGerenciar, RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                                            Style="{StaticResource BotaoRemover}"/>
+                                                </StackPanel>
+                                                <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                                    <TextBlock Text="{Binding NomeExibicao}" FontSize="13.5" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource CorTexto}"/>
+                                                    <TextBlock Text="{Binding ResumoTexto}" FontSize="12"
+                                                               Foreground="{DynamicResource CorTextoSecundario}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Editor de cota (opções já filtradas sem pornografia) -->
+                    <Border Style="{StaticResource CardBento}" CornerRadius="16" Padding="16,14">
+                        <StackPanel IsEnabled="{Binding PodeGerenciar}">
+                            <TextBlock Text="Configurar cota diária" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource CorTexto}" Margin="0,0,0,8"/>
+                            <TextBlock Text="Alvo (grupos, sites e apps elegíveis)" FontSize="12.5"
+                                       Foreground="{DynamicResource CorTextoSecundario}" Margin="2,0,0,4"/>
+                            <ComboBox x:Name="SeletorAlvoCota" AutomationProperties.AutomationId="SeletorAlvoCota"
+                                      ItemsSource="{Binding OpcoesAlvo}"
+                                      SelectedItem="{Binding AlvoSelecionado, Mode=TwoWay}"
+                                      DisplayMemberPath="Rotulo"
+                                      Height="36" Margin="0,0,0,10"/>
+
+                            <TextBlock Text="Limite diário (1 a 180 minutos)" FontSize="12.5"
+                                       Foreground="{DynamicResource CorTextoSecundario}" Margin="2,0,0,6"/>
+                            <WrapPanel Margin="0,0,0,8">
+                                <Button Content="5 min" Tag="5" Click="AoEscolherMinutosCota" Style="{StaticResource BotaoSecundario}" FontSize="12.5" Padding="12,5" Margin="0,0,6,4"/>
+                                <Button Content="10 min" Tag="10" Click="AoEscolherMinutosCota" Style="{StaticResource BotaoSecundario}" FontSize="12.5" Padding="12,5" Margin="0,0,6,4"/>
+                                <Button Content="15 min" Tag="15" Click="AoEscolherMinutosCota" Style="{StaticResource BotaoSecundario}" FontSize="12.5" Padding="12,5" Margin="0,0,6,4"/>
+                                <Button Content="30 min" Tag="30" Click="AoEscolherMinutosCota" Style="{StaticResource BotaoSecundario}" FontSize="12.5" Padding="12,5" Margin="0,0,6,4"/>
+                            </WrapPanel>
+                            <TextBox x:Name="CampoMinutosCota" AutomationProperties.AutomationId="CampoMinutosCota"
+                                     AutomationProperties.Name="Minutos diários da cota"
+                                     Text="{Binding MinutosTexto, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource CampoTexto}" FontFamily="Consolas" FontSize="15"
+                                     Width="120" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+
+                            <Button x:Name="BotaoSalvarCota" AutomationProperties.AutomationId="BotaoSalvarCota"
+                                    Content="Salvar cota" Click="AoSalvarCota"
+                                    Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Stretch"/>
+                        </StackPanel>
+                    </Border>
 
                     <TextBlock Text="{Binding Erro}" Style="{StaticResource Erro}"/>
                 </StackPanel>

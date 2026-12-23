@@ -1,10 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Foco.Nucleo.Cotas;
 
 namespace Foco.Nucleo;
 
 /// <summary>Cliente de verdade: fala com o serviço pelo named pipe e confere que o servidor do cano é o processo do serviço.</summary>
-public sealed class ClienteServico : IClienteServico, IClienteAgenda, IClienteListasExternas
+public sealed class ClienteServico : IClienteServico, IClienteAgenda, IClienteListasExternas, IClienteCotas
 {
     private readonly string _pipe;
     private readonly Func<int, bool>? _validar;
@@ -64,6 +65,25 @@ public sealed class ClienteServico : IClienteServico, IClienteAgenda, IClienteLi
     public async Task<StatusRemoto> EstadoExtensaoAsync(string navegador) =>
         LerStatus((await EnviarAsync(new { cmd = "estado-extensao", navegador }))["status"]);
 
+    public async Task<EstadoExtensaoRemoto> EstadoExtensaoComDominiosAsync(string navegador)
+    {
+        var r = await EnviarAsync(new { cmd = "estado-extensao", navegador });
+        var st = LerStatus(r["status"]);
+        var dominios = r["dominiosBloqueados"] is JsonArray arr
+            ? arr.Select(x => x?.GetValue<string>()).OfType<string>().ToArray()
+            : [];
+        return new(st, dominios);
+    }
+
+    public async Task<string[]> LerProcessosEfetivosAsync()
+    {
+        var r = await EnviarAsync(new { cmd = "ler-processos-efetivos" });
+        if (r["ok"]?.GetValue<bool>() != true) throw new ServicoIndisponivelException("O serviço não devolveu a lista efetiva de processos.");
+        return r["processos"] is JsonArray arr
+            ? arr.Select(x => x?.GetValue<string>()).OfType<string>().ToArray()
+            : [];
+    }
+
     public async Task<RespostaIniciarRemota> IniciarSessaoAsync(int segundos)
     {
         var r = await EnviarAsync(new { cmd = "iniciar-sessao", segundos }, TimeSpan.FromSeconds(15));
@@ -97,4 +117,25 @@ public sealed class ClienteServico : IClienteServico, IClienteAgenda, IClienteLi
 
     public async Task<RespostaRemota> AtualizarListasExternasAsync() =>
         Simples(await EnviarAsync(new { cmd = "atualizar-listas" }, TimeSpan.FromSeconds(30)));
+
+    public async Task<ResumoCotas> LerCotasAsync()
+    {
+        var r = await EnviarAsync(new { cmd = "ler-cotas" });
+        if (r["ok"]?.GetValue<bool>() != true || r["cotas"] is null)
+            throw new ServicoIndisponivelException("O serviço não devolveu as cotas.");
+        return r["cotas"]!.Deserialize<ResumoCotas>(RepositorioCotas.OpcoesJson)
+            ?? throw new ServicoIndisponivelException("Cotas inválidas recebidas do serviço.");
+    }
+
+    public async Task<RespostaRemota> SalvarCotasAsync(IReadOnlyList<RegraCota> regras)
+    {
+        var payload = regras.Select(r => new { tipo = r.Tipo.ParaTexto(), alvo = r.Alvo, minutosDiarios = r.MinutosDiarios }).ToArray();
+        return Simples(await EnviarAsync(new { cmd = "salvar-cotas", regras = payload }, TimeSpan.FromSeconds(12)));
+    }
+
+    public async Task<RespostaRemota> AtivarCotaAsync(TipoAlvoCota tipo, string alvo) =>
+        Simples(await EnviarAsync(new { cmd = "ativar-cota", tipo = tipo.ParaTexto(), alvo }, TimeSpan.FromSeconds(12)));
+
+    public async Task<RespostaRemota> PausarCotaAsync(TipoAlvoCota tipo, string alvo) =>
+        Simples(await EnviarAsync(new { cmd = "pausar-cota", tipo = tipo.ParaTexto(), alvo }, TimeSpan.FromSeconds(12)));
 }

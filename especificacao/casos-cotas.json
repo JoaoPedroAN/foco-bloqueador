@@ -1,0 +1,500 @@
+{
+  "versao": 1,
+  "descricao": "Casos de teste compartilhados da Demanda 2 (Cota de Tempo Diario Permitido + Bloqueio Absoluto de Pornografia) entre Windows (xUnit) e Android (JUnit). Usa ListaPadrao (grupos instagram, youtube, redes-sociais, pornografia) mais eventuais gruposExtras por caso e o conjunto dominiosPornoExternos simulando stevenblack-porn. O tempo real inicia em inicioRealUtc (padrao 2026-12-23T15:00:00Z = 12:00 UTC-3), rede inicialmente disponivel=true, bloqueio inicialmente ativo=false, tela inicialmente interativa=true. Emenda 1: EhDominioPornografia (hard-block) e separado de EhDominioProtegidoSafeSearch (bloqueia cota sem bloquear Google/Bing).",
+  "inicioRealUtc": "2026-12-23T15:00:00Z",
+  "fusoMinutosPadrao": -180,
+  "dominiosPornoExternos": [
+    "porno-lista-teste.com",
+    "adulto-stevenblack.org"
+  ],
+  "passos": {
+    "bloqueio": "{ativo, corrompida?, motivo?} atualiza estado do bloqueio global; ao sair de ativo=true para false auto-pausa cotas em uso",
+    "salvarRegras": "{regras:[{tipo,alvo,minutosDiarios}], aceita, codigoErro?} tenta salvar lista de regras de cota",
+    "ativar": "{tipo, alvo, aceita, codigoErro?} tenta liberar acesso sob demanda pela cota",
+    "pausar": "{tipo, alvo, aceita?} pausa cota em uso e rebloqueia imediatamente",
+    "avancar": "{segundos} avanca tempo real (monotonico, sistema e rede) e executa tick das cotas",
+    "tela": "{interativa} sinaliza tela ligada/apagada; interativa=false auto-pausa cotas em uso",
+    "relogioSistema": "{deslocamentoSegundos} desloca apenas o relogio civil do sistema em relacao ao tempo real",
+    "fuso": "{minutos} altera o fuso horario local em minutos (ex: -180 = UTC-3, 840 = UTC+14)",
+    "rede": "{disponivel} liga ou desliga a hora da rede",
+    "reiniciar": "{desligadoSegundos, rede, mesmoBoot?} serializa cotas.json, avanca tempo real (zerando monotonico salvo mesmoBoot=true) e restaura",
+    "carregarJsonAdulterado": "{json} testa desserializacao/saneamento direto de cotas.json adulterado ou corrompido",
+    "verificar": "{regrasCount?, chave?, emUso?, consumidoSegundos?, restanteSegundos?, permiteDominios?, bloqueiaDominios?, permiteProcessos?, bloqueiaProcessos?, permitePacotes?, bloqueiaPacotes?, naoEhPornografiaDominios?, ehPornografiaDominios?, ehSafeSearchProtegido?}"
+  },
+  "casos": [
+    {
+      "nome": "config_criar_cotas_validas_quatro_tipos",
+      "passos": [
+        {
+          "op": "salvarRegras",
+          "regras": [
+            { "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 },
+            { "tipo": "dominio", "alvo": "reddit.com", "minutosDiarios": 15 },
+            { "tipo": "processo", "alvo": "telegram.exe", "minutosDiarios": 20 },
+            { "tipo": "pacote", "alvo": "com.twitter.android", "minutosDiarios": 5 }
+          ],
+          "aceita": true
+        },
+        { "op": "verificar", "regrasCount": 4, "chave": "grupo:instagram", "emUso": false, "consumidoSegundos": 0, "restanteSegundos": 600 },
+        { "op": "verificar", "chave": "dominio:reddit.com", "restanteSegundos": 900 },
+        { "op": "verificar", "chave": "processo:telegram.exe", "restanteSegundos": 1200 },
+        { "op": "verificar", "chave": "pacote:com.twitter.android", "restanteSegundos": 300 }
+      ]
+    },
+    {
+      "nome": "config_limites_minimo_1_e_maximo_180_aceitos",
+      "passos": [
+        {
+          "op": "salvarRegras",
+          "regras": [
+            { "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 1 },
+            { "tipo": "grupo", "alvo": "youtube", "minutosDiarios": 180 }
+          ],
+          "aceita": true
+        },
+        { "op": "verificar", "regrasCount": 2, "chave": "grupo:instagram", "restanteSegundos": 60 },
+        { "op": "verificar", "chave": "grupo:youtube", "restanteSegundos": 10800 }
+      ]
+    },
+    {
+      "nome": "config_limites_fora_faixa_recusados",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 0 }], "aceita": false },
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": -5 }], "aceita": false },
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 181 }], "aceita": false },
+        { "op": "verificar", "regrasCount": 0 }
+      ]
+    },
+    {
+      "nome": "config_duplicata_recusada",
+      "passos": [
+        {
+          "op": "salvarRegras",
+          "regras": [
+            { "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 },
+            { "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 15 }
+          ],
+          "aceita": false
+        },
+        { "op": "verificar", "regrasCount": 0 }
+      ]
+    },
+    {
+      "nome": "config_sobreposicao_grupo_e_item_recusada",
+      "passos": [
+        {
+          "op": "salvarRegras",
+          "regras": [
+            { "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 },
+            { "tipo": "dominio", "alvo": "instagram.com", "minutosDiarios": 10 }
+          ],
+          "aceita": false
+        },
+        {
+          "op": "salvarRegras",
+          "regras": [
+            { "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 },
+            { "tipo": "pacote", "alvo": "com.instagram.android", "minutosDiarios": 10 }
+          ],
+          "aceita": false
+        },
+        { "op": "verificar", "regrasCount": 0 }
+      ]
+    },
+    {
+      "nome": "config_sobreposicao_mesma_familia_recusada",
+      "passos": [
+        {
+          "op": "salvarRegras",
+          "regras": [
+            { "tipo": "dominio", "alvo": "youtube.com", "minutosDiarios": 10 },
+            { "tipo": "dominio", "alvo": "youtu.be", "minutosDiarios": 10 }
+          ],
+          "aceita": false
+        },
+        {
+          "op": "salvarRegras",
+          "regras": [
+            { "tipo": "pacote", "alvo": "com.instagram.android", "minutosDiarios": 10 },
+            { "tipo": "dominio", "alvo": "instagram.com", "minutosDiarios": 10 }
+          ],
+          "aceita": false
+        },
+        { "op": "verificar", "regrasCount": 0 }
+      ]
+    },
+    {
+      "nome": "config_familias_distintas_em_redes_sociais_aceitas",
+      "passos": [
+        {
+          "op": "salvarRegras",
+          "regras": [
+            { "tipo": "dominio", "alvo": "reddit.com", "minutosDiarios": 10 },
+            { "tipo": "dominio", "alvo": "x.com", "minutosDiarios": 5 }
+          ],
+          "aceita": true
+        },
+        { "op": "verificar", "regrasCount": 2 }
+      ]
+    },
+    {
+      "nome": "antiburla_recusar_criar_cota_durante_sessao_ativa",
+      "passos": [
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": false },
+        { "op": "verificar", "regrasCount": 0 }
+      ]
+    },
+    {
+      "nome": "antiburla_recusar_criar_cota_durante_agenda_ativa",
+      "passos": [
+        { "op": "bloqueio", "ativo": true, "motivo": "agenda" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "youtube", "minutosDiarios": 10 }], "aceita": false },
+        { "op": "verificar", "regrasCount": 0 }
+      ]
+    },
+    {
+      "nome": "antiburla_recusar_aumentar_cota_durante_bloqueio",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 20 }], "aceita": false },
+        { "op": "verificar", "regrasCount": 1, "chave": "grupo:instagram", "restanteSegundos": 600 }
+      ]
+    },
+    {
+      "nome": "antiburla_reduzir_cota_durante_bloqueio_aceito_e_rebloqueia_se_esgotada",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        { "op": "avancar", "segundos": 240 },
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 3 }], "aceita": true },
+        {
+          "op": "verificar",
+          "chave": "grupo:instagram",
+          "emUso": false,
+          "consumidoSegundos": 240,
+          "restanteSegundos": 0,
+          "bloqueiaDominios": ["instagram.com", "cdninstagram.com"]
+        }
+      ]
+    },
+    {
+      "nome": "antiburla_remover_cota_em_uso_durante_bloqueio_rebloqueia_imediato",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        { "op": "avancar", "segundos": 60 },
+        { "op": "salvarRegras", "regras": [], "aceita": true },
+        { "op": "verificar", "regrasCount": 0, "bloqueiaDominios": ["instagram.com", "cdninstagram.com"] }
+      ]
+    },
+    {
+      "nome": "antiburla_apagar_e_recriar_cota_preserva_consumo_do_dia",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        { "op": "avancar", "segundos": 600 },
+        { "op": "bloqueio", "ativo": false, "motivo": "livre" },
+        { "op": "salvarRegras", "regras": [], "aceita": true },
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": false },
+        { "op": "verificar", "chave": "grupo:instagram", "emUso": false, "consumidoSegundos": 600, "restanteSegundos": 0 }
+      ]
+    },
+    {
+      "nome": "precedencia_recusar_ativar_fora_de_bloqueio_ou_corrompida",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": false },
+        { "op": "bloqueio", "ativo": true, "corrompida": true },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": false },
+        { "op": "verificar", "chave": "grupo:instagram", "emUso": false, "consumidoSegundos": 0 }
+      ]
+    },
+    {
+      "nome": "precedencia_ativar_grupo_durante_sessao_libera_grupo_mantem_demais_bloqueados",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        {
+          "op": "verificar",
+          "chave": "grupo:instagram",
+          "emUso": true,
+          "restanteSegundos": 600,
+          "permiteDominios": ["instagram.com", "www.instagram.com", "cdninstagram.com", "threads.net"],
+          "permitePacotes": ["com.instagram.android", "com.instagram.lite"],
+          "bloqueiaDominios": ["youtube.com", "googlevideo.com", "tiktok.com", "pornhub.com"]
+        }
+      ]
+    },
+    {
+      "nome": "precedencia_ativar_pacote_libera_dominios_acompanhantes_do_app",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "pacote", "alvo": "com.instagram.android", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "agenda" },
+        { "op": "ativar", "tipo": "pacote", "alvo": "com.instagram.android", "aceita": true },
+        {
+          "op": "verificar",
+          "chave": "pacote:com.instagram.android",
+          "emUso": true,
+          "permitePacotes": ["com.instagram.android"],
+          "permiteDominios": ["instagram.com", "cdninstagram.com"],
+          "bloqueiaDominios": ["youtube.com", "reddit.com"]
+        }
+      ]
+    },
+    {
+      "nome": "precedencia_ativar_processo_windows_libera_processo_e_dominios_telegram",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "processo", "alvo": "telegram.exe", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "ativar", "tipo": "processo", "alvo": "telegram.exe", "aceita": true },
+        {
+          "op": "verificar",
+          "chave": "processo:telegram.exe",
+          "emUso": true,
+          "permiteProcessos": ["telegram.exe"],
+          "permiteDominios": ["telegram.org", "t.me", "telegram.me"],
+          "bloqueiaDominios": ["instagram.com", "youtube.com"]
+        }
+      ]
+    },
+    {
+      "nome": "ciclo_pausar_preserva_saldo_e_esgotar_rebloqueia_ate_amanha",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        { "op": "avancar", "segundos": 240 },
+        { "op": "pausar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        {
+          "op": "verificar",
+          "chave": "grupo:instagram",
+          "emUso": false,
+          "consumidoSegundos": 240,
+          "restanteSegundos": 360,
+          "bloqueiaDominios": ["instagram.com"]
+        },
+        { "op": "avancar", "segundos": 600 },
+        { "op": "verificar", "chave": "grupo:instagram", "consumidoSegundos": 240, "restanteSegundos": 360 },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        { "op": "avancar", "segundos": 360 },
+        {
+          "op": "verificar",
+          "chave": "grupo:instagram",
+          "emUso": false,
+          "consumidoSegundos": 600,
+          "restanteSegundos": 0,
+          "bloqueiaDominios": ["instagram.com", "cdninstagram.com"]
+        },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": false }
+      ]
+    },
+    {
+      "nome": "ciclo_fim_do_bloqueio_global_autopausa_e_preserva_saldo",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "youtube", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "agenda" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "youtube", "aceita": true },
+        { "op": "avancar", "segundos": 180 },
+        { "op": "bloqueio", "ativo": false, "motivo": "livre" },
+        { "op": "avancar", "segundos": 1200 },
+        { "op": "verificar", "chave": "grupo:youtube", "emUso": false, "consumidoSegundos": 180, "restanteSegundos": 420 }
+      ]
+    },
+    {
+      "nome": "ciclo_tela_apagada_autopausa_cota_em_uso",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        { "op": "avancar", "segundos": 120 },
+        { "op": "tela", "interativa": false },
+        { "op": "avancar", "segundos": 300 },
+        {
+          "op": "verificar",
+          "chave": "grupo:instagram",
+          "emUso": false,
+          "consumidoSegundos": 120,
+          "restanteSegundos": 480,
+          "bloqueiaDominios": ["instagram.com"]
+        }
+      ]
+    },
+    {
+      "nome": "relogio_adiantar_sistema_25h_sem_rede_nao_reseta_cota",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        { "op": "avancar", "segundos": 600 },
+        { "op": "rede", "disponivel": false },
+        { "op": "relogioSistema", "deslocamentoSegundos": 90000 },
+        { "op": "avancar", "segundos": 60 },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": false },
+        { "op": "verificar", "chave": "grupo:instagram", "consumidoSegundos": 600, "restanteSegundos": 0 }
+      ]
+    },
+    {
+      "nome": "relogio_trocar_fuso_para_utc_mais_14_nao_antecipa_reset",
+      "inicioRealUtc": "2026-12-24T00:00:00Z",
+      "fusoMinutos": -180,
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        { "op": "avancar", "segundos": 600 },
+        { "op": "fuso", "minutos": 840 },
+        { "op": "avancar", "segundos": 60 },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": false },
+        { "op": "verificar", "chave": "grupo:instagram", "consumidoSegundos": 600, "restanteSegundos": 0 }
+      ]
+    },
+    {
+      "nome": "relogio_virada_meia_noite_local_reseta_automaticamente",
+      "inicioRealUtc": "2026-12-24T02:50:00Z",
+      "fusoMinutos": -180,
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "agenda" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        { "op": "avancar", "segundos": 540 },
+        { "op": "verificar", "chave": "grupo:instagram", "consumidoSegundos": 540, "restanteSegundos": 60 },
+        { "op": "avancar", "segundos": 60 },
+        { "op": "verificar", "chave": "grupo:instagram", "emUso": false, "consumidoSegundos": 0, "restanteSegundos": 600 },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        { "op": "verificar", "chave": "grupo:instagram", "emUso": true, "restanteSegundos": 600 }
+      ]
+    },
+    {
+      "nome": "reinicio_com_cota_em_uso_desconta_tempo_e_rebloqueia",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        { "op": "avancar", "segundos": 120 },
+        { "op": "reiniciar", "desligadoSegundos": 180, "rede": true },
+        {
+          "op": "verificar",
+          "chave": "grupo:instagram",
+          "emUso": false,
+          "consumidoSegundos": 300,
+          "restanteSegundos": 300,
+          "bloqueiaDominios": ["instagram.com"]
+        }
+      ]
+    },
+    {
+      "nome": "reinicio_offline_relogio_adiantado_nao_reseta_ate_rede_confirmar",
+      "inicioRealUtc": "2026-12-23T15:00:00Z",
+      "fusoMinutos": -180,
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "instagram", "minutosDiarios": 10 }], "aceita": true },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        { "op": "ativar", "tipo": "grupo", "alvo": "instagram", "aceita": true },
+        { "op": "avancar", "segundos": 600 },
+        { "op": "relogioSistema", "deslocamentoSegundos": 172800 },
+        { "op": "reiniciar", "desligadoSegundos": 50000, "rede": false },
+        { "op": "verificar", "chave": "grupo:instagram", "consumidoSegundos": 600, "restanteSegundos": 0 },
+        { "op": "rede", "disponivel": true },
+        { "op": "avancar", "segundos": 1 },
+        { "op": "verificar", "chave": "grupo:instagram", "consumidoSegundos": 0, "restanteSegundos": 600 }
+      ]
+    },
+    {
+      "nome": "pornografia_recusar_grupo_pornografia",
+      "passos": [
+        {
+          "op": "salvarRegras",
+          "regras": [{ "tipo": "grupo", "alvo": "pornografia", "minutosDiarios": 10 }],
+          "aceita": false,
+          "codigoErro": "pornografia_proibida"
+        },
+        { "op": "verificar", "regrasCount": 0 }
+      ]
+    },
+    {
+      "nome": "pornografia_recusar_grupo_customizado_com_categoria_lista_ou_safesearch",
+      "gruposExtras": [
+        { "id": "filtro-adulto", "nome": "Meu Filtro", "ativo": true, "dominios": [], "categorias": ["pornografia"] },
+        { "id": "ext-adulto", "nome": "Lista Extra", "ativo": true, "dominios": [], "listasExternas": ["stevenblack-porn"] },
+        { "id": "busca-segura", "nome": "Busca", "ativo": true, "dominios": [], "redirecionamentos": [{ "de": "www.google.com", "para": "forcesafesearch.google.com" }] }
+      ],
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "filtro-adulto", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "ext-adulto", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "grupo", "alvo": "busca-segura", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "verificar", "regrasCount": 0 }
+      ]
+    },
+    {
+      "nome": "pornografia_recusar_dominio_da_lista_stevenblack_externa",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "dominio", "alvo": "porno-lista-teste.com", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "dominio", "alvo": "sub.adulto-stevenblack.org", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "verificar", "regrasCount": 0, "ehPornografiaDominios": ["porno-lista-teste.com", "sub.adulto-stevenblack.org"] }
+      ]
+    },
+    {
+      "nome": "pornografia_recusar_dominios_e_tlds_adultos_conhecidos",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "dominio", "alvo": "pornhub.com", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "dominio", "alvo": "xvideos.com", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "dominio", "alvo": "qualquer.xxx", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "dominio", "alvo": "canal.adult", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "dominio", "alvo": "nhentai.net", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        {
+          "op": "verificar",
+          "regrasCount": 0,
+          "ehPornografiaDominios": ["pornhub.com", "xvideos.com", "qualquer.xxx", "canal.adult", "nhentai.net"]
+        }
+      ]
+    },
+    {
+      "nome": "pornografia_recusar_apps_e_pacotes_adultos",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "pacote", "alvo": "com.pornhub.app", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "processo", "alvo": "xvideos.exe", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "verificar", "regrasCount": 0 }
+      ]
+    },
+    {
+      "nome": "emenda1_safesearch_recusa_cota_mas_nao_bloqueia_google_ou_bing",
+      "passos": [
+        { "op": "salvarRegras", "regras": [{ "tipo": "dominio", "alvo": "google.com", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "dominio", "alvo": "bing.com", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        { "op": "salvarRegras", "regras": [{ "tipo": "dominio", "alvo": "forcesafesearch.google.com", "minutosDiarios": 10 }], "aceita": false, "codigoErro": "pornografia_proibida" },
+        {
+          "op": "verificar",
+          "regrasCount": 0,
+          "ehSafeSearchProtegido": ["google.com", "www.google.com", "bing.com", "www.bing.com", "forcesafesearch.google.com", "strict.bing.com"],
+          "naoEhPornografiaDominios": ["google.com", "www.google.com", "bing.com", "www.bing.com", "forcesafesearch.google.com", "strict.bing.com"]
+        }
+      ]
+    },
+    {
+      "nome": "pornografia_defesa_profundidade_json_adulterado_descartado_e_sem_falso_positivo",
+      "passos": [
+        {
+          "op": "carregarJsonAdulterado",
+          "json": "{\"versao\":1,\"regras\":[{\"tipo\":\"grupo\",\"alvo\":\"pornografia\",\"minutosDiarios\":60},{\"tipo\":\"dominio\",\"alvo\":\"pornhub.com\",\"minutosDiarios\":60},{\"tipo\":\"dominio\",\"alvo\":\"porno-lista-teste.com\",\"minutosDiarios\":60},{\"tipo\":\"grupo\",\"alvo\":\"instagram\",\"minutosDiarios\":10}],\"dia\":{\"dataLocal\":\"2026-12-23\",\"proximoResetMinimoUtc\":\"2026-12-24T03:00:00Z\",\"ultimaHoraUtc\":\"2026-12-23T15:00:00Z\",\"semRedeNoDia\":false,\"consumidoSegundos\":{},\"ativos\":[{\"chave\":\"dominio:pornhub.com\",\"iniciadoEmUtc\":\"2026-12-23T14:59:00Z\",\"ultimoCheckpointUtc\":\"2026-12-23T15:00:00Z\"}]}}"
+        },
+        { "op": "bloqueio", "ativo": true, "motivo": "sessao" },
+        {
+          "op": "verificar",
+          "regrasCount": 1,
+          "chave": "grupo:instagram",
+          "emUso": false,
+          "bloqueiaDominios": ["pornhub.com", "porno-lista-teste.com"],
+          "naoEhPornografiaDominios": ["instagram.com", "youtube.com", "x.com", "reddit.com", "twitch.tv", "telegram.org", "essex.ac.uk", "sussex.ac.uk", "middlesex.edu", "drive.google.com", "pubmed.ncbi.nlm.nih.gov"]
+        }
+      ]
+    }
+  ]
+}

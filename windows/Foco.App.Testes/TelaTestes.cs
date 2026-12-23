@@ -7,14 +7,17 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Foco.App;
 using Foco.Nucleo;
+using Foco.Nucleo.Cotas;
 
 namespace Foco.App.Testes;
 
 /// <summary>Cliente do serviço falso para a janela (nada de pipe, nada de serviço).</summary>
-public sealed class ClienteDeTela : IClienteServico, IClienteAgenda, IClienteListasExternas
+public sealed class ClienteDeTela : IClienteServico, IClienteAgenda, IClienteListasExternas, IClienteCotas
 {
     public Agenda Agenda { get; set; } = new([]);
     public bool ListasAtualizadas { get; private set; }
+    public List<RegraCota> RegrasCota { get; set; } = [];
+    public HashSet<string> CotasEmUso { get; set; } = new(StringComparer.Ordinal);
     public Task<RespostaRemota> AtualizarListasExternasAsync() { C(); ListasAtualizadas = true; return Task.FromResult(new RespostaRemota(true, null)); }
     public Task<Agenda> LerAgendaAsync() { C(); return Task.FromResult(Agenda); }
     public Task<RespostaRemota> SalvarAgendaAsync(Horario[] horarios)
@@ -26,6 +29,37 @@ public sealed class ClienteDeTela : IClienteServico, IClienteAgenda, IClienteLis
     public Task<RespostaRemota> CancelarPendenciaAsync()
     {
         Agenda = Agenda.Cancelar();
+        return Task.FromResult(new RespostaRemota(true, null));
+    }
+    public Task<ResumoCotas> LerCotasAsync()
+    {
+        C();
+        var itens = RegrasCota.Select(r => new ResumoItemCota(
+            r.Tipo, r.Alvo, r.Chave,
+            r.Tipo == TipoAlvoCota.Grupo ? Lista.Grupos.FirstOrDefault(g => g.Id == r.Alvo)?.Nome ?? r.Alvo : r.Alvo,
+            r.MinutosDiarios, 0, r.MinutosDiarios * 60,
+            Status.Ativa && CotasEmUso.Contains(r.Chave), false)).ToList();
+        return Task.FromResult(new ResumoCotas("2026-12-23", DateTimeOffset.UtcNow.AddHours(12), Status.Ativa, !Status.Ativa, itens));
+    }
+    public Task<RespostaRemota> SalvarCotasAsync(IReadOnlyList<RegraCota> regras)
+    {
+        C();
+        var atual = MotorCotas.CriarEstadoInicial(DateTimeOffset.UtcNow, false, TimeZoneInfo.Utc) with { Regras = RegrasCota };
+        var res = MotorCotas.SalvarRegras(atual, regras, Status.Ativa, Lista);
+        if (res.Ok) RegrasCota = res.Estado.Regras;
+        return Task.FromResult(new RespostaRemota(res.Ok, res.CodigoErro));
+    }
+    public Task<RespostaRemota> AtivarCotaAsync(TipoAlvoCota tipo, string alvo)
+    {
+        C();
+        if (!Status.Ativa) return Task.FromResult(new RespostaRemota(false, "fora_do_bloqueio"));
+        CotasEmUso.Add(RegraCota.ChaveDe(tipo, alvo));
+        return Task.FromResult(new RespostaRemota(true, null));
+    }
+    public Task<RespostaRemota> PausarCotaAsync(TipoAlvoCota tipo, string alvo)
+    {
+        C();
+        CotasEmUso.Remove(RegraCota.ChaveDe(tipo, alvo));
         return Task.FromResult(new RespostaRemota(true, null));
     }
     public StatusRemoto Status { get; set; } = new(false, 0, null, false, false);
@@ -373,5 +407,66 @@ public class TelaTestes
         var posReal = JanelaAviso.CalcularPosicao(new Rect(0, 0, 1024, 720), 390, 120);
         Assert.Equal(1024 - 390 - 16, posReal.Left);
         Assert.Equal(720 - 120 - 16, posReal.Top);
+    }
+
+    [Fact]
+    public void Demanda1_AbaHorarios_ExibeRegra30MinutosERecusaLacunaDe1Minuto()
+    {
+        var r = Inspecionar(c => c.Agenda = new([
+                new([1, 2, 3, 4, 5, 6, 7], "00:00", "12:00", true),
+                new([1, 2, 3, 4, 5, 6], "12:00", "00:00", true),
+            ]),
+            async vm =>
+            {
+                foreach (var d in vm.Agenda.Dias) d.Marcado = d.Numero == 7;
+                vm.Agenda.Inicio = "12:00";
+                vm.Agenda.Fim = "23:59";
+                await vm.Agenda.SalvarAsync();
+            }, aba: 2);
+        NenhumBotaoProibido(r, "horários anti-24h");
+        Assert.Contains(r.Textos, t => t.Contains("30 minutos livres seguidos"));
+        Assert.Contains(r.Textos, t => t.Contains("intervalo livre"));
+    }
+
+    [Fact]
+    public void Demanda2_AbaLista_PornografiaExibeSeloBloqueioAbsoluto()
+    {
+        var r = Inspecionar(_ => { }, async vm => { await vm.Lista.CarregarAsync(); }, aba: 1);
+        NenhumBotaoProibido(r, "lista pornografia");
+        Assert.Contains(r.Textos, t => t.Contains("Bloqueio absoluto"));
+    }
+
+    [Fact]
+    public void Demanda2_AbaCotas_NuncaOferecePornografia_ESemBotoesProibidos()
+    {
+        var r = Inspecionar(c =>
+            {
+                c.RegrasCota = [new(TipoAlvoCota.Grupo, "instagram", 10)];
+                c.Status = new(true, 3000, DateTimeOffset.UtcNow.AddSeconds(3000), false, false);
+            },
+            vm =>
+            {
+                Assert.DoesNotContain(vm.Cotas.OpcoesAlvo, o =>
+                    o.Alvo.Contains("porn", StringComparison.OrdinalIgnoreCase)
+                    || o.Rotulo.Contains("porn", StringComparison.OrdinalIgnoreCase));
+                return Task.CompletedTask;
+            }, aba: 3);
+        NenhumBotaoProibido(r, "aba cotas durante bloqueio");
+        Assert.Contains("Usar cota", r.Habilitados);
+        Assert.Contains("Remover cota", r.Habilitados);
+    }
+
+    [Fact]
+    public void Demanda2_AbaSessao_MostraCartaoRapidoDeCotas_ESemBotoesProibidos()
+    {
+        var r = Inspecionar(c =>
+            {
+                c.RegrasCota = [new(TipoAlvoCota.Grupo, "instagram", 10)];
+                c.CotasEmUso.Add("grupo:instagram");
+                c.Status = new(true, 3000, DateTimeOffset.UtcNow.AddSeconds(3000), false, false);
+            }, aba: 0);
+        NenhumBotaoProibido(r, "sessão ativa com cota em uso");
+        Assert.Contains(r.Textos, t => t.Contains("Cotas de hoje"));
+        Assert.Contains("Bloquear agora", r.Habilitados);
     }
 }

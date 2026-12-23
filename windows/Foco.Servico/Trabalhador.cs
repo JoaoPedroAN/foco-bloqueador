@@ -29,11 +29,13 @@ public sealed class Trabalhador : BackgroundService
             }
         }, CancellationToken.None);
 
-        // Laço independente para monitoramento de processos (<= 3 s): não trava em chamadas HTTP de rede do Tick().
+        // Laço independente para monitoramento de processos (<= 3 s) e avanço das cotas (1 s): não trava em chamadas HTTP do Tick().
         var monitor = Task.Run(async () =>
         {
             while (!ct.IsCancellationRequested)
             {
+                try { _motor.AvancarCotas(); }
+                catch (Exception e) { _log.Escrever("erro ao avançar cotas: " + e.Message); }
                 try { _motor.MonitorarProcessos(); }
                 catch (Exception e) { _log.Escrever("erro ao monitorar processos: " + e.Message); }
                 try { await Task.Delay(IntervaloProcessos, ct); } catch (OperationCanceledException) { break; }
@@ -47,6 +49,7 @@ public sealed class Trabalhador : BackgroundService
             try { await Task.Delay(Intervalo, ct); } catch (OperationCanceledException) { break; }
         }
         // PARAR O SERVIÇO NÃO REMOVE O BLOQUEIO: a sessão continua gravada e o próximo início reaplica.
+        try { _motor.GravarCotasAoParar(); } catch (Exception) { }
         _log.Escrever("serviço parando (o bloqueio do hosts fica; a sessão continua gravada).");
         try { await Task.WhenAll(servidor, monitor).WaitAsync(TimeSpan.FromSeconds(2)); } catch (Exception) { }
     }

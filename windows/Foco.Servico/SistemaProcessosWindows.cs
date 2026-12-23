@@ -181,7 +181,12 @@ public sealed partial class SistemaProcessosWindows : IProcessosSistema
             if (telegram && !TelegramAssinado(caminho)) return 2;
             if (editor && AnalisadorEditor.TemArgumentoDeArquivo(linha)) return 3;
             var cliente = ClienteServico.Para(ConfigServico.Atual);
-            if (MonitorProcessos.IdentificarAlvo(id, cliente.LerListaAsync().GetAwaiter().GetResult()) is null) return 2;
+            var processosEfetivos = new HashSet<string>(
+                cliente.LerProcessosEfetivosAsync().GetAwaiter().GetResult(),
+                StringComparer.OrdinalIgnoreCase);
+            var alvoStore = string.IsNullOrWhiteSpace(id.PacoteStore) ? null : "store:" + id.PacoteStore.Trim().ToLowerInvariant();
+            var alvoExe = ItemLista.Criar(TipoItem.ProcessoWindows, id.NomeExe)?.Valor ?? id.NomeExe.ToLowerInvariant();
+            if ((alvoStore is null || !processosEfetivos.Contains(alvoStore)) && !processosEfetivos.Contains(alvoExe)) return 2;
             if (!confirmar)
             {
                 for (var i = 0; i < 10 && JanelasDoProcesso(pid) is { Count: 0 }; i++)

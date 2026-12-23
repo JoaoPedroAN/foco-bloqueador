@@ -8,7 +8,7 @@ public class AgendaCasosCompartilhadosTestes
     {
         var arquivo = Path.Combine(AppContext.BaseDirectory, "especificacao", "casos-agenda.json");
         var casos = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(arquivo)).GetProperty("casos");
-        Assert.True(casos.GetArrayLength() >= 15);
+        Assert.True(casos.GetArrayLength() >= 45);
         foreach (var c in casos.EnumerateArray()) yield return [c.GetProperty("id").GetString()!, c.GetRawText()];
     }
 
@@ -63,25 +63,38 @@ public class AgendaCasosCompartilhadosTestes
     }
 
     [Fact]
-    public void UmMinutoLivreNoDomingo_PermiteReducaoSomenteNaLacuna_ComEsperaECancelamento()
+    public void UmMinutoLivreNoDomingo_AgoraEhRecusado()
     {
         var t = DateTimeOffset.Parse("2026-12-20T23:59Z");
         var z = TimeZoneInfo.Utc;
         Horario[] itens = [new([1,2,3,4,5,6,7], "00:00", "12:00", true),
             new([1,2,3,4,5,6], "12:00", "00:00", true), new([7], "12:00", "23:59", true),
             new([7], "23:55", "00:05", false)];
+        var (_, erro) = new Agenda([]).Salvar(itens, t, z);
+        Assert.NotNull(erro);
+        Assert.Contains("30 minutos", erro);
+    }
+
+    [Fact]
+    public void TrintaMinutosLivresDiarios_PermiteReducaoSomenteNaLacuna_ComEsperaECancelamento()
+    {
+        var t = DateTimeOffset.Parse("2026-12-20T12:00Z");
+        var z = TimeZoneInfo.Utc;
+        Horario[] itens = [new([1,2,3,4,5,6,7], "00:00", "12:00", true),
+            new([1,2,3,4,5,6,7], "12:30", "00:00", true),
+            new([7], "12:00", "12:30", false)];
         var (a, erro) = new Agenda([]).Salvar(itens, t, z);
         Assert.Null(erro);
         Assert.Equal(t, a.Consultar(t.AddMinutes(-1), z).Fim);
         Assert.NotNull(a.Salvar([], t.AddSeconds(-1), z).Erro);
-        Assert.NotNull(a.Salvar([], t.AddMinutes(1), z).Erro);
+        Assert.NotNull(a.Salvar([], t.AddMinutes(30), z).Erro);
         var (b, recusa) = a.Salvar([], t, z);
         Assert.Null(recusa);
         Assert.Equal(t.AddDays(1), b.ValeEm);
-        Assert.True(b.Avancar(t.AddDays(1).AddSeconds(-1)).Consultar(t.AddDays(1).AddSeconds(-1), z).Ativa);
+        Assert.True(b.Avancar(t.AddDays(1).AddMinutes(-1)).Consultar(t.AddDays(1).AddMinutes(-1), z).Ativa);
         Assert.Empty(b.Avancar(t.AddDays(1)).Horarios);
-        Assert.True(b.Cancelar().Consultar(t.AddDays(1), z).Ativa);
-        Assert.False(b.Cancelar().Consultar(t.AddDays(7), z).Ativa);
+        Assert.False(b.Cancelar().Consultar(t.AddDays(1), z).Ativa);
+        Assert.True(b.Cancelar().Consultar(t.AddDays(1).AddMinutes(30), z).Ativa);
         var ligados = itens.Select(h => h with { Ligado = true }).ToArray();
         Assert.Contains("intervalo livre", b.Salvar(ligados, t, z).Erro);
     }
