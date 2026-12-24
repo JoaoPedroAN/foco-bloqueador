@@ -1,5 +1,6 @@
 using static Foco.Sistema.Testes.PoliticasSistemaTestes;
 using Foco.Nucleo;
+using Foco.Nucleo.Cotas;
 using Foco.Nucleo.Dns;
 using Foco.Servico;
 using Foco.Servico.Dns;
@@ -319,8 +320,20 @@ public class DnsSistemaTestes : IClassFixture<ServicoFixture>
             Assert.True(fonte.Valida, fonte.Erro);
             Assert.Contains(dominioPorno, fonte.Dominios);
             var padrao = ListaPadrao.Carregar(false);
-            Assert.Equal(AcaoFiltroDns.RepassarUpstream, new RegrasFiltroDns(padrao, null, padrao).Decidir(dominioPorno).Acao);
-            Assert.Equal(AcaoFiltroDns.Bloquear, new RegrasFiltroDns(padrao, fonte.Dominios, padrao).Decidir(dominioPorno).Acao);
+            var regrasSemExterna = new RegrasFiltroDns(padrao, null, padrao);
+            var regrasComExterna = new RegrasFiltroDns(padrao, fonte.Dominios, padrao);
+            // Domínio de pornografia explícita conhecido já é bloqueado localmente mesmo sem lista externa (Camada 4).
+            Assert.Equal(AcaoFiltroDns.Bloquear, regrasSemExterna.Decidir(dominioPorno).Acao);
+            Assert.Equal(AcaoFiltroDns.Bloquear, regrasComExterna.Decidir(dominioPorno).Acao);
+            // Prova de que a lista externa StevenBlack também é aplicada pelo filtro DNS local.
+            var apenasListaExterna = fonte.Dominios.First(d =>
+                Dominios.NormalizarSemRemoverWww(d) is { } h
+                && !DominiosEssenciais.Conflita(h)
+                && !padrao.Bloqueia(h)
+                && !ClassificadorPornografia.EhDominioPornografia(h)
+                && regrasSemExterna.Decidir(h).Acao == AcaoFiltroDns.RepassarUpstream);
+            Assert.Equal(AcaoFiltroDns.RepassarUpstream, regrasSemExterna.Decidir(apenasListaExterna).Acao);
+            Assert.Equal(AcaoFiltroDns.Bloquear, regrasComExterna.Decidir(apenasListaExterna).Acao);
             // Nunca vai para o arquivo hosts do Windows
             Assert.DoesNotContain(dominioPorno, File.ReadAllText(CaminhoHosts));
 
